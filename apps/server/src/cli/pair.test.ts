@@ -6,7 +6,11 @@ import * as NodePath from "node:path";
 
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { AuthStandardClientScopes, ORCHESTRATION_PROTOCOL_VERSION } from "@t3tools/contracts";
+import {
+  AuthStandardClientScopes,
+  AuthPersonalAssistantScope,
+  ORCHESTRATION_PROTOCOL_VERSION,
+} from "@t3tools/contracts";
 import * as NetService from "@t3tools/shared/Net";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { assert, describe, expect, it } from "@effect/vitest";
@@ -318,6 +322,18 @@ describe("t3 pair", () => {
         assert.equal(credentials.length, 1);
         assert.equal(credentials[0]?.label, "t3 pair");
         assert.deepEqual(credentials[0]?.scopes, AuthStandardClientScopes);
+        yield* captureStdout(
+          runCli(["pair", "--base-dir", baseDir, "--label", "personal-phone", "--with-lyd"]),
+        );
+        const updated = JSON.parse(
+          yield* captureStdout(
+            runCli(["auth", "pairing", "list", "--base-dir", baseDir, "--json"]),
+          ),
+        ) as typeof credentials;
+        assert.sameMembers(
+          [...(updated.find((item) => item.label === "personal-phone")?.scopes ?? [])],
+          [...AuthStandardClientScopes, AuthPersonalAssistantScope],
+        );
       }),
     ).pipe(
       Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
