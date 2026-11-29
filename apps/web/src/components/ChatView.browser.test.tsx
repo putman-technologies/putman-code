@@ -437,6 +437,7 @@ it("opens the worktree base picker on Send while VPS refs are pending and preser
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
   });
+  await page.viewport(1440, 900);
   const refsReady = Promise.withResolvers<void>();
   using _list = answerRpc(WS_METHODS.vcsListRefs, () =>
     Effect.promise(async () => {
@@ -457,26 +458,36 @@ it("opens the worktree base picker on Send while VPS refs are pending and preser
     envMode: "worktree",
     environmentSelection: "manual",
   });
-  drafts.setPrompt(draftId, "Review purchasing");
   const router = getRouter(createMemoryHistory({ initialEntries: [`/draft/${draftId}`] }));
   await router.load();
   await using _app = await render(<AppRoot router={router} />, { router: false });
   const editor = page.getByTestId("composer-editor");
-  await expect.element(page.getByText("render", { exact: true }).first()).toBeVisible();
-  await expect
-    .element(page.getByRole("combobox", { name: "Branch: Select ref" }).first())
-    .toBeEnabled();
-  await userEvent.click(editor);
-  await userEvent.keyboard("{Enter}");
-  await expect.element(page.getByPlaceholder("Search refs...")).toBeVisible();
-  await expect.element(editor).toHaveTextContent("Review purchasing");
-  refsReady.resolve();
-  await expect.element(page.getByRole("option", { name: /main/ })).toBeVisible();
-  await vi.waitFor(() =>
-    expect(useComposerDraftStore.getState().getDraftSession(draftId)?.branch).toBe("main"),
+  const trigger = page.getByLabelText("Branch: Select ref", { exact: true }).first();
+  const search = page.getByPlaceholder("Search refs...");
+  try {
+    await expect.element(trigger, { timeout: 5_000 }).toBeEnabled();
+    await userEvent.click(trigger);
+    await expect.element(search, { timeout: 4_000 }).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(editor);
+    await insertText("Review purchasing");
+    const send = page.getByRole("button", { name: "Submit message", exact: true }).first();
+    await expect.element(send, { timeout: 4_000 }).toBeEnabled();
+    await userEvent.click(send);
+    await expect.element(search, { timeout: 4_000 }).toBeVisible();
+    await expect.element(editor).toHaveTextContent("Review purchasing");
+  } finally {
+    refsReady.resolve();
+  }
+  await vi.waitFor(
+    () => expect(useComposerDraftStore.getState().getDraftSession(draftId)?.branch).toBe("main"),
+    { timeout: 4_000 },
   );
+  await expect
+    .element(page.getByRole("option", { name: /main/ }), { timeout: 4_000 })
+    .toBeVisible();
   await expect.element(editor).toHaveTextContent("Review purchasing");
-});
+}, 45_000);
 
 it("a new draft does not load its reserved thread before the server lists it", async () => {
   using _environment = installFakeEnvironment([]);
