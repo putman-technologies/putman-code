@@ -1,7 +1,7 @@
 name: Verify signed Mac beta upgrade and saved profile
 on:
   push:
-    branches: [qa/verify-lyd-mac-signed]
+    branches: [qa/verify-mac-workspace-1ea3d6170a]
 permissions:
   contents: read
 jobs:
@@ -16,10 +16,10 @@ jobs:
         run: |
           set -euo pipefail
           repo=putman-technologies/putman-code
-          staging=staging-mac-beta11-lyd-9b081c1596
+          staging=staging-mac-beta11-workspace-1ea3d6170a
           old=v1.0.0-beta.10
           gh release view "$staging" -R "$repo" --json isDraft,targetCommitish,assets > staging.json
-          jq -e '.isDraft and .targetCommitish=="9b081c15962694c092ece6ba74c58fbd87050579" and (.assets|length)==3' staging.json
+          jq -e '.isDraft and .targetCommitish=="1ea3d6170a7343846c18bbee91e83c91b91994d8" and (.assets|length)==3' staging.json
           mkdir -p feed/previous
           gh release download "$staging" -R "$repo" --dir feed --pattern 'Putman-Code-1.0.0-beta.11-arm64.zip*' --pattern beta-mac.yml
           jq -r '.assets[] | (.digest | sub("^sha256:";"")) + "  " + .name' staging.json | (cd feed && sha256sum -c -)
