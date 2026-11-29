@@ -11,6 +11,7 @@ import {
   AuthPreviewOperateScope,
   AuthProvidersManageScope,
   AuthRelayReadScope,
+  AuthPersonalAssistantScope,
   AuthRelayConfigureScope,
   AuthRelayWriteScope,
   AuthSettingsWriteScope,
@@ -105,6 +106,13 @@ export const AUTH_SCOPE_OPTIONS: ReadonlyArray<{
     scope: AuthRelayWriteScope,
     title: msg("Manage relay"),
     description: msg("Update relay preferences or unlink T3 Connect."),
+  },
+  {
+    scope: AuthPersonalAssistantScope,
+    title: msg("Personal Lyd assistant"),
+    description: msg(
+      "Read and send private Lyd messages on this account and manage its notifications.",
+    ),
   },
   {
     scope: AuthRelayConfigureScope,

@@ -20,6 +20,7 @@ import { Route as ChatIndexRouteImport } from './routes/_chat.index'
 import { Route as ProjectsProjectKeyRouteImport } from './routes/projects.$projectKey'
 import { Route as ChatUsageRouteImport } from './routes/_chat.usage'
 import { Route as ChatSettingsRouteImport } from './routes/_chat.settings'
+import { Route as ChatSecondBrainRouteImport } from './routes/_chat.second-brain'
 import { Route as ChatPullRequestsRouteImport } from './routes/_chat.pull-requests'
 import { Route as ChatNewRouteImport } from './routes/_chat.new'
 import { Route as ChatLydRouteImport } from './routes/_chat.lyd'
@@ -107,6 +108,11 @@ const ChatUsageRoute = ChatUsageRouteImport.update({
 const ChatSettingsRoute = ChatSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => ChatRoute,
+} as any)
+const ChatSecondBrainRoute = ChatSecondBrainRouteImport.update({
+  id: '/second-brain',
+  path: '/second-brain',
   getParentRoute: () => ChatRoute,
 } as any)
 const ChatPullRequestsRoute = ChatPullRequestsRouteImport.update({
@@ -298,6 +304,7 @@ export interface FileRoutesByFullPath {
   '/lyd': typeof ChatLydRoute
   '/new': typeof ChatNewRoute
   '/pull-requests': typeof ChatPullRequestsRoute
+  '/second-brain': typeof ChatSecondBrainRoute
   '/settings': typeof ChatSettingsRouteWithChildren
   '/usage': typeof ChatUsageRoute
   '/projects/$projectKey': typeof ProjectsProjectKeyRoute
@@ -343,6 +350,7 @@ export interface FileRoutesByTo {
   '/lyd': typeof ChatLydRoute
   '/new': typeof ChatNewRoute
   '/pull-requests': typeof ChatPullRequestsRoute
+  '/second-brain': typeof ChatSecondBrainRoute
   '/settings': typeof ChatSettingsRouteWithChildren
   '/usage': typeof ChatUsageRoute
   '/projects/$projectKey': typeof ProjectsProjectKeyRoute
@@ -391,6 +399,7 @@ export interface FileRoutesById {
   '/_chat/lyd': typeof ChatLydRoute
   '/_chat/new': typeof ChatNewRoute
   '/_chat/pull-requests': typeof ChatPullRequestsRoute
+  '/_chat/second-brain': typeof ChatSecondBrainRoute
   '/_chat/settings': typeof ChatSettingsRouteWithChildren
   '/_chat/usage': typeof ChatUsageRoute
   '/projects/$projectKey': typeof ProjectsProjectKeyRoute
@@ -440,6 +449,7 @@ export interface FileRouteTypes {
     | '/lyd'
     | '/new'
     | '/pull-requests'
+    | '/second-brain'
     | '/settings'
     | '/usage'
     | '/projects/$projectKey'
@@ -485,6 +495,7 @@ export interface FileRouteTypes {
     | '/lyd'
     | '/new'
     | '/pull-requests'
+    | '/second-brain'
     | '/settings'
     | '/usage'
     | '/projects/$projectKey'
@@ -532,6 +543,7 @@ export interface FileRouteTypes {
     | '/_chat/lyd'
     | '/_chat/new'
     | '/_chat/pull-requests'
+    | '/_chat/second-brain'
     | '/_chat/settings'
     | '/_chat/usage'
     | '/projects/$projectKey'
@@ -657,6 +669,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof ChatSettingsRouteImport
+      parentRoute: typeof ChatRoute
+    }
+    '/_chat/second-brain': {
+      id: '/_chat/second-brain'
+      path: '/second-brain'
+      fullPath: '/second-brain'
+      preLoaderRoute: typeof ChatSecondBrainRouteImport
       parentRoute: typeof ChatRoute
     }
     '/_chat/pull-requests': {
@@ -969,6 +988,7 @@ interface ChatRouteChildren {
   ChatLydRoute: typeof ChatLydRoute
   ChatNewRoute: typeof ChatNewRoute
   ChatPullRequestsRoute: typeof ChatPullRequestsRoute
+  ChatSecondBrainRoute: typeof ChatSecondBrainRoute
   ChatSettingsRoute: typeof ChatSettingsRouteWithChildren
   ChatUsageRoute: typeof ChatUsageRoute
   ChatIndexRoute: typeof ChatIndexRoute
@@ -981,6 +1001,7 @@ const ChatRouteChildren: ChatRouteChildren = {
   ChatLydRoute: ChatLydRoute,
   ChatNewRoute: ChatNewRoute,
   ChatPullRequestsRoute: ChatPullRequestsRoute,
+  ChatSecondBrainRoute: ChatSecondBrainRoute,
   ChatSettingsRoute: ChatSettingsRouteWithChildren,
   ChatUsageRoute: ChatUsageRoute,
   ChatIndexRoute: ChatIndexRoute,

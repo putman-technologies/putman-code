@@ -76,7 +76,14 @@ try {
       const resources = await app.evaluate(() => process.resourcesPath);
       const worker = NodePath.join(resources, "assistant", "worker.py");
       if (!NodeFS.statSync(worker).isFile()) throw new Error("Assistant worker missing");
-      step = "opening Lyd from the desktop title bar";
+      step = "opening Second Brain from the workspace rail";
+      await page.getByRole("button", { name: "Second Brain", exact: true }).click();
+      await page.getByRole("heading", { name: "Second Brain", exact: true }).waitFor();
+      step = "pinning a Linear board from the workspace rail";
+      await page.getByRole("button", { name: "Linear board", exact: true }).click();
+      await page.getByRole("textbox", { name: "Linear board URL" }).waitFor();
+      await page.keyboard.press("Escape");
+      step = "opening Lyd from the workspace rail";
       await page.getByRole("button", { name: "Open Lyd", exact: true }).click();
       await page.getByRole("button", { name: "Connect and install worker" }).waitFor();
       await page.getByRole("main", { name: "Lyd", exact: true }).waitFor();

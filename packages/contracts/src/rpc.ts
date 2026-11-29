@@ -1,3 +1,5 @@
+import { AssistantAction, AssistantState } from "./personalAssistant.ts";
+import { BrainPageInput, BrainPage, WorkspacePageError } from "./workspacePages.ts";
 import {
   OrchestrationV2SearchThreadError,
   OrchestrationV2SearchThreadInput,
@@ -644,6 +646,8 @@ export const WS_METHODS = {
   issuesSetState: "issues.setState",
   issuesReact: "issues.react",
   issuesLinkedThreads: "issues.linkedThreads",
+  brainBrowse: "secondBrain.browse",
+  lydRequest: "lyd.request",
   issueTrackersList: "issueTrackers.list",
   issueTrackersConnect: "issueTrackers.connect",
   issueTrackersBindProject: "issueTrackers.bindProject",
@@ -1406,6 +1410,18 @@ const WsIssuesReactRpc = Rpc.make(WS_METHODS.issuesReact, {
   payload: IssueReactionInput,
   success: Schema.Void,
   error: IssueRpcError,
+});
+
+const workspacePageErrors = Schema.Union([WorkspacePageError, EnvironmentAuthorizationError]);
+const WsBrainBrowseRpc = Rpc.make(WS_METHODS.brainBrowse, {
+  payload: BrainPageInput,
+  success: BrainPage,
+  error: workspacePageErrors,
+});
+const WsLydRequestRpc = Rpc.make(WS_METHODS.lydRequest, {
+  payload: Schema.Struct({ action: AssistantAction }),
+  success: AssistantState,
+  error: workspacePageErrors,
 });
 
 const IssueTrackerRpcError = Schema.Union([
@@ -2311,6 +2327,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsIssuesUpdateRpc,
   WsIssuesSetStateRpc,
   WsIssuesReactRpc,
+  WsBrainBrowseRpc,
+  WsLydRequestRpc,
   WsIssueTrackersListRpc,
   WsIssueTrackersConnectRpc,
   WsIssueTrackersBindProjectRpc,

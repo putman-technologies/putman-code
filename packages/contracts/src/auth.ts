@@ -47,6 +47,7 @@ export const AuthAccessReadScope = "access:read" as const;
 export const AuthAccessWriteScope = "access:write" as const;
 export const AuthRelayReadScope = "relay:read" as const;
 export const AuthRelayWriteScope = "relay:write" as const;
+export const AuthPersonalAssistantScope = "assistant:use" as const;
 export const AuthRelayConfigureScope = "relay:configure" as const;
 export const AuthEnvironmentScope = Schema.Literals([
   AuthOrchestrationReadScope,
@@ -67,6 +68,7 @@ export const AuthEnvironmentScope = Schema.Literals([
   AuthRelayReadScope,
   AuthRelayWriteScope,
   AuthRelayConfigureScope,
+  AuthPersonalAssistantScope,
 ]);
 export type AuthEnvironmentScope = typeof AuthEnvironmentScope.Type;
 export const AuthEnvironmentScopes = Schema.Array(AuthEnvironmentScope);
@@ -174,6 +176,7 @@ export const AuthStandardClientScopes = [
 
 export const AuthAdministrativeClientScopes = [
   ...AuthStandardClientScopes,
+  AuthPersonalAssistantScope,
   AuthRelayConfigureScope,
 ] as const;
 

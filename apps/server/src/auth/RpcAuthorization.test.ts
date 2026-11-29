@@ -1,4 +1,6 @@
 import {
+  AuthPersonalAssistantScope,
+  AuthStandardClientScopes,
   AuthEnvironmentMaintainScope,
   AuthDiagnosticsReadScope,
   AuthFilesystemReadScope,
@@ -38,6 +40,11 @@ describe("RPC authorization scopes", () => {
     expect(new Set(Object.keys(RPC_REQUIRED_SCOPES))).toEqual(new Set(WsRpcGroup.requests.keys()));
   });
 
+  it("requires a separate personal grant for Lyd and orchestration read for saved history", () => {
+    expect(requiredScopeForRpcMethod(WS_METHODS.lydRequest)).toBe(AuthPersonalAssistantScope);
+    expect(AuthStandardClientScopes).not.toContain(AuthPersonalAssistantScope);
+    expect(requiredScopeForRpcMethod(WS_METHODS.brainBrowse)).toBe(AuthOrchestrationReadScope);
+  });
   it("keeps webhook delivery logs, which hold request bodies, behind operate scope", () => {
     for (const method of [
       WS_METHODS.scheduledTasksListWebhookDeliveries,

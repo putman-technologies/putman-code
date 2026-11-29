@@ -3,6 +3,10 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./linearBoard": {
+      "types": "./src/linearBoard.ts",
+      "import": "./src/linearBoard.ts"
+    },
     "./microsoftProfile": {
       "types": "./src/microsoftProfile.ts",
       "import": "./src/microsoftProfile.ts"

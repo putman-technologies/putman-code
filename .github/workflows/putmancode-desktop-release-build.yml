@@ -2,7 +2,7 @@ name: Build PutmanCode desktop release
 
 on:
   push:
-    branches: [release/1.0.0]
+    branches: [release/1.0.0, preview/workspace-pages-beta11]
   workflow_dispatch:
 
 permissions:
