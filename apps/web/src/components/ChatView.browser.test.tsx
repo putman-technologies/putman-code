@@ -437,6 +437,10 @@ it("opens the worktree base picker on Send while VPS refs are pending and preser
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
   });
+  const style = document.createElement("style");
+  style.textContent = stylesheet;
+  document.head.append(style);
+  using _style = { [Symbol.dispose]: () => style.remove() };
   await page.viewport(1440, 900);
   const refsReady = Promise.withResolvers<void>();
   using _list = answerRpc(WS_METHODS.vcsListRefs, () =>
@@ -464,6 +468,23 @@ it("opens the worktree base picker on Send while VPS refs are pending and preser
   const editor = page.getByTestId("composer-editor");
   const trigger = page.getByLabelText("Branch: Select ref", { exact: true }).first();
   const search = page.getByPlaceholder("Search refs...");
+  const trace: string[] = [];
+  const traceEvent = (event: Event) => {
+    const el =
+      event.target instanceof Element
+        ? event.target.closest("[aria-label],[data-slot],button,input")
+        : null;
+    trace.push(
+      [
+        event.type,
+        el?.getAttribute("aria-label") ?? el?.getAttribute("data-slot") ?? el?.tagName,
+        trigger.query()?.getAttribute("aria-expanded"),
+        document.activeElement?.getAttribute("placeholder"),
+      ].join(" "),
+    );
+  };
+  for (const event of ["mousedown", "mouseup", "click", "focusin"])
+    document.addEventListener(event, traceEvent, true);
   try {
     await expect.element(trigger, { timeout: 5_000 }).toBeEnabled();
     await userEvent.click(trigger);
@@ -476,7 +497,11 @@ it("opens the worktree base picker on Send while VPS refs are pending and preser
     await userEvent.click(send);
     await expect.element(search, { timeout: 4_000 }).toBeVisible();
     await expect.element(editor).toHaveTextContent("Review purchasing");
+  } catch (cause) {
+    throw new Error("Branch picker interaction: " + trace.join(" | "), { cause });
   } finally {
+    for (const event of ["mousedown", "mouseup", "click", "focusin"])
+      document.removeEventListener(event, traceEvent, true);
     refsReady.resolve();
   }
   await vi.waitFor(

@@ -132,11 +132,7 @@ export function BranchPicker({
           }}
         />
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-          {hideEmpty ? null : (
-            <ComboboxEmpty>
-              <T>No refs found.</T>
-            </ComboboxEmpty>
-          )}
+          <ComboboxEmpty>{hideEmpty ? statusText : <T>No refs found.</T>}</ComboboxEmpty>
           <div className="relative flex min-h-0 w-full max-h-56 flex-1 flex-col overflow-hidden">
             <ComboboxListVirtualized className="flex size-full min-h-0 min-w-0 flex-col">
               <LegendList<string>
@@ -198,7 +194,9 @@ export function BranchPicker({
             </Tooltip>
           ) : null}
           {notice ? <ComboboxStatus>{notice}</ComboboxStatus> : null}
-          {statusText ? <ComboboxStatus>{statusText}</ComboboxStatus> : null}
+          {statusText && (!hideEmpty || filteredItems.length > 0) ? (
+            <ComboboxStatus>{statusText}</ComboboxStatus>
+          ) : null}
           {onRetry ? (
             <button
               className="self-start px-3 py-2 text-xs font-medium underline"
