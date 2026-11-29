@@ -632,23 +632,28 @@ export function BranchToolbarBranchSelector({
   }, [projectCloneDone]);
   // A checkout made outside T3 Code, such as a clone finishing, leaves refs listed before it.
   const statusBranch = branchStatusQuery.data?.refName ?? null;
+  const checkoutIsListed =
+    trimmedBranchQuery === "" &&
+    statusBranch !== null &&
+    branchByName.get(statusBranch)?.current === true;
   const staleCheckoutKey =
     branchCwd !== null &&
     trimmedBranchQuery === "" &&
     branchRefState.data !== null &&
     branchRefState.error === null &&
     statusBranch !== null &&
-    branchByName.get(statusBranch)?.current !== true
+    !checkoutIsListed
       ? JSON.stringify([environmentId, branchCwd, statusBranch])
       : null;
   const repairedCheckout = useRef<string | null>(null);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a late first page may predate the checkout already reported by live status
   useEffect(() => {
+    if (checkoutIsListed) repairedCheckout.current = null;
     if (staleCheckoutKey !== null && repairedCheckout.current !== staleCheckoutKey) {
       repairedCheckout.current = staleCheckoutKey;
       refreshStaleRefs();
     }
-  }, [staleCheckoutKey]);
+  }, [checkoutIsListed, staleCheckoutKey]);
 
   // The server sets started threads' branches; defaulting here would detach the agent from its worktree.
   const threadStarted = serverSession !== null;

@@ -468,30 +468,6 @@ it("opens the worktree base picker on Send while VPS refs are pending and preser
   const editor = page.getByTestId("composer-editor");
   const trigger = page.getByLabelText("Branch: Select ref", { exact: true }).first();
   const search = page.getByPlaceholder("Search refs...");
-  const trace: string[] = [];
-  const traceEvent = (event: Event) => {
-    const el =
-      event.target instanceof Element
-        ? event.target.closest("[aria-label],[data-slot],button,input")
-        : null;
-    if (
-      event.type === "focusin" &&
-      el?.getAttribute("aria-label") === "Message New thread" &&
-      trigger.query()?.getAttribute("aria-expanded") === "true"
-    ) {
-      trace.push(new Error("Composer focus during branch selection").stack ?? "");
-    }
-    trace.push(
-      [
-        event.type,
-        el?.getAttribute("aria-label") ?? el?.getAttribute("data-slot") ?? el?.tagName,
-        trigger.query()?.getAttribute("aria-expanded"),
-        document.activeElement?.getAttribute("placeholder"),
-      ].join(" "),
-    );
-  };
-  for (const event of ["mousedown", "mouseup", "click", "focusin"])
-    document.addEventListener(event, traceEvent, true);
   try {
     await expect.element(trigger, { timeout: 5_000 }).toBeEnabled();
     await userEvent.click(trigger);
@@ -504,11 +480,7 @@ it("opens the worktree base picker on Send while VPS refs are pending and preser
     await userEvent.click(send);
     await expect.element(search, { timeout: 4_000 }).toBeVisible();
     await expect.element(editor).toHaveTextContent("Review purchasing");
-  } catch (cause) {
-    throw new Error("Branch picker interaction: " + trace.join(" | "), { cause });
   } finally {
-    for (const event of ["mousedown", "mouseup", "click", "focusin"])
-      document.removeEventListener(event, traceEvent, true);
     refsReady.resolve();
   }
   await vi.waitFor(
