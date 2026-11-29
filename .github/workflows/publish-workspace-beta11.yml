@@ -1,0 +1,27 @@
+name: Publish verified PutmanCode workspace beta
+on:
+  push:
+    branches: [ops/publish-workspace-beta11-1ea3d6170a]
+concurrency:
+  group: putmancode-desktop-beta11-release
+  cancel-in-progress: false
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/release-workspace
+      - name: Verify, assemble and publish the beta
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/release-workspace/publish.py
+      - name: Read the public manifests with the Beta 10 updater library
+        run: |
+          npm install --prefix "$RUNNER_TEMP/updater-check" --ignore-scripts --no-audit --no-fund electron-updater@6.8.9
+          node scripts/release-workspace/check-public.cjs
