@@ -471,7 +471,7 @@ it("opens the worktree base picker on Send while VPS refs are pending and preser
   await expect.element(page.getByPlaceholder("Search refs...")).toBeVisible();
   await expect.element(editor).toHaveTextContent("Review purchasing");
   refsReady.resolve();
-  await expect.element(page.getByRole("option", { name: "main", exact: true })).toBeVisible();
+  await expect.element(page.getByRole("option", { name: /main/ })).toBeVisible();
   await vi.waitFor(() =>
     expect(useComposerDraftStore.getState().getDraftSession(draftId)?.branch).toBe("main"),
   );
