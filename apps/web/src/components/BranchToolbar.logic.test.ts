@@ -51,6 +51,15 @@ describe("resolveBranchToolbarPrBranch", () => {
 });
 
 describe("resolveDefaultWorktreeBaseBranch", () => {
+  it("uses a listed local main when default metadata is missing and honors the advertised default", () => {
+    const main = { name: "main", isDefault: false, current: false };
+    expect(resolveDefaultWorktreeBaseBranch([main])).toBe("main");
+    expect(resolveDefaultWorktreeBaseBranch([{ ...main, isRemote: true }])).toBeNull();
+    expect(
+      resolveDefaultWorktreeBaseBranch([main, { ...main, name: "trunk", isDefault: true }]),
+    ).toBe("trunk");
+  });
+
   it("offers nothing while a clone has no refs, then the default branch once they are listed", () => {
     expect(resolveDefaultWorktreeBaseBranch([])).toBeNull();
     expect(

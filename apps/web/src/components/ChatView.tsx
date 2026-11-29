@@ -3001,6 +3001,7 @@ export default function ChatView(props: ChatViewProps) {
     setThreadError,
   });
   const { onSend } = useComposerSend({
+    openWorktreeBasePicker: () => branchToolbarRef.current?.openBranchPicker() ?? false,
     environmentId,
     routeThreadKey,
     currentRouteThreadKeyRef,

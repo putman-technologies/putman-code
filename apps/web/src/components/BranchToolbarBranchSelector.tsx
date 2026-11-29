@@ -79,7 +79,7 @@ import { BranchPicker, BranchPickerRefItem } from "./BranchPicker";
 import { stackedThreadToast, toastManager } from "./ui/toast";
 
 export interface BranchToolbarBranchSelectorHandle {
-  open: () => void;
+  open: () => boolean;
 }
 
 interface BranchToolbarBranchSelectorProps {
@@ -613,9 +613,10 @@ export function BranchToolbarBranchSelector({
     });
   };
 
-  const worktreeBaseBranchCandidate = isInitialBranchesLoadPending
-    ? null
-    : resolveDefaultWorktreeBaseBranch(refs);
+  const worktreeBaseBranchCandidate =
+    isInitialBranchesLoadPending || trimmedBranchQuery !== ""
+      ? null
+      : resolveDefaultWorktreeBaseBranch(refs);
 
   const projectCloneDone = useProjectClone(activeProjectRef)?.phase === "done";
   const refreshStaleRefs = useEffectEvent(() => {
@@ -631,14 +632,23 @@ export function BranchToolbarBranchSelector({
   }, [projectCloneDone]);
   // A checkout made outside T3 Code, such as a clone finishing, leaves refs listed before it.
   const statusBranch = branchStatusQuery.data?.refName ?? null;
-  const refreshRefsMissingStatusBranch = useEffectEvent((branch: string | null) => {
-    if (isInitialBranchesLoadPending || branch === null) return;
-    if (branchByName.get(branch)?.current !== true) refreshStaleRefs();
-  });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reloads refs from the server once per branch live status reports that they do not list as checked out
+  const staleCheckoutKey =
+    branchCwd !== null &&
+    trimmedBranchQuery === "" &&
+    branchRefState.data !== null &&
+    branchRefState.error === null &&
+    statusBranch !== null &&
+    branchByName.get(statusBranch)?.current !== true
+      ? JSON.stringify([environmentId, branchCwd, statusBranch])
+      : null;
+  const repairedCheckout = useRef<string | null>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a late first page may predate the checkout already reported by live status
   useEffect(() => {
-    refreshRefsMissingStatusBranch(statusBranch);
-  }, [statusBranch]);
+    if (staleCheckoutKey !== null && repairedCheckout.current !== staleCheckoutKey) {
+      repairedCheckout.current = staleCheckoutKey;
+      refreshStaleRefs();
+    }
+  }, [staleCheckoutKey]);
 
   // The server sets started threads' branches; defaulting here would detach the agent from its worktree.
   const threadStarted = serverSession !== null;
@@ -666,6 +676,7 @@ export function BranchToolbarBranchSelector({
   const handleOpenChange = (open: boolean) => {
     setIsBranchMenuOpen(open);
     if (open && !isBranchMenuOpen && branchCwd !== null) {
+      if (branchRefState.data === null || branchRefState.error) branchRefState.refresh();
       void refreshLocalStatusForPicker({
         environmentId,
         input: { cwd: branchCwd, localOnly: true },
@@ -680,11 +691,12 @@ export function BranchToolbarBranchSelector({
     ref,
     () => ({
       open: () => {
-        if (isInitialBranchesLoadPending || isBranchActionPending) return;
+        if (branchCwd === null || isBranchActionPending) return false;
         handleOpenChange(true);
+        return true;
       },
     }),
-    [handleOpenChange, isBranchActionPending, isInitialBranchesLoadPending],
+    [branchCwd, handleOpenChange, isBranchActionPending],
   );
 
   const triggerLabel = resolveBranchTriggerLabel(
@@ -818,7 +830,9 @@ export function BranchToolbarBranchSelector({
       hasNextPage={hasNextPage}
       isFetchingNextPage={isFetchingNextPage}
       onLoadNext={branchRefState.loadNext}
-      statusText={branchStatusText}
+      statusText={branchRefState.error ?? branchStatusText}
+      onRetry={branchRefState.error ? branchRefState.refresh : undefined}
+      hideEmpty={isInitialBranchesLoadPending || branchRefState.error !== null}
       notice={
         refs.some((refName) => isWorktreeChangeBlockedForRef(refName))
           ? messages(WORKTREE_CHANGE_BLOCKED_MESSAGE)
@@ -883,7 +897,7 @@ export function BranchToolbarBranchSelector({
               )
             }
             className="min-w-0 max-w-full active:scale-100"
-            disabled={isInitialBranchesLoadPending || isBranchActionPending}
+            disabled={branchCwd === null || isBranchActionPending}
             // NVDA browse mode re-reads a combobox when its attributes change, not when its text does.
             aria-label={gt("Branch: {branch}", { branch: triggerLabel })}
           >

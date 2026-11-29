@@ -431,6 +431,53 @@ it("a question that opens while a stashed file is checked keeps a machine stash"
   usePromptStashStore.getState().takeEntry("stash-late-question");
 });
 
+it("opens the worktree base picker on Send while VPS refs are pending and preserves the draft", async () => {
+  using _environment = installFakeEnvironment([]);
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const refsReady = Promise.withResolvers<void>();
+  using _list = answerRpc(WS_METHODS.vcsListRefs, () =>
+    Effect.promise(async () => {
+      await refsReady.promise;
+      return {
+        refs: [{ name: "main", isDefault: true, current: true, worktreePath: null }],
+        isRepo: true,
+        hasPrimaryRemote: true,
+        totalCount: 1,
+        nextCursor: null,
+      };
+    }),
+  );
+  const draftId = DraftId.make("draft-pending-base");
+  const drafts = useComposerDraftStore.getState();
+  drafts.setProjectDraftThreadId(scopeProjectRef(ENVIRONMENT_ID, PROJECT_ID), draftId, {
+    threadId: ThreadId.make("thread-pending-base"),
+    envMode: "worktree",
+    environmentSelection: "manual",
+  });
+  drafts.setPrompt(draftId, "Review purchasing");
+  const router = getRouter(createMemoryHistory({ initialEntries: [`/draft/${draftId}`] }));
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, { router: false });
+  const editor = page.getByTestId("composer-editor");
+  await expect.element(page.getByText("render", { exact: true }).first()).toBeVisible();
+  await expect
+    .element(page.getByRole("combobox", { name: "Branch: Select ref" }).first())
+    .toBeEnabled();
+  await userEvent.click(editor);
+  await userEvent.keyboard("{Enter}");
+  await expect.element(page.getByPlaceholder("Search refs...")).toBeVisible();
+  await expect.element(editor).toHaveTextContent("Review purchasing");
+  refsReady.resolve();
+  await expect.element(page.getByRole("option", { name: "main", exact: true })).toBeVisible();
+  await vi.waitFor(() =>
+    expect(useComposerDraftStore.getState().getDraftSession(draftId)?.branch).toBe("main"),
+  );
+  await expect.element(editor).toHaveTextContent("Review purchasing");
+});
+
 it("a new draft does not load its reserved thread before the server lists it", async () => {
   using _environment = installFakeEnvironment([]);
   using fetchSpy = vi.spyOn(globalThis, "fetch");

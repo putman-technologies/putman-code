@@ -253,9 +253,15 @@ export function isBranchHoldCurrent(
  * during a clone the status names an unborn HEAD that no ref backs.
  */
 export function resolveDefaultWorktreeBaseBranch(
-  refs: ReadonlyArray<Pick<VcsRef, "name" | "isDefault" | "current">>,
+  refs: ReadonlyArray<Pick<VcsRef, "name" | "isDefault" | "current" | "isRemote">>,
 ): string | null {
-  return (refs.find((ref) => ref.isDefault) ?? refs.find((ref) => ref.current))?.name ?? null;
+  return (
+    (
+      refs.find((ref) => ref.isDefault) ??
+      refs.find((ref) => ref.name === "main" && !ref.isRemote) ??
+      refs.find((ref) => ref.current)
+    )?.name ?? null
+  );
 }
 
 export function resolveBranchTriggerLabel(
