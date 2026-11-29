@@ -474,6 +474,13 @@ it("opens the worktree base picker on Send while VPS refs are pending and preser
       event.target instanceof Element
         ? event.target.closest("[aria-label],[data-slot],button,input")
         : null;
+    if (
+      event.type === "focusin" &&
+      el?.getAttribute("aria-label") === "Message New thread" &&
+      trigger.query()?.getAttribute("aria-expanded") === "true"
+    ) {
+      trace.push(new Error("Composer focus during branch selection").stack ?? "");
+    }
     trace.push(
       [
         event.type,
