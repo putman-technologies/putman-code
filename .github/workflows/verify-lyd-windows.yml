@@ -1,7 +1,7 @@
 name: Verify Windows Beta 10 to Beta 11 update
 on:
   push:
-    branches: [qa/verify-lyd-windows-upgrade]
+    branches: [qa/verify-windows-workspace-1ea3d6170a]
 permissions:
   contents: read
   actions: read
@@ -31,8 +31,8 @@ jobs:
         run: |
           set -euo pipefail
           repo=putman-technologies/putman-code
-          gh run view 45738027816 -R "$repo" --json headSha,conclusion | jq -e '.headSha=="9b081c15962694c092ece6ba74c58fbd87050579" and .conclusion=="success"'
-          gh run download 45738027816 -R "$repo" -n PutmanCode-1.0.0-beta.11-Windows-x64 -D feed
+          gh run view 46318362473 -R "$repo" --json headSha,conclusion | jq -e '.headSha=="1ea3d6170a7343846c18bbee91e83c91b91994d8" and .conclusion=="success"'
+          gh run download 46318362473 -R "$repo" -n PutmanCode-1.0.0-beta.11-Windows-x64 -D feed
           gh release download v1.0.0-beta.10 -R "$repo" -p Putman-Code-1.0.0-beta.10-x64.exe -D feed/previous
       - name: Install native test tools in isolation
         shell: bash
