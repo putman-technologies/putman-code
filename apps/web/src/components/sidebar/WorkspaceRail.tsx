@@ -1,4 +1,4 @@
-import { useLocation, useNavigate } from "@tanstack/react-router";
+import { useLocation, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   BrainIcon,
   LayersIcon,
@@ -26,6 +26,10 @@ export function WorkspaceRail() {
     home = useNavigateToMainApp();
   const { isMobile, setOpenMobile } = useSidebar();
   const path = useLocation({ select: (loc) => loc.pathname });
+  const inProjectThread = useRouterState({
+    select: (state) =>
+      state.matches.some((match) => match.routeId === "/_chat/$environmentId/$threadId"),
+  });
   const [board, save] = useLocalStorage("putmancode:linear-board", "", Schema.String);
   const [editing, edit] = useState(false),
     [draft, setDraft] = useState(""),
@@ -53,7 +57,11 @@ export function WorkspaceRail() {
     {
       label: gt("Projects"),
       icon: LayersIcon,
-      active: path === "/" || path.startsWith("/threads/") || path.startsWith("/draft/"),
+      active:
+        inProjectThread ||
+        path === "/" ||
+        path.startsWith("/threads/") ||
+        path.startsWith("/draft/"),
       click: () => follow(() => void home()),
     },
     {
