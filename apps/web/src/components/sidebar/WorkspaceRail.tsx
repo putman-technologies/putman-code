@@ -119,7 +119,7 @@ export function WorkspaceRail() {
                 aria-label={label}
                 aria-current={active ? "page" : undefined}
                 onClick={click}
-                className="flex size-9 items-center justify-center rounded-lg text-sidebar-muted-foreground transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-sidebar-row-hover aria-[current=page]:text-sidebar-foreground"
+                className="flex size-9 items-center justify-center rounded-lg text-sidebar-muted-foreground transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-[current=page]:bg-sidebar-row-hover aria-[current=page]:text-sidebar-foreground"
               />
             }
           >
@@ -129,15 +129,21 @@ export function WorkspaceRail() {
         </Tooltip>
       ))}
       {board && (
-        <button
-          type="button"
-          title={gt("Change Linear board")}
-          aria-label={gt("Change Linear board")}
-          className="mt-auto mb-2 rounded p-2 text-sidebar-muted-foreground hover:bg-sidebar-row-hover"
-          onClick={configure}
-        >
-          <PencilIcon className="size-3.5" />
-        </button>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <button
+                type="button"
+                aria-label={gt("Change Linear board")}
+                className="mt-auto mb-2 rounded p-2 text-sidebar-muted-foreground hover:bg-sidebar-row-hover"
+                onClick={configure}
+              />
+            }
+          >
+            <PencilIcon className="size-3.5" />
+          </TooltipTrigger>
+          <TooltipPopup side="right">{gt("Change Linear board")}</TooltipPopup>
+        </Tooltip>
       )}
       <Dialog open={editing} onOpenChange={edit}>
         <DialogContent>

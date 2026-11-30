@@ -59,9 +59,10 @@ function Chat({ project, sessionId }: { project: EnvironmentProject; sessionId: 
   const execute = useAtomCommand(ao.act, { reportFailure: false });
   const data = result._tag === "Success" ? result.value : null;
   const last = data?.messages.at(-1);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Follow the last rendered message in the DOM while the reader stays at the bottom.
   useEffect(() => {
-    if (!before && pinned.current) bottom.current?.scrollIntoView({ block: "nearest" });
-  }, [before, last?.sequence, last?.text]);
+    if (!before && last && pinned.current) bottom.current?.scrollIntoView({ block: "nearest" });
+  }, [before, last]);
   async function send() {
     if (locked.current || !draft.trim()) return;
     locked.current = true;

@@ -47,7 +47,7 @@ export default function OrchestratorPage() {
         <WorkflowIcon className="size-4" />
         <h1 className="text-sm font-semibold">{gt("Orchestrator")}</h1>
       </WorkspacePageHeader>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto scrollbar-gutter-both">
         <div className="mx-auto grid max-w-3xl gap-7 px-5 py-8 sm:px-8">
           {project ? (
             <>

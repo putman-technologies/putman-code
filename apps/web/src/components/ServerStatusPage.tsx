@@ -25,7 +25,7 @@ export function ServerStatusPage() {
         <ServerIcon className="size-4" />
         <h1 className="text-sm font-semibold">{gt("Server Status")}</h1>
       </WorkspacePageHeader>
-      <div className="min-h-0 flex-1 overflow-auto">
+      <div className="min-h-0 flex-1 overflow-auto scrollbar-gutter-both">
         <div className="mx-auto max-w-3xl space-y-8 px-5 py-8 sm:px-8">
           <section>
             <h2 className="text-xl font-medium">{gt("Server connections")}</h2>
