@@ -1,0 +1,79 @@
+name: Stage Beta 14 with in-app Tasks
+on:
+  push:
+    branches: [verify/beta14-tasks-stage-8d3e103a]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: putmancode-beta14-draft-staging
+  cancel-in-progress: false
+jobs:
+  stage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Verify the source and prepare the matching companion packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: putman-technologies/putman-code
+          SOURCE: 8d3e103acbf8f746dbc2f3daac791fc96629fae5
+        shell: bash
+        run: |
+          set -euo pipefail
+          api="repos/$GH_REPO"
+          [[ "$(gh api "$api/pulls/8" --jq .head.sha)" == "$SOURCE" ]]
+          [[ "$(gh api "$api/actions/runs/46487863713" --jq .head_sha)" == "$SOURCE" ]]
+          gh api "$api/actions/runs/46487875172" | jq -e --arg src "$SOURCE" '.head_sha == $src and .conclusion == "success"' >/dev/null
+          mkdir packages
+          for arch in arm64 x64; do
+            case "$arch" in
+              arm64) id=15411910074; digest=66b4c50c977a353a9dd04fd6f38c554489dae28f63eb0c90dc73bcb7eee0dc7f ;;
+              x64) id=15410017618; digest=b36637cc5cd0321f8c4d72fe9f819e858ec78978719e1bb4e509f61c06440150 ;;
+            esac
+            gh api "$api/actions/artifacts/$id" | jq -e --arg src "$SOURCE" --arg name "ssh-linux-$arch" '.name == $name and .workflow_run.id == 46487863713 and .workflow_run.head_sha == $src and (.expired | not)' > /dev/null
+            gh api "$api/actions/artifacts/$id/zip" > artifact.zip
+            echo "$digest  artifact.zip" | sha256sum -c -
+            name="t3-1.0.0-beta.14-linux-$arch.tar.gz"
+            [[ "$(unzip -Z1 artifact.zip)" == "$name" ]]
+            unzip -p artifact.zip "$name" > "packages/$name"
+          done
+          gh api "$api/releases/tags/v1.0.0-beta.13" > previous.json
+          jq -e '.prerelease and (.draft|not)' previous.json > /dev/null
+          for name in beta.yml Putman-Code-1.0.0-beta.12-x64.exe Putman-Code-1.0.0-beta.12-x64.exe.blockmap; do
+            gh release download v1.0.0-beta.13 --pattern "$name" --dir packages
+            digest=$(jq -er --arg name "$name" '.assets[] | select(.name == $name and .state == "uploaded") | .digest | sub("^sha256:";"")' previous.json)
+            echo "$digest  packages/$name" | sha256sum -c -
+          done
+      - name: Stage the new draft and preserve the superseded draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: putman-technologies/putman-code
+          SOURCE: 8d3e103acbf8f746dbc2f3daac791fc96629fae5
+        shell: bash
+        run: |
+          set -euo pipefail
+          api="repos/$GH_REPO"
+          tag=v1.0.0-beta.14
+          stage=staging-mac-beta14-tasks-8d3e103acb
+          backup=staging-superseded-mac-beta14-c14f7e3b67
+          old=463467144
+          [[ "$(gh api "$api/git/matching-refs/tags/$tag" --jq 'length')" == 0 ]]
+          gh api "$api/releases/$old" | jq -e --arg tag "$tag" --arg backup "$backup" '.draft and .prerelease and .target_commitish == "c14f7e3b67de626428fee11af5d52d08e924610e" and (.tag_name == $tag or .tag_name == $backup)' > /dev/null
+          gh api --paginate "$api/releases?per_page=50" --slurp > releases.json
+          id=$(jq -re --arg src "$SOURCE" --arg tag "$tag" --arg stage "$stage" '[.[][] | select(.draft and .target_commitish == $src and (.tag_name == $stage or .tag_name == $tag))] | if length <= 1 then (.[0].id // 0) else error("duplicate candidates") end' releases.json)
+          if [[ "$id" == 0 ]]; then
+            jq -n --arg s "$stage" --arg src "$SOURCE" '{tag_name:$s,target_commitish:$src,name:"PutmanCode Beta 14 for Mac",body:"Includes the Orchestrator chat updates and the in-app Tasks board. Signed Mac upgrade verification is pending.",draft:true,prerelease:true}' > draft.json
+            id=$(gh api -X POST "$api/releases" --input draft.json --jq .id)
+          fi
+          current=$(gh api "$api/releases/$id" --jq .tag_name)
+          for p in packages/*; do
+            name=$(basename "$p")
+            digest="sha256:$(sha256sum "$p" | cut -d' ' -f1)"
+            prior=$(gh api "$api/releases/$id" | jq -r --arg n "$name" '.assets[] | select(.name == $n) | .digest')
+            if [[ -z "$prior" ]]; then gh release upload "$current" "$p"; else [[ "$prior" == "$digest" ]]; fi
+            gh api "$api/releases/$id" | jq -e --arg n "$name" --arg d "$digest" 'any(.assets[]; .name == $n and .state == "uploaded" and .digest == $d)' >/dev/null
+          done
+          gh api -X PATCH "$api/releases/$old" -f tag_name="$backup" -f name="Superseded Beta 14 Mac candidate (c14f7e3b67)" -F draft=true --silent
+          gh api -X PATCH "$api/releases/$id" -f tag_name="$tag" -F draft=true -F prerelease=true | jq -e --arg src "$SOURCE" --arg tag "$tag" '.draft and .prerelease and .tag_name == $tag and .target_commitish == $src'
+          echo "Staged draft $id at $SOURCE" >> "$GITHUB_STEP_SUMMARY"
