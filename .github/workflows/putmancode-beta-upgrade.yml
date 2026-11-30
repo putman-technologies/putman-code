@@ -1,7 +1,7 @@
-name: Verify packaged PutmanCode beta updates
+name: Verify Beta 14 on the Xcode 27 ARM runner
 on:
   push:
-    branches: ["verify/desktop-beta-*"]
+    branches: ["verify/desktop-beta-14-mac-xcode27-8d3e103acb"]
 
 permissions:
   contents: read
@@ -32,38 +32,32 @@ jobs:
           repo="$GITHUB_REPOSITORY"
           draft=$(gh release view "v$version" --repo "$repo" --json isDraft,targetCommitish)
           sha=$(jq -er 'select(.isDraft) | .targetCommitish' <<<"$draft")
-          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
-          if [[ "$sha" != "$GITHUB_SHA" ]]; then
-            git fetch --no-tags --depth=1 origin "$sha"
-            git diff --exit-code "$sha" HEAD -- . ':!scripts/verify-putmancode-beta-upgrade.mjs' ':!.github/workflows/putmancode-beta-upgrade.yml'
-          fi
-          run=$(gh run list --repo "$repo" --workflow putmancode-desktop-release-build.yml --commit "$sha" --status success --json headBranch,databaseId --jq '[.[] | select(.headBranch == "release/1.0.0" or .headBranch == "preview/workspace-pages-beta11")][0].databaseId')
-          [[ "$run" =~ ^[0-9]+$ ]]
-          gh release download "v$version" --repo "$repo" --pattern SHA256SUMS
-          assets=$(gh release view "v$version" --repo "$repo" --json assets)
-          for arch in x64 arm64; do
-            file="t3-$version-linux-$arch.tar.gz"
-            digest=$(jq -er --arg file "$file" '.assets[] | select(.name == $file) | .digest | select(startswith("sha256:"))' <<<"$assets")
-            grep -Fx "${digest#sha256:}  $file" SHA256SUMS
-          done
+          [[ "$sha" == "8d3e103acbf8f746dbc2f3daac791fc96629fae5" && "$version" == "1.0.0-beta.14" ]]
+          git fetch --no-tags --depth=1 origin "$sha"
+          git diff --exit-code "$sha" HEAD -- . ':!.github/workflows/putmancode-beta-upgrade.yml'
           gh release download "v$version" --repo "$repo" --dir mac --pattern '*-arm64.zip*' --pattern 'beta-mac.yml'
-          gh release download "v$version" --repo "$repo" --dir windows --pattern '*.exe*' --pattern 'beta.yml'
-          [[ "$version" =~ ^([0-9]+\.[0-9]+\.[0-9]+)-beta\.([1-9][0-9]*)$ ]]
-          previous="${BASH_REMATCH[1]}-beta.$((BASH_REMATCH[2] - 1))"
+          previous=1.0.0-beta.13
           gh release view "v$previous" --repo "$repo" --json isDraft,isPrerelease | jq -e '.isPrerelease and (.isDraft | not)' >/dev/null
           gh release download "v$previous" --repo "$repo" --dir mac/previous --pattern "PutmanCode-$previous-macOS-arm64.dmg"
-          gh release download "v$previous" --repo "$repo" --dir windows/previous --pattern "Putman-Code-$previous-x64.exe"
+          gh api "repos/$repo/releases/463803027" > draft.json
+          jq -e --arg src "$sha" '.draft and .prerelease and .target_commitish == $src and .tag_name == "v1.0.0-beta.14"' draft.json > /dev/null
+          for n in "Putman-Code-$version-arm64.zip" "Putman-Code-$version-arm64.zip.blockmap" beta-mac.yml; do
+            d=$(jq -er --arg n "$n" '.assets[] | select(.name == $n and .state == "uploaded") | .digest | capture("^sha256:(?<d>[0-9a-f]{64})$").d' draft.json)
+            echo "$d  $n" >> mac/tested.sha256
+          done
+          (cd mac && sha256sum --check tested.sha256)
+          (cd mac && sha256sum --check - <<'HASHES'
+          4a625f87be91b9b60f83b35cb994c418ff1e9d205434a03b9101aa3cf15ba3d9  Putman-Code-1.0.0-beta.14-arm64.zip
+          8eece9c27339ee6b254d86608ea077a54d63de140145b1df316206a90306b57b  Putman-Code-1.0.0-beta.14-arm64.zip.blockmap
+          88f5246b34a3ed2a9b8b1be3b841341bbf5df15d15648ce5e4d9b71466e3a6f4  beta-mac.yml
+          76707892303124544b32ad09dcf53467712afec42842a22d336287d63e415729  previous/PutmanCode-1.0.0-beta.13-macOS-arm64.dmg
+          HASHES
+          )
           echo "previous=$previous" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: mac-upgrade-inputs
           path: mac/
-          retention-days: 2
-          compression-level: 0
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: windows-upgrade-inputs
-          path: windows/
           retention-days: 2
           compression-level: 0
 
@@ -75,10 +69,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-26
+          - os: xcode-27
             platform: mac
-          - os: windows-2025
-            platform: windows
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -87,6 +79,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             /apps/desktop/package.json
+            /scripts/smoke-desktop-app.ts
             /scripts/verify-putmancode-beta-upgrade.mjs
             /scripts/fixtures/desktop-launch/statev2.sqlite
           sparse-checkout-cone-mode: false
@@ -104,18 +97,21 @@ jobs:
           mkdir verification
           cp scripts/verify-putmancode-beta-upgrade.mjs verification/
           pw=$(node -p 'require("./apps/desktop/package.json").dependencies["playwright-core"]')
+          cp scripts/smoke-desktop-app.ts verification/
+          cp -R scripts/fixtures verification/fixtures
           cd verification
           npm install --no-audit --no-fund --ignore-scripts "playwright-core@$pw" "@electron/asar@4.3.0"
-      - name: Upgrade the installed Windows app and confirm relaunch
-        if: runner.os == 'Windows'
-        shell: pwsh
+      - name: Launch signed Beta 14 and exercise the in-app Tasks board
+        shell: bash
         run: |
-          $version = (Get-Content apps/desktop/package.json -Raw | ConvertFrom-Json).version
-          $previous = (Get-Item feed/previous/*.exe).FullName
-          $target = Join-Path $env:LOCALAPPDATA 'Programs\PutmanCodeBetaVerification'
-          $result = Start-Process -FilePath $previous -ArgumentList @('/S', "/D=$target") -Wait -PassThru
-          if ($result.ExitCode -ne 0) { throw "Baseline installation failed" }
-          node verification/verify-putmancode-beta-upgrade.mjs "$target\PutmanCode.exe" (Resolve-Path feed).Path $version $env:PREVIOUS_VERSION
+          set -euo pipefail
+          version=$(node -p 'require("./apps/desktop/package.json").version')
+          check="$RUNNER_TEMP/check-signed-app"
+          mkdir -p "$check"
+          ditto -x -k "feed/Putman-Code-$version-arm64.zip" "$check"
+          app="$check/PutmanCode.app"
+          codesign --verify --deep --strict -R='identifier "com.putmantechnologies.putmancode" and certificate leaf = H"DE4A601661E79463F683ED16FC08DDEA6AF8294C"' "$app"
+          node verification/smoke-desktop-app.ts --check-sidebar --executable "$app/Contents/MacOS/PutmanCode" --artifacts-dir "$RUNNER_TEMP/sidebar-check"
       - name: Upgrade the installed Mac app and confirm relaunch
         if: runner.os == 'macOS'
         shell: bash
@@ -131,7 +127,7 @@ jobs:
           previous="$RUNNER_TEMP/previous-app/PutmanCode.app"
           candidate="$RUNNER_TEMP/new-app/PutmanCode.app"
           requirement=$(codesign -dr- "$previous" 2>&1 | sed -n 's/^designated => //p')
-          [[ "$requirement" == *"certificate leaf"* ]]
+          [[ "$requirement" == *'certificate leaf = H"DE4A601661E79463F683ED16FC08DDEA6AF8294C"'* || "$requirement" == *'certificate leaf = H"de4a601661e79463f683ed16fc08ddea6af8294c"'* ]]
           codesign --verify --deep --strict -R="$requirement" "$candidate"
           if codesign --verify -R="$requirement" /usr/bin/true 2>/dev/null; then exit 1; fi
           node verification/verify-putmancode-beta-upgrade.mjs "$previous/Contents/MacOS/PutmanCode" "$PWD/feed" "$version" "$PREVIOUS_VERSION"
@@ -147,3 +143,144 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
+
+
+  check_primary:
+    needs: upgrade
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    outputs:
+      use_fallback: ${{ steps.decide.outputs.use_fallback }}
+    steps:
+      - id: decide
+        name: Allow fallback publication only after a primary runner allocation failure
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/actions/runs/46493940722"
+          for i in {1..46}; do
+            gh api "$api" > primary.json
+            jq -e '.head_sha == "e72dab3084a40e8bb3da1e4542cd25a874e00547"' primary.json >/dev/null
+            if jq -e '.status == "completed"' primary.json >/dev/null; then
+              if jq -e '.conclusion == "success"' primary.json >/dev/null; then
+                echo "use_fallback=false" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              gh api "$api/jobs?per_page=100" | jq -e '
+                any(.jobs[]; .name == "inputs" and .conclusion == "success") and
+                any(.jobs[]; .name == "upgrade (macos-15, mac)" and .conclusion == "cancelled" and ((.runner_name // "") == "") and (.steps | length) == 0)
+              ' >/dev/null
+              echo "use_fallback=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep 30
+          done
+          exit 1
+
+  publish:
+    needs: [inputs, upgrade, check_primary]
+    if: needs.check_primary.outputs.use_fallback == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: putman-technologies/putman-code
+      SOURCE: 8d3e103acbf8f746dbc2f3daac791fc96629fae5
+      TAG: v1.0.0-beta.14
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: mac-upgrade-inputs
+          path: tested
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: verified-beta-dmg
+          path: image
+      - name: Verify the exact tested files and publish the Mac prerelease
+        shell: bash
+        run: |
+          set -euo pipefail
+          api="repos/$GH_REPO"
+          state() { gh api "$api/releases/463803027"; }
+          state | jq -e --arg src "$SOURCE" --arg tag "$TAG" '.target_commitish == $src and .tag_name == $tag and .prerelease' > /dev/null
+          gh api "$api/actions/runs/46487863713" | jq -e --arg src "$SOURCE" '.head_sha == $src' >/dev/null
+          gh api "$api/actions/runs/46487863713/jobs?per_page=100" > jobs.json
+          jq -e '
+            ([.jobs[] | select(.name != "Package and launch on macOS")] | length == 8 and all(.[]; .conclusion == "success")) and
+            ([.jobs[] | select(.name == "Package and launch on macOS")] | length == 1 and all(.[]; .conclusion == "success" or
+              (.status != "completed" and (.runner_name // "") == "") or (.conclusion == "cancelled" and (.runner_name // "") == "" and (.steps|length)==0)))
+          ' jobs.json > /dev/null
+          gh api "$api/actions/runs/46487875172" | jq -e --arg src "$SOURCE" '.head_sha == $src and .conclusion == "success"' >/dev/null
+          gh api "$api/actions/runs/46489200457" | jq -e '.conclusion == "success"' >/dev/null
+          (cd tested && sha256sum -c tested.sha256)
+          mkdir assets
+          for f in tested/beta-mac.yml tested/Putman-Code-*; do cp "$f" assets/; done
+          cp image/PutmanCode-1.0.0-beta.14-macOS-arm64.dmg assets/
+          for n in beta.yml Putman-Code-1.0.0-beta.12-x64.exe Putman-Code-1.0.0-beta.12-x64.exe.blockmap t3-1.0.0-beta.14-linux-arm64.tar.gz t3-1.0.0-beta.14-linux-x64.tar.gz; do gh release download "$TAG" --pattern "$n" --dir assets; done
+          (cd assets && sha256sum -c - <<'PINS'
+          b0dcb50e6ba7cb021fa0804ebd055f49532cf38e35814f44fbd52b8a6e5a0729  beta.yml
+          1dcca7ae0e030b0f4f33854d77a62202bd78b568882028b2b4fd1d81dcb3f04c  Putman-Code-1.0.0-beta.12-x64.exe
+          37ea0a62422463aced0727e3199fdaa823fc2135fe1986fa6f6e5c12eaae8c96  Putman-Code-1.0.0-beta.12-x64.exe.blockmap
+          7aafb6a73db3f142e627d9f4c77abb7e06a3076e034760cd13820e4f2f682b86  t3-1.0.0-beta.14-linux-arm64.tar.gz
+          a87cc17b8df3a3680b0f8c54917f813168c5911a5c507454fec12d2354c3c074  t3-1.0.0-beta.14-linux-x64.tar.gz
+          PINS
+          )
+          (cd assets && sha256sum * > ../SHA256SUMS)
+          cp SHA256SUMS assets/
+          for n in PutmanCode-1.0.0-beta.14-macOS-arm64.dmg SHA256SUMS; do
+            digest="sha256:$(sha256sum "assets/$n" | cut -d' ' -f1)"
+            prior=$(state | jq -r --arg n "$n" '.assets[] | select(.name == $n) | .digest')
+            if [[ -z "$prior" ]]; then
+              state | jq -e '.draft' >/dev/null
+              gh release upload "$TAG" "assets/$n"
+            else
+              [[ "$prior" == "$digest" ]]
+            fi
+          done
+          validate_assets() {
+            state > release.json
+            jq -e --arg src "$SOURCE" --arg tag "$TAG" '.target_commitish == $src and .tag_name == $tag and .prerelease and (.assets | length) == 10' release.json > /dev/null
+            for f in assets/*; do
+              n=$(basename "$f")
+              d="sha256:$(sha256sum "$f" | cut -d' ' -f1)"
+              jq -e --arg n "$n" --arg d "$d" 'any(.assets[]; .name == $n and .state == "uploaded" and .digest == $d)' release.json >/dev/null
+            done
+          }
+          validate_assets
+          gh api "$api/git/matching-refs/tags/$TAG" | jq -e --arg tag "refs/tags/$TAG" --arg src "$SOURCE" 'all(.[]; .ref != $tag or (.object.type == "commit" and .object.sha == $src))' > /dev/null
+          if jq -e .draft release.json >/dev/null; then
+            cat > notes.md <<'NOTES'
+          Open **Tasks** in the sidebar to work with your saved Linear board and open issues inside PutmanCode.
+
+          Orchestrator conversations support Markdown, Enter to send, Shift+Enter for a new line, command approval prompts and model selection. Update or reconnect the SSH project server to use the new chat controls.
+
+          **Updating from Beta 13 on an Apple silicon Mac** — Choose **Check for updates**, download Beta 14, then restart. For a fresh install, download the Apple silicon DMG. This release includes the matching Linux SSH companions. The Windows update feed continues to offer Beta 12.
+          NOTES
+            gh release edit "$TAG" --draft=false --prerelease --latest=false --notes-file notes.md
+          fi
+          validate_assets
+          jq -e '(.draft|not) and .published_at' release.json >/dev/null
+          [[ "$(gh api "$api/git/ref/tags/$TAG" --jq .object.sha)" == "$SOURCE" ]]
+      - name: Verify the public Mac update feed
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://github.com/$GH_REPO/releases"
+          for i in {1..12}; do
+            if curl -fsSL --max-time 30 "$base/download/$TAG/beta-mac.yml" -o public.yml &&
+               cmp public.yml assets/beta-mac.yml &&
+               curl -fsSL --max-time 30 "$base/download/$TAG/SHA256SUMS" -o public.sums &&
+               cmp public.sums SHA256SUMS &&
+               curl -fsSL --max-time 30 -H 'Cache-Control: no-cache' "$base.atom" -o public.atom &&
+               python3 -c 'import os, xml.etree.ElementTree as E; assert E.parse("public.atom").findtext("{*}entry/{*}id").endswith("/"+os.environ["TAG"])'; then
+              echo "Public Mac beta feed verified" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1
