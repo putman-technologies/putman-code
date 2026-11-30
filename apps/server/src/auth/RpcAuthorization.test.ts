@@ -43,6 +43,12 @@ describe("RPC authorization scopes", () => {
   it("requires a separate personal grant for Lyd and orchestration read for saved history", () => {
     expect(requiredScopeForRpcMethod(WS_METHODS.lydRequest)).toBe(AuthPersonalAssistantScope);
     expect(AuthStandardClientScopes).not.toContain(AuthPersonalAssistantScope);
+    expect(requiredScopeForRpcMethod(WS_METHODS.agentOrchestratorChat)).toBe(
+      AuthOrchestrationReadScope,
+    );
+    expect(requiredScopeForRpcMethod(WS_METHODS.agentOrchestratorDirectory)).toBe(
+      AuthOrchestrationReadScope,
+    );
     expect(requiredScopeForRpcMethod(WS_METHODS.agentOrchestratorAct)).toBe(
       AuthTerminalOperateScope,
     );

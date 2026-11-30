@@ -67,7 +67,12 @@ const descriptor = {
   // A matching version, since a mismatch adds an update banner a typical user never sees.
   serverVersion: APP_VERSION,
   orchestrationProtocolVersion: ORCHESTRATION_PROTOCOL_VERSION,
-  capabilities: { repositoryIdentity: true, sideChats: true, agentOrchestrator: true },
+  capabilities: {
+    repositoryIdentity: true,
+    sideChats: true,
+    agentOrchestrator: true,
+    agentOrchestratorChat: true,
+  },
 };
 const auth = {
   policy: "loopback-browser",
@@ -106,7 +111,6 @@ const decodeServerConfig = Schema.decodeUnknownSync(ServerConfig);
 const makeServerConfig = (
   providers: ReadonlyArray<unknown>,
   supportsIssues = false,
-  supportsOrchestratorChat = false,
 ): ServerConfig => ({
   ...decodeServerConfig({
     environment: {
@@ -114,7 +118,6 @@ const makeServerConfig = (
       capabilities: {
         ...descriptor.capabilities,
         issues: supportsIssues,
-        agentOrchestratorChat: supportsOrchestratorChat,
       },
     },
     auth,
@@ -447,6 +450,7 @@ const subscribe = <A>(first: ReadonlyArray<A>, register?: (queue: Queue.Queue<A>
   );
 
 const handlers: Record<string, (input: never) => unknown> = {
+  [WS_METHODS.agentOrchestratorDirectory]: () => Effect.succeed([]),
   // Recorded, and accepted only when the scenario asks, since a pending command holds every
   // later command on its thread. Accepted commands' events never arrive.
   [ORCHESTRATION_V2_WS_METHODS.dispatchCommand]: (command: OrchestrationV2Command) =>
@@ -602,7 +606,6 @@ const encodedDescriptor = Schema.encodeSync(ExecutionEnvironmentDescriptor)(
 export function installFakeEnvironment(
   fixtures: ReadonlyArray<FakeThread>,
   options?: {
-    readonly supportsOrchestratorChat?: boolean;
     readonly acceptCommands?: boolean;
     readonly keybindings?: ResolvedKeybindingsConfig;
     readonly extraProjects?: ReadonlyArray<Pick<OrchestrationProjectShell, "id" | "title">>;
@@ -616,7 +619,6 @@ export function installFakeEnvironment(
     ...makeServerConfig(
       options?.providers ?? [CODEX_PROVIDER],
       fixtures.some((thread) => (thread.issues?.length ?? 0) > 0),
-      options?.supportsOrchestratorChat,
     ),
     keybindings: options?.keybindings ?? DEFAULT_RESOLVED_KEYBINDINGS,
   };

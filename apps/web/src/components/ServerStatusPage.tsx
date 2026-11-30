@@ -1,3 +1,8 @@
+import { Button } from "./ui/button";
+import { appAtomRegistry } from "../rpc/atomRegistry";
+import type { EnvironmentId } from "@t3tools/contracts";
+import { serverEnvironment } from "../state/server";
+import { formatBytes } from "../lib/formatBytes";
 import { useAtomValue } from "@effect/atom-react";
 import { connectionStatusTitle, connectionErrorText } from "@t3tools/client-runtime/connection";
 import { useGT, useMessages } from "gt-react";
@@ -51,6 +56,9 @@ export function ServerStatusPage() {
                             .join(" · ")}
                         </p>
                       )}
+                      {e.connection.phase === "connected" && (
+                        <HostResources environmentId={e.environmentId} />
+                      )}
                       {error && <p className="mt-2 break-words text-sm">{error}</p>}
                     </li>
                   );
@@ -84,5 +92,36 @@ export function ServerStatusPage() {
         </div>
       </div>
     </SidebarInset>
+  );
+}
+
+function HostResources({ environmentId }: { environmentId: EnvironmentId }) {
+  const gt = useGT(),
+    atom = serverEnvironment.hostResources({ environmentId, input: {} }),
+    result = useAtomValue(atom);
+  const snapshot = result._tag === "Success" ? result.value : null;
+  const details = snapshot
+    ? [
+        snapshot.cpuUtilization === null
+          ? gt("CPU usage unavailable")
+          : gt("CPU {percent}%", { percent: Math.round(snapshot.cpuUtilization * 100) }),
+        snapshot.totalMemoryBytes > 0
+          ? gt("{available} of {total} memory available", {
+              available: formatBytes(snapshot.availableMemoryBytes),
+              total: formatBytes(snapshot.totalMemoryBytes),
+            })
+          : gt("Memory unavailable"),
+        gt("Sampled {time}", { time: new Date(snapshot.sampledAt).toLocaleTimeString() }),
+      ].join(" · ")
+    : result._tag === "Failure"
+      ? gt("Host metrics unavailable.")
+      : gt("Checking host metrics…");
+  return (
+    <div className="mt-2 flex flex-wrap items-center justify-between gap-1">
+      <p className="text-xs text-muted-foreground">{details}</p>
+      <Button variant="ghost" size="sm" onClick={() => appAtomRegistry.refresh(atom)}>
+        {gt("Refresh metrics")}
+      </Button>
+    </div>
   );
 }

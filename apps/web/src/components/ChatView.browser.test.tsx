@@ -1036,7 +1036,7 @@ it("/side sends the draft's attachments and context, and keeps them when it does
 });
 
 it("opens Orchestrator from the rail, registers a project and starts a named session", async () => {
-  using _environment = installFakeEnvironment([], { supportsOrchestratorChat: true });
+  using _environment = installFakeEnvironment([]);
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
@@ -1045,6 +1045,15 @@ it("opens Orchestrator from the rail, registers a project and starts a named ses
   let sessionName = "";
   const actions: AgentOrchestratorAction[] = [];
   const messages = [{ sequence: 1, role: "user", text: "Review open PRs" }];
+  using _metrics = answerRpc(WS_METHODS.serverGetHostResources, () =>
+    Effect.succeed({
+      sampledAt: 1,
+      cpuUtilization: 0.25,
+      cpuCount: 8,
+      totalMemoryBytes: 8000000000,
+      availableMemoryBytes: 4000000000,
+    }),
+  );
   using _sessions = answerRpc(WS_METHODS.agentOrchestratorDirectory, () =>
     Effect.sync(() =>
       sessionName
@@ -1108,8 +1117,12 @@ it("opens Orchestrator from the rail, registers a project and starts a named ses
   await page.getByRole("textbox", { name: "Session name" }).fill("Review worker");
   await page.getByRole("textbox", { name: "Task brief" }).fill("Review open PRs");
   await page.getByRole("button", { name: "Start orchestrator" }).click();
+  await expect
+    .element(page.getByRole("link", { name: "Review worker", exact: true }))
+    .toBeVisible();
   await page.getByRole("button", { name: "Server Status", exact: true }).click();
   await expect.element(page.getByRole("heading", { name: "Server connections" })).toBeVisible();
+  await expect.element(page.getByText(/CPU 25%/)).toBeVisible();
   await page
     .getByRole("navigation", { name: "Projects", exact: true })
     .getByRole("link", { name: /Review worker/ })

@@ -1,3 +1,9 @@
+import { useAtomValue } from "@effect/atom-react";
+import { Button } from "../../components/ui/Button";
+import { appAtomRegistry } from "../../state/atom-registry";
+import type { EnvironmentId } from "@t3tools/contracts";
+import { serverEnvironment } from "../../state/server";
+import { formatBytes } from "../../lib/formatBytes";
 import { connectionStatusTitle, connectionErrorText } from "@t3tools/client-runtime/connection";
 import { useGT, useMessages } from "gt-react-native";
 import { View } from "react-native";
@@ -31,11 +37,47 @@ export function ServerStatusScreen() {
                   {[d.platform.os, d.platform.arch, d.serverVersion].filter(Boolean).join(" · ")}
                 </AppText>
               )}
+              {e.connection.phase === "connected" && (
+                <HostResources environmentId={e.environmentId} />
+              )}
               {error && <AppText>{error}</AppText>}
             </View>
           );
         })}
       </ScreenScrollView>
     </SettingsScreen>
+  );
+}
+
+function HostResources({ environmentId }: { environmentId: EnvironmentId }) {
+  const gt = useGT(),
+    atom = serverEnvironment.hostResources({ environmentId, input: {} }),
+    result = useAtomValue(atom);
+  const snapshot = result._tag === "Success" ? result.value : null;
+  const details = snapshot
+    ? [
+        snapshot.cpuUtilization === null
+          ? gt("CPU usage unavailable")
+          : gt("CPU {percent}%", { percent: Math.round(snapshot.cpuUtilization * 100) }),
+        snapshot.totalMemoryBytes > 0
+          ? gt("{available} of {total} memory available", {
+              available: formatBytes(snapshot.availableMemoryBytes),
+              total: formatBytes(snapshot.totalMemoryBytes),
+            })
+          : gt("Memory unavailable"),
+        gt("Sampled {time}", { time: new Date(snapshot.sampledAt).toLocaleTimeString() }),
+      ].join(" · ")
+    : result._tag === "Failure"
+      ? gt("Host metrics unavailable.")
+      : gt("Checking host metrics…");
+  return (
+    <View className="flex-row flex-wrap items-center gap-2">
+      <AppText className="text-xs">{details}</AppText>
+      <Button
+        size="compact"
+        label={gt("Refresh metrics")}
+        onPress={() => appAtomRegistry.refresh(atom)}
+      />
+    </View>
   );
 }
