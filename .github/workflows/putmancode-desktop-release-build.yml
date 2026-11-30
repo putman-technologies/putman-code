@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 env:
-  RELEASE_VERSION: 1.0.0-beta.11
+  RELEASE_VERSION: 1.0.0-beta.12
 
 jobs:
   assistant-service:
