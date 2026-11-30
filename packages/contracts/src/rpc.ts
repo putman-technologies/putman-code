@@ -1,5 +1,12 @@
 import { AssistantAction, AssistantState } from "./personalAssistant.ts";
-import { BrainPageInput, BrainPage, WorkspacePageError } from "./workspacePages.ts";
+import {
+  AgentOrchestratorProject,
+  AgentOrchestratorAction,
+  AgentOrchestratorOverview,
+  BrainPageInput,
+  BrainPage,
+  WorkspacePageError,
+} from "./workspacePages.ts";
 import {
   OrchestrationV2SearchThreadError,
   OrchestrationV2SearchThreadInput,
@@ -646,6 +653,8 @@ export const WS_METHODS = {
   issuesSetState: "issues.setState",
   issuesReact: "issues.react",
   issuesLinkedThreads: "issues.linkedThreads",
+  agentOrchestratorOverview: "agentOrchestrator.overview",
+  agentOrchestratorAct: "agentOrchestrator.act",
   brainBrowse: "secondBrain.browse",
   lydRequest: "lyd.request",
   issueTrackersList: "issueTrackers.list",
@@ -1413,6 +1422,16 @@ const WsIssuesReactRpc = Rpc.make(WS_METHODS.issuesReact, {
 });
 
 const workspacePageErrors = Schema.Union([WorkspacePageError, EnvironmentAuthorizationError]);
+const WsAgentOrchestratorOverviewRpc = Rpc.make(WS_METHODS.agentOrchestratorOverview, {
+  payload: AgentOrchestratorProject,
+  success: AgentOrchestratorOverview,
+  error: workspacePageErrors,
+});
+const WsAgentOrchestratorActRpc = Rpc.make(WS_METHODS.agentOrchestratorAct, {
+  payload: Schema.Struct({ ...AgentOrchestratorProject.fields, action: AgentOrchestratorAction }),
+  success: Schema.Void,
+  error: workspacePageErrors,
+});
 const WsBrainBrowseRpc = Rpc.make(WS_METHODS.brainBrowse, {
   payload: BrainPageInput,
   success: BrainPage,
@@ -2327,6 +2346,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsIssuesUpdateRpc,
   WsIssuesSetStateRpc,
   WsIssuesReactRpc,
+  WsAgentOrchestratorOverviewRpc,
+  WsAgentOrchestratorActRpc,
   WsBrainBrowseRpc,
   WsLydRequestRpc,
   WsIssueTrackersListRpc,

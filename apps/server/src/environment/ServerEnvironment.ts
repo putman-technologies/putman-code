@@ -283,6 +283,7 @@ export const make = Effect.gen(function* () {
       ...(hostPlatform === "win32" ? {} : { localServerStop: true }),
       environmentIcon: true,
       projectCloneTracking: true,
+      agentOrchestrator: true,
       projectSecondBrain: true,
       projectOrganization: true,
       ignoredFileListing: true,

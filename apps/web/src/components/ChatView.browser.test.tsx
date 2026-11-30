@@ -7,6 +7,7 @@ import {
   RunId,
   ThreadId,
   WS_METHODS,
+  type AgentOrchestratorAction,
   type IssueDetail,
   type IssueRef,
   type ThreadIssueLink,
@@ -470,6 +471,9 @@ it("opens the worktree base picker on Send while VPS refs are pending and preser
   const search = page.getByPlaceholder("Search refs...");
   try {
     await expect.element(trigger, { timeout: 5_000 }).toBeEnabled();
+    await expect
+      .element(page.getByRole("region", { name: "Usage", exact: true }))
+      .not.toBeInTheDocument();
     await userEvent.click(trigger);
     await expect.element(search, { timeout: 4_000 }).toBeVisible();
     await userEvent.keyboard("{Escape}");
@@ -1029,4 +1033,55 @@ it("/side sends the draft's attachments and context, and keeps them when it does
       "/side what is this?",
     ]),
   );
+});
+
+it("opens Orchestrator from the rail, registers a project and starts a named session", async () => {
+  using _environment = installFakeEnvironment([]);
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  let registered = false;
+  let sessionName = "";
+  const actions: AgentOrchestratorAction[] = [];
+  using _overview = answerRpc(WS_METHODS.agentOrchestratorOverview, () =>
+    Effect.sync(() => ({
+      registered,
+      sessions: sessionName
+        ? [
+            {
+              id: "demo",
+              name: sessionName,
+              role: "orchestrator",
+              status: "working",
+              branch: "topic",
+              pullRequests: [],
+            },
+          ]
+        : [],
+    })),
+  );
+  using _actions = answerRpc(
+    WS_METHODS.agentOrchestratorAct,
+    (input: { projectId: string; action: AgentOrchestratorAction }) =>
+      Effect.sync(() => {
+        expect(input.projectId).toBe(PROJECT_ID);
+        actions.push(input.action);
+        if (input.action.kind === "register") registered = true;
+        else sessionName = input.action.name;
+      }),
+  );
+  const router = getRouter(createMemoryHistory({ initialEntries: ["/usage"] }));
+  await router.load();
+  await using _screen = await render(<AppRoot router={router} />, { router: false });
+  await page.getByRole("button", { name: "Orchestrator", exact: true }).first().click();
+  await page.getByRole("button", { name: "Register project" }).click();
+  await page.getByRole("textbox", { name: "Session name" }).fill("Review worker");
+  await page.getByRole("textbox", { name: "Task brief" }).fill("Review open PRs");
+  await page.getByRole("button", { name: "Start orchestrator" }).click();
+  await expect.element(page.getByText("Review worker", { exact: true })).toBeVisible();
+  expect(actions).toEqual([
+    { kind: "register" },
+    { kind: "start", name: "Review worker", prompt: "Review open PRs" },
+  ]);
 });

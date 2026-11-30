@@ -1,4 +1,5 @@
 import { WorkspacePageError } from "@t3tools/contracts";
+import * as AgentOrchestrator from "./project/AgentOrchestrator.ts";
 import * as SecondBrain from "./project/SecondBrain.ts";
 import { requestLyd } from "./project/lydWorker.ts";
 import * as LydProcessRunner from "./processRunner.ts";
@@ -1982,6 +1983,16 @@ export const layerWsRpc = (
         [WS_METHODS.issuesUpdate]: (input) => issues.update(input),
         [WS_METHODS.issuesSetState]: (input) => issues.setState(input),
         [WS_METHODS.issuesReact]: (input) => issues.react(input),
+        [WS_METHODS.agentOrchestratorOverview]: ({ projectId }) =>
+          AgentOrchestrator.overview(projectId).pipe(
+            Effect.provideService(SqlClient.SqlClient, sql),
+            Effect.provide(LydProcessRunner.layer),
+          ),
+        [WS_METHODS.agentOrchestratorAct]: ({ projectId, action }) =>
+          AgentOrchestrator.act(projectId, action).pipe(
+            Effect.provideService(SqlClient.SqlClient, sql),
+            Effect.provide(LydProcessRunner.layer),
+          ),
         [WS_METHODS.brainBrowse]: ({ projectId, query, offset }) =>
           SecondBrain.recall(projectId, query, offset, 16).pipe(
             Effect.provideService(SqlClient.SqlClient, sql),

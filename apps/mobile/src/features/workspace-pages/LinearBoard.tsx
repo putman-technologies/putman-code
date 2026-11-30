@@ -39,6 +39,11 @@ export function WorkspacePageRail() {
     onLongPress?: () => void;
   }[] = [
     {
+      name: "terminal",
+      label: gt("Orchestrator"),
+      onPress: () => openSettings(nav, "SettingsOrchestrator"),
+    },
+    {
       name: "brain",
       label: gt("Second Brain"),
       onPress: () => openSettings(nav, "SettingsSecondBrain"),

@@ -1,0 +1,96 @@
+import { assert, it } from "@effect/vitest";
+import { ProjectId } from "@t3tools/contracts";
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
+import * as SqlClient from "effect/sql/SqlClient";
+import * as Persistence from "../persistence/Sqlite.ts";
+import * as ProcessRunner from "../processRunner.ts";
+import { act, overview } from "./AgentOrchestrator.ts";
+
+it.layer(
+  Layer.merge(Persistence.layerMemory, ProcessRunner.layer).pipe(
+    Layer.provideMerge(NodeServices.layer),
+  ),
+)("AO project adapter", (it) => {
+  it.effect.skipIf(HostProcess.Platform.defaultValue() === "win32")(
+    "registers the server-side checkout, starts an orchestrator, and scopes session results to that checkout",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const sql = yield* SqlClient.SqlClient;
+        const home = yield* fs.makeTempDirectoryScoped({ prefix: "putman-ao-" });
+        const id = ProjectId.make("test-project");
+        const root = home + "/Repo with spaces";
+        yield* fs.makeDirectory(root);
+        yield* fs.makeDirectory(home + "/.local/bin", { recursive: true });
+        yield* sql`INSERT INTO projection_projects(project_id,title,workspace_root,scripts_json,created_at,updated_at) VALUES(${id},'Demo',${root},'[]','1','1')`;
+        const fixture = home + "/.local/bin/ao";
+        yield* fs.writeFileString(
+          fixture,
+          `#!/usr/bin/env python3
+import sys, json, pathlib
+home=pathlib.Path(__file__).resolve().parents[2]
+registered=home/"registered"
+args=sys.argv[1:]
+if args==["project","ls","--json"]:
+ print(json.dumps({"projects":[{"id":"demo"}] if registered.exists() else []}))
+elif args[:2]==["project","add"]:
+ assert args[2:] == ["--path",str((home/"Repo with spaces").resolve()),"--name","Demo"]
+ registered.touch()
+elif args==["project","get","--json","--","demo"]:
+ print(json.dumps({"project":{"id":"demo","path":str(home/"Repo with spaces")}}))
+elif args==["session","ls","--all","--project","demo","--json"]:
+ print(json.dumps({"data":[{"id":"1","projectId":"demo","role":"orchestrator","displayName":"Lead","status":"working","branch":"topic","prs":[{"number":3,"ci":"passing","review":"pending","threads":0}]},{"id":"2","projectId":"other","role":"worker"}]}))
+elif args[0]=="spawn":
+ (home/"args.json").write_text(json.dumps(args))
+else:
+ sys.exit(3)
+`,
+        );
+        yield* fs.chmod(fixture, 0o700);
+        yield* Effect.gen(function* () {
+          assert.deepEqual(yield* overview(id), { registered: false, sessions: [] });
+          assert.match(
+            (yield* Effect.flip(act(id, { kind: "start", name: "Lead", prompt: "Do work" })))
+              .message,
+            /Register/,
+          );
+          yield* act(id, { kind: "register" });
+          yield* act(id, { kind: "register" });
+          const prompt = "Investigate the issue. Preserve 'quotes', $PATH and newline\n--issue";
+          yield* act(id, { kind: "start", name: "Lead", prompt });
+          assert.deepEqual(JSON.parse(yield* fs.readFileString(home + "/args.json")), [
+            "spawn",
+            "--kind",
+            "orchestrator",
+            "--project",
+            "demo",
+            "--permission",
+            "default",
+            "--name",
+            "Lead",
+            "--prompt",
+            prompt,
+          ]);
+          assert.deepEqual(yield* overview(id), {
+            registered: true,
+            sessions: [
+              {
+                id: "1",
+                name: "Lead",
+                role: "orchestrator",
+                status: "working",
+                branch: "topic",
+                pullRequests: [{ number: 3, ci: "passing", review: "pending" }],
+              },
+            ],
+          });
+          yield* sql`UPDATE projection_projects SET deleted_at='2' WHERE project_id=${id}`;
+          assert.match((yield* Effect.flip(overview(id))).message, /no longer available/);
+        }).pipe(Effect.provideService(HostProcess.HomeDirectory, home));
+      }),
+  );
+});

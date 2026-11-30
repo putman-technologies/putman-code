@@ -22,6 +22,7 @@ import { Route as ChatUsageRouteImport } from './routes/_chat.usage'
 import { Route as ChatSettingsRouteImport } from './routes/_chat.settings'
 import { Route as ChatSecondBrainRouteImport } from './routes/_chat.second-brain'
 import { Route as ChatPullRequestsRouteImport } from './routes/_chat.pull-requests'
+import { Route as ChatOrchestratorRouteImport } from './routes/_chat.orchestrator'
 import { Route as ChatNewRouteImport } from './routes/_chat.new'
 import { Route as ChatLydRouteImport } from './routes/_chat.lyd'
 import { Route as ChatIssuesRouteImport } from './routes/_chat.issues'
@@ -118,6 +119,11 @@ const ChatSecondBrainRoute = ChatSecondBrainRouteImport.update({
 const ChatPullRequestsRoute = ChatPullRequestsRouteImport.update({
   id: '/pull-requests',
   path: '/pull-requests',
+  getParentRoute: () => ChatRoute,
+} as any)
+const ChatOrchestratorRoute = ChatOrchestratorRouteImport.update({
+  id: '/orchestrator',
+  path: '/orchestrator',
   getParentRoute: () => ChatRoute,
 } as any)
 const ChatNewRoute = ChatNewRouteImport.update({
@@ -303,6 +309,7 @@ export interface FileRoutesByFullPath {
   '/issues': typeof ChatIssuesRoute
   '/lyd': typeof ChatLydRoute
   '/new': typeof ChatNewRoute
+  '/orchestrator': typeof ChatOrchestratorRoute
   '/pull-requests': typeof ChatPullRequestsRoute
   '/second-brain': typeof ChatSecondBrainRoute
   '/settings': typeof ChatSettingsRouteWithChildren
@@ -349,6 +356,7 @@ export interface FileRoutesByTo {
   '/issues': typeof ChatIssuesRoute
   '/lyd': typeof ChatLydRoute
   '/new': typeof ChatNewRoute
+  '/orchestrator': typeof ChatOrchestratorRoute
   '/pull-requests': typeof ChatPullRequestsRoute
   '/second-brain': typeof ChatSecondBrainRoute
   '/settings': typeof ChatSettingsRouteWithChildren
@@ -398,6 +406,7 @@ export interface FileRoutesById {
   '/_chat/issues': typeof ChatIssuesRoute
   '/_chat/lyd': typeof ChatLydRoute
   '/_chat/new': typeof ChatNewRoute
+  '/_chat/orchestrator': typeof ChatOrchestratorRoute
   '/_chat/pull-requests': typeof ChatPullRequestsRoute
   '/_chat/second-brain': typeof ChatSecondBrainRoute
   '/_chat/settings': typeof ChatSettingsRouteWithChildren
@@ -448,6 +457,7 @@ export interface FileRouteTypes {
     | '/issues'
     | '/lyd'
     | '/new'
+    | '/orchestrator'
     | '/pull-requests'
     | '/second-brain'
     | '/settings'
@@ -494,6 +504,7 @@ export interface FileRouteTypes {
     | '/issues'
     | '/lyd'
     | '/new'
+    | '/orchestrator'
     | '/pull-requests'
     | '/second-brain'
     | '/settings'
@@ -542,6 +553,7 @@ export interface FileRouteTypes {
     | '/_chat/issues'
     | '/_chat/lyd'
     | '/_chat/new'
+    | '/_chat/orchestrator'
     | '/_chat/pull-requests'
     | '/_chat/second-brain'
     | '/_chat/settings'
@@ -683,6 +695,13 @@ declare module '@tanstack/react-router' {
       path: '/pull-requests'
       fullPath: '/pull-requests'
       preLoaderRoute: typeof ChatPullRequestsRouteImport
+      parentRoute: typeof ChatRoute
+    }
+    '/_chat/orchestrator': {
+      id: '/_chat/orchestrator'
+      path: '/orchestrator'
+      fullPath: '/orchestrator'
+      preLoaderRoute: typeof ChatOrchestratorRouteImport
       parentRoute: typeof ChatRoute
     }
     '/_chat/new': {
@@ -987,6 +1006,7 @@ interface ChatRouteChildren {
   ChatIssuesRoute: typeof ChatIssuesRoute
   ChatLydRoute: typeof ChatLydRoute
   ChatNewRoute: typeof ChatNewRoute
+  ChatOrchestratorRoute: typeof ChatOrchestratorRoute
   ChatPullRequestsRoute: typeof ChatPullRequestsRoute
   ChatSecondBrainRoute: typeof ChatSecondBrainRoute
   ChatSettingsRoute: typeof ChatSettingsRouteWithChildren
@@ -1000,6 +1020,7 @@ const ChatRouteChildren: ChatRouteChildren = {
   ChatIssuesRoute: ChatIssuesRoute,
   ChatLydRoute: ChatLydRoute,
   ChatNewRoute: ChatNewRoute,
+  ChatOrchestratorRoute: ChatOrchestratorRoute,
   ChatPullRequestsRoute: ChatPullRequestsRoute,
   ChatSecondBrainRoute: ChatSecondBrainRoute,
   ChatSettingsRoute: ChatSettingsRouteWithChildren,

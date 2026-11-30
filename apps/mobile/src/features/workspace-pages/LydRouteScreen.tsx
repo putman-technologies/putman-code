@@ -13,7 +13,7 @@ import {
 import { useIsFocused } from "@react-navigation/native";
 import { useGT } from "gt-react-native";
 import { useEffect, useRef, useState } from "react";
-import { Switch, View } from "react-native";
+import { ActivityIndicator, Switch, View } from "react-native";
 import { AppText, AppTextInput } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
 import { SymbolView } from "../../components/ui/AppSymbol";
@@ -183,7 +183,12 @@ function Conversation({ environmentId }: { environmentId: EnvironmentId }) {
   return (
     <>
       {Boolean(error) && <AppText accessibilityRole="alert">{error}</AppText>}
-      {!state && !error && <AppText>{gt("Loading Lyd…")}</AppText>}
+      {!state && !error && (
+        <View accessibilityLiveRegion="polite" className="items-center justify-center gap-4 py-12">
+          <ActivityIndicator size="large" color="#8279BD" />
+          <AppText className="text-lg font-t3-medium">{gt("Opening your conversation")}</AppText>
+        </View>
+      )}
       {(state ? !state.running : Boolean(error)) && (
         <Button
           disabled={busy}

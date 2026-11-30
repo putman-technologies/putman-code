@@ -521,7 +521,7 @@ export function UsagePage() {
         </WorkspacePageHeader>
 
         <ScrollArea className="min-h-0 flex-1">
-          <WorkspacePageContainer width="wide">
+          <WorkspacePageContainer width="wide" className="@container/usage-body">
             {selectedEnvironments.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 {environments.length === 0
@@ -679,7 +679,7 @@ function UsageOverview({
           {message}
         </p>
       ))}
-      <section className="grid gap-6 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
+      <section className="grid gap-6 @min-[44rem]/usage-body:grid-cols-[minmax(12rem,0.9fr)_minmax(0,2.1fr)]">
         <div className="flex min-w-0 flex-col gap-5">
           <div className="flex flex-col gap-1">
             <p
@@ -862,7 +862,10 @@ function UsageOverview({
 
       {merged.totalTokens > 0 ? (
         <section
-          className={cn("grid gap-x-12 gap-y-8 lg:grid-cols-2", figureClass(loadingPartial))}
+          className={cn(
+            "grid gap-x-12 gap-y-8 @min-[44rem]/usage-body:grid-cols-2",
+            figureClass(loadingPartial),
+          )}
         >
           {metric === "tokens" ? (
             <UsageShareBar
@@ -877,7 +880,8 @@ function UsageOverview({
                 segments={costTypeSegments(merged.categoryCost)}
                 format={(value: number) => formatUsd(value, locale)}
               />
-              {merged.speedCost.fast + merged.speedCost.ultrafast > 0 ? (
+              {merged.speedCost.standard + merged.speedCost.fast + merged.speedCost.ultrafast >
+              0 ? (
                 <UsageShareBar
                   label={gt("Cost by speed")}
                   segments={speedCostSegments(merged.speedCost)}
@@ -1387,7 +1391,7 @@ function UsageSkeleton() {
   const gt = useGT();
   return (
     <>
-      <section className="grid gap-6 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
+      <section className="grid gap-6 @min-[44rem]/usage-body:grid-cols-[minmax(12rem,0.9fr)_minmax(0,2.1fr)]">
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-1">
             <Skeleton className="h-10 w-36" />
@@ -1432,7 +1436,7 @@ function UsageSkeleton() {
         />
       </section>
 
-      <section className="grid gap-x-12 gap-y-8 lg:grid-cols-2">
+      <section className="grid gap-x-12 gap-y-8 @min-[44rem]/usage-body:grid-cols-2">
         <div className="flex flex-col gap-2.5">
           <Skeleton className="h-5 w-28" />
           <Skeleton className="h-2" />

@@ -21,6 +21,37 @@ export const BrainPage = Schema.Struct({
     }),
   ),
 });
+export const AgentOrchestratorProject = Schema.Struct({ projectId: ProjectId });
+export const AgentOrchestratorAction = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal("register") }),
+  Schema.Struct({
+    kind: Schema.Literal("start"),
+    name: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(100)),
+    prompt: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(8000)),
+  }),
+]);
+export type AgentOrchestratorAction = typeof AgentOrchestratorAction.Type;
+export const AgentOrchestratorOverview = Schema.Struct({
+  registered: Schema.Boolean,
+  sessions: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      name: Schema.String,
+      role: Schema.String,
+      status: Schema.String,
+      branch: Schema.String,
+      pullRequests: Schema.Array(
+        Schema.Struct({
+          number: Schema.Int,
+          ci: Schema.optionalKey(Schema.String),
+          review: Schema.optionalKey(Schema.String),
+        }),
+      ),
+    }),
+  ),
+});
+export type AgentOrchestratorOverview = typeof AgentOrchestratorOverview.Type;
+
 export class WorkspacePageError extends Schema.TaggedError<WorkspacePageError>()(
   "WorkspacePageError",
   {

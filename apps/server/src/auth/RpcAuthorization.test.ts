@@ -43,6 +43,12 @@ describe("RPC authorization scopes", () => {
   it("requires a separate personal grant for Lyd and orchestration read for saved history", () => {
     expect(requiredScopeForRpcMethod(WS_METHODS.lydRequest)).toBe(AuthPersonalAssistantScope);
     expect(AuthStandardClientScopes).not.toContain(AuthPersonalAssistantScope);
+    expect(requiredScopeForRpcMethod(WS_METHODS.agentOrchestratorAct)).toBe(
+      AuthTerminalOperateScope,
+    );
+    expect(requiredScopeForRpcMethod(WS_METHODS.agentOrchestratorOverview)).toBe(
+      AuthOrchestrationReadScope,
+    );
     expect(requiredScopeForRpcMethod(WS_METHODS.brainBrowse)).toBe(AuthOrchestrationReadScope);
   });
   it("keeps webhook delivery logs, which hold request bodies, behind operate scope", () => {

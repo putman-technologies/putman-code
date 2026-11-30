@@ -136,6 +136,7 @@ import {
 import { SettingsProjectGroupingRouteScreen } from "./features/settings/SettingsProjectGroupingRouteScreen";
 import { SettingsProjectOverviewRouteScreen } from "./features/settings/SettingsProjectOverviewRouteScreen";
 import { UsageLimitAccountScreen } from "./features/usage/UsageLimitsPooled";
+import { OrchestratorRouteScreen } from "./features/workspace-pages/OrchestratorRouteScreen";
 import { BrainRouteScreen } from "./features/workspace-pages/BrainRouteScreen";
 import { LydRouteScreen } from "./features/workspace-pages/LydRouteScreen";
 import { LinearBoardRouteScreen } from "./features/workspace-pages/LinearBoard";
@@ -203,6 +204,7 @@ const ROUTE_TITLES: Readonly<Record<string, string>> = {
   SettingsUsageAccount: msg("Account"),
   SettingsOpenSourceLicenses: msg("Open source licenses"),
   SettingsOpenSourceLicense: msg("License notice"),
+  SettingsOrchestrator: msg("Orchestrator"),
   SettingsSecondBrain: msg("Second Brain"),
   SettingsLyd: msg("Lyd"),
   SettingsLinearBoard: msg("Linear board"),
@@ -422,6 +424,11 @@ const SETTINGS_SCREENS = {
   SettingsOpenSourceLicense: createNativeStackScreen({
     screen: SettingsOpenSourceLicenseRouteScreen,
     linking: "settings/open-source-licenses/:entryKey",
+    options: settingsPage(),
+  }),
+  SettingsOrchestrator: createNativeStackScreen({
+    screen: OrchestratorRouteScreen,
+    linking: "settings/orchestrator",
     options: settingsPage(),
   }),
   SettingsSecondBrain: createNativeStackScreen({
