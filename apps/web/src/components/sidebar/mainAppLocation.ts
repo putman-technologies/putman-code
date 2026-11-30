@@ -13,6 +13,7 @@ export function isSidebarUtilityPage(pathname: string) {
   return (
     pathname === "/usage" ||
     pathname === "/lyd" ||
+    pathname === "/tasks" ||
     pathname === "/second-brain" ||
     pathname === "/orchestrator" ||
     pathname.startsWith("/orchestrator-chat/") ||

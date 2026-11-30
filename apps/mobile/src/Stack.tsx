@@ -211,7 +211,7 @@ const ROUTE_TITLES: Readonly<Record<string, string>> = {
   SettingsOrchestrator: msg("Orchestrator"),
   SettingsSecondBrain: msg("Second Brain"),
   SettingsLyd: msg("Lyd"),
-  SettingsLinearBoard: msg("Linear board"),
+  SettingsLinearBoard: msg("Tasks"),
   SettingsUsage: msg("Usage"),
   ComponentCatalog: msg("UI components"),
   NewTaskProject: msg("Choose project"),

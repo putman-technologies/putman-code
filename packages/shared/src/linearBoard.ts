@@ -16,3 +16,14 @@ export function linearBoardUrl(input: string): string | null {
     return null;
   }
 }
+
+export const TASKS_PARTITION = "persist:putmancode-tasks";
+
+export function isTasksNavigationUrl(input: string): boolean {
+  try {
+    const url = new URL(input);
+    return url.protocol === "https:" && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}

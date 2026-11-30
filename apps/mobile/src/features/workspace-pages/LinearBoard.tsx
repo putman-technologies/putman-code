@@ -1,9 +1,11 @@
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
-import { linearBoardUrl } from "@t3tools/shared/linearBoard";
+import { isTasksNavigationUrl, linearBoardUrl } from "@t3tools/shared/linearBoard";
 import * as SecureStore from "expo-secure-store";
 import { useGT } from "gt-react-native";
 import { useEffect, useState } from "react";
-import { Linking, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
+import { WebView } from "react-native-webview";
+import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText, AppTextInput } from "../../components/ui/AppText";
 import { SymbolView, type AppSymbolName } from "../../components/ui/AppSymbol";
@@ -17,26 +19,10 @@ export function WorkspacePageRail() {
   const gt = useGT(),
     nav = useNavigation(),
     insets = useSafeAreaInsets();
-  function configure() {
-    openSettings(nav, "SettingsLinearBoard");
-  }
-  async function openBoard() {
-    try {
-      const url = linearBoardUrl((await SecureStore.getItemAsync(key)) ?? "");
-      if (url) {
-        await Linking.openURL(url);
-        return;
-      }
-    } catch {
-      /* The editor also offers a retry when the browser is unavailable. */
-    }
-    configure();
-  }
   const links: {
     name: AppSymbolName;
     label: string;
     onPress: () => void;
-    onLongPress?: () => void;
   }[] = [
     {
       name: "terminal",
@@ -60,9 +46,8 @@ export function WorkspacePageRail() {
     },
     {
       name: "square.split.2x1",
-      label: gt("Linear board"),
-      onPress: () => void openBoard(),
-      onLongPress: configure,
+      label: gt("Tasks"),
+      onPress: () => openSettings(nav, "SettingsLinearBoard"),
     },
   ];
   return (
@@ -76,9 +61,7 @@ export function WorkspacePageRail() {
           key={link.label}
           accessibilityRole="button"
           accessibilityLabel={link.label}
-          accessibilityHint={link.onLongPress ? gt("Long press to change your board") : undefined}
           onPress={link.onPress}
-          onLongPress={link.onLongPress}
           className="size-11 items-center justify-center rounded-xl active:bg-secondary"
         >
           <SymbolView name={link.name} size={21} tintColorClassName="accent-foreground" />
@@ -88,17 +71,24 @@ export function WorkspacePageRail() {
   );
 }
 export function LinearBoardRouteScreen() {
-  const gt = useGT(),
-    route = useRoute<RouteProp<{ Board: { board?: string } | undefined }, "Board">>();
+  const gt = useGT();
+  const route = useRoute<RouteProp<{ Board: { board?: string } | undefined }, "Board">>();
   const incoming = linearBoardUrl(route.params?.board ?? "");
-  const [draft, setDraft] = useState(incoming ?? ""),
-    [error, setError] = useState(""),
-    [ready, setReady] = useState(false);
+  const [board, setBoard] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState("");
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- restores the device's pinned board from SecureStore.
   useEffect(() => {
     let current = true;
     SecureStore.getItemAsync(key)
-      .then((saved) => {
-        if (current) setDraft(incoming ?? saved ?? "");
+      .then((value) => {
+        if (!current) return;
+        const saved = linearBoardUrl(value ?? "");
+        setBoard(saved);
+        setDraft(incoming ?? saved ?? "");
+        setEditing(Boolean(incoming));
       })
       .catch(() => {
         if (current) setError(gt("Could not load the saved board."));
@@ -110,6 +100,7 @@ export function LinearBoardRouteScreen() {
       current = false;
     };
   }, [incoming, gt]);
+
   async function save() {
     const url = linearBoardUrl(draft);
     if (!url) {
@@ -118,29 +109,92 @@ export function LinearBoardRouteScreen() {
     }
     try {
       await SecureStore.setItemAsync(key, url);
-      await Linking.openURL(url);
+      setBoard(url);
       setError("");
+      setEditing(false);
     } catch {
-      setError(gt("Could not save or open the board on this device."));
+      setError(gt("Could not save the board on this device."));
     }
   }
+
   return (
-    <SettingsScreen title={gt("Linear board")}>
-      <ScreenScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="gap-4 p-4">
-        <AppText>{gt("Pin your Linear board")}</AppText>
-        <AppTextInput
-          value={draft}
-          onChangeText={setDraft}
-          editable={ready}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-          accessibilityLabel={gt("Linear board URL")}
-          placeholder="https://linear.app/…"
-        />
-        {Boolean(error) && <AppText accessibilityRole="alert">{error}</AppText>}
-        <Button label={gt("Save and open")} disabled={!ready} onPress={() => void save()} />
-      </ScreenScrollView>
+    <SettingsScreen
+      title={gt("Tasks")}
+      actions={
+        board && !editing
+          ? [
+              {
+                accessibilityLabel: gt("Change board"),
+                icon: "pencil",
+                onPress: () => {
+                  setDraft(board);
+                  setError("");
+                  setEditing(true);
+                },
+              },
+            ]
+          : undefined
+      }
+    >
+      {!ready ? (
+        <AppActivityIndicator />
+      ) : board && !editing ? (
+        <BoardView key={board} url={board} />
+      ) : (
+        <ScreenScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="gap-4 p-4">
+          <AppText>{gt("Linear board URL")}</AppText>
+          <AppTextInput
+            value={draft}
+            onChangeText={setDraft}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+            accessibilityLabel={gt("Linear board URL")}
+            placeholder="https://linear.app/…"
+          />
+          {Boolean(error) && <AppText accessibilityRole="alert">{error}</AppText>}
+          <Button label={gt("Save and open")} onPress={() => void save()} />
+          {board && <Button label={gt("Cancel")} onPress={() => setEditing(false)} />}
+        </ScreenScrollView>
+      )}
     </SettingsScreen>
+  );
+}
+
+function BoardView({ url }: { url: string }) {
+  const gt = useGT();
+  const [uri, setUri] = useState(url);
+  const [failed, setFailed] = useState(false);
+  if (failed)
+    return (
+      <View className="flex-1 items-center justify-center gap-4">
+        <AppText accessibilityRole="alert">{gt("Could not load the board.")}</AppText>
+        <Button
+          label={gt("Retry")}
+          onPress={() => {
+            setUri(url);
+            setFailed(false);
+          }}
+        />
+      </View>
+    );
+  return (
+    <WebView
+      source={{ uri }}
+      originWhitelist={["*"]}
+      onShouldStartLoadWithRequest={(request) => isTasksNavigationUrl(request.url)}
+      onOpenWindow={({ nativeEvent }) => {
+        if (isTasksNavigationUrl(nativeEvent.targetUrl)) setUri(nativeEvent.targetUrl);
+      }}
+      onError={() => setFailed(true)}
+      onContentProcessDidTerminate={() => setFailed(true)}
+      onRenderProcessGone={() => setFailed(true)}
+      allowsBackForwardNavigationGestures
+      allowsLinkPreview={false}
+      allowFileAccess={false}
+      mixedContentMode="never"
+      startInLoadingState
+      style={{ flex: 1 }}
+    />
   );
 }
