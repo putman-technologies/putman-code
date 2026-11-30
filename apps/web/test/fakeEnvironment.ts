@@ -71,6 +71,7 @@ const descriptor = {
     repositoryIdentity: true,
     sideChats: true,
     agentOrchestrator: true,
+    agentOrchestratorControls: true,
     agentOrchestratorChat: true,
   },
 };

@@ -7,7 +7,11 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import { WS_METHODS, type AgentOrchestratorAction } from "@t3tools/contracts";
+import {
+  WS_METHODS,
+  type AgentOrchestratorAction,
+  type AgentOrchestratorChoice,
+} from "@t3tools/contracts";
 import { useGT } from "gt-react";
 import { RefreshCwIcon, WorkflowIcon } from "lucide-react";
 import { useContext, useRef, useState } from "react";
@@ -21,6 +25,8 @@ import { SidebarInset } from "../ui/sidebar";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Textarea } from "../ui/textarea";
+
+import { OrchestratorModelPicker } from "./OrchestratorModelPicker";
 
 const overview = createEnvironmentRpcQueryAtomFamily(connectionAtomRuntime, {
   label: "ao:overview",
@@ -92,6 +98,9 @@ export default function OrchestratorPage() {
 
 function Sessions({ project }: { project: EnvironmentProject }) {
   const { environments } = useEnvironments();
+  const supportsControls = environments.find((e) => e.environmentId === project.environmentId)
+    ?.serverConfig?.environment.capabilities.agentOrchestratorControls;
+  const [choice, setChoice] = useState<AgentOrchestratorChoice>();
   const supportsChat = environments.find((e) => e.environmentId === project.environmentId)
     ?.serverConfig?.environment.capabilities.agentOrchestratorChat;
   const gt = useGT();
@@ -242,7 +251,12 @@ function Sessions({ project }: { project: EnvironmentProject }) {
           className="grid gap-4 border-t pt-5"
           onSubmit={(e) => {
             e.preventDefault();
-            void submit({ kind: "start", name, prompt: brief });
+            void submit({
+              kind: "start",
+              name,
+              prompt: brief,
+              ...(supportsControls && choice ? { choice } : {}),
+            });
           }}
         >
           <h2 className="text-xl font-medium tracking-tight">{gt("New orchestrator session")}</h2>
@@ -267,6 +281,16 @@ function Sessions({ project }: { project: EnvironmentProject }) {
               onChange={(e) => setBrief(e.target.value)}
             />
           </label>
+          {supportsControls && (
+            <div>
+              <OrchestratorModelPicker
+                project={project}
+                {...(choice ? { choice } : {})}
+                disabled={pending}
+                onChoose={setChoice}
+              />
+            </div>
+          )}
           <Button
             type="submit"
             className="justify-self-start"

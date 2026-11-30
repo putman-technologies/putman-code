@@ -1993,6 +1993,11 @@ export const layerWsRpc = (
             Effect.provideService(SqlClient.SqlClient, sql),
             Effect.provide(LydProcessRunner.layer),
           ),
+        [WS_METHODS.agentOrchestratorModels]: ({ projectId, sessionId }) =>
+          AgentOrchestrator.models(projectId, sessionId).pipe(
+            Effect.provideService(SqlClient.SqlClient, sql),
+            Effect.provide(LydProcessRunner.layer),
+          ),
         [WS_METHODS.agentOrchestratorOverview]: ({ projectId }) =>
           AgentOrchestrator.overview(projectId).pipe(
             Effect.provideService(SqlClient.SqlClient, sql),

@@ -19,6 +19,11 @@ export function createAgentOrchestratorAtoms<R, E>(
       staleTimeMs: 0,
       refreshIntervalMs: 12_000,
     }),
+    models: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "ao:models",
+      tag: WS_METHODS.agentOrchestratorModels,
+      staleTimeMs: 0,
+    }),
     history: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "ao:chat-history",
       tag: WS_METHODS.agentOrchestratorChat,

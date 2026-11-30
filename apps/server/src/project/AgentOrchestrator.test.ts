@@ -5,10 +5,11 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import { FetchHttpClient } from "effect/http";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Persistence from "../persistence/Sqlite.ts";
 import * as ProcessRunner from "../processRunner.ts";
-import { act, overview, conversation, directory } from "./AgentOrchestrator.ts";
+import { act, overview, conversation, directory, models } from "./AgentOrchestrator.ts";
 
 it.layer(
   Layer.merge(Persistence.layerMemory, ProcessRunner.layer).pipe(
@@ -48,7 +49,13 @@ elif args==["session","ls","--all","--json"]:
  print(json.dumps({"data":[{"id":"1","projectId":"demo","role":"orchestrator","displayName":"Lead"}]}))
 elif args[:2]==["session","get"]:
  assert "--project" in args and args[args.index("--project")+1]=="demo"
- print(json.dumps({"session":{"id":args[-1],"projectId":"demo" if args[-1]=="1" else "other","displayName":"Lead","mode":"chat","status":"idle"},"transcript":{"entries":[{"sequence":1,"kind":"message","role":"user","text":"hello"},{"sequence":2,"kind":"activity"}],"hasMoreBefore":False}}))
+ print(json.dumps({"session":{"id":args[-1],"projectId":"demo" if args[-1]=="1" else "other","displayName":"Lead","mode":"chat","status":"idle"},"transcript":{"entries":[{"sequence":1,"kind":"message","role":"user","text":"hello"},{"sequence":2,"kind":"activity","activityKind":"approval","status":"pending","summary":"List sessions","requestId":"0","detail":{"input":{"command":"ao session ls"},"decisions":[{"id":"accept","label":"Allow once"}]}}],"hasMoreBefore":False}}))
+elif args==["status","--json"]:
+ print(json.dumps({"state":"ready","port":12345}))
+elif args==["agent","ls","--json"]:
+ print(json.dumps({"installed":[{"id":"codex","label":"Codex"}]}))
+elif args[:2]==["session","switch"]:
+ (home/"switch.json").write_text(json.dumps(args))
 elif args[0]=="send":
  (home/"sent.json").write_text(json.dumps(args))
 elif args[0]=="spawn":
@@ -109,6 +116,62 @@ else:
           ]);
           const chat = yield* conversation(id, "1");
           assert.deepEqual(chat.messages, [{ sequence: 1, role: "user", text: "hello" }]);
+          assert.deepEqual(chat.requests, [
+            {
+              kind: "approval",
+              requestId: "0",
+              summary: "List sessions",
+              command: "ao session ls",
+              decisions: [{ id: "accept", label: "Allow once" }],
+            },
+          ]);
+          const calls: string[] = [];
+          const fakeFetch: typeof globalThis.fetch = async (url, init) => {
+            const path = new URL(String(url)).pathname;
+            calls.push(path);
+            if (path === "/api/v1/agents/codex/models")
+              return Response.json({ models: [{ id: "fixture-small", label: "Small" }] });
+            assert.strictEqual(path, "/api/v1/sessions/1/conversation/approvals/0/resolve");
+            assert.strictEqual(init?.method, "POST");
+            assert.deepEqual(JSON.parse(String(init.body)), { decisionId: "accept" });
+            return new Response(null, { status: 204 });
+          };
+          const resolve = (sessionId: string) =>
+            act(id, {
+              kind: "resolveApproval",
+              sessionId,
+              requestId: "0",
+              decisionId: "accept",
+            }).pipe(Effect.provideService(FetchHttpClient.Fetch, fakeFetch));
+          yield* Effect.flip(resolve("foreign"));
+          assert.deepEqual(calls, []);
+          yield* resolve("1");
+          const inventory = yield* models(id).pipe(
+            Effect.provideService(FetchHttpClient.Fetch, fakeFetch),
+          );
+          assert.deepEqual(inventory.agents, [
+            { agent: "codex", label: "Codex", models: [{ id: "fixture-small", label: "Small" }] },
+          ]);
+          const choice = { agent: "codex", model: "fixture-small" } as const;
+          yield* Effect.flip(act(id, { kind: "switchModel", sessionId: "foreign", choice }));
+          assert.isFalse(yield* fs.exists(home + "/switch.json"));
+          yield* act(id, { kind: "switchModel", sessionId: "1", choice });
+          assert.deepEqual(JSON.parse(yield* fs.readFileString(home + "/switch.json")), [
+            "session",
+            "switch",
+            "--model",
+            "fixture-small",
+            "--",
+            "1",
+            "codex",
+          ]);
+          yield* act(id, { kind: "start", name: "Coordinator", prompt, choice });
+          assert.deepEqual(JSON.parse(yield* fs.readFileString(home + "/args.json")).slice(-4), [
+            "--agent",
+            "codex",
+            "--model",
+            "fixture-small",
+          ]);
           assert.match((yield* Effect.flip(conversation(id, "foreign"))).message, /project/);
           yield* Effect.flip(act(id, { kind: "message", sessionId: "foreign", text: "hello" }));
           assert.isFalse(yield* fs.exists(home + "/sent.json"));

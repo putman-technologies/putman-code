@@ -38,10 +38,44 @@ export const AgentOrchestratorChatInput = Schema.Struct({
   sessionId: SessionId,
   before: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThan(0))),
 });
+const AOAgent = Schema.Literals(["codex", "claude-code"]);
+export const AgentOrchestratorChoice = Schema.Struct({
+  agent: AOAgent,
+  model: Schema.optionalKey(Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(256))),
+});
+export type AgentOrchestratorChoice = typeof AgentOrchestratorChoice.Type;
+export const AgentOrchestratorModelInput = Schema.Struct({
+  projectId: ProjectId,
+  sessionId: Schema.optionalKey(SessionId),
+});
+export const AgentOrchestratorModels = Schema.Struct({
+  agents: Schema.Array(
+    Schema.Struct({
+      agent: AOAgent,
+      label: Schema.String,
+      models: Schema.Array(Schema.Struct({ id: Schema.String, label: Schema.String })),
+    }),
+  ),
+  selected: Schema.optionalKey(
+    Schema.Struct({ agent: Schema.String, model: Schema.optionalKey(Schema.String) }),
+  ),
+});
 export const AgentOrchestratorChat = Schema.Struct({
   name: Schema.String,
   status: Schema.String,
   mode: Schema.String,
+  agent: Schema.optionalKey(Schema.String),
+  requests: Schema.optionalKey(
+    Schema.Array(
+      Schema.Struct({
+        kind: Schema.Literals(["approval", "user_input"]),
+        requestId: Schema.String,
+        summary: Schema.String,
+        command: Schema.optionalKey(Schema.String),
+        decisions: Schema.Array(Schema.Struct({ id: Schema.String, label: Schema.String })),
+      }),
+    ),
+  ),
   before: Schema.NullOr(Schema.Int),
   messages: Schema.Array(
     Schema.Struct({ sequence: Schema.Int, role: Schema.String, text: Schema.String }),
@@ -50,12 +84,24 @@ export const AgentOrchestratorChat = Schema.Struct({
 export const AgentOrchestratorAction = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("register") }),
   Schema.Struct({
+    kind: Schema.Literal("switchModel"),
+    sessionId: SessionId,
+    choice: AgentOrchestratorChoice,
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("resolveApproval"),
+    sessionId: SessionId,
+    requestId: SessionId,
+    decisionId: SessionId,
+  }),
+  Schema.Struct({
     kind: Schema.Literal("message"),
     sessionId: SessionId,
     text: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(8000)),
   }),
   Schema.Struct({
     kind: Schema.Literal("start"),
+    choice: Schema.optionalKey(AgentOrchestratorChoice),
     name: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(100)),
     prompt: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(8000)),
   }),

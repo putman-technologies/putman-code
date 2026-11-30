@@ -170,6 +170,7 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   agentActivityPublishing: Schema.optionalKey(Schema.Boolean),
   projectCloneTracking: Schema.optionalKey(Schema.Boolean),
   /** Server keeps `pinned` and `archived` from project.update. Older servers drop them. */
+  agentOrchestratorControls: Schema.optionalKey(Schema.Boolean),
   agentOrchestratorChat: Schema.optionalKey(Schema.Boolean),
   agentOrchestrator: Schema.optionalKey(Schema.Boolean),
   projectSecondBrain: Schema.optionalKey(Schema.Boolean),

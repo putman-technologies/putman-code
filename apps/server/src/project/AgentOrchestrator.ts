@@ -9,6 +9,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
+import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import { ProcessRunner } from "../processRunner.ts";
 
 const failure = (message: string) => new WorkspacePageError({ message });
@@ -92,6 +93,12 @@ const aoCli = Effect.fn("AgentOrchestrator.cli")(function* () {
           )
             return Effect.fail(
               failure("Start the Agent Orchestrator daemon on this server, then refresh."),
+            );
+          if (args[0] === "session" && args[1] === "switch")
+            return Effect.fail(
+              failure(
+                "Model change was not confirmed. Finish the current turn or answer its pending request, then check the selected agent and model.",
+              ),
             );
           if (args[0] === "send")
             return Effect.fail(
@@ -228,6 +235,7 @@ export const directory = Effect.fn("AgentOrchestrator.directory")(function* () {
 });
 
 const sessionHeader = Schema.Struct({
+  harness: Schema.optionalKey(Schema.String),
   id: Schema.String,
   projectId: Schema.String,
   displayName: Schema.optionalKey(Schema.String),
@@ -235,13 +243,28 @@ const sessionHeader = Schema.Struct({
   status: Schema.optionalKey(Schema.String),
   provisionState: Schema.optionalKey(Schema.String),
 });
+const decision = Schema.Struct({ id: Schema.String, label: Schema.optionalKey(Schema.String) });
+const requestDetail = Schema.Struct({
+  input: Schema.optionalKey(Schema.Unknown),
+  command: Schema.optionalKey(Schema.String),
+  decisions: Schema.optionalKey(Schema.Array(decision)),
+});
 const chatReply = Schema.Struct({
   session: sessionHeader,
   transcript: Schema.Struct({
+    turns: Schema.optionalKey(
+      Schema.Array(Schema.Struct({ id: Schema.String, state: Schema.String })),
+    ),
     entries: Schema.Array(
       Schema.Struct({
         kind: Schema.String,
         sequence: Schema.Int,
+        activityKind: Schema.optionalKey(Schema.String),
+        status: Schema.optionalKey(Schema.String),
+        turnId: Schema.optionalKey(Schema.String),
+        requestId: Schema.optionalKey(Schema.String),
+        summary: Schema.optionalKey(Schema.String),
+        detail: Schema.optionalKey(Schema.Unknown),
         role: Schema.optionalKey(Schema.String),
         text: Schema.optionalKey(Schema.String),
       }),
@@ -275,7 +298,46 @@ export const conversation = Effect.fn("AgentOrchestrator.conversation")(function
   );
   if (reply.session.projectId !== project.id || reply.session.id !== sessionId)
     return yield* failure("Session does not belong to this project.");
+  const finishedTurns = new Set(
+    reply.transcript.turns
+      ?.filter((t) => ["completed", "interrupted", "failed", "cancelled"].includes(t.state))
+      .map((t) => t.id),
+  );
   return {
+    agent: reply.session.harness ?? "",
+    requests: reply.transcript.entries.flatMap((entry) => {
+      const kind = entry.activityKind;
+      if (
+        entry.kind !== "activity" ||
+        entry.status !== "pending" ||
+        (kind !== "approval" && kind !== "user_input") ||
+        !entry.requestId ||
+        (entry.turnId && finishedTurns.has(entry.turnId))
+      )
+        return [];
+      const detail = Schema.decodeUnknownOption(requestDetail)(entry.detail);
+      const info = detail._tag === "Some" ? detail.value : undefined;
+      const raw = info?.input;
+      const command =
+        info?.command ||
+        (typeof raw === "object" && raw && "command" in raw && typeof raw.command === "string"
+          ? raw.command
+          : undefined);
+      const context =
+        command ||
+        (raw !== undefined ? (typeof raw === "string" ? raw : JSON.stringify(raw)) : undefined);
+      return [
+        {
+          kind,
+          requestId: entry.requestId,
+          summary: entry.summary || "",
+          ...(context ? { command: context } : {}),
+          decisions: (info?.decisions ?? [])
+            .filter((d) => d.id)
+            .map((d) => ({ id: d.id, label: d.label || d.id })),
+        },
+      ] as const;
+    }),
     name: reply.session.displayName || sessionId,
     status: sessionStatus(reply.session),
     mode: reply.session.mode ?? "chat",
@@ -285,6 +347,124 @@ export const conversation = Effect.fn("AgentOrchestrator.conversation")(function
         ? [{ sequence: e.sequence, role: e.role || "agent", text: e.text }]
         : [],
     ),
+  };
+});
+
+type AORun = Effect.Success<ReturnType<typeof aoCli>>;
+const ownedSession = Effect.fn("AgentOrchestrator.ownedSession")(function* (
+  run: AORun,
+  project: string,
+  id: string,
+) {
+  const { session } = yield* readJson(
+    Schema.Struct({ session: sessionHeader }),
+    yield* run(["session", "get", "--project", project, "--json", "--", id]),
+  );
+  if (session.id !== id || session.projectId !== project)
+    return yield* failure("Session does not belong to this project.");
+  return session;
+});
+const daemonPort = Effect.fn("AgentOrchestrator.daemonPort")(function* (run: AORun) {
+  const daemon = yield* readJson(
+    Schema.Struct({
+      state: Schema.Literal("ready"),
+      port: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 65535 })),
+    }),
+    yield* run(["status", "--json"]),
+  );
+  return daemon.port;
+});
+function apiSegment(id: string) {
+  return !id || id === "." || id === ".." || /[\\/\\\\\u0000-\u001f]/.test(id)
+    ? Effect.fail(failure("Invalid Orchestrator request identifier."))
+    : Effect.succeed(encodeURIComponent(id));
+}
+function daemonRequest(port: number, route: string, body?: { decisionId: string }) {
+  const url = `http://127.0.0.1:${port}/api/v1/${route}`;
+  const request = body
+    ? HttpClientRequest.post(url).pipe(HttpClientRequest.bodyJsonUnsafe(body))
+    : HttpClientRequest.get(url);
+  return HttpClient.execute(request).pipe(
+    Effect.flatMap(HttpClientResponse.filterStatusOk),
+    Effect.provideService(FetchHttpClient.RequestInit, { redirect: "error" }),
+    Effect.provide(FetchHttpClient.layer),
+    Effect.timeout("15 seconds"),
+    Effect.mapError(() =>
+      failure(
+        body
+          ? "The decision could not be confirmed. Refresh the chat and check the request."
+          : "Could not load the model catalog from the Orchestrator daemon.",
+      ),
+    ),
+  );
+}
+const catalog = Schema.Struct({
+  models: Schema.NullOr(
+    Schema.Array(
+      Schema.Struct({
+        id: Schema.String,
+        label: Schema.String,
+        requiresVersion: Schema.optionalKey(Schema.String),
+      }),
+    ),
+  ),
+});
+export const models = Effect.fn("AgentOrchestrator.models")(function* (
+  projectId: ProjectId,
+  sessionId?: string,
+) {
+  const project = yield* openProject(projectId);
+  if (!project.id) return yield* failure("Register this project with AO first.");
+  const session = sessionId ? yield* ownedSession(project.run, project.id, sessionId) : undefined;
+  const port = yield* daemonPort(project.run);
+  const inventory = yield* readJson(
+    Schema.Struct({
+      installed: Schema.Array(Schema.Struct({ id: Schema.String, label: Schema.String })),
+    }),
+    yield* project.run(["agent", "ls", "--json"]),
+  );
+  const installed = inventory.installed.flatMap((a) =>
+    a.id === "codex" || a.id === "claude-code" ? [{ agent: a.id, label: a.label } as const] : [],
+  );
+  const getJson = (path: string) =>
+    daemonRequest(port, path).pipe(
+      Effect.flatMap((r) => r.text),
+      Effect.mapError(() => failure("Could not read the Orchestrator model catalog.")),
+    );
+  const agents = yield* Effect.forEach(
+    installed,
+    (a) =>
+      Effect.gen(function* () {
+        const list = yield* readJson(
+          catalog,
+          yield* getJson(`agents/${a.agent}/models?catalogOnly=true`),
+        );
+        return {
+          ...a,
+          models: (list.models ?? [])
+            .filter((m) => !m.requiresVersion)
+            .map((m) => ({ id: m.id, label: m.label || m.id })),
+        };
+      }),
+    { concurrency: 2 },
+  );
+  if (!session?.harness) return { agents };
+  const sid = yield* apiSegment(session.id);
+  const current = yield* getJson(`sessions/${sid}/conversation/models`).pipe(
+    Effect.flatMap((json) =>
+      readJson(
+        Schema.Struct({ selected: Schema.Struct({ model: Schema.optionalKey(Schema.String) }) }),
+        json,
+      ),
+    ),
+    Effect.orElseSucceed(() => undefined),
+  );
+  return {
+    agents,
+    selected: {
+      agent: session.harness,
+      ...(current?.selected.model ? { model: current.selected.model } : {}),
+    },
   };
 });
 
@@ -319,23 +499,31 @@ export const act = Effect.fn("AgentOrchestrator.act")(function* (
     return;
   }
   if (!project.id) return yield* failure("Register this project with AO first.");
+  if (action.kind === "switchModel" || action.kind === "resolveApproval") {
+    const session = yield* ownedSession(project.run, project.id, action.sessionId);
+    if (action.kind === "switchModel") {
+      yield* project.run([
+        "session",
+        "switch",
+        ...(action.choice.model ? ["--model", action.choice.model] : []),
+        "--",
+        session.id,
+        action.choice.agent,
+      ]);
+    } else {
+      const sid = yield* apiSegment(session.id),
+        rid = yield* apiSegment(action.requestId);
+      const port = yield* daemonPort(project.run);
+      yield* daemonRequest(port, `sessions/${sid}/conversation/approvals/${rid}/resolve`, {
+        decisionId: action.decisionId,
+      });
+    }
+    return;
+  }
   if (action.kind === "message") {
     if (!action.text.trim() || action.text.includes("\u0000"))
       return yield* failure("Enter a message.");
-    const { session } = yield* readJson(
-      Schema.Struct({ session: sessionHeader }),
-      yield* project.run([
-        "session",
-        "get",
-        "--project",
-        project.id,
-        "--json",
-        "--",
-        action.sessionId,
-      ]),
-    );
-    if (session.id !== action.sessionId || session.projectId !== project.id)
-      return yield* failure("Session does not belong to this project.");
+    const session = yield* ownedSession(project.run, project.id, action.sessionId);
     yield* project.run(["send", "--session", session.id, "--message", action.text]);
     return;
   }
@@ -355,5 +543,12 @@ export const act = Effect.fn("AgentOrchestrator.act")(function* (
     action.name.trim(),
     "--prompt",
     action.prompt.trim(),
+    ...(action.choice
+      ? [
+          "--agent",
+          action.choice.agent,
+          ...(action.choice.model ? ["--model", action.choice.model] : []),
+        ]
+      : []),
   ]);
 });

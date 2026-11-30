@@ -1044,7 +1044,24 @@ it("opens Orchestrator from the rail, registers a project and starts a named ses
   let registered = false;
   let sessionName = "";
   const actions: AgentOrchestratorAction[] = [];
-  const messages = [{ sequence: 1, role: "user", text: "Review open PRs" }];
+  let currentAgent = "claude-code";
+  let awaitingDecision = true;
+  using _models = answerRpc(WS_METHODS.agentOrchestratorModels, () =>
+    Effect.succeed({
+      agents: [
+        {
+          agent: "codex" as const,
+          label: "Codex",
+          models: [{ id: "fixture-small", label: "Small test model" }],
+        },
+      ],
+      selected: { agent: currentAgent },
+    }),
+  );
+  const messages = [
+    { sequence: 1, role: "user", text: "Review open PRs" },
+    { sequence: 2, role: "assistant", text: "**Approval needed**" },
+  ];
   using _metrics = answerRpc(WS_METHODS.serverGetHostResources, () =>
     Effect.succeed({
       sampledAt: 1,
@@ -1073,7 +1090,19 @@ it("opens Orchestrator from the rail, registers a project and starts a named ses
   using _chat = answerRpc(WS_METHODS.agentOrchestratorChat, () =>
     Effect.sync(() => ({
       name: sessionName,
-      status: "working",
+      agent: currentAgent,
+      requests: awaitingDecision
+        ? [
+            {
+              kind: "approval" as const,
+              requestId: "0",
+              summary: "List sessions",
+              command: "ao session ls",
+              decisions: [{ id: "accept", label: "Allow once" }],
+            },
+          ]
+        : [],
+      status: awaitingDecision ? "needs_input" : "idle",
       mode: "chat",
       before: null,
       messages: [...messages],
@@ -1105,8 +1134,10 @@ it("opens Orchestrator from the rail, registers a project and starts a named ses
         actions.push(input.action);
         if (input.action.kind === "register") registered = true;
         else if (input.action.kind === "start") sessionName = input.action.name;
+        else if (input.action.kind === "resolveApproval") awaitingDecision = false;
+        else if (input.action.kind === "switchModel") currentAgent = input.action.choice.agent;
         else if (input.action.kind === "message")
-          messages.push({ sequence: 2, role: "user", text: input.action.text });
+          messages.push({ sequence: 3, role: "user", text: input.action.text });
       }),
   );
   const router = getRouter(createMemoryHistory({ initialEntries: ["/usage"] }));
@@ -1128,12 +1159,21 @@ it("opens Orchestrator from the rail, registers a project and starts a named ses
     .getByRole("link", { name: /Review worker/ })
     .click();
   await expect.element(page.getByText("Review open PRs", { exact: true })).toBeVisible();
-  await page.getByRole("textbox", { name: "Message", exact: true }).fill("Which PR is first?");
-  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect.element(page.getByText("Approval needed", { exact: true })).toBeVisible();
+  expect(page.getByText("Approval needed", { exact: true }).element().tagName).toBe("STRONG");
+  await page.getByRole("button", { name: "Allow once" }).click();
+  await expect.element(page.getByRole("button", { name: "Allow once" })).not.toBeInTheDocument();
+  await page.getByRole("button", { name: "Change model" }).click();
+  await page.getByRole("button", { name: "Small test model" }).click();
+  const composer = page.getByRole("textbox", { name: "Message", exact: true });
+  await composer.fill("Which PR");
+  await userEvent.keyboard("{Shift>}{Enter}{/Shift}is first?{Enter}");
   await expect.element(page.getByText("Which PR is first?", { exact: true })).toBeVisible();
   expect(actions).toEqual([
     { kind: "register" },
     { kind: "start", name: "Review worker", prompt: "Review open PRs" },
-    { kind: "message", sessionId: "demo", text: "Which PR is first?" },
+    { kind: "resolveApproval", sessionId: "demo", requestId: "0", decisionId: "accept" },
+    { kind: "switchModel", sessionId: "demo", choice: { agent: "codex", model: "fixture-small" } },
+    { kind: "message", sessionId: "demo", text: "Which PR\nis first?" },
   ]);
 });
