@@ -1,0 +1,46 @@
+name: Publish verified PutmanCode Beta 12
+on:
+  push:
+    branches: [qa/publish-orchestrator-beta12-c0c4fdca11]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: putman-technologies/putman-code
+      SOURCE: c0c4fdca111450f4a9661f3be1b40ca9c91a262f
+      RELEASE_ID: '462775426'
+      TAG: v1.0.0-beta.12
+    steps:
+      - name: Publish the approved beta after checking the tested assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          for run in 46327690667 46327696446 46328586688; do
+            gh api "repos/$GH_REPO/actions/runs/$run" | jq -e --arg sha "$SOURCE" '.head_sha==$sha and .conclusion=="success"'
+          done
+          gh api "repos/$GH_REPO/releases/$RELEASE_ID" > release.json
+          jq -e --arg tag "$TAG" --arg sha "$SOURCE" '.draft and .prerelease and .tag_name==$tag and .target_commitish==$sha and all(.assets[]; .state=="uploaded")' release.json
+          jq -e --argjson expected '{"beta-mac.yml":"sha256:be4243cebebf16a1c04a5465de42d331eec036500496c58ad82093fcf0e3ff07","beta.yml":"sha256:b0dcb50e6ba7cb021fa0804ebd055f49532cf38e35814f44fbd52b8a6e5a0729","Putman-Code-1.0.0-beta.12-arm64.zip":"sha256:208d66fb9699556f72957892c695d8f89258b68ee05a9271d0099548292e9dd4","Putman-Code-1.0.0-beta.12-arm64.zip.blockmap":"sha256:ae921299f5e3ae0e5924e1d458765c7f53c0485f9f0e0f1eebf32e1a796ac255","Putman-Code-1.0.0-beta.12-x64.exe":"sha256:1dcca7ae0e030b0f4f33854d77a62202bd78b568882028b2b4fd1d81dcb3f04c","Putman-Code-1.0.0-beta.12-x64.exe.blockmap":"sha256:37ea0a62422463aced0727e3199fdaa823fc2135fe1986fa6f6e5c12eaae8c96","PutmanCode-1.0.0-beta.12-macOS-arm64.dmg":"sha256:385b4ff04a83afda4e0ec6898f83a3a202bd62a8edd638e8301f63074056e9be","SHA256SUMS":"sha256:0776ee57317397e50e78ce4401f363e937acf58ba6c00e481e282eaa855713ae","t3-1.0.0-beta.12-linux-arm64.tar.gz":"sha256:ae10974c1d0a1ed31e3e781dac6727ea4ba1d6d514237ab40c67c4e230652211","t3-1.0.0-beta.12-linux-x64.tar.gz":"sha256:5cc61ecd09c223ca7cbc38b07bda587bfdb71a017706c99f3d9fc66ee9c7ccb6"}' '([.assets[]|{key:.name,value:.digest}]|from_entries)==$expected' release.json
+          gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG" | jq -e --arg ref "refs/tags/$TAG" --arg sha "$SOURCE" 'all(.[]; .ref!=$ref or .object.sha==$sha)'
+          cat > notes.md <<'NOTES'
+          ## Agent Orchestrator
+          Open Orchestrator in the workspace rail, choose a project, and register its repository. Give the orchestrator a session name and a task brief. Follow orchestrator and worker sessions, branches, pull requests, CI and review status on the project's server. For a Linux host, run the included scripts/setup-agent-orchestrator.sh once as the PutmanCode service user.
+
+          ## Usage and Lyd
+          Usage opens to a 30-day cost dashboard for a new selection. The dedicated page shows providers, daily costs, token totals and model or day breakdowns. The new-chat composer now leaves that space clear. Lyd shows the selected host and an animated orb while it opens your conversation.
+
+          ## Updating
+          From Beta 11, choose Check for updates, download Beta 12, then install and relaunch. Reconnect your Linux SSH environment to use its matching server. The Mac download is for Apple silicon and the Windows download is for x64.
+          NOTES
+          jq -n --rawfile body notes.md '{draft:false,prerelease:true,make_latest:"false",body:$body}' | gh api --method PATCH "repos/$GH_REPO/releases/$RELEASE_ID" --input - | jq -e --arg tag "$TAG" '.draft==false and .prerelease and .tag_name==$tag'
+          gh api "repos/$GH_REPO/git/ref/tags/$TAG" | jq -e --arg sha "$SOURCE" '.object.type=="commit" and .object.sha==$sha'
+          for file in beta-mac.yml beta.yml SHA256SUMS; do
+            curl --fail --location --silent --show-error --retry 4 --retry-all-errors "https://github.com/$GH_REPO/releases/download/$TAG/$file" -o "$file"
+            expected=$(jq -er --arg n "$file" '.assets[]|select(.name==$n)|.digest|sub("^sha256:";"")' release.json)
+            echo "$expected  $file" | sha256sum --check --status
+          done
