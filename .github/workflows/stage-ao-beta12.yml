@@ -1,0 +1,58 @@
+name: Stage Beta 12 desktop and VPS packages
+on:
+  push:
+    branches: [qa/stage-orchestrator-beta12-c0c4fdca11]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: putman-technologies/putman-code
+      SOURCE: c0c4fdca111450f4a9661f3be1b40ca9c91a262f
+      RUN_ID: '46327690667'
+      VERSION: 1.0.0-beta.12
+    steps:
+      - name: Collect tested packages in the Beta 12 draft
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh run watch "$RUN_ID" --repo "$GH_REPO" --exit-status --interval 25
+          gh api "repos/$GH_REPO/actions/runs/$RUN_ID" | jq -e --arg sha "$SOURCE" '.head_sha == $sha and .path == ".github/workflows/putmancode-desktop-release-build.yml" and .conclusion == "success"'
+          gh api "repos/$GH_REPO/actions/runs/$RUN_ID/artifacts?per_page=100" > artifacts.json
+          mkdir out
+          collect() {
+            local artifact="$1" directory digest id
+            directory=$(mktemp -d)
+            shift
+            id=$(jq -er --arg a "$artifact" '[.artifacts[]|select(.name==$a and (.expired|not))]|select(length==1)|.[0].id' artifacts.json)
+            digest=$(jq -er --argjson id "$id" '.artifacts[]|select(.id==$id)|.digest|capture("^sha256:(?<value>[0-9a-f]{64})$").value' artifacts.json)
+            gh api "repos/$GH_REPO/actions/artifacts/$id/zip" > "$directory/artifact.zip"
+            (cd "$directory" && echo "$digest  artifact.zip" | sha256sum --check --status)
+            unzip -q "$directory/artifact.zip" -d "$directory/content"
+            for name in "$@"; do
+              mapfile -t files < <(find "$directory/content" -type f -name "$name")
+              [[ ${#files[@]} == 1 && -s "${files[0]}" ]]
+              mv "${files[0]}" "out/$name"
+            done
+          }
+          win="Putman-Code-$VERSION-x64.exe"
+          collect "PutmanCode-$VERSION-Windows-x64" "$win" "$win.blockmap" beta.yml
+          for arch in x64 arm64; do collect ssh-linux-"$arch" "t3-$VERSION-linux-$arch.tar.gz"; done
+          (cd out && sha256sum -- * > "$RUNNER_TEMP/SHA256SUMS")
+          cp "$RUNNER_TEMP/SHA256SUMS" out/
+          tag="v$VERSION"
+          if ! gh release view "$tag" --json isDraft >/dev/null 2>&1; then
+            gh release create "$tag" --target "$SOURCE" --draft --prerelease --title "PutmanCode Beta 12" --notes 'Agent Orchestrator joins the workspace rail. Register a project, start an orchestrator, and follow workers and PR checks on the project’s server. Usage opens to the cost dashboard and Lyd has a new opening screen. This draft is for upgrade verification.'
+          fi
+          gh release view "$tag" --json isDraft,targetCommitish | jq -e --arg sha "$SOURCE" '.isDraft and .targetCommitish==$sha'
+          for file in out/*; do
+            name=${file##*/}
+            expected=sha256:$(sha256sum "$file" | cut -d' ' -f1)
+            hash=$(gh release view "$tag" --json assets | jq -r --arg n "$name" '.assets[]|select(.name==$n)|.digest')
+            if [[ -z "$hash" ]]; then gh release upload "$tag" "$file"; fi
+            gh release view "$tag" --json assets | jq -e --arg n "$name" --arg h "$expected" 'any(.assets[];.name==$n and .state=="uploaded" and .digest==$h)'
+          done
