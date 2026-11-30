@@ -1983,6 +1983,16 @@ export const layerWsRpc = (
         [WS_METHODS.issuesUpdate]: (input) => issues.update(input),
         [WS_METHODS.issuesSetState]: (input) => issues.setState(input),
         [WS_METHODS.issuesReact]: (input) => issues.react(input),
+        [WS_METHODS.agentOrchestratorDirectory]: () =>
+          AgentOrchestrator.directory().pipe(
+            Effect.provideService(SqlClient.SqlClient, sql),
+            Effect.provide(LydProcessRunner.layer),
+          ),
+        [WS_METHODS.agentOrchestratorChat]: ({ projectId, sessionId, before }) =>
+          AgentOrchestrator.conversation(projectId, sessionId, before).pipe(
+            Effect.provideService(SqlClient.SqlClient, sql),
+            Effect.provide(LydProcessRunner.layer),
+          ),
         [WS_METHODS.agentOrchestratorOverview]: ({ projectId }) =>
           AgentOrchestrator.overview(projectId).pipe(
             Effect.provideService(SqlClient.SqlClient, sql),

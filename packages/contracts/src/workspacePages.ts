@@ -22,8 +22,38 @@ export const BrainPage = Schema.Struct({
   ),
 });
 export const AgentOrchestratorProject = Schema.Struct({ projectId: ProjectId });
+const SessionId = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(256));
+export const AgentOrchestratorDirectory = Schema.Array(
+  Schema.Struct({
+    projectId: ProjectId,
+    id: SessionId,
+    name: Schema.String,
+    role: Schema.String,
+    agent: Schema.String,
+    status: Schema.String,
+  }),
+);
+export const AgentOrchestratorChatInput = Schema.Struct({
+  projectId: ProjectId,
+  sessionId: SessionId,
+  before: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThan(0))),
+});
+export const AgentOrchestratorChat = Schema.Struct({
+  name: Schema.String,
+  status: Schema.String,
+  mode: Schema.String,
+  before: Schema.NullOr(Schema.Int),
+  messages: Schema.Array(
+    Schema.Struct({ sequence: Schema.Int, role: Schema.String, text: Schema.String }),
+  ),
+});
 export const AgentOrchestratorAction = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("register") }),
+  Schema.Struct({
+    kind: Schema.Literal("message"),
+    sessionId: SessionId,
+    text: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(8000)),
+  }),
   Schema.Struct({
     kind: Schema.Literal("start"),
     name: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(100)),

@@ -1,5 +1,8 @@
 import { AssistantAction, AssistantState } from "./personalAssistant.ts";
 import {
+  AgentOrchestratorChat,
+  AgentOrchestratorChatInput,
+  AgentOrchestratorDirectory,
   AgentOrchestratorProject,
   AgentOrchestratorAction,
   AgentOrchestratorOverview,
@@ -653,6 +656,8 @@ export const WS_METHODS = {
   issuesSetState: "issues.setState",
   issuesReact: "issues.react",
   issuesLinkedThreads: "issues.linkedThreads",
+  agentOrchestratorDirectory: "agentOrchestrator.directory",
+  agentOrchestratorChat: "agentOrchestrator.chat",
   agentOrchestratorOverview: "agentOrchestrator.overview",
   agentOrchestratorAct: "agentOrchestrator.act",
   brainBrowse: "secondBrain.browse",
@@ -1422,6 +1427,16 @@ const WsIssuesReactRpc = Rpc.make(WS_METHODS.issuesReact, {
 });
 
 const workspacePageErrors = Schema.Union([WorkspacePageError, EnvironmentAuthorizationError]);
+const WsAgentOrchestratorDirectoryRpc = Rpc.make(WS_METHODS.agentOrchestratorDirectory, {
+  payload: Schema.Struct({}),
+  success: AgentOrchestratorDirectory,
+  error: workspacePageErrors,
+});
+const WsAgentOrchestratorChatRpc = Rpc.make(WS_METHODS.agentOrchestratorChat, {
+  payload: AgentOrchestratorChatInput,
+  success: AgentOrchestratorChat,
+  error: workspacePageErrors,
+});
 const WsAgentOrchestratorOverviewRpc = Rpc.make(WS_METHODS.agentOrchestratorOverview, {
   payload: AgentOrchestratorProject,
   success: AgentOrchestratorOverview,
@@ -2346,6 +2361,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsIssuesUpdateRpc,
   WsIssuesSetStateRpc,
   WsIssuesReactRpc,
+  WsAgentOrchestratorDirectoryRpc,
+  WsAgentOrchestratorChatRpc,
   WsAgentOrchestratorOverviewRpc,
   WsAgentOrchestratorActRpc,
   WsBrainBrowseRpc,

@@ -1036,7 +1036,7 @@ it("/side sends the draft's attachments and context, and keeps them when it does
 });
 
 it("opens Orchestrator from the rail, registers a project and starts a named session", async () => {
-  using _environment = installFakeEnvironment([]);
+  using _environment = installFakeEnvironment([], { supportsOrchestratorChat: true });
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
@@ -1044,6 +1044,33 @@ it("opens Orchestrator from the rail, registers a project and starts a named ses
   let registered = false;
   let sessionName = "";
   const actions: AgentOrchestratorAction[] = [];
+  const messages = [{ sequence: 1, role: "user", text: "Review open PRs" }];
+  using _sessions = answerRpc(WS_METHODS.agentOrchestratorDirectory, () =>
+    Effect.sync(() =>
+      sessionName
+        ? [
+            {
+              projectId: PROJECT_ID,
+              id: "demo",
+              role: "orchestrator",
+              agent: "codex",
+              name: sessionName,
+              status: "working",
+            },
+          ]
+        : [],
+    ),
+  );
+  using _chat = answerRpc(WS_METHODS.agentOrchestratorChat, () =>
+    Effect.sync(() => ({
+      name: sessionName,
+      status: "working",
+      mode: "chat",
+      before: null,
+      messages: [...messages],
+    })),
+  );
+
   using _overview = answerRpc(WS_METHODS.agentOrchestratorOverview, () =>
     Effect.sync(() => ({
       registered,
@@ -1068,7 +1095,9 @@ it("opens Orchestrator from the rail, registers a project and starts a named ses
         expect(input.projectId).toBe(PROJECT_ID);
         actions.push(input.action);
         if (input.action.kind === "register") registered = true;
-        else sessionName = input.action.name;
+        else if (input.action.kind === "start") sessionName = input.action.name;
+        else if (input.action.kind === "message")
+          messages.push({ sequence: 2, role: "user", text: input.action.text });
       }),
   );
   const router = getRouter(createMemoryHistory({ initialEntries: ["/usage"] }));
@@ -1079,9 +1108,19 @@ it("opens Orchestrator from the rail, registers a project and starts a named ses
   await page.getByRole("textbox", { name: "Session name" }).fill("Review worker");
   await page.getByRole("textbox", { name: "Task brief" }).fill("Review open PRs");
   await page.getByRole("button", { name: "Start orchestrator" }).click();
-  await expect.element(page.getByText("Review worker", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Server Status", exact: true }).click();
+  await expect.element(page.getByRole("heading", { name: "Server connections" })).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Projects", exact: true })
+    .getByRole("link", { name: /Review worker/ })
+    .click();
+  await expect.element(page.getByText("Review open PRs", { exact: true })).toBeVisible();
+  await page.getByRole("textbox", { name: "Message", exact: true }).fill("Which PR is first?");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect.element(page.getByText("Which PR is first?", { exact: true })).toBeVisible();
   expect(actions).toEqual([
     { kind: "register" },
     { kind: "start", name: "Review worker", prompt: "Review open PRs" },
+    { kind: "message", sessionId: "demo", text: "Which PR is first?" },
   ]);
 });

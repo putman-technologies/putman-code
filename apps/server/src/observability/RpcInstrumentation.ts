@@ -159,6 +159,8 @@ const RPC_AGGREGATES = {
   [WS_METHODS.issuesLinkedThreads]: "issues",
   [WS_METHODS.issuesCreate]: "issues",
   [WS_METHODS.issuesComment]: "issues",
+  [WS_METHODS.agentOrchestratorDirectory]: "agentOrchestrator",
+  [WS_METHODS.agentOrchestratorChat]: "agentOrchestrator",
   [WS_METHODS.agentOrchestratorOverview]: "agentOrchestrator",
   [WS_METHODS.agentOrchestratorAct]: "agentOrchestrator",
   [WS_METHODS.brainBrowse]: "secondBrain",

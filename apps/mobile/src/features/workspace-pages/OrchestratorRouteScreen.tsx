@@ -1,3 +1,6 @@
+import { useNavigation } from "@react-navigation/native";
+import { openSettings } from "../settings/settings-navigation";
+import { ao } from "../../state/agentOrchestrator";
 import { useAtomValue } from "@effect/atom-react";
 import {
   createEnvironmentRpcCommand,
@@ -79,6 +82,10 @@ export function OrchestratorRouteScreen() {
   );
 }
 function Entries({ project }: { project: EnvironmentProject }) {
+  const nav = useNavigation();
+  const { environments } = useEnvironments();
+  const supportsChat = environments.find((e) => e.environmentId === project.environmentId)
+    ?.serverConfig?.environment.capabilities.agentOrchestratorChat;
   const gt = useGT();
   const atom = browse({ environmentId: project.environmentId, input: { projectId: project.id } });
   const result = useAtomValue(atom);
@@ -87,9 +94,21 @@ function Entries({ project }: { project: EnvironmentProject }) {
   const [name, setName] = useState("");
   const [brief, setBrief] = useState("");
   const [error, setError] = useState("");
+  const [uncertain, setUncertain] = useState<{
+    name: string;
+    previous: ReadonlySet<string>;
+  } | null>(null);
+  const sessions = result._tag === "Success" ? result.value.sessions : [];
+  const appeared =
+    uncertain &&
+    sessions.find(
+      (s) =>
+        s.role === "orchestrator" && s.name === uncertain.name && !uncertain.previous.has(s.id),
+    );
   async function submit(action: AgentOrchestratorAction) {
     if (locked.current) return;
     locked.current = true;
+    setUncertain(null);
     setPending(true);
     setError("");
     try {
@@ -105,6 +124,8 @@ function Entries({ project }: { project: EnvironmentProject }) {
         setBrief("");
       }
     } catch (e) {
+      if (action.kind === "start")
+        setUncertain({ name: action.name.trim(), previous: new Set(sessions.map((s) => s.id)) });
       setError(
         e instanceof Error
           ? e.message
@@ -114,6 +135,8 @@ function Entries({ project }: { project: EnvironmentProject }) {
       locked.current = false;
       setPending(false);
       appAtomRegistry.refresh(atom);
+      if (supportsChat)
+        appAtomRegistry.refresh(ao.directory({ environmentId: project.environmentId, input: {} }));
     }
   }
   const readError = result._tag === "Failure" ? squashAtomCommandFailure(result) : undefined;
@@ -159,7 +182,21 @@ function Entries({ project }: { project: EnvironmentProject }) {
           )}
           {result.value.sessions.map((s) => (
             <View key={s.id} className="gap-1 border-b border-input-border py-3">
-              <AppText className="font-t3-medium">{s.name}</AppText>
+              {supportsChat ? (
+                <Button
+                  label={s.name}
+                  size="compact"
+                  onPress={() =>
+                    openSettings(nav, "SettingsOrchestratorChat", {
+                      environmentId: project.environmentId,
+                      projectId: project.id,
+                      sessionId: s.id,
+                    })
+                  }
+                />
+              ) : (
+                <AppText className="font-t3-medium">{s.name}</AppText>
+              )}
               {s.pullRequests.map((pr) => (
                 <AppText key={pr.number}>
                   {["PR #" + pr.number, pr.ci, pr.review].filter(Boolean).join(" · ")}
@@ -189,13 +226,27 @@ function Entries({ project }: { project: EnvironmentProject }) {
             onChangeText={setBrief}
           />
           <Button
-            disabled={pending || !name.trim() || !brief.trim()}
+            disabled={
+              pending ||
+              Boolean(appeared && name.trim() === appeared.name) ||
+              !name.trim() ||
+              !brief.trim()
+            }
             label={pending ? gt("Starting session…") : gt("Start orchestrator")}
             onPress={() => void submit({ kind: "start", name, prompt: brief })}
           />
         </>
       )}
-      {Boolean(error) && <AppText accessibilityRole="alert">{error}</AppText>}
+      {appeared ? (
+        <AppText>
+          {gt(
+            "A new session named {name} appeared. Open its conversation to check the task brief.",
+            { name: appeared.name },
+          )}
+        </AppText>
+      ) : (
+        Boolean(error) && <AppText accessibilityRole="alert">{error}</AppText>
+      )}
     </>
   );
 }

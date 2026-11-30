@@ -1,3 +1,5 @@
+import { Link } from "@tanstack/react-router";
+import { ao } from "../../state/agentOrchestrator";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import {
   createEnvironmentRpcCommand,
@@ -89,6 +91,9 @@ export default function OrchestratorPage() {
 }
 
 function Sessions({ project }: { project: EnvironmentProject }) {
+  const { environments } = useEnvironments();
+  const supportsChat = environments.find((e) => e.environmentId === project.environmentId)
+    ?.serverConfig?.environment.capabilities.agentOrchestratorChat;
   const gt = useGT();
   const registry = useContext(RegistryContext);
   const target = { environmentId: project.environmentId, input: { projectId: project.id } };
@@ -100,9 +105,21 @@ function Sessions({ project }: { project: EnvironmentProject }) {
   const [pending, setPending] = useState(false);
   const locked = useRef(false);
   const [feedback, setFeedback] = useState("");
+  const [uncertain, setUncertain] = useState<{
+    name: string;
+    previous: ReadonlySet<string>;
+  } | null>(null);
+  const sessions = result._tag === "Success" ? result.value.sessions : [];
+  const appeared =
+    uncertain &&
+    sessions.find(
+      (s) =>
+        s.role === "orchestrator" && s.name === uncertain.name && !uncertain.previous.has(s.id),
+    );
   async function submit(action: AgentOrchestratorAction) {
     if (locked.current) return;
     locked.current = true;
+    setUncertain(null);
     setPending(true);
     setFeedback("");
     try {
@@ -113,6 +130,8 @@ function Sessions({ project }: { project: EnvironmentProject }) {
         setBrief("");
       }
     } catch (error) {
+      if (action.kind === "start")
+        setUncertain({ name: action.name.trim(), previous: new Set(sessions.map((s) => s.id)) });
       setFeedback(
         error instanceof Error
           ? error.message
@@ -122,6 +141,8 @@ function Sessions({ project }: { project: EnvironmentProject }) {
       locked.current = false;
       setPending(false);
       registry.refresh(atom);
+      if (supportsChat)
+        registry.refresh(ao.directory({ environmentId: project.environmentId, input: {} }));
     }
   }
   const error = result._tag === "Failure" ? squashAtomCommandFailure(result) : undefined;
@@ -171,7 +192,23 @@ function Sessions({ project }: { project: EnvironmentProject }) {
             {result.value.sessions.map((s) => (
               <li key={s.id} className="flex items-start justify-between gap-3 py-3">
                 <div className="min-w-0">
-                  <p className="break-words font-medium">{s.name}</p>
+                  <p className="break-words font-medium">
+                    {supportsChat ? (
+                      <Link
+                        className="hover:underline"
+                        to="/orchestrator-chat/$environmentId/$projectId/$sessionId"
+                        params={{
+                          environmentId: project.environmentId,
+                          projectId: project.id,
+                          sessionId: s.id,
+                        }}
+                      >
+                        {s.name}
+                      </Link>
+                    ) : (
+                      s.name
+                    )}
+                  </p>
                   {s.pullRequests.map((pr) => (
                     <p key={pr.number} className="text-xs text-muted-foreground">
                       {["PR #" + pr.number, pr.ci, pr.review].filter(Boolean).join(" · ")}
@@ -187,7 +224,15 @@ function Sessions({ project }: { project: EnvironmentProject }) {
           </ul>
         )}
       </section>
-      {feedback && (
+      {appeared && (
+        <p role="status" className="text-sm">
+          {gt(
+            "A new session named {name} appeared. Open its conversation to check the task brief.",
+            { name: appeared.name },
+          )}
+        </p>
+      )}
+      {!appeared && feedback && (
         <p role="alert" className="text-sm text-destructive">
           {feedback}
         </p>
@@ -225,7 +270,12 @@ function Sessions({ project }: { project: EnvironmentProject }) {
           <Button
             type="submit"
             className="justify-self-start"
-            disabled={pending || !name.trim() || !brief.trim()}
+            disabled={
+              pending ||
+              Boolean(appeared && name.trim() === appeared.name) ||
+              !name.trim() ||
+              !brief.trim()
+            }
           >
             {pending ? gt("Starting session…") : gt("Start orchestrator")}
           </Button>

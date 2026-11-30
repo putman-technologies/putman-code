@@ -44,6 +44,11 @@ export function WorkspacePageRail() {
       onPress: () => openSettings(nav, "SettingsOrchestrator"),
     },
     {
+      name: "server.rack",
+      label: gt("Server Status"),
+      onPress: () => openSettings(nav, "SettingsServerStatus"),
+    },
+    {
       name: "brain",
       label: gt("Second Brain"),
       onPress: () => openSettings(nav, "SettingsSecondBrain"),

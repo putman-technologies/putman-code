@@ -8,7 +8,7 @@ import * as Layer from "effect/Layer";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Persistence from "../persistence/Sqlite.ts";
 import * as ProcessRunner from "../processRunner.ts";
-import { act, overview } from "./AgentOrchestrator.ts";
+import { act, overview, conversation, directory } from "./AgentOrchestrator.ts";
 
 it.layer(
   Layer.merge(Persistence.layerMemory, ProcessRunner.layer).pipe(
@@ -44,6 +44,13 @@ elif args==["project","get","--json","--","demo"]:
  print(json.dumps({"project":{"id":"demo","path":str(home/"Repo with spaces")}}))
 elif args==["session","ls","--all","--project","demo","--json"]:
  print(json.dumps({"data":[{"id":"1","projectId":"demo","role":"orchestrator","displayName":"Lead","status":"working","branch":"topic","prs":[{"number":3,"ci":"passing","review":"pending","threads":0}]},{"id":"2","projectId":"other","role":"worker"}]}))
+elif args==["session","ls","--all","--json"]:
+ print(json.dumps({"data":[{"id":"1","projectId":"demo","role":"orchestrator","displayName":"Lead"}]}))
+elif args[:2]==["session","get"]:
+ assert "--project" in args and args[args.index("--project")+1]=="demo"
+ print(json.dumps({"session":{"id":args[-1],"projectId":"demo" if args[-1]=="1" else "other","displayName":"Lead","mode":"chat","status":"idle"},"transcript":{"entries":[{"sequence":1,"kind":"message","role":"user","text":"hello"},{"sequence":2,"kind":"activity"}],"hasMoreBefore":False}}))
+elif args[0]=="send":
+ (home/"sent.json").write_text(json.dumps(args))
 elif args[0]=="spawn":
  (home/"args.json").write_text(json.dumps(args))
 else:
@@ -68,6 +75,8 @@ else:
             "orchestrator",
             "--project",
             "demo",
+            "--mode",
+            "chat",
             "--permission",
             "default",
             "--name",
@@ -88,6 +97,29 @@ else:
               },
             ],
           });
+          assert.deepEqual(yield* directory(), [
+            {
+              projectId: id,
+              id: "1",
+              name: "Lead",
+              role: "orchestrator",
+              agent: "",
+              status: "unknown",
+            },
+          ]);
+          const chat = yield* conversation(id, "1");
+          assert.deepEqual(chat.messages, [{ sequence: 1, role: "user", text: "hello" }]);
+          assert.match((yield* Effect.flip(conversation(id, "foreign"))).message, /project/);
+          yield* Effect.flip(act(id, { kind: "message", sessionId: "foreign", text: "hello" }));
+          assert.isFalse(yield* fs.exists(home + "/sent.json"));
+          yield* act(id, { kind: "message", sessionId: "1", text: "hello" });
+          assert.deepEqual(JSON.parse(yield* fs.readFileString(home + "/sent.json")), [
+            "send",
+            "--session",
+            "1",
+            "--message",
+            "hello",
+          ]);
           yield* sql`UPDATE projection_projects SET deleted_at='2' WHERE project_id=${id}`;
           assert.match((yield* Effect.flip(overview(id))).message, /no longer available/);
         }).pipe(Effect.provideService(HostProcess.HomeDirectory, home));
