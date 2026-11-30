@@ -69,8 +69,12 @@ it("shows the selected host while Lyd opens and removes the opening screen when 
   using _storage = { [Symbol.dispose]: () => localStorage.removeItem(key) };
   const pending = Promise.withResolvers<AssistantState>();
   await using screen = await render(<LydPage call={() => pending.promise} />);
-  await expect.element(screen.getByRole("status")).toHaveTextContent("Opening your conversation");
-  await expect.element(screen.getByRole("status")).toHaveTextContent("test-assistant");
+  await expect
+    .element(screen.getByRole("status").getByRole("heading", { name: "Opening your conversation" }))
+    .toBeVisible();
+  await expect
+    .element(screen.getByRole("status").getByText("test-assistant", { exact: true }))
+    .toBeVisible();
   pending.resolve({ running: true, phone: false, alwaysOn: true, older: false, tasks: [] });
   await expect.element(screen.getByRole("textbox", { name: "Message" })).toBeVisible();
   await expect.element(screen.getByText("Opening your conversation")).not.toBeInTheDocument();

@@ -66,4 +66,4 @@ jobs:
           "$ao" project add --path "$project" --id putman-demo --name Demo --default-branch main
           "$ao" project get --json -- putman-demo | jq -e --arg path "$project" '.project.path == $path'
           "$ao" session ls --all --project putman-demo --json | jq -e '.data | length == 0'
-          "$ao" spawn --help | rg -- '--kind'
+          "$ao" spawn --help | grep -F -- '--kind'
