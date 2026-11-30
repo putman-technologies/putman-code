@@ -1,0 +1,59 @@
+name: Complete verified Beta 12 draft
+on:
+  push:
+    branches: [qa/complete-orchestrator-beta12-c0c4fdca11]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  collect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: putman-technologies/putman-code
+      SOURCE: c0c4fdca111450f4a9661f3be1b40ca9c91a262f
+      RUN_ID: '46328586688'
+      TAG: v1.0.0-beta.12
+    steps:
+      - name: Attach the Mac disk image verified by the native updater
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh run watch "$RUN_ID" --repo "$GH_REPO" --exit-status --interval 25
+          gh api "repos/$GH_REPO/actions/runs/$RUN_ID" | jq -e --arg sha "$SOURCE" '.head_sha==$sha and .head_branch=="verify/desktop-beta-12-orchestrator-c0c4fdca11" and .path==".github/workflows/putmancode-beta-upgrade.yml" and .conclusion=="success"'
+          release() { gh release view "$TAG" --repo "$GH_REPO" --json isDraft,targetCommitish,assets; }
+          require_draft() { release | jq -e --arg sha "$SOURCE" '.isDraft and .targetCommitish==$sha' >/dev/null; }
+          require_draft
+          gh api "repos/$GH_REPO/actions/runs/$RUN_ID/artifacts?per_page=100" | jq -e '[.artifacts[] | select(.name=="verified-beta-dmg" and (.expired|not))] | select(length==1) | .[0]' > meta
+          id=$(jq -er .id meta)
+          digest=$(jq -er '.digest | capture("^sha256:(?<h>[a-f0-9]{64})$").h' meta)
+          gh api "repos/$GH_REPO/actions/artifacts/$id/zip" > result.zip
+          echo "$digest  result.zip" | sha256sum --check --status
+          image="PutmanCode-1.0.0-beta.12-macOS-arm64.dmg"
+          unzip -j -q result.zip "$image"
+          image_digest="sha256:$(sha256sum "$image" | cut -d' ' -f1)"
+          previous=$(release | jq -r --arg n "$image" '.assets[] | select(.name==$n) | .digest')
+          require_draft
+          if [[ -z "$previous" ]]; then gh release upload "$TAG" "$image"; else [[ "$previous" == "$image_digest" ]]; fi
+          release > draft.json
+          jq -e --arg sha "$SOURCE" --arg n "$image" --arg h "$image_digest" '.isDraft and .targetCommitish==$sha and any(.assets[]; .name==$n and .digest==$h)' draft.json >/dev/null
+          python3 - <<'PY'
+          import json,re
+          from pathlib import Path
+          ver="1.0.0-beta.12"
+          base=f"Putman-Code-{ver}"
+          expected={f"{base}-x64.exe", f"{base}-x64.exe.blockmap","beta.yml",f"{base}-arm64.zip",f"{base}-arm64.zip.blockmap","beta-mac.yml",f"PutmanCode-{ver}-macOS-arm64.dmg",*(f"t3-{ver}-linux-{arch}.tar.gz" for arch in ("x64","arm64"))}
+          assets={a["name"]:a for a in json.loads(Path("draft.json").read_text())["assets"]}
+          assert expected|{"SHA256SUMS"} == set(assets),list(assets)
+          lines=[]
+          for name in sorted(expected):
+              a=assets[name]
+              assert a["state"]=="uploaded" and re.fullmatch("sha256:[0-9a-f]{64}",a["digest"])
+              lines.append(a["digest"][7:]+"  "+name+"\n")
+          Path("SHA256SUMS").write_text("".join(lines))
+          PY
+          require_draft
+          manifest_digest="sha256:$(sha256sum SHA256SUMS | cut -d' ' -f1)"
+          if [[ $(jq -r '.assets[] | select(.name=="SHA256SUMS") | .digest' draft.json) != "$manifest_digest" ]]; then gh release upload "$TAG" SHA256SUMS --clobber; fi
+          release | jq -e --arg h "$manifest_digest" --arg sha "$SOURCE" '.isDraft and .targetCommitish==$sha and any(.assets[]; .name=="SHA256SUMS" and .digest==$h)'
