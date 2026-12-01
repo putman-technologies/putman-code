@@ -4,7 +4,6 @@ import { SquarePenIcon } from "lucide-react";
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 import { ProjectEnvironmentBadge } from "../ProjectEnvironmentBadge";
 import { contextMenuSourceOf } from "../../contextMenuSource";
-import { SessionLinks } from "../orchestrator/SessionLinks";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { SidebarHeaderIconButton } from "./SidebarThreadHeader";
 
@@ -81,13 +80,6 @@ export function SidebarProjectList(props: SidebarProjectListProps) {
                 </SidebarHeaderIconButton>
               </span>
             </div>
-            {project.memberProjectRefs.map((m) => (
-              <SessionLinks
-                key={JSON.stringify(m)}
-                environmentId={m.environmentId}
-                projectId={m.projectId}
-              />
-            ))}
           </li>
         ))}
       </ul>

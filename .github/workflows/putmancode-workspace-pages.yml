@@ -2,19 +2,16 @@ name: Test PutmanCode workspace pages
 on:
   pull_request:
     paths:
-      - 'apps/web/src/components/ChatView.browser.test.tsx'
-      - 'apps/web/src/components/BranchToolbarBranchSelector.tsx'
-      - 'apps/web/src/components/chat/useComposerSend.ts'
-      - 'apps/web/src/components/assistant/**'
-      - 'apps/web/src/components/orchestrator/**'
-      - 'apps/server/src/project/AgentOrchestrator*'
-      - 'scripts/setup-agent-orchestrator.sh'
-      - 'apps/web/src/components/usage/UsagePage.tsx'
-      - 'apps/web/src/components/usage/UsageWorkspace.browser.test.tsx'
-      - 'apps/web/src/components/sidebar/SidebarThreadHeader.tsx'
-      - 'apps/web/src/components/sidebar/mainAppLocation*'
-      - 'apps/web/src/routes/_chat.lyd.tsx'
-      - '.github/workflows/putmancode-workspace-pages.yml'
+      - "apps/web/src/components/ChatView.browser.test.tsx"
+      - "apps/web/src/components/BranchToolbarBranchSelector.tsx"
+      - "apps/web/src/components/chat/useComposerSend.ts"
+      - "apps/web/src/components/assistant/**"
+      - "apps/web/src/components/usage/UsagePage.tsx"
+      - "apps/web/src/components/usage/UsageWorkspace.browser.test.tsx"
+      - "apps/web/src/components/sidebar/SidebarThreadHeader.tsx"
+      - "apps/web/src/components/sidebar/mainAppLocation*"
+      - "apps/web/src/routes/_chat.lyd.tsx"
+      - ".github/workflows/putmancode-workspace-pages.yml"
 permissions:
   contents: read
 jobs:
@@ -35,35 +32,4 @@ jobs:
       - working-directory: apps/web
         run: vp test run --project browser src/components/assistant/LydPage.browser.test.tsx src/components/sidebar/mainAppLocation.browser.test.tsx src/components/UsageToggleShortcut.browser.test.tsx src/components/usage/UsageWorkspace.browser.test.tsx
       - working-directory: apps/web
-        run: vp test run --project browser src/components/ChatView.browser.test.tsx -t "opens the worktree base picker|opens Orchestrator from the rail"
-
-  agent-orchestrator-host:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
-      - name: Exercise the released AO daemon against a disposable Git project
-        shell: bash
-        run: |
-          set -euo pipefail
-          bash scripts/setup-agent-orchestrator.sh --install-only
-          ao="$HOME/.local/bin/ao"
-          export AO_DATA_DIR="$RUNNER_TEMP/ao-smoke"
-          mkdir -p "$AO_DATA_DIR"
-          "$ao" daemon > "$RUNNER_TEMP/ao.log" 2>&1 &
-          daemon_pid=$!
-          trap 'kill "$daemon_pid" 2>/dev/null || true' EXIT
-          for attempt in {1..30}; do
-            if "$ao" project ls --json > "$RUNNER_TEMP/projects.json"; then break; fi
-            sleep 1
-          done
-          jq -e '.projects | type == "array" or type == "null"' "$RUNNER_TEMP/projects.json"
-          project="$RUNNER_TEMP/ao-demo"
-          git init -b main "$project"
-          git -C "$project" -c user.name=Demo -c user.email=demo@example.invalid commit --allow-empty -m Initial
-          "$ao" project add --path "$project" --id putman-demo --name Demo --default-branch main
-          "$ao" project get --json -- putman-demo | jq -e --arg path "$project" '.project.path == $path'
-          "$ao" session ls --all --project putman-demo --json | jq -e '.data | length == 0'
-          "$ao" spawn --help | grep -F -- '--kind'
+        run: vp test run --project browser src/components/ChatView.browser.test.tsx -t "opens the worktree base picker|keeps Server Status in the workspace rail"

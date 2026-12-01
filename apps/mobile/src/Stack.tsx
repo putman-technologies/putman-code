@@ -137,8 +137,6 @@ import { SettingsProjectGroupingRouteScreen } from "./features/settings/Settings
 import { SettingsProjectOverviewRouteScreen } from "./features/settings/SettingsProjectOverviewRouteScreen";
 import { UsageLimitAccountScreen } from "./features/usage/UsageLimitsPooled";
 import { ServerStatusScreen } from "./features/workspace-pages/ServerStatusScreen";
-import { OrchestratorChatScreen } from "./features/workspace-pages/OrchestratorChatScreen";
-import { OrchestratorRouteScreen } from "./features/workspace-pages/OrchestratorRouteScreen";
 import { BrainRouteScreen } from "./features/workspace-pages/BrainRouteScreen";
 import { LydRouteScreen } from "./features/workspace-pages/LydRouteScreen";
 import { LinearBoardRouteScreen } from "./features/workspace-pages/LinearBoard";
@@ -207,8 +205,6 @@ const ROUTE_TITLES: Readonly<Record<string, string>> = {
   SettingsOpenSourceLicenses: msg("Open source licenses"),
   SettingsOpenSourceLicense: msg("License notice"),
   SettingsServerStatus: msg("Server Status"),
-  SettingsOrchestratorChat: msg("Session chat"),
-  SettingsOrchestrator: msg("Orchestrator"),
   SettingsSecondBrain: msg("Second Brain"),
   SettingsLyd: msg("Lyd"),
   SettingsLinearBoard: msg("Tasks"),
@@ -433,16 +429,6 @@ const SETTINGS_SCREENS = {
   SettingsServerStatus: createNativeStackScreen({
     screen: ServerStatusScreen,
     linking: "settings/server-status",
-    options: settingsPage(),
-  }),
-  SettingsOrchestratorChat: createNativeStackScreen({
-    screen: OrchestratorChatScreen,
-    linking: "settings/orchestrator/:environmentId/:projectId/:sessionId",
-    options: settingsPage(),
-  }),
-  SettingsOrchestrator: createNativeStackScreen({
-    screen: OrchestratorRouteScreen,
-    linking: "settings/orchestrator",
     options: settingsPage(),
   }),
   SettingsSecondBrain: createNativeStackScreen({

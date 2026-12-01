@@ -7,7 +7,6 @@ import {
   RunId,
   ThreadId,
   WS_METHODS,
-  type AgentOrchestratorAction,
   type IssueDetail,
   type IssueRef,
   type ThreadIssueLink,
@@ -1035,33 +1034,12 @@ it("/side sends the draft's attachments and context, and keeps them when it does
   );
 });
 
-it("opens Orchestrator from the rail, registers a project and starts a named session", async () => {
+it("keeps Server Status in the workspace rail without the retired Orchestrator", async () => {
   using _environment = installFakeEnvironment([]);
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
   });
-  let registered = false;
-  let sessionName = "";
-  const actions: AgentOrchestratorAction[] = [];
-  let currentAgent = "claude-code";
-  let awaitingDecision = true;
-  using _models = answerRpc(WS_METHODS.agentOrchestratorModels, () =>
-    Effect.succeed({
-      agents: [
-        {
-          agent: "codex" as const,
-          label: "Codex",
-          models: [{ id: "fixture-small", label: "Small test model" }],
-        },
-      ],
-      selected: { agent: currentAgent },
-    }),
-  );
-  const messages = [
-    { sequence: 1, role: "user", text: "Review open PRs" },
-    { sequence: 2, role: "assistant", text: "**Approval needed**" },
-  ];
   using _metrics = answerRpc(WS_METHODS.serverGetHostResources, () =>
     Effect.succeed({
       sampledAt: 1,
@@ -1071,109 +1049,13 @@ it("opens Orchestrator from the rail, registers a project and starts a named ses
       availableMemoryBytes: 4000000000,
     }),
   );
-  using _sessions = answerRpc(WS_METHODS.agentOrchestratorDirectory, () =>
-    Effect.sync(() =>
-      sessionName
-        ? [
-            {
-              projectId: PROJECT_ID,
-              id: "demo",
-              role: "orchestrator",
-              agent: "codex",
-              name: sessionName,
-              status: "working",
-            },
-          ]
-        : [],
-    ),
-  );
-  using _chat = answerRpc(WS_METHODS.agentOrchestratorChat, () =>
-    Effect.sync(() => ({
-      name: sessionName,
-      agent: currentAgent,
-      requests: awaitingDecision
-        ? [
-            {
-              kind: "approval" as const,
-              requestId: "0",
-              summary: "List sessions",
-              command: "ao session ls",
-              decisions: [{ id: "accept", label: "Allow once" }],
-            },
-          ]
-        : [],
-      status: awaitingDecision ? "needs_input" : "idle",
-      mode: "chat",
-      before: null,
-      messages: [...messages],
-    })),
-  );
-
-  using _overview = answerRpc(WS_METHODS.agentOrchestratorOverview, () =>
-    Effect.sync(() => ({
-      registered,
-      sessions: sessionName
-        ? [
-            {
-              id: "demo",
-              name: sessionName,
-              role: "orchestrator",
-              status: "working",
-              branch: "topic",
-              pullRequests: [],
-            },
-          ]
-        : [],
-    })),
-  );
-  using _actions = answerRpc(
-    WS_METHODS.agentOrchestratorAct,
-    (input: { projectId: string; action: AgentOrchestratorAction }) =>
-      Effect.sync(() => {
-        expect(input.projectId).toBe(PROJECT_ID);
-        actions.push(input.action);
-        if (input.action.kind === "register") registered = true;
-        else if (input.action.kind === "start") sessionName = input.action.name;
-        else if (input.action.kind === "resolveApproval") awaitingDecision = false;
-        else if (input.action.kind === "switchModel") currentAgent = input.action.choice.agent;
-        else if (input.action.kind === "message")
-          messages.push({ sequence: 3, role: "user", text: input.action.text });
-      }),
-  );
   const router = getRouter(createMemoryHistory({ initialEntries: ["/usage"] }));
   await router.load();
   await using _screen = await render(<AppRoot router={router} />, { router: false });
-  await page.getByRole("button", { name: "Orchestrator", exact: true }).first().click();
-  await page.getByRole("button", { name: "Register project" }).click();
-  await page.getByRole("textbox", { name: "Session name" }).fill("Review worker");
-  await page.getByRole("textbox", { name: "Task brief" }).fill("Review open PRs");
-  await page.getByRole("button", { name: "Start orchestrator" }).click();
   await expect
-    .element(page.getByRole("link", { name: "Review worker", exact: true }))
-    .toBeVisible();
+    .element(page.getByRole("button", { name: "Orchestrator", exact: true }))
+    .not.toBeInTheDocument();
   await page.getByRole("button", { name: "Server Status", exact: true }).click();
   await expect.element(page.getByRole("heading", { name: "Server connections" })).toBeVisible();
   await expect.element(page.getByText(/CPU 25%/)).toBeVisible();
-  await page
-    .getByRole("navigation", { name: "Projects", exact: true })
-    .getByRole("link", { name: /Review worker/ })
-    .click();
-  await expect.element(page.getByText("Review open PRs", { exact: true })).toBeVisible();
-  await expect.element(page.getByText("Approval needed", { exact: true })).toBeVisible();
-  expect(page.getByText("Approval needed", { exact: true }).element().tagName).toBe("STRONG");
-  await page.getByRole("button", { name: "Allow once" }).click();
-  await expect.element(page.getByRole("button", { name: "Allow once" })).not.toBeInTheDocument();
-  await page.getByRole("button", { name: "Change model" }).click();
-  await page.getByRole("button", { name: "Small test model" }).click();
-  const composer = page.getByRole("textbox", { name: "Message", exact: true });
-  await composer.fill("Which PR");
-  await userEvent.keyboard("{Shift>}{Enter}{/Shift}is first?{Enter}");
-  await expect.element(page.getByText("Which PR is first?", { exact: true })).toBeVisible();
-  expect(actions).toEqual([
-    { kind: "register" },
-    { kind: "start", name: "Review worker", prompt: "Review open PRs" },
-    { kind: "resolveApproval", sessionId: "demo", requestId: "0", decisionId: "accept" },
-    { kind: "switchModel", sessionId: "demo", choice: { agent: "codex", model: "fixture-small" } },
-    { kind: "message", sessionId: "demo", text: "Which PR\nis first?" },
-  ]);
 });

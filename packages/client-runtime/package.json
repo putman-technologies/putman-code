@@ -275,7 +275,6 @@
       "types": "./src/state/previewTunnel.ts",
       "default": "./src/state/previewTunnel.ts"
     },
-    "./state/agentOrchestrator": "./src/state/agentOrchestrator.ts",
     "./state/peerLinks": {
       "types": "./src/state/peerLinks.ts",
       "default": "./src/state/peerLinks.ts"

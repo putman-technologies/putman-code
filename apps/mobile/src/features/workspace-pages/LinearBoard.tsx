@@ -25,11 +25,6 @@ export function WorkspacePageRail() {
     onPress: () => void;
   }[] = [
     {
-      name: "terminal",
-      label: gt("Orchestrator"),
-      onPress: () => openSettings(nav, "SettingsOrchestrator"),
-    },
-    {
       name: "server.rack",
       label: gt("Server Status"),
       onPress: () => openSettings(nav, "SettingsServerStatus"),

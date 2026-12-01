@@ -2,7 +2,6 @@ import { useLocation, useNavigate, useRouterState } from "@tanstack/react-router
 import {
   ServerIcon,
   BrainIcon,
-  WorkflowIcon,
   LayersIcon,
   MessageCircleIcon,
   PanelsTopLeftIcon,
@@ -46,12 +45,6 @@ export function WorkspaceRail() {
       icon: BrainIcon,
       active: path === "/second-brain",
       click: () => follow(() => void navigate({ to: "/second-brain" })),
-    },
-    {
-      label: gt("Orchestrator"),
-      icon: WorkflowIcon,
-      active: path === "/orchestrator" || path.startsWith("/orchestrator-chat/"),
-      click: () => follow(() => void navigate({ to: "/orchestrator" })),
     },
     {
       label: gt("Server Status"),
