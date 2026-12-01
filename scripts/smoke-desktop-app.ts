@@ -89,6 +89,9 @@ try {
       await page.getByRole("button", { name: "Second Brain", exact: true }).click();
       await page.getByRole("heading", { name: "Second Brain", exact: true }).waitFor();
       step = "opening a saved board and a task inside the workspace";
+      if (await page.getByRole("button", { name: "Orchestrator", exact: true }).count()) {
+        throw new Error("The retired Orchestrator is visible in the workspace");
+      }
       const tasks = page.getByRole("button", { name: "Tasks", exact: true });
       const board = "https://linear.app/example/view/release-check";
       await app.evaluate(({ session }) => {
