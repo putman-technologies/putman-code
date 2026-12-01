@@ -33,6 +33,8 @@ export function BranchPicker({
   isFetchingNextPage,
   onLoadNext,
   statusText,
+  onRetry,
+  hideEmpty = false,
   notice,
   originControl,
   popupProps,
@@ -52,6 +54,8 @@ export function BranchPicker({
   isFetchingNextPage: boolean;
   onLoadNext: () => void;
   statusText: string | null;
+  onRetry?: (() => void) | undefined;
+  hideEmpty?: boolean;
   notice?: string | null | undefined;
   originControl?: { checked: boolean; onCheckedChange: (checked: boolean) => void } | undefined;
   popupProps: Omit<ComponentProps<typeof ComboboxPopup>, "children">;
@@ -128,9 +132,7 @@ export function BranchPicker({
           }}
         />
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-          <ComboboxEmpty>
-            <T>No refs found.</T>
-          </ComboboxEmpty>
+          <ComboboxEmpty>{hideEmpty ? statusText : <T>No refs found.</T>}</ComboboxEmpty>
           <div className="relative flex min-h-0 w-full max-h-56 flex-1 flex-col overflow-hidden">
             <ComboboxListVirtualized className="flex size-full min-h-0 min-w-0 flex-col">
               <LegendList<string>
@@ -192,7 +194,18 @@ export function BranchPicker({
             </Tooltip>
           ) : null}
           {notice ? <ComboboxStatus>{notice}</ComboboxStatus> : null}
-          {statusText ? <ComboboxStatus>{statusText}</ComboboxStatus> : null}
+          {statusText && (!hideEmpty || filteredItems.length > 0) ? (
+            <ComboboxStatus>{statusText}</ComboboxStatus>
+          ) : null}
+          {onRetry ? (
+            <button
+              className="self-start px-3 py-2 text-xs font-medium underline"
+              type="button"
+              onClick={onRetry}
+            >
+              <T>Retry loading branches</T>
+            </button>
+          ) : null}
         </div>
       </ComboboxPopup>
     </Combobox>

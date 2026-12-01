@@ -67,7 +67,10 @@ const descriptor = {
   // A matching version, since a mismatch adds an update banner a typical user never sees.
   serverVersion: APP_VERSION,
   orchestrationProtocolVersion: ORCHESTRATION_PROTOCOL_VERSION,
-  capabilities: { repositoryIdentity: true, sideChats: true },
+  capabilities: {
+    repositoryIdentity: true,
+    sideChats: true,
+  },
 };
 const auth = {
   policy: "loopback-browser",
@@ -110,7 +113,10 @@ const makeServerConfig = (
   ...decodeServerConfig({
     environment: {
       ...descriptor,
-      capabilities: { ...descriptor.capabilities, issues: supportsIssues },
+      capabilities: {
+        ...descriptor.capabilities,
+        issues: supportsIssues,
+      },
     },
     auth,
     cwd: "/workspace/render",

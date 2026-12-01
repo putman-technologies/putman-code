@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, ArrowRightIcon, MessageCircleIcon, SettingsIcon } from "lucide-react";
+import { ArrowLeftIcon, ArrowRightIcon, SettingsIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
 import { memo } from "react";
@@ -44,8 +44,6 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
 }: {
   isElectron: boolean;
 }) {
-  const navigate = useNavigate();
-  const lydOpen = useLocation({ select: (location) => location.pathname === "/lyd" });
   const stageLabel = useEnvironmentStageLabel();
   const environmentIdentificationMode = useEnvironmentIdentificationMode();
   const gt = useGT();
@@ -85,25 +83,6 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
                   onBackdrop={backdropVariant !== null}
                 />
               </div>
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <Button
-                      aria-label={gt("Open Lyd")}
-                      aria-current={lydOpen ? "page" : undefined}
-                      className="[-webkit-app-region:no-drag]"
-                      size="icon-sm"
-                      variant={backdropVariant ? "media-navigation" : "ghost"}
-                      onClick={() => {
-                        if (!lydOpen) void navigate({ to: "/lyd" });
-                      }}
-                    />
-                  }
-                >
-                  <MessageCircleIcon className="size-3.5" />
-                </TooltipTrigger>
-                <TooltipPopup side="bottom">{gt("Open Lyd")}</TooltipPopup>
-              </Tooltip>
             </div>
           ) : null}
         </div>

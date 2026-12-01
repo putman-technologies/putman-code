@@ -45,6 +45,24 @@ function LydOrb({ small = false }: { small?: boolean }) {
   return <span aria-hidden="true" className={small ? "lyd-orb lyd-orb-small" : "lyd-orb"} />;
 }
 
+function OpeningConversation({ host }: { host: string }) {
+  const gt = useGT();
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      className="flex flex-1 flex-col items-center justify-center gap-4 px-5 pb-12 text-center"
+    >
+      <div className="lyd-orbit" aria-hidden="true">
+        <LydOrb />
+      </div>
+      <h2 className="text-2xl font-medium tracking-tight">{gt("Opening your conversation")}</h2>
+      <span className="max-w-full truncate font-mono text-xs text-muted-foreground">{host}</span>
+    </div>
+  );
+}
+
 export default function LydPage({ call = request }: { call?: Request }) {
   const gt = useGT();
   const [host, setHost] = useLocalStorage(hostKey, "", Schema.String);
@@ -95,6 +113,8 @@ export default function LydPage({ call = request }: { call?: Request }) {
               setHost("");
             }}
           />
+        ) : busy ? (
+          <OpeningConversation host={address.trim()} />
         ) : (
           <div className="flex min-h-0 flex-1 flex-col items-center justify-safe-center overflow-y-auto px-5 py-10">
             <div className="mb-7 flex flex-col items-center gap-4">
@@ -130,7 +150,7 @@ export default function LydPage({ call = request }: { call?: Request }) {
                 </datalist>
               </label>
               <Button type="submit" disabled={busy || !isAssistantHost(address.trim())}>
-                {busy ? gt("Connecting…") : gt("Connect and install worker")}
+                {gt("Connect and install worker")}
               </Button>
               {failure && (
                 <p role="alert" className="text-sm text-destructive">
@@ -346,7 +366,7 @@ function Conversation({
           {gt("Restart worker")}
         </Button>
       )}
-      {!state && !pollError && <p role="status">{gt("Connecting…")}</p>}
+      {!state && !pollError && <OpeningConversation host={host} />}
       {state && (
         <>
           <div className="mx-auto flex w-full max-w-3xl justify-center gap-3">

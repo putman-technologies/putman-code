@@ -12197,5 +12197,12 @@
   "b88b9f277cd45075": "Impossible de mettre à jour le projet",
   "3697af6cc598fa88": "Afficher le QR code",
   "88a97b6961295681": "Saisissez une adresse du serveur accessible depuis votre téléphone pour afficher un QR code.",
-  "f705c298af9ee355": "Impossible de vérifier cette adresse pour l’environnement sélectionné."
+  "f705c298af9ee355": "Impossible de vérifier cette adresse pour l’environnement sélectionné.",
+  "fae3639874428042": "Tâches",
+  "d767bf55d29cae89": "Changer de tableau",
+  "f6ddb8db349cbc1f": "Collez un lien HTTPS de tableau provenant de linear.app.",
+  "774f27d13bef4127": "Impossible d’enregistrer le tableau sur cet appareil.",
+  "98d61209630b1f66": "URL du tableau Linear",
+  "0c092eb173ee47b3": "Enregistrer et ouvrir",
+  "9b3763394d6c9658": "Impossible de charger le tableau."
 }

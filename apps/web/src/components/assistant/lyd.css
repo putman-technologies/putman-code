@@ -48,3 +48,23 @@
 .lyd-composer:focus-within {
   border-color: color-mix(in srgb, var(--ring) 55%, var(--border));
 }
+
+.lyd-orbit {
+  display: grid;
+  place-items: center;
+  width: 8.5rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, #9b8aca 18%, transparent);
+  background: radial-gradient(circle, #9884d121 0%, transparent 70%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lyd-orbit .lyd-orb {
+    animation: lyd-breathe 3s ease-in-out infinite alternate;
+  }
+  @keyframes lyd-breathe {
+    to {
+      transform: translateY(-3px) scale(1.05);
+    }
+  }
+}

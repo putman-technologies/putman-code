@@ -12204,5 +12204,12 @@
   "b88b9f277cd45075": "Kunde inte uppdatera projektet",
   "3697af6cc598fa88": "Visa QR-kod",
   "88a97b6961295681": "Ange en serveradress som din telefon kan nå för att visa en QR-kod.",
-  "f705c298af9ee355": "Det gick inte att verifiera adressen för den valda miljön."
+  "f705c298af9ee355": "Det gick inte att verifiera adressen för den valda miljön.",
+  "fae3639874428042": "Uppgifter",
+  "d767bf55d29cae89": "Byt tavla",
+  "f6ddb8db349cbc1f": "Klistra in en HTTPS-länk till en tavla på linear.app.",
+  "774f27d13bef4127": "Det gick inte att spara tavlan på den här enheten.",
+  "98d61209630b1f66": "URL till Linear-tavlan",
+  "0c092eb173ee47b3": "Spara och öppna",
+  "9b3763394d6c9658": "Det gick inte att läsa in tavlan."
 }
