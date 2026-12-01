@@ -25,7 +25,17 @@ NodeFS.copyFileSync(
   NodePath.resolve("scripts/fixtures/desktop-launch/statev2.sqlite"),
   NodePath.join(home, "userdata", "statev2.sqlite"),
 );
+let stage;
+function progress(name) {
+  stage = name;
+  console.log(`[upgrade] ${name}`);
+}
 const requests = new Set();
+const watchdog = setTimeout(() => {
+  console.error(`[upgrade] Timed out while ${stage}. Requested assets: ${[...requests].join(", ")}`);
+  process.exit(1);
+}, 7 * 60_000);
+progress("starting the local update feed");
 let offerUpdate = false;
 const server = NodeHttp.createServer((req, res) => {
   const name = new URL(req.url, "http://localhost").pathname.slice(1);
@@ -40,6 +50,7 @@ const server = NodeHttp.createServer((req, res) => {
   if (name === feedName && !offerUpdate) {
     return res.end(JSON.stringify({ version: installedVersion, path: "older", sha512: "older" }));
   }
+  if (!requests.has(name)) console.log(`[feed] ${req.method} ${name} (${size} bytes)`);
   requests.add(name);
   res.writeHead(200, { "Content-Length": size });
   NodeFS.createReadStream(file)
@@ -49,8 +60,10 @@ const server = NodeHttp.createServer((req, res) => {
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 let app;
 try {
+  progress("launching the installed previous version");
   app = await _electron.launch({
     executablePath: executable,
+    args: [`--user-data-dir=${NodePath.join(home, "electron")}`],
     env: {
       ...process.env,
       PUTMANCODE_HOME: home,
@@ -61,6 +74,7 @@ try {
     },
     timeout: 90000,
   });
+  progress("waiting for the previous version's workspace");
   const page = await app.firstWindow({ timeout: 90000 });
   const initial = await app.evaluate(({ app }) => ({
     version: app.getVersion(),
@@ -74,6 +88,7 @@ try {
   await thread.or(skipSetup).first().waitFor({ timeout: 90000 });
   if (await skipSetup.isVisible()) await skipSetup.click();
   await thread.waitFor({ timeout: 90000 });
+  progress("finding Check for updates");
   const check = page.getByRole("button", { name: "Check for updates", exact: true });
   try {
     await check.waitFor({ timeout: 30000 });
@@ -90,6 +105,7 @@ try {
     );
     throw error;
   }
+  progress("checking the local release feed");
   offerUpdate = true;
   await check.click({ timeout: 30000 });
   const offerDeadline = Date.now() + 90000;
@@ -109,7 +125,11 @@ try {
   );
   // The sidebar can already be downloading when the bridge receives a second request.
   // Wait for the updater's confirmed version before asking the native installer to run.
-  let download = (await page.evaluate(() => window.desktopBridge.downloadUpdate())).state;
+  progress("downloading the signed update");
+  let download = await bridgeState();
+  if (download.downloadedVersion !== expectedVersion && download.status !== "downloading") {
+    download = (await page.evaluate(() => window.desktopBridge.downloadUpdate())).state;
+  }
   const downloadDeadline = Date.now() + 120000;
   while (
     download.status === "downloading" &&
@@ -121,18 +141,21 @@ try {
   }
   NodeAssert.equal(download.downloadedVersion, expectedVersion, JSON.stringify(download));
   NodeAssert.ok([...requests].some((name) => name.endsWith(mac ? ".zip" : ".exe")));
-  const closed = app.waitForEvent("close", { timeout: 90000 });
-  await page
-    .evaluate((version) => window.desktopBridge.installUpdate(version), expectedVersion)
-    .catch((error) => {
-      if (!/closed|destroyed/i.test(String(error))) throw error;
+  progress("requesting install and waiting for native replacement");
+  // Restart can tear down the renderer before it can acknowledge the IPC. Observe the
+  // actual install directory and the replacement process independently of that connection.
+  let installError;
+  void page.evaluate((version) => window.desktopBridge.installUpdate(version), expectedVersion)
+    .then((result) => {
+      if (result && result.accepted === false) installError = new Error(JSON.stringify(result));
+    }, (error) => {
+      if (!/closed|destroyed|disconnected/i.test(String(error))) installError = error;
     });
-  await closed;
-  app = undefined;
   const deadline = Date.now() + 150000;
   const asar = NodePath.join(initial.resources, "app.asar");
   let installed;
   while (Date.now() < deadline) {
+    if (installError) throw installError;
     try {
       // A separate process avoids caching the original ASAR header across replacement.
       installed = NodeChildProcess.execFileSync(
@@ -152,18 +175,18 @@ try {
     await NodeTimersPromises.setTimeout(1000);
   }
   NodeAssert.equal(installed, expectedVersion, "Native update must replace the installed app");
+  progress("confirming the new process at the installed path");
+  let replacementPid;
   const processQuery = mac
-    ? () =>
-        NodeChildProcess.execFileSync("ps", ["-ax", "-o", "pid=,command="], { encoding: "utf8" })
-          .split("\n")
-          .some((line) => {
-            const match = /^\s*(\d+)\s+(.+)$/.exec(line);
-            return (
-              match &&
-              Number(match[1]) !== initial.pid &&
-              (match[2] === executable || match[2].startsWith(executable + " "))
-            );
-          })
+    ? () => {
+        const paths = [executable, NodeFS.realpathSync(executable)];
+        const rows = NodeChildProcess.execFileSync("ps", ["-ax", "-o", "pid=,command="], { encoding: "utf8" })
+          .split("\n").map((line) => /^\s*(\d+)\s+(.+)$/.exec(line)).filter(Boolean);
+        if (rows.some((r) => Number(r[1]) === initial.pid)) return false;
+        const row = rows.find((r) => paths.some((path) => r[2] === path || r[2].startsWith(path + " ")));
+        replacementPid = row && Number(row[1]);
+        return Boolean(replacementPid);
+      }
     : () =>
         NodeChildProcess.execFileSync(
           "powershell",
@@ -191,11 +214,30 @@ try {
     if (!running) await NodeTimersPromises.setTimeout(1000);
   }
   NodeAssert.ok(running, "The new app must relaunch at the installed path");
+  if (mac) {
+    NodeChildProcess.execFileSync("codesign", ["--verify", "--deep", "--strict",
+      '-R=identifier "com.putmantechnologies.putmancode" and certificate leaf = H"DE4A601661E79463F683ED16FC08DDEA6AF8294C"',
+      NodePath.resolve(initial.resources, "../..")]);
+  }
+  if (replacementPid) process.kill(replacementPid, "SIGTERM");
+  app = undefined;
   console.log(
     `Update button checked ${feedName}, downloaded, installed and relaunched ${initial.version} → ${installed}.`,
   );
+} catch (error) {
+  console.error(`[upgrade] Failed while ${stage}`, error);
+  throw error;
 } finally {
-  if (app) await app.close().catch(() => {});
+  if (app) {
+    const child = app.process();
+    await Promise.race([app.close().catch(() => {}), NodeTimersPromises.setTimeout(5_000)]);
+    if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
+  }
+  clearTimeout(watchdog);
   server.closeAllConnections();
   server.close();
 }
+
+// The restarted Electron process may inherit transport pipes. The native checks above
+// have finished and failures have already thrown before this standalone runner exits.
+process.exit(0);
