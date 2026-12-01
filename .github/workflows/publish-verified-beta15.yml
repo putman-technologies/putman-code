@@ -1,0 +1,27 @@
+name: Publish verified PutmanCode Beta 15
+on:
+  push:
+    branches: ["verify/publish-beta15-9bb71ff497"]
+permissions:
+  contents: read
+concurrency:
+  group: putmancode-beta15-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/release-beta15-verified.sh
+          sparse-checkout-cone-mode: false
+      - name: Check tested candidate, publish prerelease and verify public downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: putman-technologies/putman-code
+        run: bash scripts/release-beta15-verified.sh
