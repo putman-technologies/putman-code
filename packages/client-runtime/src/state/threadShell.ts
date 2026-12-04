@@ -10,6 +10,7 @@ import type {
 } from "@t3tools/contracts";
 import {
   isListedThreadLineage,
+  isProjectCoordinatorThread,
   isProviderNativeSubagentThread,
   OrchestrationV2ThreadShell,
 } from "@t3tools/contracts";
@@ -74,11 +75,19 @@ export function isShownUnderParent(
 // Subagents, side chats and tasks delegated from a listed parent have no list row,
 // so an open one is represented by its nearest listed ancestor. A broken chain
 // (missing or archived parent, cycle) resolves to the thread itself, which then matches no row.
+function isListedDelegationParent(
+  thread:
+    | Pick<OrchestrationV2ThreadShell | EnvironmentThreadShell, "projectId" | "id" | "archivedAt">
+    | undefined,
+): boolean {
+  return thread?.archivedAt === null && !isProjectCoordinatorThread(thread.projectId, thread.id);
+}
+
 export function resolveListedAncestorThreadRef(
   ref: ScopedThreadRef,
   threads: readonly Pick<
     EnvironmentThreadShell,
-    "id" | "environmentId" | "lineage" | "delegatedFrom" | "archivedAt"
+    "id" | "projectId" | "environmentId" | "lineage" | "delegatedFrom" | "archivedAt"
   >[],
 ): ScopedThreadRef {
   const findThread = (target: ScopedThreadRef) =>
@@ -99,7 +108,7 @@ export function resolveListedAncestorThreadRef(
         threadId: thread.delegatedFrom.threadId,
       };
       // Mirrors delegatedUnderParent: a task whose parent is not listed keeps its own row.
-      if (findThread(parent)?.archivedAt !== null) return current;
+      if (!isListedDelegationParent(findThread(parent))) return current;
     } else {
       return current;
     }
@@ -735,13 +744,12 @@ export function createEnvironmentThreadShellAtoms(input: {
     for (const environmentId of environmentIds) {
       for (const thread of get(environmentThreadsAtom(environmentId))) {
         const parent = thread.delegatedFrom;
-        if (
-          parent !== undefined &&
-          environmentIds.has(parent.environmentId) &&
-          // An archived parent leaves navigation; its task there stays listed on its own.
-          get(environmentThreadIndexAtom(parent.environmentId)).get(parent.threadId)?.archivedAt ===
-            null
-        ) {
+        if (parent === undefined || !environmentIds.has(parent.environmentId)) continue;
+        const parentThread = get(environmentThreadIndexAtom(parent.environmentId)).get(
+          parent.threadId,
+        );
+        // When the parent is absent from navigation, its delegated task stays listed on its own.
+        if (isListedDelegationParent(parentThread)) {
           next.add(threadKey({ environmentId, threadId: thread.id }));
         }
       }
@@ -766,6 +774,7 @@ export function createEnvironmentThreadShellAtoms(input: {
       for (const thread of get(environmentThreadsAtom(environmentId))) {
         if (
           thread.archivedAt !== null ||
+          isProjectCoordinatorThread(thread.projectId, thread.id) ||
           isShownUnderParent({ environmentId, threadId: thread.id }, thread.lineage, underParent) ||
           hidden.has(threadKey({ environmentId, threadId: thread.id }))
         ) {

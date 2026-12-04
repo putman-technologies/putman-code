@@ -10,6 +10,7 @@ import {
   shouldCreateNewThreadInCurrentProject,
   deleteSelectedThreadEntries,
   getFallbackThreadIdAfterDelete,
+  filterSidebarV2VisibleThreads,
   hasUnseenCompletion,
   orderItemsByPreferredIds,
   pinOrderKeyBetween,
@@ -682,6 +683,7 @@ describe("getFallbackThreadIdAfterDelete", () => {
       "snoozed",
       { snoozedUntil: "2099-01-01T00:00:00.000Z", snoozedAt: "2026-03-09T10:06:00.000Z" },
     ],
+    ["coordinator", { id: ThreadId.make("coordinator-project-1-0") }],
     ["delegated", { id: ThreadId.make("thread-delegated") }],
     ["settled", { settledOverride: "settled", settledAt: "2026-03-09T10:06:00.000Z" }],
     [
@@ -808,6 +810,31 @@ describe("sortScopedProjectsForSidebar", () => {
       "Archived-only project",
     ]);
   });
+});
+
+it("hides generated coordinator threads across shelves and keeps a user chat with the same title", () => {
+  const projectId = ProjectId.make("project/relay");
+  const chat = makeThread({ projectId, title: "Coordinator" });
+  const date = "2026-03-09T10:00:00.000Z";
+  const shelves = [
+    {},
+    { pinnedAt: date },
+    { settledOverride: "settled", settledAt: date },
+    { snoozedAt: date, snoozedUntil: "2099-01-01T00:00:00.000Z" },
+  ] as const;
+  const saved = shelves.map((state, slot) =>
+    makeThread({
+      ...state,
+      projectId,
+      id: ThreadId.make(`coordinator-project%2Frelay-${slot}`),
+      title: "Renamed chat",
+    }),
+  );
+  for (const scope of [null, new Set([`${chat.environmentId}:${projectId}`])]) {
+    expect(
+      filterSidebarV2VisibleThreads([...saved, chat], scope, new Set()).map((t) => t.id),
+    ).toEqual([chat.id]);
+  }
 });
 
 describe("sortSidebarV2ProjectGroups", () => {

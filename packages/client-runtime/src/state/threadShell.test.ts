@@ -441,6 +441,30 @@ describe("v2 thread shell lists", () => {
     expect(listed()).toEqual([`${remoteEnvironmentId}/${task.id}`]);
     registry.set(snapshotAtom(environmentId), { ...v2ShellSnapshot, threads: [parent] });
     expect(listed()).toEqual([`${environmentId}/${parent.id}`]);
+    const coordinator = {
+      ...parent,
+      id: ThreadId.make(`coordinator-${encodeURIComponent(parent.projectId)}-1`),
+    };
+    registry.set(snapshotAtom(environmentId), { ...v2ShellSnapshot, threads: [coordinator] });
+    registry.set(snapshotAtom(remoteEnvironmentId), {
+      ...v2ShellSnapshot,
+      threads: [{ ...task, delegatedFrom: { ...task.delegatedFrom, threadId: coordinator.id } }],
+    });
+    expect(listed()).toEqual([`${remoteEnvironmentId}/${task.id}`]);
+    expect(
+      registry.get(threads.threadShellAtom({ environmentId, threadId: coordinator.id }))?.id,
+    ).toBe(coordinator.id);
+    expect(
+      resolveListedAncestorThreadRef(
+        { environmentId: remoteEnvironmentId, threadId: task.id },
+        registry.get(threads.threadShellsAtom),
+      ),
+    ).toEqual({ environmentId: remoteEnvironmentId, threadId: task.id });
+    registry.set(snapshotAtom(environmentId), { ...v2ShellSnapshot, threads: [parent] });
+    registry.set(snapshotAtom(remoteEnvironmentId), {
+      ...v2ShellSnapshot,
+      threads: [task, helper],
+    });
     const catalog = registry.get(catalogValueAtom);
     const entries = new Map(catalog.entries);
     entries.set(environmentId, { ...entries.get(environmentId)!, enabled: false });
@@ -697,6 +721,7 @@ describe("resolveListedAncestorThreadRef", () => {
     overrides?: Partial<Thread>,
   ): Thread => ({
     id: ThreadId.make(id),
+    projectId: v2ThreadShell.projectId,
     environmentId: environment,
     lineage: { rootThreadId: ThreadId.make(id), parentThreadId: null, relationshipToParent: null },
     archivedAt: null,
