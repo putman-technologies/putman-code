@@ -48,6 +48,19 @@ jobs:
             echo "$d  $n" >> mac/tested.sha256
           done
           (cd mac && sha256sum --check tested.sha256)
+          # Validate the manifest the installed Mac reads, including its reference to the signed ZIP.
+          python3 - "$version" <<'PYVERIFY'
+          import base64, hashlib, json, sys
+          from pathlib import Path
+          version = sys.argv[1]
+          manifest = json.loads(Path("mac/beta-mac.yml").read_text())
+          assert manifest["version"] == version
+          archive = Path("mac") / f"Putman-Code-{version}-arm64.zip"
+          entry, = [item for item in manifest["files"] if item["url"] == archive.name]
+          with archive.open("rb") as stream:
+              checksum = base64.b64encode(hashlib.file_digest(stream, "sha512").digest()).decode()
+          assert entry["size"] == archive.stat().st_size and entry["sha512"] == checksum
+          PYVERIFY
           echo "previous=$previous" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
