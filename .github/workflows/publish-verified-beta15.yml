@@ -1,7 +1,7 @@
 name: Publish verified PutmanCode Beta 15
 on:
   push:
-    branches: ["verify/publish-beta15-9bb71ff497"]
+    branches: ["verify/publish-beta15-cleantest"]
 permissions:
   contents: read
 concurrency:

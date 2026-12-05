@@ -4,7 +4,7 @@ repo=putman-technologies/putman-code
 api="repos/$repo"
 source_sha=9bb71ff4972719d1e1e1efffef4c4bbbe2293fd4
 primary_sha=74528dcfd3c6bc49ad44a20bfbbb907e309d1edf
-alternate_sha=12d518b38e395d31bcd2be2da1a23d2c2aa38587
+verification_sha=10a5c2815886155b86a67d3bdf66e7611795500b
 tag=v1.0.0-beta.15
 release_id=464952374
 zip=Putman-Code-1.0.0-beta.15-arm64.zip
@@ -51,21 +51,17 @@ gh api "$api/actions/runs/46674981695/jobs?per_page=100" | jq -e '
   [.jobs[]|select(.name|test("^Build and exercise the Linux SSH companion \\(arm64\\)$|^Build and exercise the Linux SSH companion \\(x64\\)$|^Install and exercise the Linux user service$"))] |
   length==3 and all(.[]; .conclusion=="success")' >/dev/null
 
-verified_run=
-for run in 46677912841 46681511491; do
-  if [[ "$run" == 46677912841 ]]; then sha=$primary_sha; else sha=$alternate_sha; fi
-  gh api "$api/actions/runs/$run" > run.json
-  jq -e --arg sha "$sha" '.head_sha==$sha and .event=="push" and .path==".github/workflows/putmancode-beta-upgrade.yml"' run.json >/dev/null
-  gh api "$api/actions/runs/$run/jobs?per_page=100" > jobs.json
-  if jq -e '.conclusion=="success"' run.json >/dev/null; then
-    jq -e '[.jobs[]|select(.name|startswith("upgrade ("))] | length==1 and .[0].conclusion=="success" and
-      ([.[0].steps[]|select(.name=="Upgrade the installed Mac app and confirm relaunch" or .name=="Launch signed Beta 15 and exercise the in-app Tasks board")] | length==2 and all(.[];.conclusion=="success"))' jobs.json >/dev/null
-    if [[ -z "$verified_run" ]]; then verified_run=$run; fi
-  elif jq -e 'any(.jobs[]; (.name|startswith("upgrade (")) and (.runner_name//"")!="" and (.conclusion=="failure" or .conclusion=="timed_out"))' jobs.json >/dev/null; then
-    echo "Inspect the acquired Mac runner failure in $run"; exit 1
-  fi
-done
-[[ -n "$verified_run" ]] || { echo "Signed install, native relaunch and sidebar checks are still pending"; exit 1; }
+verified_run=47468705098
+gh api "$api/actions/runs/$verified_run" | jq -e --arg sha "$verification_sha" '
+  .head_sha==$sha and .event=="push" and .path==".github/workflows/putmancode-beta-upgrade.yml"
+  and .head_branch=="verify/beta15-clean-launch-9bb71ff497" and .conclusion=="success"' >/dev/null
+gh api "$api/actions/runs/$verified_run/jobs?per_page=100" | jq -e '
+  def passed($job; $step):
+    [.jobs[] | select(.name==$job and .conclusion=="success")
+     | .steps[] | select(.name==$step and .conclusion=="success")] | length==1;
+  passed("inputs"; "Collect the draft and previous public installers") and
+  passed("clean_launch (xcode-27, mac)"; "Launch signed Beta 15 and exercise the in-app Tasks board") and
+  passed("upgrade (xcode-27, mac)"; "Upgrade the installed Mac app and confirm relaunch")' >/dev/null
 echo "Using signed Mac verification run $verified_run"
 gh api "$api/actions/runs/$verified_run/artifacts" > artifacts.json
 jq -e '[.artifacts[]|select(.name=="verified-beta-dmg" and (.expired|not))]|length==1' artifacts.json >/dev/null
