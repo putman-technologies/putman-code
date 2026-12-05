@@ -1,0 +1,36 @@
+name: Verify Beta 13 updates from the public Mac feed
+on:
+  push:
+    branches: ["verify/beta15-public-mac-updater"]
+permissions:
+  contents: read
+jobs:
+  public_update:
+    runs-on: xcode-27
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /apps/desktop/package.json
+            /scripts/verify-published-mac-beta.mjs
+            /scripts/fixtures/desktop-launch/statev2.sqlite
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: "26.13.1"
+          package-manager-cache: false
+      - name: Install publicly released Beta 13 and exercise its production updater
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          curl -fsSL --retry 3 https://github.com/putman-technologies/putman-code/releases/download/v1.0.0-beta.13/Putman-Code-1.0.0-beta.13-arm64.zip -o "$RUNNER_TEMP/previous.zip"
+          ditto -x -k "$RUNNER_TEMP/previous.zip" "$RUNNER_TEMP/previous"
+          app="$RUNNER_TEMP/previous/PutmanCode.app"
+          codesign --verify --deep --strict -R='identifier "com.putmantechnologies.putmancode" and certificate leaf = H"DE4A601661E79463F683ED16FC08DDEA6AF8294C"' "$app"
+          mkdir -p verification
+          cp scripts/verify-published-mac-beta.mjs verification/
+          pw=$(node -p 'require("./apps/desktop/package.json").dependencies["playwright-core"]')
+          (cd verification && npm install --ignore-scripts --no-audit --no-fund "playwright-core@$pw" "@electron/asar@4.3.0")
+          node verification/verify-published-mac-beta.mjs "$app/Contents/MacOS/PutmanCode" 1.0.0-beta.15 1.0.0-beta.13
