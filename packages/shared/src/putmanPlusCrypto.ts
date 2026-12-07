@@ -80,21 +80,29 @@ export function parseRecoveryKey(text: string) {
   return Uint8Array.from(bytes.slice(0, 32));
 }
 
-const passwordKey = (password: string, kdf: PutmanPlusKeyEnvelope["kdf"]) =>
+/** Reports scrypt progress from 0 to 1; phones without a JIT take many seconds per derivation. */
+export type KeyProgress = (fraction: number) => void;
+
+const passwordKey = (
+  password: string,
+  kdf: PutmanPlusKeyEnvelope["kdf"],
+  onProgress?: KeyProgress,
+) =>
   scryptAsync(utf8ToBytes(password.normalize("NFKC")), fromBase64(kdf.salt), {
     N: 2 ** kdf.logN,
     r: kdf.r,
     p: kdf.p,
     dkLen: 32,
+    ...(onProgress ? { onProgress } : {}),
   });
 const recoveryKeyBytes = (recovery: Uint8Array) =>
   hkdf(sha256, recovery, undefined, RECOVERY_INFO, 32);
 
-async function wrapForPassword(accountKey: Uint8Array, password: string) {
+async function wrapForPassword(accountKey: Uint8Array, password: string, onProgress?: KeyProgress) {
   const kdf = { ...KDF, salt: toBase64(randomBytes(16)) };
   return {
     kdf,
-    byPassword: toBase64(seal(await passwordKey(password, kdf), accountKey, WRAP_AAD)),
+    byPassword: toBase64(seal(await passwordKey(password, kdf, onProgress), accountKey, WRAP_AAD)),
   };
 }
 
@@ -110,20 +118,28 @@ export const keyCheckValue = (accountKey: Uint8Array) =>
   toBase64(hmac(sha256, accountKey, utf8ToBytes("putmanplus key check v1")));
 
 /** A new account key with its envelope and the recovery key to show the user once. */
-export async function createAccountKeys(password: string) {
+export async function createAccountKeys(password: string, onProgress?: KeyProgress) {
   const accountKey = randomBytes(32);
   const { recoveryKey, byRecoveryKey } = wrapForRecovery(accountKey);
   const envelope: PutmanPlusKeyEnvelope = {
     version: 1,
-    ...(await wrapForPassword(accountKey, password)),
+    ...(await wrapForPassword(accountKey, password, onProgress)),
     byRecoveryKey,
     keyCheck: keyCheckValue(accountKey),
   };
   return { accountKey, recoveryKey, envelope };
 }
 
-export const unlockWithPassword = async (envelope: PutmanPlusKeyEnvelope, password: string) =>
-  open(await passwordKey(password, envelope.kdf), fromBase64(envelope.byPassword), WRAP_AAD);
+export const unlockWithPassword = async (
+  envelope: PutmanPlusKeyEnvelope,
+  password: string,
+  onProgress?: KeyProgress,
+) =>
+  open(
+    await passwordKey(password, envelope.kdf, onProgress),
+    fromBase64(envelope.byPassword),
+    WRAP_AAD,
+  );
 
 export const unlockWithRecoveryKey = (envelope: PutmanPlusKeyEnvelope, recoveryKey: string) =>
   open(
@@ -137,9 +153,10 @@ export const rewrapForPassword = async (
   envelope: PutmanPlusKeyEnvelope,
   accountKey: Uint8Array,
   password: string,
+  onProgress?: KeyProgress,
 ): Promise<PutmanPlusKeyEnvelope> => ({
   ...envelope,
-  ...(await wrapForPassword(accountKey, password)),
+  ...(await wrapForPassword(accountKey, password, onProgress)),
 });
 
 /** Replaces the recovery key; the old one stops working once the envelope is saved. */

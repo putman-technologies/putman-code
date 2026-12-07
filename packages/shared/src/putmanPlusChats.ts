@@ -2,6 +2,7 @@ import type { OrchestrationV2ThreadTranscript } from "@t3tools/contracts";
 import { sha256 } from "@noble/hashes/sha2";
 import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils";
 import * as DateTime from "effect/DateTime";
+import { decryptValue, encryptValue } from "./putmanPlusCrypto.ts";
 
 /**
  * A readable copy of a thread for PutmanPlus chat backups: what was said, planned, run and
@@ -39,6 +40,15 @@ export const chatBackupId = (environmentId: string, threadId: string) =>
 
 /** Where the encrypted transcript is stored, so the cloud never sees thread ids. */
 export const chatBlobId = (itemId: string) => bytesToHex(sha256(utf8ToBytes(itemId)));
+
+const blobAad = (id: string) => `chat-blob#${id}`;
+
+/** Encrypts a transcript for upload; only devices holding the account key can read it. */
+export const sealChatBackup = (accountKey: Uint8Array, id: string, json: string) =>
+  encryptValue(accountKey, blobAad(id), json);
+
+export const openChatBackup = (accountKey: Uint8Array, id: string, data: string): ChatBackup =>
+  JSON.parse(decryptValue(accountKey, blobAad(id), data));
 
 // Decoded transcripts carry Effect DateTimes; older or hand-built ones may carry strings.
 const iso = (value: unknown) => {

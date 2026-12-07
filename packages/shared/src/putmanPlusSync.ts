@@ -35,6 +35,7 @@ import {
   toBase64,
   unlockWithPassword,
   unlockWithRecoveryKey,
+  type KeyProgress,
 } from "./putmanPlusCrypto.ts";
 
 const putmanPlusCloud: PutmanPlusCloudConfig = {
@@ -212,6 +213,8 @@ interface ClientOptions {
   readonly cloud?: PutmanPlusCloudConfig;
   readonly fetch?: typeof fetch;
   readonly WebSocket?: typeof WebSocket;
+  /** Progress of password key derivation, for devices where it takes seconds. */
+  readonly onKeyProgress?: KeyProgress;
 }
 
 class PutmanPlusApiError extends Error {
@@ -555,7 +558,7 @@ export function createPutmanPlusClient(options: ClientOptions) {
   async function establishKeys(password: string): Promise<{ recoveryKey?: string }> {
     const { envelope, revision } = await readKeys();
     if (!envelope) {
-      const created = await createAccountKeys(password);
+      const created = await createAccountKeys(password, options.onKeyProgress);
       try {
         await writeKeys(created.envelope, revision);
       } catch (error) {
@@ -569,7 +572,7 @@ export function createPutmanPlusClient(options: ClientOptions) {
       return { recoveryKey: created.recoveryKey };
     }
     try {
-      await setAccountKey(await unlockWithPassword(envelope, password));
+      await setAccountKey(await unlockWithPassword(envelope, password, options.onKeyProgress));
       keys = "ready";
     } catch {
       // A password reset leaves the key wrapped by the old password; the recovery key opens it.
@@ -645,7 +648,7 @@ export function createPutmanPlusClient(options: ClientOptions) {
     async unlock(password: string) {
       const { envelope } = await readKeys();
       if (!envelope) return;
-      await setAccountKey(await unlockWithPassword(envelope, password));
+      await setAccountKey(await unlockWithPassword(envelope, password, options.onKeyProgress));
       keys = "ready";
       await sync();
     },
@@ -654,7 +657,10 @@ export function createPutmanPlusClient(options: ClientOptions) {
       const { envelope, revision } = await readKeys();
       if (!envelope) return;
       const key = unlockWithRecoveryKey(envelope, recoveryKey);
-      await writeKeys(await rewrapForPassword(envelope, key, password), revision);
+      await writeKeys(
+        await rewrapForPassword(envelope, key, password, options.onKeyProgress),
+        revision,
+      );
       await setAccountKey(key);
       keys = "ready";
       await sync();
@@ -662,7 +668,7 @@ export function createPutmanPlusClient(options: ClientOptions) {
     /** Starts over with a new key; secrets sealed with the old one become unreadable. */
     async resetEncryption(password: string) {
       const { revision } = await readKeys();
-      const created = await createAccountKeys(password);
+      const created = await createAccountKeys(password, options.onKeyProgress);
       await writeKeys(created.envelope, revision);
       await setAccountKey(created.accountKey);
       keys = "ready";
@@ -695,7 +701,10 @@ export function createPutmanPlusClient(options: ClientOptions) {
       if (!accountKey) return;
       const { envelope, revision } = await readKeys();
       if (envelope)
-        await writeKeys(await rewrapForPassword(envelope, accountKey, password), revision);
+        await writeKeys(
+          await rewrapForPassword(envelope, accountKey, password, options.onKeyProgress),
+          revision,
+        );
     },
     devices: () =>
       api<{ devices: PutmanPlusDevice[] }>("GET", "/v1/devices").then((r) => r.devices),

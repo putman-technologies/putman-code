@@ -4,10 +4,11 @@ import {
   chatBackupFromTranscript,
   chatBackupId,
   chatBlobId,
+  openChatBackup,
+  sealChatBackup,
   type ChatBackup,
   type ChatBackupSummary,
 } from "@t3tools/shared/putmanPlusChats";
-import { decryptValue, encryptValue } from "@t3tools/shared/putmanPlusCrypto";
 import * as Schema from "effect/Schema";
 import { readLocalStorageValue, useLocalStorage } from "../hooks/useLocalStorage";
 import { appAtomRegistry, subscribeAtomChanges } from "../rpc/atomRegistry";
@@ -20,7 +21,6 @@ import { putmanPlus, readChatSummaries, writeChatSummary } from "./putmanPlus";
 const enabledKey = "putmancode:putmanplus:chat-backup";
 // The upload limit is 5 MB of ciphertext; base64 and the nonce add about a third.
 const MAX_BACKUP_JSON = 3_500_000;
-const blobAad = (id: string) => `chat-blob#${id}`;
 
 const isEnabled = () => readLocalStorageValue(enabledKey, true, Schema.Boolean);
 
@@ -74,7 +74,7 @@ async function backUp(shell: EnvironmentThreadShell) {
   const json = JSON.stringify(backup);
   if (json.length > MAX_BACKUP_JSON) return;
   const blobId = chatBlobId(id);
-  await plus.putChatBlob(blobId, encryptValue(accountKey, blobAad(id), json));
+  await plus.putChatBlob(blobId, sealChatBackup(accountKey, id, json));
   const summary: ChatBackupSummary = {
     title: backup.title,
     projectTitle: backup.projectTitle,
@@ -133,7 +133,7 @@ export async function loadChatBackup(id: string, blobId: string): Promise<ChatBa
   const plus = putmanPlus();
   const accountKey = plus.accountKey();
   if (!accountKey) throw new Error("Unlock PutmanPlus to read chat backups.");
-  return JSON.parse(decryptValue(accountKey, blobAad(id), await plus.getChatBlob(blobId)));
+  return openChatBackup(accountKey, id, await plus.getChatBlob(blobId));
 }
 
 export async function deleteChatBackup(id: string, blobId: string) {
