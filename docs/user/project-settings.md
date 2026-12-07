@@ -57,6 +57,11 @@ or press the thread pin shortcut (`mod+shift+p` by default) on the highlighted r
 project** in the command palette and **Settings → Projects** work too. A list keeps its order
 while it is open, so a new pin moves up the next time you open it.
 
+Drag a project in the sidebar's **Projects** list to reorder it, or right-click it and choose
+**Move up** or **Move down**. Pinned and unpinned projects reorder within their own group. The
+first move switches **Settings → General → Project order** to **Manual**; choose another order
+there to go back. Each device keeps its own order.
+
 Archive a project you are done with in **Settings → Projects**. It leaves the project pickers.
 Its threads, settings, and files stay as they are, and archived projects still show in the
 Settings project list, marked **Archived**. Choose one there and select **Unarchive** to bring it

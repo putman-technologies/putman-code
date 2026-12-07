@@ -2421,6 +2421,8 @@
   "ac47f86df1c31a4a": "Failed to copy branch",
   "4e6305459e784fea": "Failed to copy thread ID",
   "d038129b90160515": "Open project GitHub",
+  "035b0115bf807d00": "Move up",
+  "2b6c4d8b81e325b5": "Move down",
   "5a79b7c910831c76": "Thread title cannot be empty",
   "5c14b37b13312503": "Failed to rename thread",
   "fc97f746bdabe59f": "Failed to settle thread",

@@ -141,7 +141,7 @@ import { useSidebarProjectGroups } from "../hooks/useSidebarProjectGroups";
 import { isCommandPaletteOpen, openCommandPalette } from "../commandPaletteBus";
 import { registerSettleAndAdvance } from "../settleAndAdvance";
 import { startNewThreadFromContext } from "../lib/chatThreadActions";
-import { useClientSettings } from "../hooks/useSettings";
+import { getClientSettings, updateClientSettings, useClientSettings } from "../hooks/useSettings";
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import { useNowMinute } from "../hooks/useNowMinute";
@@ -227,6 +227,7 @@ import {
   restrictBelowSidebarLabel,
 } from "./Sidebar.drag";
 import { SidebarPointerSensor } from "./Sidebar.pointer";
+import { adjacentProjectGroupKey, planProjectGroupMove } from "./sidebar/projectOrder.logic";
 import { createSidebarListMotion } from "./Sidebar.motion";
 import { createSidebarShiftGuard } from "./Sidebar.shiftGuard";
 import {
@@ -1277,6 +1278,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     if (isMobile) setOpenMobile(false);
     void handleNewThread(scopeProjectRef(group.environmentId, group.id));
   });
+  const moveProjectGroup = useStableCallback((projectKey: string, overProjectKey: string) => {
+    const move = planProjectGroupMove(
+      scopeGroups,
+      projectGroups.filter((group) => group.archived),
+      projectKey,
+      overProjectKey,
+    );
+    if (!move) return;
+    useUiStateStore.getState().reorderProjects(move.order, move.dragged, move.target);
+    // The saved order only applies in Manual mode, so the first drag switches to it.
+    if (getClientSettings().sidebarProjectSortOrder !== "manual") {
+      void updateClientSettings({ sidebarProjectSortOrder: "manual" });
+    }
+  });
   const handleProjectFolderContextMenu = useStableCallback(
     (
       group: SidebarProjectSnapshot,
@@ -1285,6 +1300,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     ) => {
       const api = readLocalApi();
       if (!api) return;
+      const previousProjectKey = adjacentProjectGroupKey(scopeGroups, group.projectKey, -1);
+      const nextProjectKey = adjacentProjectGroupKey(scopeGroups, group.projectKey, 1);
       void (async () => {
         const clicked = await settlePromise(() =>
           api.contextMenu.show(
@@ -1299,6 +1316,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       : { id: "pin", label: gt("Pin project"), icon: "pin" },
                   ]
                 : []),
+              ...(previousProjectKey ? [{ id: "move-up", label: gt("Move up") }] : []),
+              ...(nextProjectKey ? [{ id: "move-down", label: gt("Move down") }] : []),
               { id: "project-settings", label: gt("Project settings"), icon: "settings" },
             ],
             position,
@@ -1329,6 +1348,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           case "pin":
           case "unpin":
             setProjectGroupPinned(group, clicked.value === "pin");
+            return;
+          case "move-up":
+            if (previousProjectKey) moveProjectGroup(group.projectKey, previousProjectKey);
+            return;
+          case "move-down":
+            if (nextProjectKey) moveProjectGroup(group.projectKey, nextProjectKey);
             return;
           case "project-settings":
             openProjectSettings(group);
@@ -3346,6 +3371,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               onSelect={setProjectScopeKeys}
               onToggle={toggleProjectScopeKey}
               onNewThread={startThreadInProjectFolder}
+              onMove={moveProjectGroup}
               showEnvironments={showProjectEnvironments}
               primaryEnvironmentId={primaryEnvironmentId}
               machineByEnvironmentId={environmentMachineById}
