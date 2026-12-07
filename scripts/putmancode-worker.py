@@ -199,7 +199,8 @@ def execute(dbpath, config, row):
                         if state in ("completed","budget_exhausted"):
                             branch = return_changes(repo,trusted,work,row,sha)
                     result += " Base " + sha[:12] + "."
-    except (OSError, ValueError, KeyError, sqlite3.Error, subprocess.SubprocessError):
+    # One malformed job or report must fail that job, not stop the supervisor loop.
+    except Exception:
         state, result = "failed", "Worker failed. Check the project image, credentials, source branch and host configuration."
     finally:
         # Never release a slot while its container could still be running.
