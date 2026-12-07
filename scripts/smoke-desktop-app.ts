@@ -138,10 +138,12 @@ try {
         .waitFor();
       await thread.click();
       await page.getByText(THREAD_MESSAGE).waitFor({ timeout: STEP_TIMEOUT_MS });
-      step = "checking the usage meters and sidebar controls";
+      step = "checking the usage bar and sidebar controls";
       const footer = page.locator('[data-sidebar="footer"]:visible');
-      for (const provider of ["Codex", "Claude"]) {
-        await footer.getByText(provider, { exact: true }).waitFor();
+      await footer.getByRole("button", { name: "Settings", exact: true }).waitFor();
+      // A clean install has no provider set up, so the usage bar stays hidden.
+      if (await footer.getByRole("link", { name: /^Open Usage\./ }).count()) {
+        throw new Error("The usage bar shows meters for providers that are not set up");
       }
       if (await footer.getByRole("button", { name: /^(Issues|Pull requests|Usage)$/ }).count()) {
         throw new Error("The old sidebar shortcuts are still present");
