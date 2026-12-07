@@ -18,6 +18,7 @@
     "jose": "catalog:"
   },
   "devDependencies": {
+    "@effect/vitest": "catalog:",
     "@types/node": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:"
