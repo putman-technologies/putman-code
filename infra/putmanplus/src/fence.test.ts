@@ -47,7 +47,8 @@ class Table {
       const current = scalar(row?.[name(left!)]);
       const expected = value(right!);
       if (current === undefined || expected === undefined) return false;
-      return operator === "=" ? current === expected : current <= expected;
+      if (operator === "=") return current === expected;
+      return operator === "<" ? current < expected : current <= expected;
     };
     return expression
       .split(" OR ")
@@ -226,4 +227,14 @@ describe("deletion fence", () => {
       expect(table.keys()).toEqual([`USER#${sub}|META`]);
     }),
   );
+
+  it("never moves the sign-out cutoff backwards", () => {
+    const table = new Table();
+    expect(table.update(Store.signOutCutoff(sub, 102))).toBe(true);
+    // An earlier request that finishes late must not reopen second 101.
+    expect(table.update(Store.signOutCutoff(sub, 100))).toBe(false);
+    expect(table.get(meta)?.["signedOutAt"]).toEqual({ N: "102" });
+    expect(table.update(Store.signOutCutoff(sub, 105))).toBe(true);
+    expect(table.get(meta)?.["signedOutAt"]).toEqual({ N: "105" });
+  });
 });

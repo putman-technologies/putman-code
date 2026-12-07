@@ -6,6 +6,10 @@ const PUTMAN_PLUS_MAX_PUSH_CHANGES = 50;
 export const PUTMAN_PLUS_MAX_PULL_ITEMS = 200;
 // DynamoDB caps a transaction at 4 MB; keys and attribute names add under 1 KB per change.
 export const PUTMAN_PLUS_MAX_PUSH_BYTES = 3_500_000;
+// Lambda takes and returns at most 6 MB, and a function URL carries the HTTP body inside its event
+// as a JSON string, escaped a second time. Both budgets leave room for the event's other fields.
+export const PUTMAN_PLUS_MAX_PUSH_WIRE_BYTES = 5_000_000;
+export const PUTMAN_PLUS_MAX_SUPERSEDED_WIRE_BYTES = 4_500_000;
 
 /** `secret` and `chat` values are ciphertext under the account key; the cloud never sees them. */
 export const PutmanPlusCollection = Schema.Literals([
@@ -70,6 +74,10 @@ export const PutmanPlusPushRequest = Schema.Struct({
 });
 export type PutmanPlusPushRequest = typeof PutmanPlusPushRequest.Type;
 
+/** UTF-8 size of `value` once it is a JSON body carried as a string in a Lambda event. */
+export const putmanPlusWireBytes = (value: unknown) =>
+  putmanPlusValueBytes(JSON.stringify(JSON.stringify(value)));
+
 /** UTF-8 size of a change's value, which is what counts toward the push limit. */
 export function putmanPlusValueBytes(value: string | null) {
   if (value === null) return 0;
@@ -88,10 +96,15 @@ export function putmanPlusValueBytes(value: string | null) {
   return bytes;
 }
 
-/** `superseded` holds the newer cloud copy of each change that lost last-writer-wins. */
+/**
+ * `superseded` holds the newer cloud copy of each change that lost last-writer-wins. Copies that
+ * would push the reply over Lambda's response limit are listed in `deferred` instead; the device
+ * keeps those edits pending and pushes them again to get their cloud copies.
+ */
 export const PutmanPlusPushResponse = Schema.Struct({
   seq: NonNegativeInt,
   superseded: Schema.Array(PutmanPlusItem),
+  deferred: Schema.Array(Schema.Struct({ collection: PutmanPlusCollection, id: PutmanPlusItemId })),
 });
 export type PutmanPlusPushResponse = typeof PutmanPlusPushResponse.Type;
 

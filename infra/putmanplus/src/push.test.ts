@@ -2,7 +2,7 @@ import type { PutmanPlusChange, PutmanPlusItem } from "@t3tools/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
-import { pushChanges, type PushStore } from "./push.ts";
+import { boundSuperseded, pushChanges, type PushStore } from "./push.ts";
 import { itemKey } from "./store.ts";
 
 const change = (changedAt: number): PutmanPlusChange => ({
@@ -51,6 +51,7 @@ describe("pushChanges", () => {
         _tag: "Pushed",
         seq: 1,
         superseded: [cloud('"wider"', 300, 2)],
+        deferred: [],
         committed: false,
       });
     }),
@@ -79,7 +80,13 @@ describe("pushChanges", () => {
         changes: [change(100)],
       });
       expect(commits).toEqual([4, 5]);
-      expect(result).toEqual({ _tag: "Pushed", seq: 6, superseded: [], committed: true });
+      expect(result).toEqual({
+        _tag: "Pushed",
+        seq: 6,
+        superseded: [],
+        deferred: [],
+        committed: true,
+      });
     }),
   );
 
@@ -109,6 +116,38 @@ describe("pushChanges", () => {
       expect((yield* push(["\u20ac".repeat(1_166_666)]))._tag).toBe("Pushed");
     }),
   );
+
+  it.effect("refuses a push whose JSON would outgrow the Lambda request, escapes counted", () =>
+    Effect.gen(function* () {
+      const store: PushStore<never> = {
+        readAccount: () => Effect.succeed({ counter: 0, deleted: false }),
+        readStored: () => Effect.succeed(new Map()),
+        commit: () => Effect.succeed(true),
+      };
+      // 50 values of 65,536 backslashes are 3.3 MB, under the value cap, but over 13 MB once escaped.
+      const changes = Array.from({ length: 50 }, (_, index) => ({
+        collection: "setting" as const,
+        id: `item${index}`,
+        value: "\\".repeat(65_536),
+        changedAt: 1,
+      }));
+      const result = yield* pushChanges(store, "sub", { deviceId: "device-aaaaaaaa", changes });
+      expect(result._tag).toBe("TooLarge");
+    }),
+  );
+
+  it("names conflicts that don't fit the reply instead of dropping them", () => {
+    // 40 cloud copies of 192 KB each would make a reply far over Lambda's 6 MB.
+    const copies = Array.from({ length: 40 }, (_, index) => ({
+      ...cloud("\u20ac".repeat(65_536), 9, index + 1),
+      id: `row${index}`,
+    }));
+    const { superseded, deferred } = boundSuperseded(copies);
+    expect(superseded.length).toBeGreaterThan(0);
+    expect(superseded.length + deferred.length).toBe(40);
+    expect(deferred[0]).toEqual({ collection: "setting", id: `row${superseded.length}` });
+    expect(JSON.stringify(JSON.stringify(superseded)).length).toBeLessThan(4_600_000);
+  });
 
   it.effect("refuses pushes once account deletion has started", () =>
     Effect.gen(function* () {

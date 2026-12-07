@@ -1,0 +1,45 @@
+import { PutmanPlusDeviceId } from "@t3tools/contracts";
+import * as Schema from "effect/Schema";
+
+const isDeviceId = Schema.is(PutmanPlusDeviceId);
+
+export type Route =
+  | { readonly _tag: "Pull" }
+  | { readonly _tag: "Push" }
+  | { readonly _tag: "GetKeys" }
+  | { readonly _tag: "PutKeys" }
+  | { readonly _tag: "ListDevices" }
+  | { readonly _tag: "PutDevice"; readonly id: string }
+  | { readonly _tag: "ForgetDevice"; readonly id: string }
+  | { readonly _tag: "SignOutEverywhere" }
+  | { readonly _tag: "DeleteAccount" };
+
+/** Matches the whole path, so a longer path never reaches a shorter route's handler. */
+export function matchRoute(method: string, pathname: string): Route | null {
+  const [, version, resource, id, ...rest] = pathname.split("/");
+  if (version !== "v1" || rest.length > 0) return null;
+  if (id === undefined) {
+    switch (`${method} ${resource}`) {
+      case "GET items":
+        return { _tag: "Pull" };
+      case "POST items":
+        return { _tag: "Push" };
+      case "GET keys":
+        return { _tag: "GetKeys" };
+      case "PUT keys":
+        return { _tag: "PutKeys" };
+      case "GET devices":
+        return { _tag: "ListDevices" };
+      case "POST sign-out-everywhere":
+        return { _tag: "SignOutEverywhere" };
+      case "DELETE account":
+        return { _tag: "DeleteAccount" };
+      default:
+        return null;
+    }
+  }
+  if (resource !== "devices" || !isDeviceId(id)) return null;
+  if (method === "PUT") return { _tag: "PutDevice", id };
+  if (method === "DELETE") return { _tag: "ForgetDevice", id };
+  return null;
+}
