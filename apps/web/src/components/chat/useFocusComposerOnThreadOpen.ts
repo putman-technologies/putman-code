@@ -19,8 +19,13 @@ export function useFocusComposerOnThreadOpen(
       root,
       focusComposer: () => {
         frame = window.requestAnimationFrame(() => {
-          // Double-clicking a sidebar row opens its thread and its rename field in one gesture.
-          if (document.activeElement?.matches("[data-sidebar-row] input")) return;
+          // A click can enter a rename field or open a composer menu before this frame runs.
+          if (
+            document.activeElement?.closest(
+              '[data-sidebar-row] input, [role="combobox"], [data-chat-composer-floating-layer]',
+            )
+          )
+            return;
           focusComposer();
         });
       },

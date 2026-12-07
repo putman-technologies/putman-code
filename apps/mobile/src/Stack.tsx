@@ -136,6 +136,10 @@ import {
 import { SettingsProjectGroupingRouteScreen } from "./features/settings/SettingsProjectGroupingRouteScreen";
 import { SettingsProjectOverviewRouteScreen } from "./features/settings/SettingsProjectOverviewRouteScreen";
 import { UsageLimitAccountScreen } from "./features/usage/UsageLimitsPooled";
+import { ServerStatusScreen } from "./features/workspace-pages/ServerStatusScreen";
+import { BrainRouteScreen } from "./features/workspace-pages/BrainRouteScreen";
+import { LydRouteScreen } from "./features/workspace-pages/LydRouteScreen";
+import { LinearBoardRouteScreen } from "./features/workspace-pages/LinearBoard";
 import { UsageRouteScreen } from "./features/usage/UsageRouteScreen";
 import { SettingsAboutRouteScreen } from "./features/settings/SettingsAboutRouteScreen";
 import { SettingsNotificationsRouteScreen } from "./features/settings/SettingsNotificationsRouteScreen";
@@ -200,6 +204,10 @@ const ROUTE_TITLES: Readonly<Record<string, string>> = {
   SettingsUsageAccount: msg("Account"),
   SettingsOpenSourceLicenses: msg("Open source licenses"),
   SettingsOpenSourceLicense: msg("License notice"),
+  SettingsServerStatus: msg("Server Status"),
+  SettingsSecondBrain: msg("Second Brain"),
+  SettingsLyd: msg("Lyd"),
+  SettingsLinearBoard: msg("Tasks"),
   SettingsUsage: msg("Usage"),
   ComponentCatalog: msg("UI components"),
   NewTaskProject: msg("Choose project"),
@@ -416,6 +424,26 @@ const SETTINGS_SCREENS = {
   SettingsOpenSourceLicense: createNativeStackScreen({
     screen: SettingsOpenSourceLicenseRouteScreen,
     linking: "settings/open-source-licenses/:entryKey",
+    options: settingsPage(),
+  }),
+  SettingsServerStatus: createNativeStackScreen({
+    screen: ServerStatusScreen,
+    linking: "settings/server-status",
+    options: settingsPage(),
+  }),
+  SettingsSecondBrain: createNativeStackScreen({
+    screen: BrainRouteScreen,
+    linking: "settings/second-brain",
+    options: settingsPage(),
+  }),
+  SettingsLyd: createNativeStackScreen({
+    screen: LydRouteScreen,
+    linking: "settings/lyd",
+    options: settingsPage(),
+  }),
+  SettingsLinearBoard: createNativeStackScreen({
+    screen: LinearBoardRouteScreen,
+    linking: "settings/linear-board",
     options: settingsPage(),
   }),
   SettingsUsage: createNativeStackScreen({

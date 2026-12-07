@@ -1110,6 +1110,52 @@ it.effect("reads a repository once when several worktrees share it", () =>
   }),
 );
 
+it.effect("reads a project's open pull requests and the commits since its live revision", () =>
+  Effect.gen(function* () {
+    const live = "a".repeat(40);
+    const deployment = (revision: string, state: string) => ({
+      repository: "acme/web",
+      host: "github.com",
+      revision,
+      environment: "production",
+      state,
+      at: "2026-07-01T00:00:00Z",
+      url: null,
+    });
+    const service = yield* makeService({
+      projects: [project({ id: "p1", title: "Web", workspaceRoot: "/a", repository: "acme/web" })],
+      providers: [
+        fakePullRequestProvider(SourceControlProviderKind.make("github"), {
+          listChangeRequests: () =>
+            Effect.succeed({
+              items: [changeRequest(7, "2026-07-02T00:00:00Z")],
+              truncated: false,
+              continues: false,
+            }),
+          productionDeployments: () =>
+            Effect.succeed([deployment("b".repeat(40), "FAILURE"), deployment(live, "SUCCESS")]),
+          unshippedCommits: ({ base }) =>
+            Effect.succeed(
+              base === live ? [{ sha: "c".repeat(40), title: "After production", pulls: [7] }] : [],
+            ),
+        }),
+      ],
+    });
+
+    const status = yield* service.projectGitHubStatus("p1" as ProjectId);
+
+    assert.strictEqual(status.title, "Web");
+    assert.deepStrictEqual(
+      status.open?.map((pull) => pull.number),
+      [7],
+    );
+    assert.deepStrictEqual(
+      status.unshipped?.map((commit) => commit.title),
+      ["After production"],
+    );
+  }),
+);
+
 it.effect("keeps healthy repositories when one of them cannot be read", () =>
   Effect.gen(function* () {
     const service = yield* makeService({

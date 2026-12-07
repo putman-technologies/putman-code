@@ -41,6 +41,7 @@ import {
 } from "./ConnectionDiagnosisDetails";
 import { usePreparedConnection } from "~/state/session";
 import { EnvironmentRow, environmentTransportLabel } from "./EnvironmentRow";
+import { savedEnvironmentSettingsTargetId } from "../ServerStatusPage.logic";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "../ui/menu";
 import { Switch } from "../ui/switch";
 import { stackedThreadToast, toastManager } from "../ui/toast";
@@ -265,6 +266,7 @@ export function SavedBackendListRow({
 
   return (
     <EnvironmentRow
+      targetId={savedEnvironmentSettingsTargetId(environmentId)}
       kind={machineKind}
       label={environment.label}
       dimmed={!enabled}

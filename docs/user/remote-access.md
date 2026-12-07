@@ -196,6 +196,12 @@ on that machine. Existing threads stay where they started. If resource checks ar
 unavailable or all eligible machines are full, choose a machine manually to continue.
 Mobile keeps its manual environment selection.
 
+### Pair a phone with a managed VPS
+
+On the desktop, open **Settings → Sharing & access**, choose the VPS under **Showing access for**, and select **Authorized clients → Create link**. On the phone, connect to the same tailnet, open **Add environment**, scan the new QR code, and tap the checkmark. Each phone gets its own pairing link and the permissions selected by its issuer.
+
+The VPS administrator provisions the HTTPS address once for the running PutmanCode environment. The desktop and VPS runtime need the remote QR and address discovery updates respectively. The server checks that the HTTPS address answers with its own environment ID before offering it. If the VPS has no mobile address, contact the host administrator. For a long-lived deployment, run the service on a fixed loopback port so the private HTTPS route continues to reach it after restarts.
+
 ### Tailscale HTTPS
 
 Join both devices to the same tailnet. In the desktop app, enable **Tailscale
@@ -251,7 +257,10 @@ credentials, and agent work stay on the remote machine.
 The remote host must be Linux or an Apple Silicon Mac with `curl` or `wget`,
 `tar`, `sha256sum` or `shasum`, and [provider setup](./install.md#providers).
 The first launch downloads T3 Code's server to `~/.t3/runtime` on the host, so
-it takes longer than later ones.
+it takes longer than later ones. PutmanCode publishes its own server only for
+glibc-based Linux. Macs and musl-based Linux hosts such as Alpine get the
+upstream T3 Code runtime, which has no Lyd or Second Brain. **Server Status**
+flags those hosts.
 Provider CLIs must be on the `PATH` of a non-interactive login shell there;
 check with:
 

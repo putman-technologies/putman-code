@@ -34,19 +34,8 @@ export interface EnvironmentUsageStatus {
 
 const usageByWindowAtom = Atom.family((windowKey: string) =>
   Atom.make((get): readonly EnvironmentUsageStatus[] => {
-    const { onlyEnvironmentId, ...input } = JSON.parse(windowKey) as UsageSummaryInput & {
-      onlyEnvironmentId?: EnvironmentId;
-    };
-    const presentations =
-      onlyEnvironmentId === undefined
-        ? get(environmentPresentations.presentationsAtom)
-        : [
-            [
-              onlyEnvironmentId,
-              get(environmentPresentations.presentationAtom(onlyEnvironmentId)),
-            ] as const,
-          ];
-
+    const input = JSON.parse(windowKey) as UsageSummaryInput;
+    const presentations = get(environmentPresentations.presentationsAtom);
     const statuses: EnvironmentUsageStatus[] = [];
     for (const [environmentId, presentation] of presentations) {
       if (!presentation) continue;
@@ -60,7 +49,7 @@ const usageByWindowAtom = Atom.family((windowKey: string) =>
         },
         m,
       );
-      if (!access.canReadDiagnostics || (onlyEnvironmentId !== undefined && !isConnected)) {
+      if (!access.canReadDiagnostics) {
         statuses.push({
           environmentId,
           label: environmentPresentationLabel(presentation),
@@ -94,11 +83,6 @@ const usageByWindowAtom = Atom.family((windowKey: string) =>
     return statuses;
   }).pipe(Atom.withLabel(`web-usage:window:${windowKey}`)),
 );
-
-export function useEnvironmentUsage(environmentId: EnvironmentId, input: UsageSummaryInput) {
-  const key = JSON.stringify({ ...input, onlyEnvironmentId: environmentId });
-  return useAtomValue(usageByWindowAtom(key))[0];
-}
 
 export interface UsageView {
   readonly merged: MergedUsage;

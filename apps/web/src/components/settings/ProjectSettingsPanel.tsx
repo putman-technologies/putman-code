@@ -53,6 +53,7 @@ import {
   ProjectFaviconPickerDialog,
 } from "./ProjectFaviconPickerDialog";
 import { ProjectActionsSettings } from "./ProjectActionsSettings";
+import { SecondBrainSetting } from "./SecondBrainSetting";
 import { ProjectDefaultsSettings } from "./ProjectDefaultsSettings";
 import {
   defaultProjectIcon,
@@ -644,27 +645,28 @@ function ProjectDetail({
           {group.memberProjects.map((member) =>
             environmentById.get(member.environmentId)?.serverConfig?.environment.capabilities
               .projectSecondBrain ? (
-              <SettingsRow
+              <SecondBrainSetting
                 key={member.physicalProjectKey}
-                title={gt("Save this project to Second Brain")}
+                environmentId={member.environmentId}
+                projectId={member.id}
+                projectTitle={member.title}
+                enabled={member.secondBrainEnabled === true}
+                editable={editableIds.has(member.environmentId)}
+                supportsClear={
+                  environmentById.get(member.environmentId)?.serverConfig?.environment.capabilities
+                    .secondBrainNotes === true
+                }
                 description={
                   group.memberProjects.length > 1
                     ? member.workspaceRoot
                     : gt("Remember project chats and files in PutmanCode.")
                 }
-                control={
-                  <Switch
-                    checked={member.secondBrainEnabled === true}
-                    disabled={!editableIds.has(member.environmentId)}
-                    aria-label={gt("Save this project to Second Brain")}
-                    onCheckedChange={(checked) =>
-                      void updateProjectGroup(
-                        [member],
-                        { secondBrainEnabled: checked },
-                        gt("Failed to update project"),
-                      )
-                    }
-                  />
+                onToggle={(enabled) =>
+                  updateProjectGroup(
+                    [member],
+                    { secondBrainEnabled: enabled },
+                    gt("Failed to update project"),
+                  )
                 }
               />
             ) : null,

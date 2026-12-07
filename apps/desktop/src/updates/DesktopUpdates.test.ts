@@ -793,6 +793,7 @@ describe("DesktopUpdates", () => {
         const updates = yield* DesktopUpdates.DesktopUpdates;
         yield* updates.configure;
         assert.equal((yield* updates.getState).notAppliedVersion, "1.2.4");
+        assert.isUndefined((yield* updates.getState).manualInstall);
         assert.isDefined(harness.previousInstallRecord());
 
         harness.emit("update-available", { version: "1.2.4" });
@@ -962,6 +963,87 @@ describe("DesktopUpdates", () => {
         assert.deepEqual(starts, [wsl.id]);
         assert.isFalse((yield* primary.snapshot).desiredRunning);
         assert.isTrue((yield* wsl.snapshot).desiredRunning);
+      }),
+    ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+  });
+
+  it.effect("offers the installer when macOS rejects an update signed by another identity", () => {
+    const harness = makeHarness();
+
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const updates = yield* DesktopUpdates.DesktopUpdates;
+        yield* updates.configure;
+        harness.emit("update-downloaded", { version: "1.2.4" });
+        yield* flushCallbacks;
+
+        yield* updates.install;
+        const { changes } = yield* updates.subscribe;
+        const recovered = yield* Stream.runHead(changes).pipe(Effect.forkChild);
+        yield* flushCallbacks;
+        harness.emit(
+          "error",
+          new Error(
+            "Code signature at URL file:///Applications/PutmanCode.app/ did not pass validation: code failed to satisfy specified code requirement(s)",
+          ),
+        );
+        assert.deepEqual(Option.getOrThrow(yield* Fiber.join(recovered)).manualInstall, {
+          reason: "signature",
+          version: "1.2.4",
+        });
+      }),
+    ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+  });
+
+  it.effect("stops offering a retry once the same version fails to install twice", () => {
+    const attemptsAtStop: Array<unknown> = [];
+    const harness = makeHarness({
+      quitAndInstall: Effect.fail(
+        new ElectronUpdater.ElectronUpdaterQuitAndInstallError({
+          channel: "latest",
+          isSilent: true,
+          isForceRunAfter: true,
+          cause: new Error("installer refused"),
+        }),
+      ),
+      stopBackend: Effect.sync(() => {
+        for (const record of harness.installRecords.values()) {
+          attemptsAtStop.push(JSON.parse(record).attempts);
+        }
+      }),
+    });
+
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const updates = yield* DesktopUpdates.DesktopUpdates;
+        yield* updates.configure;
+        harness.emit("update-downloaded", { version: "1.2.4" });
+        yield* flushCallbacks;
+
+        assert.isUndefined((yield* updates.install).state.manualInstall);
+        assert.deepEqual((yield* updates.install).state.manualInstall, {
+          reason: "repeated-failure",
+          version: "1.2.4",
+        });
+        // A retry that restarts on the old version counts toward the next launch's total.
+        assert.deepEqual(attemptsAtStop, [undefined, 2]);
+      }),
+    ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+  });
+
+  it.effect("offers the installer after the same version twice did not apply", () => {
+    const harness = makeHarness({
+      installRecord: JSON.stringify({ fromVersion: "1.2.3", targetVersion: "1.2.4", attempts: 2 }),
+    });
+
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const updates = yield* DesktopUpdates.DesktopUpdates;
+        yield* updates.configure;
+        assert.deepEqual((yield* updates.getState).manualInstall, {
+          reason: "repeated-failure",
+          version: "1.2.4",
+        });
       }),
     ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
   });

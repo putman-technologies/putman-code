@@ -16,6 +16,11 @@ const THREAD_TITLE = "Release launch check";
 const THREAD_MESSAGE = "The release opens and shows this thread.";
 const STEP_TIMEOUT_MS = 60_000;
 
+type BoardGuest = HTMLElement & {
+  getTitle(): string;
+  executeJavaScript(script: string): Promise<unknown>;
+};
+
 const { values } = NodeUtil.parseArgs({
   options: {
     executable: { type: "string" },
@@ -43,7 +48,11 @@ try {
   app = await _electron.launch({
     executablePath: executable,
     // Linux CI runners do not allow the Chromium sandbox's user namespaces.
-    args: [...(values.app ? [NodePath.resolve(values.app)] : []), "--no-sandbox"],
+    args: [
+      ...(values.app ? [NodePath.resolve(values.app)] : []),
+      `--user-data-dir=${NodePath.join(home, "electron")}`,
+      "--no-sandbox",
+    ],
     // HOME stays real: on macOS a fake HOME has no login keychain, and safeStorage blocks the
     // main process on a keychain dialog. macOS keeps its Electron profile in the runner's HOME.
     env: {
@@ -76,14 +85,65 @@ try {
       const resources = await app.evaluate(() => process.resourcesPath);
       const worker = NodePath.join(resources, "assistant", "worker.py");
       if (!NodeFS.statSync(worker).isFile()) throw new Error("Assistant worker missing");
-      step = "opening the personal assistant from the desktop title bar";
-      await page.getByRole("button", { name: "Personal assistant", exact: true }).click();
+      step = "opening Second Brain from the workspace rail";
+      await page.getByRole("button", { name: "Second Brain", exact: true }).click();
+      await page.getByRole("heading", { name: "Second Brain", exact: true }).waitFor();
+      step = "opening a saved board and a task inside the workspace";
+      const tasks = page.getByRole("button", { name: "Tasks", exact: true });
+      const board = "https://linear.app/example/view/release-check";
+      await app.evaluate(({ session }) => {
+        session.fromPartition("persist:putmancode-tasks").protocol.handle("https", (request) => {
+          const issue = new URL(request.url).pathname.includes("/issue/");
+          return new Response(
+            issue
+              ? "<title>Task details</title>"
+              : '<title>Task board</title><a href="/example/issue/QA-1" target="_blank">QA-1</a>',
+            {
+              headers: { "Content-Type": "text/html" },
+            },
+          );
+        });
+      });
+      await tasks.click();
+      await page.getByRole("textbox", { name: "Linear board URL" }).fill(board);
+      await page.getByRole("button", { name: "Save and open" }).click();
+      const waitForBoardTitle = (title: string) =>
+        page.waitForFunction((expected) => {
+          const guest = document.querySelector<BoardGuest>("webview");
+          try {
+            return guest?.getTitle() === expected;
+          } catch {
+            return false;
+          }
+        }, title);
+      await waitForBoardTitle("Task board");
+      await page
+        .locator("webview")
+        .evaluate((guest) =>
+          (guest as BoardGuest).executeJavaScript('document.querySelector("a").click()'),
+        );
+      await waitForBoardTitle("Task details");
+      await thread.click();
+      await tasks.click();
+      await waitForBoardTitle("Task board");
+      step = "opening Lyd from the workspace rail";
+      await page.getByRole("button", { name: "Open Lyd", exact: true }).click();
       await page.getByRole("button", { name: "Connect and install worker" }).waitFor();
-      await page.keyboard.press("Escape");
-      step = "checking the usage meters and sidebar controls";
+      await page.getByRole("main", { name: "Lyd", exact: true }).waitFor();
+      step = "opening the full Usage page beside search";
+      await page.getByRole("button", { name: "Usage", exact: true }).click();
+      await page
+        .getByRole("main", { name: "Usage", exact: true })
+        .getByRole("heading", { name: "Usage", exact: true })
+        .waitFor();
+      await thread.click();
+      await page.getByText(THREAD_MESSAGE).waitFor({ timeout: STEP_TIMEOUT_MS });
+      step = "checking the usage bar and sidebar controls";
       const footer = page.locator('[data-sidebar="footer"]:visible');
-      for (const provider of ["Codex", "Claude"]) {
-        await footer.getByText(provider, { exact: true }).waitFor();
+      await footer.getByRole("button", { name: "Settings", exact: true }).waitFor();
+      // A clean install has no provider set up, so the usage bar stays hidden.
+      if (await footer.getByRole("link", { name: /^Open Usage\./ }).count()) {
+        throw new Error("The usage bar shows meters for providers that are not set up");
       }
       if (await footer.getByRole("button", { name: /^(Issues|Pull requests|Usage)$/ }).count()) {
         throw new Error("The old sidebar shortcuts are still present");

@@ -18,6 +18,7 @@ import {
   connectionStatusTitle,
   environmentMcpUrl,
   presentConnectionState,
+  upstreamRuntimeWarning,
 } from "./presentation.ts";
 
 const TARGET = new BearerConnectionTarget({
@@ -201,5 +202,25 @@ describe("connection presentation", () => {
       error: null,
       traceId: null,
     });
+  });
+
+  it("warns only about servers that run the upstream runtime, naming why for SSH hosts", () => {
+    const environment = (
+      tag: "SshConnectionTarget" | "BearerConnectionTarget",
+      serverVersion: string | null,
+    ) => ({
+      entry: { target: { _tag: tag } },
+      serverConfig: serverVersion === null ? null : { environment: { serverVersion } },
+    });
+    expect(upstreamRuntimeWarning(environment("SshConnectionTarget", "0.1.10"))).toEqual({
+      title: "This server runs an older runtime without Lyd and Second Brain",
+      reason:
+        "PutmanCode publishes its own server only for glibc Linux, so SSH hosts on macOS or musl Linux run upstream T3 Code 0.1.10.",
+    });
+    expect(upstreamRuntimeWarning(environment("BearerConnectionTarget", "0.1.10"))?.reason).toBe(
+      "It runs upstream T3 Code 0.1.10 instead of a PutmanCode server.",
+    );
+    expect(upstreamRuntimeWarning(environment("SshConnectionTarget", "1.0.0-beta.16"))).toBeNull();
+    expect(upstreamRuntimeWarning(environment("SshConnectionTarget", null))).toBeNull();
   });
 });

@@ -37,8 +37,8 @@ jobs:
             git fetch --no-tags --depth=1 origin "$sha"
             git diff --exit-code "$sha" HEAD -- . ':!scripts/verify-putmancode-beta-upgrade.mjs' ':!.github/workflows/putmancode-beta-upgrade.yml'
           fi
-          run=$(gh run list --repo "$repo" --workflow putmancode-desktop-release-build.yml --commit "$sha" --branch release/1.0.0 --status success --json databaseId --jq '.[0].databaseId')
-          test -n "$run"
+          run=$(gh run list --repo "$repo" --workflow putmancode-desktop-release-build.yml --commit "$sha" --status success --json headBranch,databaseId --jq '[.[] | select(.headBranch == "release/1.0.0" or .headBranch == "preview/workspace-pages-beta11")][0].databaseId')
+          [[ "$run" =~ ^[0-9]+$ ]]
           gh release download "v$version" --repo "$repo" --pattern SHA256SUMS
           assets=$(gh release view "v$version" --repo "$repo" --json assets)
           for arch in x64 arm64; do

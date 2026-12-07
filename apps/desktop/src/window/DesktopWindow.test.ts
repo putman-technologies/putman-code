@@ -21,6 +21,7 @@ vi.mock("electron", async (importOriginal) => ({
     fromPartition: vi.fn(() => ({
       getUserAgent: vi.fn(() => "Mozilla/5.0 Electron/41.5.0 t3code/1.2.3"),
       setPermissionRequestHandler: vi.fn(),
+      setPermissionCheckHandler: vi.fn(),
       setUserAgent: vi.fn(),
     })),
   },
@@ -1480,6 +1481,50 @@ describe("DesktopWindow", () => {
           assert.deepEqual(webPreferences.additionalArguments, expected);
         }).pipe(Effect.provide(layer));
       }),
+  );
+
+  it.effect("opens task links in the isolated board guest", () =>
+    Effect.gen(function* () {
+      const fake = makeFakeBrowserWindow();
+      const layer = layerTest({
+        window: fake.window,
+        createCount: yield* Ref.make(0),
+        mainWindow: yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none()),
+      });
+      yield* Effect.gen(function* () {
+        const windowService = yield* DesktopWindow.DesktopWindow;
+        yield* windowService.handleBackendReady(new URL("http://127.0.0.1:3773"));
+        const attach = fake.webContentsListeners.get("will-attach-webview")!;
+        const partition = "persist:putmancode-tasks";
+        const preventDefault = vi.fn();
+        const prefs: Electron.WebPreferences = { preload: "/unused", nodeIntegration: true };
+        attach({ preventDefault }, prefs, { partition, src: "https://example.com/other" });
+        assert.equal(preventDefault.mock.calls.length, 1);
+        attach({ preventDefault }, prefs, {
+          partition,
+          src: "https://linear.app/example/view/board",
+        });
+        assert.equal(preventDefault.mock.calls.length, 1);
+        assert.isUndefined(prefs.preload);
+        assert.isTrue(prefs.contextIsolation);
+        assert.isTrue(prefs.sandbox);
+        assert.isFalse(prefs.nodeIntegration);
+        const loadURL = vi.fn(async () => {});
+        const setWindowOpenHandler = vi.fn();
+        const guest = {
+          session: vi.mocked(Electron.session.fromPartition).mock.results.at(-1)?.value,
+          loadURL,
+          setWindowOpenHandler,
+          on: vi.fn(),
+        };
+        fake.webContentsListeners.get("did-attach-webview")!({}, guest);
+        const open = setWindowOpenHandler.mock.calls[0]?.[0];
+        const issue = "https://linear.app/example/issue/QA-1";
+        assert.deepEqual(open({ url: issue }), { action: "deny" });
+        assert.deepEqual(open({ url: "linear://example/issue/QA-1" }), { action: "deny" });
+        assert.deepEqual(loadURL.mock.calls, [[issue]]);
+      }).pipe(Effect.provide(layer));
+    }),
   );
 
   it.effect("opens safe off-origin renderer navigations in the system browser", () =>

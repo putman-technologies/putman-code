@@ -19,6 +19,14 @@
       "types": "./src/putmanPlusSync.ts",
       "import": "./src/putmanPlusSync.ts"
     },
+    "./secondBrainLinks": {
+      "types": "./src/secondBrainLinks.ts",
+      "import": "./src/secondBrainLinks.ts"
+    },
+    "./linearBoard": {
+      "types": "./src/linearBoard.ts",
+      "import": "./src/linearBoard.ts"
+    },
     "./png": {
       "types": "./src/png.ts",
       "import": "./src/png.ts"

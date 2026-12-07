@@ -26,6 +26,7 @@ import { managedRelayAccountChanges, managedRelaySessionAtom } from "@t3tools/cl
 import { EnvironmentRpcRequestObserver } from "@t3tools/client-runtime/rpc";
 import {
   AuthStandardClientScopes,
+  AuthPersonalAssistantScope,
   type DesktopBridge,
   type DesktopEnvironmentBootstrap,
   type DesktopSshEnvironmentBootstrap,
@@ -333,7 +334,9 @@ export const prepareDesktopSshEnvironment = Effect.fn("web.connectionPlatform.ss
       const granted = session.permissions ?? session.scopes ?? [];
       if (
         session.authenticated &&
-        AuthStandardClientScopes.every((scope) => granted.includes(scope))
+        AuthStandardClientScopes.every((scope) => granted.includes(scope)) &&
+        (descriptor.capabilities.personalAssistant !== true ||
+          granted.includes(AuthPersonalAssistantScope))
       ) {
         return { bootstrap, bearerToken };
       }
