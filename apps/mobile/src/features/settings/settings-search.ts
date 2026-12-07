@@ -114,6 +114,7 @@ const SETTINGS_SEARCH_TERMS = {
     msg("auto-resume", { $context: "settings search keyword" }),
     msg("thread behavior", { $context: "settings search keyword" }),
   ],
+  SettingsLinearBoard: ["Linear"],
   SettingsFollowUp: [
     msg("follow-ups", { $context: "settings search keyword" }),
     msg("queue", { $context: "settings search keyword" }),

@@ -68,10 +68,12 @@ def install():
     system("systemctl", "--user", "show", "-p", "Version", "--value")
     directory = Path.home() / ".config/systemd/user"
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-    unit = """[Unit]
+    # Run the service with the interpreter that installed it; python3 is not always /usr/bin/python3.
+    unit = f"""[Unit]
 Description=PutmanCode personal assistant
 [Service]
-ExecStart=/usr/bin/python3 %h/.local/share/putmancode-assistant/worker.py serve
+Type=exec
+ExecStart={sys.executable} %h/.local/share/putmancode-assistant/worker.py serve
 Restart=on-failure
 RestartSec=3
 UMask=0077

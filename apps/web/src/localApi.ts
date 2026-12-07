@@ -6,6 +6,7 @@ import type {
 } from "@t3tools/contracts";
 import { msg } from "gt-react";
 
+import { openLinearLinkInApp } from "./browser/linearLinks";
 import { isWebUrl } from "./browser/webUrl";
 import { requestConfirmDialog } from "./confirmDialog";
 import { dismissContextMenu, showContextMenuFallback } from "./contextMenuFallback";
@@ -28,6 +29,7 @@ export function createLocalApi(): LocalApi {
     shell: {
       openExternal: async (url) => {
         if (window.desktopBridge) {
+          if (openLinearLinkInApp(url)) return;
           const opened = await window.desktopBridge.openExternal(url);
           if (!opened) {
             throw new Error(m(msg("Unable to open link.")));

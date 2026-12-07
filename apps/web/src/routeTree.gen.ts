@@ -19,9 +19,14 @@ import { Route as ChatRouteImport } from './routes/_chat'
 import { Route as ChatIndexRouteImport } from './routes/_chat.index'
 import { Route as ProjectsProjectKeyRouteImport } from './routes/projects.$projectKey'
 import { Route as ChatUsageRouteImport } from './routes/_chat.usage'
+import { Route as ChatTasksRouteImport } from './routes/_chat.tasks'
 import { Route as ChatSettingsRouteImport } from './routes/_chat.settings'
+import { Route as ChatServerStatusRouteImport } from './routes/_chat.server-status'
+import { Route as ChatSecondBrainRouteImport } from './routes/_chat.second-brain'
 import { Route as ChatPullRequestsRouteImport } from './routes/_chat.pull-requests'
+import { Route as ChatOrchestratorRouteImport } from './routes/_chat.orchestrator'
 import { Route as ChatNewRouteImport } from './routes/_chat.new'
+import { Route as ChatLydRouteImport } from './routes/_chat.lyd'
 import { Route as ChatIssuesRouteImport } from './routes/_chat.issues'
 import { Route as ThreadsEnvironmentIdThreadIdRouteImport } from './routes/threads.$environmentId.$threadId'
 import { Route as ChatSettingsWorktreesRouteImport } from './routes/_chat.settings.worktrees'
@@ -53,6 +58,7 @@ import { Route as ChatSettingsAccessRouteImport } from './routes/_chat.settings.
 import { Route as ChatSettingsAboutRouteImport } from './routes/_chat.settings.about'
 import { Route as ChatDraftDraftIdRouteImport } from './routes/_chat.draft.$draftId'
 import { Route as ChatEnvironmentIdThreadIdRouteImport } from './routes/_chat.$environmentId.$threadId'
+import { Route as ChatOrchestratorChatEnvironmentIdProjectIdSessionIdRouteImport } from './routes/_chat.orchestrator-chat.$environmentId.$projectId.$sessionId'
 
 const WelcomeRoute = WelcomeRouteImport.update({
   id: '/welcome',
@@ -103,9 +109,24 @@ const ChatUsageRoute = ChatUsageRouteImport.update({
   path: '/usage',
   getParentRoute: () => ChatRoute,
 } as any)
+const ChatTasksRoute = ChatTasksRouteImport.update({
+  id: '/tasks',
+  path: '/tasks',
+  getParentRoute: () => ChatRoute,
+} as any)
 const ChatSettingsRoute = ChatSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => ChatRoute,
+} as any)
+const ChatServerStatusRoute = ChatServerStatusRouteImport.update({
+  id: '/server-status',
+  path: '/server-status',
+  getParentRoute: () => ChatRoute,
+} as any)
+const ChatSecondBrainRoute = ChatSecondBrainRouteImport.update({
+  id: '/second-brain',
+  path: '/second-brain',
   getParentRoute: () => ChatRoute,
 } as any)
 const ChatPullRequestsRoute = ChatPullRequestsRouteImport.update({
@@ -113,9 +134,19 @@ const ChatPullRequestsRoute = ChatPullRequestsRouteImport.update({
   path: '/pull-requests',
   getParentRoute: () => ChatRoute,
 } as any)
+const ChatOrchestratorRoute = ChatOrchestratorRouteImport.update({
+  id: '/orchestrator',
+  path: '/orchestrator',
+  getParentRoute: () => ChatRoute,
+} as any)
 const ChatNewRoute = ChatNewRouteImport.update({
   id: '/new',
   path: '/new',
+  getParentRoute: () => ChatRoute,
+} as any)
+const ChatLydRoute = ChatLydRouteImport.update({
+  id: '/lyd',
+  path: '/lyd',
   getParentRoute: () => ChatRoute,
 } as any)
 const ChatIssuesRoute = ChatIssuesRouteImport.update({
@@ -279,6 +310,12 @@ const ChatEnvironmentIdThreadIdRoute =
     path: '/$environmentId/$threadId',
     getParentRoute: () => ChatRoute,
   } as any)
+const ChatOrchestratorChatEnvironmentIdProjectIdSessionIdRoute =
+  ChatOrchestratorChatEnvironmentIdProjectIdSessionIdRouteImport.update({
+    id: '/orchestrator-chat/$environmentId/$projectId/$sessionId',
+    path: '/orchestrator-chat/$environmentId/$projectId/$sessionId',
+    getParentRoute: () => ChatRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof ChatIndexRoute
@@ -289,9 +326,14 @@ export interface FileRoutesByFullPath {
   '/pair': typeof PairRoute
   '/welcome': typeof WelcomeRoute
   '/issues': typeof ChatIssuesRoute
+  '/lyd': typeof ChatLydRoute
   '/new': typeof ChatNewRoute
+  '/orchestrator': typeof ChatOrchestratorRoute
   '/pull-requests': typeof ChatPullRequestsRoute
+  '/second-brain': typeof ChatSecondBrainRoute
+  '/server-status': typeof ChatServerStatusRoute
   '/settings': typeof ChatSettingsRouteWithChildren
+  '/tasks': typeof ChatTasksRoute
   '/usage': typeof ChatUsageRoute
   '/projects/$projectKey': typeof ProjectsProjectKeyRoute
   '/$environmentId/$threadId': typeof ChatEnvironmentIdThreadIdRoute
@@ -324,6 +366,7 @@ export interface FileRoutesByFullPath {
   '/settings/voice': typeof ChatSettingsVoiceRoute
   '/settings/worktrees': typeof ChatSettingsWorktreesRoute
   '/threads/$environmentId/$threadId': typeof ThreadsEnvironmentIdThreadIdRoute
+  '/orchestrator-chat/$environmentId/$projectId/$sessionId': typeof ChatOrchestratorChatEnvironmentIdProjectIdSessionIdRoute
 }
 export interface FileRoutesByTo {
   '/approve-agent': typeof ApproveAgentRoute
@@ -333,9 +376,14 @@ export interface FileRoutesByTo {
   '/pair': typeof PairRoute
   '/welcome': typeof WelcomeRoute
   '/issues': typeof ChatIssuesRoute
+  '/lyd': typeof ChatLydRoute
   '/new': typeof ChatNewRoute
+  '/orchestrator': typeof ChatOrchestratorRoute
   '/pull-requests': typeof ChatPullRequestsRoute
+  '/second-brain': typeof ChatSecondBrainRoute
+  '/server-status': typeof ChatServerStatusRoute
   '/settings': typeof ChatSettingsRouteWithChildren
+  '/tasks': typeof ChatTasksRoute
   '/usage': typeof ChatUsageRoute
   '/projects/$projectKey': typeof ProjectsProjectKeyRoute
   '/': typeof ChatIndexRoute
@@ -369,6 +417,7 @@ export interface FileRoutesByTo {
   '/settings/voice': typeof ChatSettingsVoiceRoute
   '/settings/worktrees': typeof ChatSettingsWorktreesRoute
   '/threads/$environmentId/$threadId': typeof ThreadsEnvironmentIdThreadIdRoute
+  '/orchestrator-chat/$environmentId/$projectId/$sessionId': typeof ChatOrchestratorChatEnvironmentIdProjectIdSessionIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -380,9 +429,14 @@ export interface FileRoutesById {
   '/pair': typeof PairRoute
   '/welcome': typeof WelcomeRoute
   '/_chat/issues': typeof ChatIssuesRoute
+  '/_chat/lyd': typeof ChatLydRoute
   '/_chat/new': typeof ChatNewRoute
+  '/_chat/orchestrator': typeof ChatOrchestratorRoute
   '/_chat/pull-requests': typeof ChatPullRequestsRoute
+  '/_chat/second-brain': typeof ChatSecondBrainRoute
+  '/_chat/server-status': typeof ChatServerStatusRoute
   '/_chat/settings': typeof ChatSettingsRouteWithChildren
+  '/_chat/tasks': typeof ChatTasksRoute
   '/_chat/usage': typeof ChatUsageRoute
   '/projects/$projectKey': typeof ProjectsProjectKeyRoute
   '/_chat/': typeof ChatIndexRoute
@@ -416,6 +470,7 @@ export interface FileRoutesById {
   '/_chat/settings/voice': typeof ChatSettingsVoiceRoute
   '/_chat/settings/worktrees': typeof ChatSettingsWorktreesRoute
   '/threads/$environmentId/$threadId': typeof ThreadsEnvironmentIdThreadIdRoute
+  '/_chat/orchestrator-chat/$environmentId/$projectId/$sessionId': typeof ChatOrchestratorChatEnvironmentIdProjectIdSessionIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -428,9 +483,14 @@ export interface FileRouteTypes {
     | '/pair'
     | '/welcome'
     | '/issues'
+    | '/lyd'
     | '/new'
+    | '/orchestrator'
     | '/pull-requests'
+    | '/second-brain'
+    | '/server-status'
     | '/settings'
+    | '/tasks'
     | '/usage'
     | '/projects/$projectKey'
     | '/$environmentId/$threadId'
@@ -463,6 +523,7 @@ export interface FileRouteTypes {
     | '/settings/voice'
     | '/settings/worktrees'
     | '/threads/$environmentId/$threadId'
+    | '/orchestrator-chat/$environmentId/$projectId/$sessionId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/approve-agent'
@@ -472,9 +533,14 @@ export interface FileRouteTypes {
     | '/pair'
     | '/welcome'
     | '/issues'
+    | '/lyd'
     | '/new'
+    | '/orchestrator'
     | '/pull-requests'
+    | '/second-brain'
+    | '/server-status'
     | '/settings'
+    | '/tasks'
     | '/usage'
     | '/projects/$projectKey'
     | '/'
@@ -508,6 +574,7 @@ export interface FileRouteTypes {
     | '/settings/voice'
     | '/settings/worktrees'
     | '/threads/$environmentId/$threadId'
+    | '/orchestrator-chat/$environmentId/$projectId/$sessionId'
   id:
     | '__root__'
     | '/_chat'
@@ -518,9 +585,14 @@ export interface FileRouteTypes {
     | '/pair'
     | '/welcome'
     | '/_chat/issues'
+    | '/_chat/lyd'
     | '/_chat/new'
+    | '/_chat/orchestrator'
     | '/_chat/pull-requests'
+    | '/_chat/second-brain'
+    | '/_chat/server-status'
     | '/_chat/settings'
+    | '/_chat/tasks'
     | '/_chat/usage'
     | '/projects/$projectKey'
     | '/_chat/'
@@ -554,6 +626,7 @@ export interface FileRouteTypes {
     | '/_chat/settings/voice'
     | '/_chat/settings/worktrees'
     | '/threads/$environmentId/$threadId'
+    | '/_chat/orchestrator-chat/$environmentId/$projectId/$sessionId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -640,11 +713,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChatUsageRouteImport
       parentRoute: typeof ChatRoute
     }
+    '/_chat/tasks': {
+      id: '/_chat/tasks'
+      path: '/tasks'
+      fullPath: '/tasks'
+      preLoaderRoute: typeof ChatTasksRouteImport
+      parentRoute: typeof ChatRoute
+    }
     '/_chat/settings': {
       id: '/_chat/settings'
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof ChatSettingsRouteImport
+      parentRoute: typeof ChatRoute
+    }
+    '/_chat/server-status': {
+      id: '/_chat/server-status'
+      path: '/server-status'
+      fullPath: '/server-status'
+      preLoaderRoute: typeof ChatServerStatusRouteImport
+      parentRoute: typeof ChatRoute
+    }
+    '/_chat/second-brain': {
+      id: '/_chat/second-brain'
+      path: '/second-brain'
+      fullPath: '/second-brain'
+      preLoaderRoute: typeof ChatSecondBrainRouteImport
       parentRoute: typeof ChatRoute
     }
     '/_chat/pull-requests': {
@@ -654,11 +748,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChatPullRequestsRouteImport
       parentRoute: typeof ChatRoute
     }
+    '/_chat/orchestrator': {
+      id: '/_chat/orchestrator'
+      path: '/orchestrator'
+      fullPath: '/orchestrator'
+      preLoaderRoute: typeof ChatOrchestratorRouteImport
+      parentRoute: typeof ChatRoute
+    }
     '/_chat/new': {
       id: '/_chat/new'
       path: '/new'
       fullPath: '/new'
       preLoaderRoute: typeof ChatNewRouteImport
+      parentRoute: typeof ChatRoute
+    }
+    '/_chat/lyd': {
+      id: '/_chat/lyd'
+      path: '/lyd'
+      fullPath: '/lyd'
+      preLoaderRoute: typeof ChatLydRouteImport
       parentRoute: typeof ChatRoute
     }
     '/_chat/issues': {
@@ -878,6 +986,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChatEnvironmentIdThreadIdRouteImport
       parentRoute: typeof ChatRoute
     }
+    '/_chat/orchestrator-chat/$environmentId/$projectId/$sessionId': {
+      id: '/_chat/orchestrator-chat/$environmentId/$projectId/$sessionId'
+      path: '/orchestrator-chat/$environmentId/$projectId/$sessionId'
+      fullPath: '/orchestrator-chat/$environmentId/$projectId/$sessionId'
+      preLoaderRoute: typeof ChatOrchestratorChatEnvironmentIdProjectIdSessionIdRouteImport
+      parentRoute: typeof ChatRoute
+    }
   }
 }
 
@@ -947,24 +1062,37 @@ const ChatSettingsRouteWithChildren = ChatSettingsRoute._addFileChildren(
 
 interface ChatRouteChildren {
   ChatIssuesRoute: typeof ChatIssuesRoute
+  ChatLydRoute: typeof ChatLydRoute
   ChatNewRoute: typeof ChatNewRoute
+  ChatOrchestratorRoute: typeof ChatOrchestratorRoute
   ChatPullRequestsRoute: typeof ChatPullRequestsRoute
+  ChatSecondBrainRoute: typeof ChatSecondBrainRoute
+  ChatServerStatusRoute: typeof ChatServerStatusRoute
   ChatSettingsRoute: typeof ChatSettingsRouteWithChildren
+  ChatTasksRoute: typeof ChatTasksRoute
   ChatUsageRoute: typeof ChatUsageRoute
   ChatIndexRoute: typeof ChatIndexRoute
   ChatEnvironmentIdThreadIdRoute: typeof ChatEnvironmentIdThreadIdRoute
   ChatDraftDraftIdRoute: typeof ChatDraftDraftIdRoute
+  ChatOrchestratorChatEnvironmentIdProjectIdSessionIdRoute: typeof ChatOrchestratorChatEnvironmentIdProjectIdSessionIdRoute
 }
 
 const ChatRouteChildren: ChatRouteChildren = {
   ChatIssuesRoute: ChatIssuesRoute,
+  ChatLydRoute: ChatLydRoute,
   ChatNewRoute: ChatNewRoute,
+  ChatOrchestratorRoute: ChatOrchestratorRoute,
   ChatPullRequestsRoute: ChatPullRequestsRoute,
+  ChatSecondBrainRoute: ChatSecondBrainRoute,
+  ChatServerStatusRoute: ChatServerStatusRoute,
   ChatSettingsRoute: ChatSettingsRouteWithChildren,
+  ChatTasksRoute: ChatTasksRoute,
   ChatUsageRoute: ChatUsageRoute,
   ChatIndexRoute: ChatIndexRoute,
   ChatEnvironmentIdThreadIdRoute: ChatEnvironmentIdThreadIdRoute,
   ChatDraftDraftIdRoute: ChatDraftDraftIdRoute,
+  ChatOrchestratorChatEnvironmentIdProjectIdSessionIdRoute:
+    ChatOrchestratorChatEnvironmentIdProjectIdSessionIdRoute,
 }
 
 const ChatRouteWithChildren = ChatRoute._addFileChildren(ChatRouteChildren)

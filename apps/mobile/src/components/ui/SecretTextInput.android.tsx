@@ -24,7 +24,6 @@ interface NativeSecretInputProps extends ViewProps {
 const NativeSecretInput = requireNativeView<NativeSecretInputProps>("T3SecretInput");
 
 const FONT_SIZE = 16;
-const LINE_HEIGHT = 24;
 
 function nativeColor(value: string) {
   const color = processColor(value);
@@ -54,7 +53,8 @@ export function SecretTextInput(props: SecretTextInputProps) {
         revealed={revealed}
         onChangeText={(event) => props.onChangeText(event.nativeEvent.value)}
         onSubmit={(event) => props.onSubmitEditing(event.nativeEvent.value)}
-        style={{ flex: 1, height: LINE_HEIGHT }}
+        // Fill the frame; a one-line field left most of the box untappable.
+        style={{ flex: 1, alignSelf: "stretch" }}
       />
       <SecretRevealButton revealed={revealed} onPress={() => setRevealed(!revealed)} />
     </View>

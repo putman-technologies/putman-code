@@ -1,7 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts";
 import { useGT } from "gt-react";
-import { coordinatorOverlapsQuery } from "../../state/projects";
+import { projectFileOverlapsQuery } from "../../state/projects";
 
 export function ChatOverlapNotice({
   projectId,
@@ -15,7 +15,7 @@ export function ChatOverlapNotice({
   onOpen: (threadId: ThreadId, environmentId: EnvironmentId) => void;
 }) {
   const gt = useGT();
-  const result = useAtomValue(coordinatorOverlapsQuery({ environmentId, input: { projectId } }));
+  const result = useAtomValue(projectFileOverlapsQuery({ environmentId, input: { projectId } }));
   if (result._tag !== "Success") return null;
   const matches = result.value.filter((x) => x.threads.some((t) => t.id === threadId));
   if (!matches.length) return null;

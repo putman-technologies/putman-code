@@ -25,3 +25,9 @@ Tasks show **Queued**, **Running**, **Completed**, **Needs your answer**, or **F
 4. Select **Notify me when done** on each task you want an alert for. The VPS sends a generic status message when it finishes, fails, or needs an answer. View the full result in PutmanCode on either desktop. **Disconnect phone** removes the saved keys and turns off pending alerts.
 
 The service stores conversation history and notification credentials in a user-only directory at `~/.local/share/putmancode-assistant`. To stop it, run `systemctl --user disable --now putmancode-assistant.service`. To reconnect, choose **Change server**, enter the host and install the worker again.
+
+## Open Lyd on Android
+
+Update the desktop app, Android app and Linux VPS runtime. In the desktop app, connect to your VPS over SSH as the account that runs Lyd. Open **Settings → Sharing & access** for that environment. Create a pairing link for your phone and select **Personal Lyd assistant**. Scan the link on Android, then tap the Lyd bubble on the project rail. If you use the VPS pairing CLI, the optional `--with-lyd` flag adds the same permission to the scopes you select.
+
+Both apps read the same assistant history when they use the same VPS account. The phone can send and read messages while the Mac is offline.

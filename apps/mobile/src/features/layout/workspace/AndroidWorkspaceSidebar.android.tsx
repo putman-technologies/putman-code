@@ -1,3 +1,4 @@
+import { WorkspacePageRail } from "../../workspace-pages/LinearBoard";
 import { useAndroidFloatingTabs } from "../../settings/appearance/AppearancePreferencesProvider";
 import { WorkspaceNoTabs } from "./WorkspaceNoTabs";
 import { useEnabledNavigationTabs } from "./navigation-tabs";
@@ -47,7 +48,12 @@ export function AndroidWorkspaceSidebar() {
         renderTab={(tab) =>
           tab === "threads" ? (
             <AndroidHomeFabLayout sidebar disabled={coveredByPage} onStartNewTask={startNewTask}>
-              <WorkspaceThreadSidebar />
+              <View className="flex-1 flex-row">
+                {<WorkspacePageRail />}
+                <View className="flex-1">
+                  <WorkspaceThreadSidebar railWidth={48} />
+                </View>
+              </View>
             </AndroidHomeFabLayout>
           ) : tab === "usage" ? (
             <View className="flex-1 bg-screen" />

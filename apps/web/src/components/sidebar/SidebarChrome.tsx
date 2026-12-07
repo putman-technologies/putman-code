@@ -1,7 +1,7 @@
-import { ArrowLeftIcon, ArrowRightIcon, MessageCircleIcon, SettingsIcon } from "lucide-react";
+import { ArrowLeftIcon, ArrowRightIcon, SettingsIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
-import { lazy, memo, Suspense, useState } from "react";
+import { memo } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 
 import { useAtomValue } from "@effect/atom-react";
@@ -36,17 +36,18 @@ import { isSidebarUtilityPage, useNavigateToMainApp } from "./mainAppLocation";
 import { SidebarUsageBar } from "./SidebarUsageBar";
 import { SidebarThreadUndoNotice } from "./SidebarThreadUndoNotice";
 import { SidebarProviderUpdatePill } from "./SidebarProviderUpdatePill";
-import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUpdatePill";
+import {
+  SidebarUpdateArchitectureWarning,
+  SidebarUpdateManualInstallNotice,
+  SidebarUpdatePill,
+} from "./SidebarUpdatePill";
 import { observeResize } from "~/lib/observeResize";
-
-const AssistantDialog = lazy(() => import("../assistant/AssistantDialog"));
 
 export const SidebarChromeHeader = memo(function SidebarChromeHeader({
   isElectron,
 }: {
   isElectron: boolean;
 }) {
-  const [assistantOpen, setAssistantOpen] = useState(false);
   const stageLabel = useEnvironmentStageLabel();
   const environmentIdentificationMode = useEnvironmentIdentificationMode();
   const gt = useGT();
@@ -66,11 +67,6 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
         isElectron && "drag-region",
       )}
     >
-      {assistantOpen && (
-        <Suspense fallback={null}>
-          <AssistantDialog onClose={() => setAssistantOpen(false)} />
-        </Suspense>
-      )}
       {backdropVariant ? <SidebarStageBackdrop variant={backdropVariant} /> : null}
       <div className="relative top-[calc(var(--workspace-controls-top)-env(safe-area-inset-top))] z-10 ml-[calc(var(--workspace-controls-left)+1px-env(safe-area-inset-left))] flex shrink-0 items-center md:hidden">
         <SidebarTrigger
@@ -91,22 +87,6 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
                   onBackdrop={backdropVariant !== null}
                 />
               </div>
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <Button
-                      aria-label={gt("Personal assistant")}
-                      className="[-webkit-app-region:no-drag]"
-                      size="icon-sm"
-                      variant={backdropVariant ? "media-navigation" : "ghost"}
-                      onClick={() => setAssistantOpen(true)}
-                    />
-                  }
-                >
-                  <MessageCircleIcon className="size-3.5" />
-                </TooltipTrigger>
-                <TooltipPopup side="bottom">{gt("Personal assistant")}</TooltipPopup>
-              </Tooltip>
             </div>
           ) : null}
         </div>
@@ -143,7 +123,7 @@ export function SidebarBrandWidthProbe({
     >
       <div className="ml-[var(--workspace-titlebar-content-left)] flex gap-1">
         <SidebarBrandMark onBackdrop={false} />
-        {isElectron ? <div className="w-[calc(3*var(--workspace-titlebar-control-size))]" /> : null}
+        {isElectron ? <div className="w-[calc(2*var(--workspace-titlebar-control-size))]" /> : null}
       </div>
     </div>
   );
@@ -299,6 +279,7 @@ export const SidebarChromeFooter = memo(function SidebarChromeFooter() {
     <SidebarFooter>
       <SidebarProviderUpdatePill />
       <SidebarUpdateArchitectureWarning />
+      <SidebarUpdateManualInstallNotice />
       <SidebarUtilityMenu />
       <SidebarUsageBar />
     </SidebarFooter>

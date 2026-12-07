@@ -5,10 +5,8 @@ import type {
   PullRequestStackMembership,
   PullRequestAction,
   PullRequestStackHead,
-  CoordinatorStatus,
-  CoordinatorChange,
-  ShipRange,
   ProductionDeployment,
+  UnshippedCommits,
   PullRequestActor,
   PullRequestReferenceCandidate,
   PullRequestReferenceSigil,
@@ -442,33 +440,14 @@ export interface PullRequestProviderApi {
     }>;
   }) => Effect.Effect<ReadonlyArray<ProviderChangeRequestStat>, PullRequestProviderError>;
 
-  readonly dispatchCoordinatorRelease?: (
-    input: ProviderRepositoryRef & {
-      branch: string;
-      revision: string;
-      requestId: string;
-      pullNumbers: string;
-    },
-  ) => Effect.Effect<void, PullRequestProviderError>;
-  readonly coordinatorRange?: (
-    input: ProviderRepositoryRef & { base: string; head: string; branch: string },
-  ) => Effect.Effect<ShipRange | null, PullRequestProviderError>;
-  readonly coordinatorIncludes?: (input: {
-    cwd: string;
-    host: string;
-    repository: string;
-    base: string;
-    head: string;
-  }) => Effect.Effect<boolean | null, PullRequestProviderError>;
-  readonly coordinatorChange?: (
-    input: ProviderRepositoryRef & { readonly number: number },
-  ) => Effect.Effect<CoordinatorChange | null, PullRequestProviderError>;
-  readonly coordinatorProduction?: (
+  /** Newest first; null when the repository records no production environment. */
+  readonly productionDeployments?: (
     input: ProviderRepositoryRef,
   ) => Effect.Effect<readonly ProductionDeployment[] | null, PullRequestProviderError>;
-  readonly coordinatorStatus?: (
-    input: ProviderRepositoryRef & { readonly number: number },
-  ) => Effect.Effect<CoordinatorStatus, PullRequestProviderError>;
+  /** Null when the comparison cannot be verified in full. */
+  readonly unshippedCommits?: (
+    input: ProviderRepositoryRef & { readonly base: string },
+  ) => Effect.Effect<UnshippedCommits | null, PullRequestProviderError>;
 
   readonly getChangeRequestChecks?: (
     input: ProviderRepositoryRef & { readonly number: number },

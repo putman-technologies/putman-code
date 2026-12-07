@@ -36,8 +36,11 @@ from pathlib import Path
 from datetime import datetime, timezone
 import sys, hashlib, base64, json
 archive=Path(sys.argv[1])
+digest=hashlib.sha512()
 with archive.open('rb') as stream:
-    checksum=base64.b64encode(hashlib.file_digest(stream,'sha512').digest()).decode()
+    for chunk in iter(lambda: stream.read(1<<20), b''):
+        digest.update(chunk)
+checksum=base64.b64encode(digest.digest()).decode()
 manifest=dict(version=sys.argv[2],files=[dict(url=archive.name,sha512=checksum,size=archive.stat().st_size)],
               path=archive.name,sha512=checksum,releaseDate=datetime.now(timezone.utc).isoformat())
 (archive.parent/'beta-mac.yml').write_text(json.dumps(manifest,indent=2)+'\n')
