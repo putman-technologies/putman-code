@@ -6,7 +6,7 @@ import { metaKey } from "./store.ts";
 type Key = Readonly<Record<string, AttributeValue | undefined>>;
 
 /** The table and identity operations account deletion needs, so its paging can be tested. */
-export interface DeletionStore<EFence, EList, EDelete, EIdentity> {
+export interface DeletionStore<EFence, EList, EDelete, EIdentity, ERelease = never> {
   /** Marks the account as being deleted; every later write checks this mark. */
   readonly fence: (sub: string) => Effect.Effect<void, EFence>;
   /** One page of the user's row keys, with where the next page starts. */
@@ -18,6 +18,8 @@ export interface DeletionStore<EFence, EList, EDelete, EIdentity> {
   readonly deleteKeys: (keys: readonly Key[]) => Effect.Effect<void, EDelete>;
   /** Removes what lives outside the table, ending with the sign-in itself. Must tolerate a rerun. */
   readonly deleteIdentity: (sub: string) => Effect.Effect<void, EIdentity>;
+  /** Lets the fence expire. Runs only after the sign-in is gone, so the account can't reopen. */
+  readonly release: (sub: string) => Effect.Effect<void, ERelease>;
 }
 
 const isMeta = (key: Key) => {
@@ -28,14 +30,15 @@ const isMeta = (key: Key) => {
 /**
  * Deletes page by page, so memory stays flat however much an account holds. A run cut short by
  * the Lambda timeout can be repeated: the fence stays up, and every step only removes what is left.
- * The META row keeps the fence until it expires.
+ * The META row keeps the fence, with no expiry until the sign-in is deleted.
  */
 export const deleteAccountData = Effect.fn("PutmanPlus.deleteAccountData")(function* <
   EFence,
   EList,
   EDelete,
   EIdentity,
->(store: DeletionStore<EFence, EList, EDelete, EIdentity>, sub: string) {
+  ERelease,
+>(store: DeletionStore<EFence, EList, EDelete, EIdentity, ERelease>, sub: string) {
   yield* store.fence(sub);
   let start: Key | undefined;
   do {
@@ -48,4 +51,5 @@ export const deleteAccountData = Effect.fn("PutmanPlus.deleteAccountData")(funct
     start = page.next;
   } while (start);
   yield* store.deleteIdentity(sub);
+  yield* store.release(sub);
 });
