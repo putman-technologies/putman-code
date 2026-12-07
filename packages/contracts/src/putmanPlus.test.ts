@@ -1,7 +1,12 @@
 import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vite-plus/test";
 
-import { PutmanPlusChange, PutmanPlusPushRequest, putmanPlusValueBytes } from "./putmanPlus.ts";
+import {
+  PutmanPlusChange,
+  PutmanPlusPushRequest,
+  putmanPlusValueBytes,
+  putmanPlusWireBytes,
+} from "./putmanPlus.ts";
 
 const utf8 = (value: string) => new TextEncoder().encode(value).length;
 const decodePush = Schema.decodeUnknownExit(PutmanPlusPushRequest);
@@ -37,5 +42,14 @@ describe("PutmanPlusChange", () => {
     ) as { changes: unknown[] };
     expect(decodePush(received)._tag).toBe("Success");
     expect(JSON.parse((received.changes[0] as { value: string }).value)).toBe("a\uD800b");
+  });
+});
+
+describe("putmanPlusWireBytes", () => {
+  it("counts the escaping a JSON body gets twice on its way into a Lambda event", () => {
+    // One backslash is two in the HTTP body and four in the event; its quotes add six more.
+    expect(putmanPlusWireBytes("\\")).toBe(10);
+    expect(putmanPlusWireBytes("\\".repeat(65_536))).toBeGreaterThan(4 * 65_536);
+    expect(putmanPlusWireBytes({ a: 1 })).toBe(JSON.stringify(JSON.stringify({ a: 1 })).length);
   });
 });

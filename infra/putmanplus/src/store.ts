@@ -122,6 +122,17 @@ export const deletionFence = (sub: string, now: number) => ({
   ExpressionAttributeValues: { ":now": n(now) },
 });
 
+/**
+ * Moves the "sign out everywhere" cutoff forward, never back, so a request that finishes late
+ * can't reopen tokens a later sign-out already closed.
+ */
+export const signOutCutoff = (sub: string, now: number) => ({
+  Key: meta(sub),
+  UpdateExpression: "SET signedOutAt = :now",
+  ConditionExpression: "attribute_not_exists(signedOutAt) OR signedOutAt < :now",
+  ExpressionAttributeValues: { ":now": n(now) },
+});
+
 /** Once the sign-in is deleted, the fence only has to outlive the tokens still in use. */
 export const deletionRelease = (sub: string, now: number) => ({
   Key: meta(sub),

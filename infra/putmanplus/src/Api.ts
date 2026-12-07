@@ -25,6 +25,7 @@ import { deleteAccountData } from "./deletion.ts";
 import { pullChanges } from "./pull.ts";
 import { pushChanges } from "./push.ts";
 import { ChatBlobs, Data, SocketApi, SocketStage, Users, UsersClient } from "./resources.ts";
+import { matchRoute } from "./routes.ts";
 import * as Store from "./store.ts";
 
 class HttpFailure extends Schema.TaggedError<HttpFailure>()("HttpFailure", {
@@ -44,8 +45,6 @@ const MAX_CHAT_BLOB = 5_000_000;
 const ChatUpload = Schema.Struct({
   data: Schema.String.check(Schema.isMaxLength(MAX_CHAT_BLOB)),
 });
-const isBlobId = (value: string | undefined): value is string =>
-  value !== undefined && /^[a-f0-9]{64}$/.test(value);
 const chatKey = (sub: string, blobId: string) => `users/${sub}/chats/${blobId}`;
 // Each deletion page is removed before the next is read, keeping memory flat.
 const DELETE_PAGE_ROWS = 100;
@@ -257,7 +256,7 @@ export default class Api extends AWS.Lambda.Function<Api>()(
         case "Pushed":
           if (result.committed)
             yield* notify(sub, request.deviceId, result.seq).pipe(Effect.ignore);
-          return { seq: result.seq, superseded: result.superseded };
+          return { seq: result.seq, superseded: result.superseded, deferred: result.deferred };
       }
     });
 
@@ -360,63 +359,86 @@ export default class Api extends AWS.Lambda.Function<Api>()(
         sub,
       );
 
+    const advanceCutoff = (sub: string) =>
+      nowSeconds.pipe(
+        Effect.flatMap((now) => updateItem(Store.signOutCutoff(sub, now))),
+        Effect.asVoid,
+        // A later sign-out already stored a newer cutoff.
+        Effect.catchTags({ ConditionalCheckFailedException: () => Effect.void }),
+      );
+
     const route = Effect.fn("PutmanPlus.route")(function* () {
       const request = yield* HttpServerRequest;
       const url = new URL(request.url, "https://putmanplus.invalid");
-      const [, version, resource, id] = url.pathname.split("/");
-      const method = request.method;
+      const matched = matchRoute(request.method, url.pathname);
+      if (!matched) return yield* failure(404, "Not found.");
       const { sub, account } = yield* authorize(bearer(request.headers["authorization"]), {
-        duringDeletion: resource === "account" && method === "DELETE",
+        duringDeletion: matched._tag === "DeleteAccount",
       });
-      if (version !== "v1") return yield* failure(404, "Not found.");
-      if (resource === "items" && method === "GET") {
-        const since = Number(url.searchParams.get("since") ?? "0");
-        if (!Number.isSafeInteger(since) || since < 0)
-          return yield* failure(400, "Invalid cursor.");
-        return yield* pull(sub, account.counter, since);
-      }
-      if (resource === "items" && method === "POST") return yield* push(sub, yield* request.json);
-      if (resource === "keys" && method === "GET") {
-        const row = yield* getItem({
-          Key: { ...userPk(sub), sk: S(Store.keysKey) },
-          ConsistentRead: true,
-        });
-        return Store.readKeys(row.Item);
-      }
-      if (resource === "keys" && method === "PUT") return yield* putKeys(sub, yield* request.json);
-      if (resource === "devices" && method === "GET" && !id)
-        return { devices: (yield* listRows(sub, "DEVICE#")).map(Store.readDevice) };
-      if (resource === "devices" && id && isDeviceId(id)) {
-        if (method === "PUT") {
-          const registration = yield* decode(PutmanPlusDeviceRegistration, yield* request.json);
+      const body = request.json.pipe(
+        Effect.mapError(() => new HttpFailure({ status: 400, message: "Invalid request body." })),
+      );
+      switch (matched._tag) {
+        case "Pull": {
+          const since = Number(url.searchParams.get("since") ?? "0");
+          if (!Number.isSafeInteger(since) || since < 0)
+            return yield* failure(400, "Invalid cursor.");
+          return yield* pull(sub, account.counter, since);
+        }
+        case "Push":
+          return yield* push(sub, yield* body);
+        case "GetKeys": {
+          const row = yield* getItem({
+            Key: { ...userPk(sub), sk: S(Store.keysKey) },
+            ConsistentRead: true,
+          });
+          return Store.readKeys(row.Item);
+        }
+        case "PutKeys":
+          return yield* putKeys(sub, yield* body);
+        case "ListDevices":
+          return { devices: (yield* listRows(sub, "DEVICE#")).map(Store.readDevice) };
+        case "PutDevice": {
+          const registration = yield* decode(PutmanPlusDeviceRegistration, yield* body);
           yield* fencedPut(sub, {
             Item: Store.deviceRow(sub, {
               ...registration,
-              id,
+              id: matched.id,
               lastSeenAt: yield* Clock.currentTimeMillis,
             }),
           });
           return {};
         }
-        if (method === "DELETE") {
-          yield* deleteItem({ Key: { ...userPk(sub), sk: S(Store.deviceKey(id)) } });
+        case "ForgetDevice":
+          yield* deleteItem({ Key: { ...userPk(sub), sk: S(Store.deviceKey(matched.id)) } });
           return {};
-        }
-      }
-      if (resource === "chats" && isBlobId(id)) {
-        if (method === "PUT") {
-          const { data } = yield* decode(ChatUpload, yield* request.json);
-          yield* putObject({ Key: chatKey(sub, id), Body: data, ContentType: "text/plain" });
+        case "SignOutEverywhere":
+          // Before revoking: if this write fails, nothing is revoked and a retry starts over.
+          yield* advanceCutoff(sub);
+          yield* admin.adminUserGlobalSignOut({ Username: sub });
+          // After revoking: also closes tokens a refresh minted while Cognito was revoking.
+          yield* advanceCutoff(sub).pipe(Effect.retry({ times: 3 }));
+          return {};
+        case "DeleteAccount":
+          yield* deleteAccount(sub);
+          return {};
+        case "PutChat": {
+          const { data } = yield* decode(ChatUpload, yield* body);
+          yield* putObject({
+            Key: chatKey(sub, matched.id),
+            Body: data,
+            ContentType: "text/plain",
+          });
           // S3 can't join the fence transaction. Deletion lists objects after setting the fence,
           // so an upload it missed sees the fence here.
           if ((yield* readAccount(sub)).deleted) {
-            yield* deleteObject({ Key: chatKey(sub, id) });
+            yield* deleteObject({ Key: chatKey(sub, matched.id) });
             return yield* new Unauthorized();
           }
           return {};
         }
-        if (method === "GET") {
-          const object = yield* getObject({ Key: chatKey(sub, id) }).pipe(
+        case "GetChat": {
+          const object = yield* getObject({ Key: chatKey(sub, matched.id) }).pipe(
             Effect.catchTags({ NoSuchKey: () => failure(404, "No backup for this chat.") }),
           );
           if (!object.Body) return yield* failure(404, "No backup for this chat.");
@@ -427,26 +449,10 @@ export default class Api extends AWS.Lambda.Function<Api>()(
           );
           return { data };
         }
-        if (method === "DELETE") {
-          yield* deleteObject({ Key: chatKey(sub, id) });
+        case "DeleteChat":
+          yield* deleteObject({ Key: chatKey(sub, matched.id) });
           return {};
-        }
       }
-      if (resource === "sign-out-everywhere" && method === "POST") {
-        yield* admin.adminUserGlobalSignOut({ Username: sub });
-        // Cognito revokes refresh tokens; access tokens would otherwise work until they expire.
-        yield* updateItem({
-          Key: metaRow(sub),
-          UpdateExpression: "SET signedOutAt = :now",
-          ExpressionAttributeValues: { ":now": N(yield* nowSeconds) },
-        });
-        return {};
-      }
-      if (resource === "account" && method === "DELETE") {
-        yield* deleteAccount(sub);
-        return {};
-      }
-      return yield* failure(404, "Not found.");
     });
 
     yield* AWS.ApiGatewayV2.onWebSocketRoute(sockets, { routeKey: "$connect" }, (event) =>

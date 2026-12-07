@@ -14,7 +14,9 @@ import type {
 import {
   PUTMAN_PLUS_MAX_PUSH_BYTES,
   PUTMAN_PLUS_MAX_PUSH_CHANGES,
+  PUTMAN_PLUS_MAX_PUSH_WIRE_BYTES,
   putmanPlusValueBytes,
+  putmanPlusWireBytes,
 } from "@t3tools/contracts";
 import { cloneUrlRepositoryPath } from "./cloneUrl.ts";
 import {
@@ -139,12 +141,16 @@ export function settlePush(
   state: PutmanPlusSyncState,
   sent: ReadonlyArray<{ key: string; value: string | null; changedAt: number }>,
   superseded: readonly PutmanPlusItem[],
+  deferred: ReadonlyArray<{ collection: string; id: string }> = [],
 ) {
   const known = { ...state.known };
   const pending = { ...state.pending };
   const apply = new Map<string, string | null>();
   const lost = new Map(superseded.map((item) => [syncKey(item.collection, item.id), item]));
+  // Lost too, but the reply had no room for the cloud copy: stay pending and push again.
+  const later = new Set(deferred.map((item) => syncKey(item.collection, item.id)));
   for (const change of sent) {
+    if (later.has(change.key)) continue;
     const cloud = lost.get(change.key);
     known[change.key] = cloud ? cloud.value : change.value;
     if (pending[change.key]?.changedAt === change.changedAt) {
@@ -160,17 +166,24 @@ export function pushBatches<T extends { readonly wire: string | null }>(entries:
   const batches: T[][] = [];
   let current: T[] = [];
   let bytes = 0;
+  let wireBytes = 0;
   for (const entry of entries) {
     const size = putmanPlusValueBytes(entry.wire);
+    // The value dominates; ids, timestamps and framing stay well under a kilobyte per change.
+    const wire = putmanPlusWireBytes(entry.wire) + 1024;
     const full =
-      current.length === PUTMAN_PLUS_MAX_PUSH_CHANGES || bytes + size > PUTMAN_PLUS_MAX_PUSH_BYTES;
+      current.length === PUTMAN_PLUS_MAX_PUSH_CHANGES ||
+      bytes + size > PUTMAN_PLUS_MAX_PUSH_BYTES ||
+      wireBytes + wire > PUTMAN_PLUS_MAX_PUSH_WIRE_BYTES;
     if (current.length > 0 && full) {
       batches.push(current);
       current = [];
       bytes = 0;
+      wireBytes = 0;
     }
     current.push(entry);
     bytes += size;
+    wireBytes += wire;
   }
   if (current.length > 0) batches.push(current);
   return batches;
@@ -433,10 +446,13 @@ export function createPutmanPlusClient(options: ClientOptions) {
         changes,
       });
       const { opened, plain } = openRemote(result.superseded);
-      const settled = settlePush(options.storage.readState() ?? state, sent, opened);
+      const deferred = result.deferred ?? [];
+      const settled = settlePush(options.storage.readState() ?? state, sent, opened, deferred);
       if (!save(settled.state, started)) return;
       await applyLocal(settled.apply, plain);
       state = settled.state;
+      // Edits whose cloud copies didn't fit the reply go round again until all have settled.
+      if (deferred.length > 0) again = true;
     }
   }
 
