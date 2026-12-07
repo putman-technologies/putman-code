@@ -1040,7 +1040,13 @@ cat >"$RUNNER_FILE" <<'SH'
 SH
 chmod 700 "$RUNNER_FILE"
 PAIRING_BASE_DIR="$DEFAULT_SERVER_HOME"
-"$RUNNER_FILE" auth pairing create --base-dir "$PAIRING_BASE_DIR" --json
+# This credential stays in the SSH owner’s desktop. New phone links still require explicit grants.
+# Keep connecting to older installations whose CLI predates the additive flag.
+set --
+if [ "$(uname -s)" = Linux ] && "$RUNNER_FILE" auth pairing create --help 2>/dev/null | grep -q -- '--with-lyd'; then
+  set -- --with-lyd
+fi
+"$RUNNER_FILE" auth pairing create --base-dir "$PAIRING_BASE_DIR" --json "$@"
 `;
 
 const REMOTE_STOP_SCRIPT = `set -eu

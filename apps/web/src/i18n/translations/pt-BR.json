@@ -12193,5 +12193,15 @@
   "c2e5587215ab21b7": "Second Brain",
   "809e6698b190c75c": "Salvar este projeto no Second Brain",
   "5e49f5fc881388b0": "Guardar as conversas e os arquivos do projeto no PutmanCode.",
-  "b88b9f277cd45075": "Não foi possível atualizar o projeto"
+  "b88b9f277cd45075": "Não foi possível atualizar o projeto",
+  "3697af6cc598fa88": "Mostrar código QR",
+  "88a97b6961295681": "Insira um endereço do servidor acessível pelo seu celular para mostrar um código QR.",
+  "f705c298af9ee355": "Não foi possível verificar este endereço para o ambiente selecionado.",
+  "fae3639874428042": "Tarefas",
+  "d767bf55d29cae89": "Alterar quadro",
+  "f6ddb8db349cbc1f": "Cole um link HTTPS de um quadro do linear.app.",
+  "774f27d13bef4127": "Não foi possível salvar o quadro neste dispositivo.",
+  "98d61209630b1f66": "URL do quadro do Linear",
+  "0c092eb173ee47b3": "Salvar e abrir",
+  "9b3763394d6c9658": "Não foi possível carregar o quadro."
 }

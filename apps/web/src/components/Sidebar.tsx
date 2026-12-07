@@ -112,6 +112,7 @@ import { isMacPlatform } from "~/lib/utils";
 import { readLocalApi } from "../localApi";
 import { configuredHostedAppUrl } from "../hostedPairing";
 import { useSidebarPendingFileDropStore } from "../sidebarPendingFileDropStore";
+import { WorkspaceRail } from "./sidebar/WorkspaceRail";
 import { SidebarFolderDrop } from "./sidebar/SidebarFolderDrop";
 import {
   pickableProjectGroups,
@@ -3078,8 +3079,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       projectScopeFilter.contains(item, query, (candidate) => candidate.label),
   });
   return (
-    <SidebarFolderDrop>
-      <SidebarChromeHeader isElectron={isElectron} />
+    <WorkspaceSidebarLayout>
       <SidebarContent
         ref={sidebarContentRef}
         className="min-h-full"
@@ -3310,6 +3310,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   </ComboboxPopup>
                 </Combobox>
               }
+              onOpenUsage={() => {
+                if (isMobile) setOpenMobile(false);
+                if (router.state.location.pathname !== "/usage")
+                  void router.navigate({ to: "/usage" });
+              }}
               onNewProject={openAddProjectCommandPalette}
               onNewThread={handleNewThreadClick}
               newThreadDisabled={projects.length === 0}
@@ -3865,6 +3870,18 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         </SidebarGroup>
       </SidebarContent>
       <SidebarChromeFooter />
+    </WorkspaceSidebarLayout>
+  );
+}
+
+function WorkspaceSidebarLayout({ children }: { children: ReactNode }) {
+  return (
+    <SidebarFolderDrop>
+      <SidebarChromeHeader isElectron={isElectron} />
+      <div className="flex min-h-0 flex-1">
+        <WorkspaceRail />
+        <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+      </div>
     </SidebarFolderDrop>
   );
 }

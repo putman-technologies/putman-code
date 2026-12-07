@@ -13,6 +13,8 @@ import { msg } from "gt-i18n";
 
 import { type DesktopSnapShotEvent, DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts";
 
+import { isTasksNavigationUrl, linearBoardUrl, TASKS_PARTITION } from "@t3tools/shared/linearBoard";
+
 import * as DesktopAssets from "../app/DesktopAssets.ts";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
 import * as DesktopPrimaryPaste from "../app/DesktopPrimaryPaste.ts";
@@ -619,7 +621,27 @@ export const make = Effect.gen(function* () {
       yield* electronWindow.destroyAll;
       return Option.none();
     }
+    let tasksSession: Electron.Session | undefined;
     window.webContents.on("will-attach-webview", (event, webPreferences, params) => {
+      if (params.partition === TASKS_PARTITION) {
+        if (!linearBoardUrl(params.src ?? "")) {
+          event.preventDefault();
+          return;
+        }
+        tasksSession = Electron.session.fromPartition(TASKS_PARTITION);
+        tasksSession.setPermissionRequestHandler((_contents, _permission, reply) => reply(false));
+        tasksSession.setPermissionCheckHandler(() => false);
+        delete webPreferences.preload;
+        webPreferences.nodeIntegration = false;
+        webPreferences.nodeIntegrationInSubFrames = false;
+        webPreferences.nodeIntegrationInWorker = false;
+        webPreferences.sandbox = true;
+        webPreferences.contextIsolation = true;
+        webPreferences.webSecurity = true;
+        webPreferences.webviewTag = false;
+        webPreferences.allowRunningInsecureContent = false;
+        return;
+      }
       if (
         typeof params.partition !== "string" ||
         !previewManager.isBrowserPartition(params.partition)
@@ -738,6 +760,18 @@ export const make = Effect.gen(function* () {
     installContextMenu(window, window.webContents);
     window.webContents.on("did-attach-webview", (_event, contents) => {
       installContextMenu(window, contents);
+      if (tasksSession && contents.session === tasksSession) {
+        const keepInTasks = (event: Electron.Event, url: string) => {
+          if (!isTasksNavigationUrl(url)) event.preventDefault();
+        };
+        contents.on("will-navigate", keepInTasks);
+        contents.on("will-redirect", keepInTasks);
+        contents.setWindowOpenHandler(({ url }) => {
+          if (isTasksNavigationUrl(url)) void contents.loadURL(url).catch(() => {});
+          return { action: "deny" };
+        });
+        return;
+      }
       void runPromise(previewManager.prepareWebview(contents));
     });
 

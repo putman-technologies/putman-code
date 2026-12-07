@@ -82,7 +82,7 @@ const isClipboardApiUnavailableError = Schema.is(ClipboardApiUnavailableError);
 const isClipboardWriteError = Schema.is(ClipboardWriteError);
 
 export interface BranchToolbarHandle {
-  openBranchPicker: () => void;
+  openBranchPicker: () => boolean;
   usePreviousWorktree: () => void;
 }
 
@@ -683,7 +683,7 @@ export const BranchToolbar = memo(function BranchToolbar({
   useImperativeHandle(
     ref,
     () => ({
-      openBranchPicker: () => branchSelectorRef.current?.open(),
+      openBranchPicker: () => branchSelectorRef.current?.open() ?? false,
       usePreviousWorktree: () => {
         if (!showGitControls || !canUsePreviousWorktree || !previousWorktreeSeed) return;
         onUsePreviousWorktree();
@@ -746,6 +746,7 @@ export const BranchToolbar = memo(function BranchToolbar({
         ) : null}
         {panelSection !== "workspace" ? (
           <BranchToolbarBranchSelector
+            ref={branchSelectorRef}
             displayMode="panel"
             className="w-full"
             environmentId={environmentId}

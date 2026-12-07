@@ -64,6 +64,10 @@ it.layer(
         yield* sql`UPDATE orchestration_v2_projection_messages SET streaming=0 WHERE message_id='reply'`;
         assert.lengthOf((yield* Brain.recall(first, "blue")).entries, 1);
         assert.lengthOf((yield* Brain.recall(first, "private")).entries, 0);
+        const entries = (yield* Brain.recall(first, "")).entries;
+        assert.lengthOf(entries, 2);
+        assert.deepEqual((yield* Brain.recall(first, "", 1, 1)).entries, entries.slice(1));
+        assert.isEmpty((yield* Brain.recall(first, "", 2, 1)).entries);
         yield* Effect.gen(function* () {
           const preserve = yield* Brain.PreserveSources;
           yield* preserve.beforeRemoval("attachment", [attachment.id]);

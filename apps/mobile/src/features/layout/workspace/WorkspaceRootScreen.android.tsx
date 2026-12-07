@@ -1,3 +1,4 @@
+import { WorkspacePageRail } from "../../workspace-pages/LinearBoard";
 import { useGT } from "gt-react-native";
 import { useAndroidFloatingTabs } from "../../settings/appearance/AppearancePreferencesProvider";
 import { WorkspaceNoTabs } from "./WorkspaceNoTabs";
@@ -97,7 +98,12 @@ function WorkspaceRoot() {
                 selected={tab}
                 renderTab={(tab) =>
                   tab === "threads" ? (
-                    <HomeRouteScreen />
+                    <View className="flex-1 flex-row">
+                      {!layout.usesSplitView && <WorkspacePageRail />}
+                      <View className="flex-1">
+                        <HomeRouteScreen />
+                      </View>
+                    </View>
                   ) : tab === "usage" ? (
                     <WorkspacePageFrame width={workspacePageWidth ?? null}>
                       <WorkspaceExtraTab tab={tab} />

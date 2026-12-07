@@ -205,6 +205,7 @@ interface ComposerSendInput {
   readonly activeThread: EnvironmentThreadShell | undefined;
   readonly activeThreadKey: string | null;
   readonly activeThreadBranch: string | null;
+  readonly openWorktreeBasePicker: () => boolean;
   readonly activeProject: EnvironmentProject | null;
   readonly activeProjectIsScratch: boolean;
   readonly activeProjectDefaultModelSelection: ModelSelection | null;
@@ -306,6 +307,7 @@ export function useComposerSend(input: ComposerSendInput) {
     activeThread,
     activeThreadKey,
     activeThreadBranch,
+    openWorktreeBasePicker,
     activeProject,
     activeProjectIsScratch,
     activeProjectDefaultModelSelection,
@@ -986,7 +988,9 @@ export function useComposerSend(input: ComposerSendInput) {
     if (missingWorktreeBaseBranch) {
       setThreadError(
         threadIdForSend,
-        m(msg("Select a base branch before sending in New worktree mode.")),
+        openWorktreeBasePicker()
+          ? null
+          : m(msg("Connect to the project repository to choose a base branch.")),
       );
       return;
     }

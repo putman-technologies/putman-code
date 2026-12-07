@@ -46,7 +46,7 @@ import {
   renderTerminalQrCode,
   resolveHeadlessConnectionString,
 } from "../startupAccess.ts";
-import { authScopesFlag } from "./authScopes.ts";
+import { authScopesFlag, pairingScopes, withLydFlag } from "./authScopes.ts";
 import { baseDirFlag, DurationFromString } from "./config.ts";
 import { hostShellWord, resolveHostCliCommand } from "./invocation.ts";
 
@@ -148,7 +148,7 @@ export class TailscaleOperatorRequiredError extends Schema.TaggedError<Tailscale
   { cause: Schema.Defect() },
 ) {
   override get message(): string {
-    return "Tailscale refused the Serve config because this user is not its operator. Run `sudo tailscale set --operator=$USER` once, then run this command again.";
+    return "This VPS needs a mobile address. Ask the server administrator to configure Tailscale HTTPS for this PutmanCode server. Then select the VPS in Settings → Sharing & access and create a pairing link.";
   }
 }
 
@@ -531,6 +531,7 @@ const tailscaleServePortFlag = Flag.Int("tailscale-serve-port").pipe(
 export const pairCommand = Command.make("pair", {
   baseDir: baseDirFlag,
   scopes: authScopesFlag(AuthStandardClientScopes),
+  withLyd: withLydFlag,
   ttl: ttlFlag,
   label: labelFlag,
   tailscale: tailscaleFlag,
@@ -601,7 +602,7 @@ export const pairCommand = Command.make("pair", {
       const config = yield* makePairServerConfig({ target, logLevel });
       const issued = yield* mintPairingLink({
         config,
-        scopes: flags.scopes,
+        scopes: pairingScopes(flags.scopes, flags.withLyd),
         ttl: flags.ttl,
         label: flags.label,
       });

@@ -12189,5 +12189,15 @@
   "c2e5587215ab21b7": "Second Brain",
   "809e6698b190c75c": "Guardar este proyecto en Second Brain",
   "5e49f5fc881388b0": "Recordar los chats y archivos del proyecto en PutmanCode.",
-  "b88b9f277cd45075": "No se pudo actualizar el proyecto"
+  "b88b9f277cd45075": "No se pudo actualizar el proyecto",
+  "3697af6cc598fa88": "Mostrar código QR",
+  "88a97b6961295681": "Introduce una dirección del servidor a la que pueda acceder tu teléfono para mostrar un código QR.",
+  "f705c298af9ee355": "No se pudo verificar esta dirección para el entorno seleccionado.",
+  "fae3639874428042": "Tareas",
+  "d767bf55d29cae89": "Cambiar tablero",
+  "f6ddb8db349cbc1f": "Pega un enlace HTTPS a un tablero de linear.app.",
+  "774f27d13bef4127": "No se pudo guardar el tablero en este dispositivo.",
+  "98d61209630b1f66": "URL del tablero de Linear",
+  "0c092eb173ee47b3": "Guardar y abrir",
+  "9b3763394d6c9658": "No se pudo cargar el tablero."
 }

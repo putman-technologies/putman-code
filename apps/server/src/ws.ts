@@ -1,3 +1,7 @@
+import { WorkspacePageError } from "@t3tools/contracts";
+import * as SecondBrain from "./project/SecondBrain.ts";
+import { requestLyd } from "./project/lydWorker.ts";
+import * as LydProcessRunner from "./processRunner.ts";
 import { actorFromSession } from "./orchestration-v2/CoordinatorTeam.ts";
 import { OrchestrationDispatchCommandError } from "@t3tools/contracts";
 // @effect-diagnostics-next-line nodeBuiltinImport:off -- A synchronous digest inside the pure provider mapping.
@@ -1978,6 +1982,25 @@ export const layerWsRpc = (
         [WS_METHODS.issuesUpdate]: (input) => issues.update(input),
         [WS_METHODS.issuesSetState]: (input) => issues.setState(input),
         [WS_METHODS.issuesReact]: (input) => issues.react(input),
+        [WS_METHODS.brainBrowse]: ({ projectId, query, offset }) =>
+          SecondBrain.recall(projectId, query, offset, 16).pipe(
+            Effect.provideService(SqlClient.SqlClient, sql),
+            Effect.provideService(ServerConfig.ServerConfig, config),
+            Effect.map(({ enabled, entries }) => ({
+              enabled,
+              hasMore: entries.length > 15,
+              entries: entries.slice(0, 15).map(({ copies, ...entry }) => ({
+                ...entry,
+                files: copies.map((copy) => copy.name),
+              })),
+            })),
+            Effect.mapError(
+              () =>
+                new WorkspacePageError({ message: "Could not read the saved project history." }),
+            ),
+          ),
+        [WS_METHODS.lydRequest]: ({ action }) =>
+          requestLyd(action).pipe(Effect.provide(LydProcessRunner.layer)),
         [WS_METHODS.issueTrackersList]: () => issueTrackers.list,
         [WS_METHODS.issueTrackersConnect]: (input) => issueTrackers.connect(input),
         [WS_METHODS.issueTrackersBindProject]: (input) => issueTrackers.bindProject(input),

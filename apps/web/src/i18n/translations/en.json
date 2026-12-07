@@ -12203,5 +12203,15 @@
   "c2e5587215ab21b7": "Second Brain",
   "809e6698b190c75c": "Save this project to Second Brain",
   "5e49f5fc881388b0": "Remember project chats and files in PutmanCode.",
-  "b88b9f277cd45075": "Failed to update project"
+  "b88b9f277cd45075": "Failed to update project",
+  "3697af6cc598fa88": "Show QR code",
+  "88a97b6961295681": "Enter the server address your phone can reach to show a QR code.",
+  "f705c298af9ee355": "Could not verify this address for the selected environment.",
+  "fae3639874428042": "Tasks",
+  "d767bf55d29cae89": "Change board",
+  "f6ddb8db349cbc1f": "Paste an HTTPS board link from linear.app.",
+  "774f27d13bef4127": "Could not save the board on this device.",
+  "98d61209630b1f66": "Linear board URL",
+  "0c092eb173ee47b3": "Save and open",
+  "9b3763394d6c9658": "Could not load the board."
 }

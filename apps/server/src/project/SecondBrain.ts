@@ -131,6 +131,8 @@ export const RecallResult = Schema.Struct({
 export const recall = Effect.fn("SecondBrain.recall")(function* (
   projectId: ProjectId,
   query: string,
+  offset = 0,
+  limit = 15,
 ) {
   const sql = yield* SqlClient.SqlClient;
   const config = yield* ServerConfig.ServerConfig;
@@ -147,13 +149,13 @@ export const recall = Effect.fn("SecondBrain.recall")(function* (
     filesPending: number;
   }>`
     SELECT e.source_id AS sourceId,e.thread_id AS threadId,e.kind,e.recorded_at AS recordedAt,
-      substr(CASE WHEN e.kind='checkpoint' THEN (SELECT group_concat(json_extract(j.value,'$.path'),char(10)) FROM json_each(e.files_json) j) ELSE e.body END,
+      substr(CASE WHEN e.kind='checkpoint' THEN coalesce((SELECT group_concat(json_extract(j.value,'$.path'),char(10)) FROM json_each(e.files_json) j),'') ELSE e.body END,
         max(1,instr(lower(e.body),lower(${needle}))-180),1800) AS excerpt,
       (e.next_attempt IS NOT NULL) AS filesPending FROM second_brain_entries e
     JOIN projection_projects p USING(project_id)
     WHERE e.project_id=${projectId} AND p.second_brain_enabled=1 AND p.deleted_at IS NULL
       AND (instr(lower(e.body),lower(${needle}))>0 OR instr(lower(e.files_json),lower(${needle}))>0)
-    ORDER BY e.recorded_at DESC,e.source_id LIMIT 15`;
+    ORDER BY e.recorded_at DESC,e.source_id,e.kind LIMIT ${limit} OFFSET ${offset}`;
   const entries = yield* Effect.forEach(rows, (row) =>
     Effect.gen(function* () {
       const files = yield* sql<{

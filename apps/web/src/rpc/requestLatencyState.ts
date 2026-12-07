@@ -42,7 +42,7 @@ const longRunningRpcAckMethods = new Set<string>([
   WS_METHODS.vcsRefreshStatus,
 ]);
 
-const slowRpcAckRequestsAtom = Atom.make<ReadonlyArray<SlowRpcAckRequest>>([]).pipe(
+export const slowRpcAckRequestsAtom = Atom.make<ReadonlyArray<SlowRpcAckRequest>>([]).pipe(
   Atom.keepAlive,
   Atom.withLabel("slow-rpc-ack-requests"),
 );
