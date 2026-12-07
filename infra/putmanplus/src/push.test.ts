@@ -83,6 +83,33 @@ describe("pushChanges", () => {
     }),
   );
 
+  it.effect("caps a push at 3.5 MB of UTF-8, counting multibyte text by its encoded size", () =>
+    Effect.gen(function* () {
+      const store: PushStore<never> = {
+        readAccount: () => Effect.succeed({ counter: 0, deleted: false }),
+        readStored: () => Effect.succeed(new Map()),
+        commit: () => Effect.succeed(true),
+      };
+      const push = (values: readonly string[]) =>
+        pushChanges(store, "sub", {
+          deviceId: "device-aaaaaaaa",
+          changes: values.map((value, index) => ({
+            collection: "setting",
+            id: `item${index}`,
+            value,
+            changedAt: 1,
+          })),
+        });
+      // 50 values of 70,000 bytes is exactly the limit.
+      const atLimit = Array.from({ length: 50 }, () => "x".repeat(70_000));
+      expect((yield* push(atLimit))._tag).toBe("Pushed");
+      expect((yield* push([...atLimit, "x"]))._tag).toBe("TooLarge");
+      // One euro sign is three bytes, so 1,166,667 of them pass the limit.
+      expect((yield* push(["\u20ac".repeat(1_166_667)]))._tag).toBe("TooLarge");
+      expect((yield* push(["\u20ac".repeat(1_166_666)]))._tag).toBe("Pushed");
+    }),
+  );
+
   it.effect("refuses pushes once account deletion has started", () =>
     Effect.gen(function* () {
       const store: PushStore<never> = {

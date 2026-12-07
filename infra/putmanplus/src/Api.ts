@@ -21,6 +21,8 @@ import { HttpServerRequest } from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 
 import { bearer, makeTokenVerifier, Unauthorized } from "./auth.ts";
+import { deleteAccountData } from "./deletion.ts";
+import { pullChanges } from "./pull.ts";
 import { pushChanges } from "./push.ts";
 import { ChatBlobs, Data, SocketApi, SocketStage, Users, UsersClient } from "./resources.ts";
 import * as Store from "./store.ts";
@@ -45,6 +47,8 @@ const ChatUpload = Schema.Struct({
 const isBlobId = (value: string | undefined): value is string =>
   value !== undefined && /^[a-f0-9]{64}$/.test(value);
 const chatKey = (sub: string, blobId: string) => `users/${sub}/chats/${blobId}`;
+// Each deletion page is removed before the next is read, keeping memory flat.
+const DELETE_PAGE_ROWS = 100;
 
 export default class Api extends AWS.Lambda.Function<Api>()(
   "Api",
@@ -282,16 +286,20 @@ export default class Api extends AWS.Lambda.Function<Api>()(
       counter: number,
       since: number,
     ) {
-      const page = yield* query({
-        IndexName: "bySeq",
-        KeyConditionExpression: "pk = :pk AND seq > :since",
-        ExpressionAttributeValues: { ":pk": S(Store.userKey(sub)), ":since": N(since) },
-        ConsistentRead: true,
-        Limit: PUTMAN_PLUS_MAX_PULL_ITEMS,
-      });
-      const items = (page.Items ?? []).map(Store.readItem);
-      const more = page.LastEvaluatedKey !== undefined;
-      return { items, seq: Store.pullCursor(since, counter, items.at(-1)?.seq, more), more };
+      return yield* pullChanges(counter, since, (after) =>
+        query({
+          IndexName: "bySeq",
+          KeyConditionExpression: "pk = :pk AND seq > :since",
+          ExpressionAttributeValues: { ":pk": S(Store.userKey(sub)), ":since": N(after) },
+          ConsistentRead: true,
+          Limit: PUTMAN_PLUS_MAX_PULL_ITEMS,
+        }).pipe(
+          Effect.map((page) => ({
+            items: (page.Items ?? []).map(Store.readItem),
+            more: page.LastEvaluatedKey !== undefined,
+          })),
+        ),
+      );
     });
 
     const putKeys = Effect.fn("PutmanPlus.putKeys")(function* (sub: string, body: unknown) {
@@ -307,45 +315,19 @@ export default class Api extends AWS.Lambda.Function<Api>()(
     });
 
     const deleteRows = Effect.fn("PutmanPlus.deleteRows")(function* (
-      keys: ReadonlyArray<Record<string, AttributeValue>>,
+      keys: ReadonlyArray<Readonly<Record<string, AttributeValue | undefined>>>,
     ) {
       const name = yield* tableName;
-      let requests = keys.map((Key) => ({ DeleteRequest: { Key } }));
+      let requests = keys.flatMap(({ pk, sk }) =>
+        pk && sk ? [{ DeleteRequest: { Key: { pk, sk } } }] : [],
+      );
       while (requests.length > 0) {
         const result = yield* batchWriteItem({ RequestItems: { [table.LogicalId]: requests } });
         requests = (result.UnprocessedItems?.[name] ?? []) as typeof requests;
       }
     });
 
-    // Safe to run again after a timeout: the fence keeps other writes out until it finishes.
-    const deleteAccount = Effect.fn("PutmanPlus.deleteAccount")(function* (sub: string) {
-      const now = yield* nowSeconds;
-      yield* updateItem({
-        Key: metaRow(sub),
-        UpdateExpression: "SET deletedAt = if_not_exists(deletedAt, :now), expiresAt = :expires",
-        ExpressionAttributeValues: {
-          ":now": N(now),
-          ":expires": N(now + Store.deletionFenceSeconds),
-        },
-      });
-      let start: Store.Row | undefined;
-      do {
-        const page = yield* query({
-          KeyConditionExpression: "pk = :pk",
-          ExpressionAttributeValues: { ":pk": S(Store.userKey(sub)) },
-          ProjectionExpression: "pk, sk",
-          ConsistentRead: true,
-          ...(start ? { ExclusiveStartKey: start } : {}),
-        });
-        const keys = (page.Items ?? []).flatMap(({ pk, sk }) =>
-          pk && sk && !("S" in sk && sk.S === Store.metaKey) ? [{ pk, sk }] : [],
-        );
-        const batches = Array.from({ length: Math.ceil(keys.length / 25) }, (_, index) =>
-          keys.slice(index * 25, index * 25 + 25),
-        );
-        yield* Effect.forEach(batches, deleteRows, { concurrency: 4, discard: true });
-        start = page.LastEvaluatedKey;
-      } while (start);
+    const deleteChatBlobs = Effect.fn("PutmanPlus.deleteChatBlobs")(function* (sub: string) {
       let token: string | undefined;
       do {
         const page = yield* listObjects({
@@ -358,10 +340,50 @@ export default class Api extends AWS.Lambda.Function<Api>()(
         if (objects.length > 0) yield* deleteObjects({ Delete: { Objects: objects, Quiet: true } });
         token = page.IsTruncated ? page.NextContinuationToken : undefined;
       } while (token);
-      yield* admin
-        .adminDeleteUser({ Username: sub })
-        .pipe(Effect.catchTags({ UserNotFoundException: () => Effect.void }));
     });
+
+    const deleteAccount = (sub: string) =>
+      deleteAccountData(
+        {
+          fence: (user) =>
+            nowSeconds.pipe(
+              Effect.flatMap((now) =>
+                updateItem({
+                  Key: metaRow(user),
+                  UpdateExpression:
+                    "SET deletedAt = if_not_exists(deletedAt, :now), expiresAt = :expires",
+                  ExpressionAttributeValues: {
+                    ":now": N(now),
+                    ":expires": N(now + Store.deletionFenceSeconds),
+                  },
+                }),
+              ),
+              Effect.asVoid,
+            ),
+          listKeys: (user, start) =>
+            query({
+              KeyConditionExpression: "pk = :pk",
+              ExpressionAttributeValues: { ":pk": S(Store.userKey(user)) },
+              ProjectionExpression: "pk, sk",
+              ConsistentRead: true,
+              Limit: DELETE_PAGE_ROWS,
+              ...(start ? { ExclusiveStartKey: { ...start } } : {}),
+            }).pipe(
+              Effect.map((page) => ({
+                keys: page.Items ?? [],
+                next: page.LastEvaluatedKey,
+              })),
+            ),
+          deleteKeys: deleteRows,
+          deleteIdentity: (user) =>
+            deleteChatBlobs(user).pipe(
+              Effect.andThen(admin.adminDeleteUser({ Username: user })),
+              Effect.asVoid,
+              Effect.catchTags({ UserNotFoundException: () => Effect.void }),
+            ),
+        },
+        sub,
+      );
 
     const route = Effect.fn("PutmanPlus.route")(function* () {
       const request = yield* HttpServerRequest;
