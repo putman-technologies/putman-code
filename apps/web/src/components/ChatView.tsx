@@ -70,7 +70,6 @@ import {
   type AssistantCitation,
   type ResponseContextRecord,
   type ChatFileAttachment,
-  isProjectCoordinatorThread,
   isProviderNativeSubagentThread,
   type EnvironmentId,
   MessageId,
@@ -1274,12 +1273,6 @@ export default function ChatView(props: ChatViewProps) {
   const serverConfig = activeThread
     ? (activeEnvironment?.serverConfig ?? null)
     : (primaryEnvironment?.serverConfig ?? null);
-  const coordinatorRun =
-    activeThread &&
-    serverConfig?.environment.capabilities.coordinatorModelRouting &&
-    isProjectCoordinatorThread(activeThread.projectId, activeThread.id)
-      ? serverProjection?.runs.find((run) => run.id === serverLatestRun?.runId)
-      : undefined;
   const providerEnvironmentId = (activeThread ? activeEnvironment : primaryEnvironment)
     ?.environmentId;
   const gitCwd = activeProject
@@ -3437,13 +3430,6 @@ export default function ChatView(props: ChatViewProps) {
             {!rightPanelControlsAtRoot && !rightPanelControlsInPanel ? panelLayoutControls : null}
             {inlineRightPanelOwnsTitleBar ? threadPanelHeaderControl : null}
             <ChatHeader
-              coordinatorModelLabel={
-                coordinatorRun
-                  ? coordinatorRun.coordinatorWorkModel
-                    ? gt("Quick · {model}", { model: coordinatorRun.modelSelection.model })
-                    : gt("Work · {model}", { model: coordinatorRun.modelSelection.model })
-                  : undefined
-              }
               activeThreadEnvironmentId={activeThread.environmentId}
               activeThreadId={activeThread.id}
               isServerThread={isServerThread}
@@ -3481,16 +3467,14 @@ export default function ChatView(props: ChatViewProps) {
             onDragLeave={workspaceFileDropHandlers.onDragLeave}
             onDrop={workspaceFileDropHandlers.onDrop}
           >
-            {activeProject &&
-              serverConfig?.environment.capabilities.coordinatorBoard &&
-              !isProjectCoordinatorThread(activeProject.id, activeThread.id) && (
-                <ChatOverlapNotice
-                  projectId={activeProject.id}
-                  environmentId={activeThread.environmentId}
-                  threadId={activeThread.id}
-                  onOpen={onOpenRelatedThreadStable}
-                />
-              )}
+            {activeProject && serverConfig?.environment.capabilities.projectFileOverlaps && (
+              <ChatOverlapNotice
+                projectId={activeProject.id}
+                environmentId={activeThread.environmentId}
+                threadId={activeThread.id}
+                onOpen={onOpenRelatedThreadStable}
+              />
+            )}
             <ThreadFind onClose={focusComposerStable} />
             {isWorkspaceFileDragActive ? <WorkspaceFileDropOverlay /> : null}
             <ChatBannerLane

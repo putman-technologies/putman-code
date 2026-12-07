@@ -1,6 +1,16 @@
 import { AssistantAction, AssistantState } from "./personalAssistant.ts";
 import { BrainPageInput, BrainPage, WorkspacePageError } from "./workspacePages.ts";
 import {
+  ProjectGitHubStatus,
+  ProjectGitHubStatusError,
+  ProjectGitHubStatusInput,
+} from "./projectGitHub.ts";
+import {
+  FileOverlap,
+  ProjectFileOverlapsError,
+  ProjectFileOverlapsInput,
+} from "./projectFileOverlaps.ts";
+import {
   OrchestrationV2SearchThreadError,
   OrchestrationV2SearchThreadInput,
   OrchestrationV2SearchThreadResult,
@@ -259,7 +269,6 @@ import {
   OrchestrationV2GetNativeChildWorkError,
   OrchestrationV2StopWorkflowError,
   OrchestrationV2ForceStopThreadError,
-  ProjectCoordinatorError,
   OrchestrationV2DispatchCommandError,
   OrchestrationV2GetShellSnapshotError,
   OrchestrationV2CommandOutputError,
@@ -450,6 +459,8 @@ export const WS_METHODS = {
   projectsListIgnoredFiles: "projects.listIgnoredFiles",
   projectsReadFile: "projects.readFile",
   projectsSearchContents: "projects.searchContents",
+  projectsGitHubStatus: "projects.gitHubStatus",
+  projectsFileOverlaps: "projects.fileOverlaps",
   projectsSearchEntries: "projects.searchEntries",
   projectsWriteFile: "projects.writeFile",
   projectsMutate: "projects.mutate",
@@ -1553,6 +1564,18 @@ const WsProjectsSearchContentsRpc = Rpc.make(WS_METHODS.projectsSearchContents, 
   error: Schema.Union([ProjectSearchContentsError, EnvironmentAuthorizationError]),
 });
 
+const WsProjectsGitHubStatusRpc = Rpc.make(WS_METHODS.projectsGitHubStatus, {
+  payload: ProjectGitHubStatusInput,
+  success: ProjectGitHubStatus,
+  error: Schema.Union([ProjectGitHubStatusError, EnvironmentAuthorizationError]),
+});
+
+const WsProjectsFileOverlapsRpc = Rpc.make(WS_METHODS.projectsFileOverlaps, {
+  payload: ProjectFileOverlapsInput,
+  success: Schema.Array(FileOverlap),
+  error: Schema.Union([ProjectFileOverlapsError, EnvironmentAuthorizationError]),
+});
+
 const WsProjectsListEntriesRpc = Rpc.make(WS_METHODS.projectsListEntries, {
   payload: ProjectListEntriesInput,
   success: ProjectListEntriesResult,
@@ -2083,42 +2106,6 @@ const WsOrchestrationV2StopWorkflowRpc = Rpc.make(ORCHESTRATION_V2_WS_METHODS.st
   error: Schema.Union([OrchestrationV2StopWorkflowError, EnvironmentAuthorizationError]),
 });
 
-const WsCoordinatorBoardRpc = Rpc.make(ORCHESTRATION_V2_WS_METHODS.coordinatorBoard, {
-  payload: OrchestrationV2RpcSchemas.coordinatorBoard.input,
-  success: OrchestrationV2RpcSchemas.coordinatorBoard.output,
-  error: Schema.Union([ProjectCoordinatorError, EnvironmentAuthorizationError]),
-});
-
-const WsCoordinatorRetryRpc = Rpc.make(ORCHESTRATION_V2_WS_METHODS.coordinatorRetry, {
-  payload: OrchestrationV2RpcSchemas.coordinatorRetry.input,
-  success: OrchestrationV2RpcSchemas.coordinatorRetry.output,
-  error: Schema.Union([ProjectCoordinatorError, EnvironmentAuthorizationError]),
-});
-
-const WsCoordinatorBoardActionRpc = Rpc.make(ORCHESTRATION_V2_WS_METHODS.coordinatorBoardAction, {
-  payload: OrchestrationV2RpcSchemas.coordinatorBoardAction.input,
-  success: OrchestrationV2RpcSchemas.coordinatorBoardAction.output,
-  error: Schema.Union([ProjectCoordinatorError, EnvironmentAuthorizationError]),
-});
-
-const WsCoordinatorOverlapsRpc = Rpc.make(ORCHESTRATION_V2_WS_METHODS.coordinatorOverlaps, {
-  payload: OrchestrationV2RpcSchemas.coordinatorOverlaps.input,
-  success: OrchestrationV2RpcSchemas.coordinatorOverlaps.output,
-  error: Schema.Union([ProjectCoordinatorError, EnvironmentAuthorizationError]),
-});
-
-const WsCoordinatorStatusRpc = Rpc.make(ORCHESTRATION_V2_WS_METHODS.coordinatorStatus, {
-  payload: OrchestrationV2RpcSchemas.coordinatorStatus.input,
-  success: OrchestrationV2RpcSchemas.coordinatorStatus.output,
-  error: Schema.Union([ProjectCoordinatorError, EnvironmentAuthorizationError]),
-});
-
-const WsProjectCoordinatorRpc = Rpc.make(ORCHESTRATION_V2_WS_METHODS.projectCoordinator, {
-  payload: OrchestrationV2RpcSchemas.projectCoordinator.input,
-  success: OrchestrationV2RpcSchemas.projectCoordinator.output,
-  error: Schema.Union([ProjectCoordinatorError, EnvironmentAuthorizationError]),
-});
-
 const WsOrchestrationV2ForceStopThreadRpc = Rpc.make(ORCHESTRATION_V2_WS_METHODS.forceStopThread, {
   payload: OrchestrationV2RpcSchemas.forceStopThread.input,
   success: OrchestrationV2RpcSchemas.forceStopThread.output,
@@ -2458,6 +2445,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsProjectsListIgnoredFilesRpc,
   WsProjectsReadFileRpc,
   WsProjectsSearchContentsRpc,
+  WsProjectsGitHubStatusRpc,
+  WsProjectsFileOverlapsRpc,
   WsProjectsSearchEntriesRpc,
   WsProjectsEnsureScratchRpc,
   WsProjectsCreateNewRpc,
@@ -2536,12 +2525,6 @@ export const WsRpcGroup = RpcGroup.make(
   WsOrchestrationV2GetNativeChildWorkRpc,
   WsOrchestrationV2StopWorkflowRpc,
   WsOrchestrationV2ForceStopThreadRpc,
-  WsProjectCoordinatorRpc,
-  WsCoordinatorRetryRpc,
-  WsCoordinatorBoardRpc,
-  WsCoordinatorBoardActionRpc,
-  WsCoordinatorOverlapsRpc,
-  WsCoordinatorStatusRpc,
   WsOrchestrationV2GetTurnItemRpc,
   WsOrchestrationV2GetTurnDiffRpc,
   WsOrchestrationV2GetFullThreadDiffRpc,
