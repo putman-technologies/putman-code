@@ -7790,9 +7790,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         boardDb,
         boardPulls,
       ).pipe(
-        Effect.orElseSucceed(
-          () => "Coordinator status is unavailable. Refresh the release board to try again.",
-        ),
+        Effect.orElseSucceed(() => "Coordinator status is unavailable. Ask again in a moment."),
       );
       const now = yield* DateTime.now;
       const ordinal = yield* nextTurnItemOrdinal(projection);
@@ -7822,7 +7820,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         const id = user ? command.messageId : MessageId.make("board-answer:" + command.messageId);
         const text = user
           ? command.text
-          : answer + "\n\nSource: project release board · No model used.";
+          : answer + "\n\nSource: GitHub checks and deployments · No model used.";
         const createdBy = user ? ("user" as const) : ("system" as const);
         yield* emit(
           events,

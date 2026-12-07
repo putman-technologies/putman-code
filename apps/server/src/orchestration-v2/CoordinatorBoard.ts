@@ -764,7 +764,7 @@ export const actOnCoordinatorBoard = Effect.fn("CoordinatorBoard.act")(function*
     rows.find((r) => r.id === i.id && r.revision === i.revision),
   );
   if (!selected.length || selected.some((s) => !s))
-    return yield* error("The handoff changed. Refresh the release board and review it again.");
+    return yield* error("The handoff changed. Refresh and review it again.");
   const items = selected.flatMap((i) => (i ? [i] : []));
   const first = items[0]!;
   for (const item of items)
@@ -979,7 +979,7 @@ export const actOnCoordinatorBoard = Effect.fn("CoordinatorBoard.act")(function*
         { concurrency: 3 },
       );
       if (live.includes(true))
-        return yield* error("A selected change is already live. Refresh the release board.");
+        return yield* error("A selected change is already live. Refresh and try again.");
     }
     const [policy] = yield* sql<{
       instructions: string;
