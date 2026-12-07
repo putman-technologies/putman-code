@@ -14,8 +14,11 @@ export function makeTokenVerifier(region: string, userPoolId: string, clientId: 
       catch: () => new Unauthorized(),
     }).pipe(
       Effect.flatMap(({ payload }) =>
-        payload.token_use === "access" && payload.client_id === clientId && payload.sub
-          ? Effect.succeed(payload.sub)
+        payload.token_use === "access" &&
+        payload.client_id === clientId &&
+        payload.sub &&
+        payload.iat !== undefined
+          ? Effect.succeed({ sub: payload.sub, issuedAt: payload.iat })
           : Effect.fail(new Unauthorized()),
       ),
     );

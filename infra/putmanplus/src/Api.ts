@@ -1,12 +1,15 @@
 import * as AWS from "@alchemy.run/aws";
+import type { AttributeValue } from "@distilled.cloud/aws/dynamodb";
 import {
   PUTMAN_PLUS_MAX_PULL_ITEMS,
+  PUTMAN_PLUS_MAX_PUSH_BYTES,
   PutmanPlusDeviceId,
   PutmanPlusDeviceRegistration,
   PutmanPlusPushRequest,
   PutmanPlusPutKeysRequest,
   type PutmanPlusItem,
   type PutmanPlusNotice,
+  putmanPlusValueBytes,
 } from "@t3tools/contracts";
 import * as Clock from "effect/Clock";
 import * as Config from "effect/Config";
@@ -60,7 +63,7 @@ export default class Api extends AWS.Lambda.Function<Api>()(
     const sockets = yield* SocketApi;
     const stage = yield* SocketStage;
     const getItem = yield* AWS.DynamoDB.GetItem(table);
-    const putItem = yield* AWS.DynamoDB.PutItem(table);
+    const updateItem = yield* AWS.DynamoDB.UpdateItem(table);
     const deleteItem = yield* AWS.DynamoDB.DeleteItem(table);
     const query = yield* AWS.DynamoDB.Query(table);
     const batchGetItem = yield* AWS.DynamoDB.BatchGetItem(table);
@@ -87,16 +90,62 @@ export default class Api extends AWS.Lambda.Function<Api>()(
     const N = (value: number) => ({ N: String(value) });
     const userPk = (sub: string) => ({ pk: S(Store.userKey(sub)) });
 
-    const listRows = Effect.fn("PutmanPlus.listRows")(function* (sub: string, prefix?: string) {
+    const nowSeconds = Clock.currentTimeMillis.pipe(Effect.map((ms) => Math.floor(ms / 1000)));
+    const metaRow = (sub: string) => ({ ...userPk(sub), sk: S(Store.metaKey) });
+
+    const readAccount = Effect.fn("PutmanPlus.readAccount")(function* (sub: string) {
+      const meta = yield* getItem({ Key: metaRow(sub), ConsistentRead: true });
+      return Store.readAccount(meta.Item);
+    });
+
+    // A valid signature alone would honor tokens from before "sign out everywhere" or deletion.
+    const authorize = Effect.fn("PutmanPlus.authorize")(function* (
+      token: string | undefined,
+      options?: { readonly duringDeletion?: boolean },
+    ) {
+      const { sub, issuedAt } = yield* verify(token);
+      const account = yield* readAccount(sub);
+      if (issuedAt < account.signedOutAt || (account.deleted && !options?.duringDeletion))
+        return yield* new Unauthorized();
+      return { sub, account };
+    });
+
+    /** Writes one row unless account deletion has started. False when `ConditionExpression` failed. */
+    const fencedPut = Effect.fn("PutmanPlus.fencedPut")(function* (
+      sub: string,
+      put: {
+        readonly Item: Store.Row;
+        readonly ConditionExpression?: string;
+        readonly ExpressionAttributeValues?: Record<string, AttributeValue>;
+      },
+    ) {
+      const committed = yield* transactWriteItems({
+        TransactItems: [
+          {
+            ConditionCheck: {
+              Table: table.LogicalId,
+              Key: metaRow(sub),
+              ConditionExpression: "attribute_not_exists(deletedAt)",
+            },
+          },
+          { Put: { Table: table.LogicalId, ...put } },
+        ],
+      }).pipe(
+        Effect.as(true),
+        Effect.catchTags({ TransactionCanceledException: () => Effect.succeed(false) }),
+      );
+      if (committed) return true;
+      if ((yield* readAccount(sub)).deleted) return yield* new Unauthorized();
+      return false;
+    });
+
+    const listRows = Effect.fn("PutmanPlus.listRows")(function* (sub: string, prefix: string) {
       const all = [];
       let start: Store.Row | undefined;
       do {
         const page = yield* query({
-          KeyConditionExpression: prefix ? "pk = :pk AND begins_with(sk, :prefix)" : "pk = :pk",
-          ExpressionAttributeValues: {
-            ":pk": S(Store.userKey(sub)),
-            ...(prefix ? { ":prefix": S(prefix) } : {}),
-          },
+          KeyConditionExpression: "pk = :pk AND begins_with(sk, :prefix)",
+          ExpressionAttributeValues: { ":pk": S(Store.userKey(sub)), ":prefix": S(prefix) },
           ...(start ? { ExclusiveStartKey: start } : {}),
         });
         all.push(...(page.Items ?? []));
@@ -155,14 +204,18 @@ export default class Api extends AWS.Lambda.Function<Api>()(
 
     const push = Effect.fn("PutmanPlus.push")(function* (sub: string, body: unknown) {
       const request = yield* decode(PutmanPlusPushRequest, body);
+      const bytes = request.changes.reduce(
+        (total, change) => total + putmanPlusValueBytes(change.value),
+        0,
+      );
+      if (bytes > PUTMAN_PLUS_MAX_PUSH_BYTES)
+        return yield* failure(413, "Too much to save at once. Send fewer changes per push.");
       for (let attempt = 0; attempt < 5; attempt++) {
+        // The counter is read first so every stored copy below is at least as new as `seq`.
+        const { counter, deleted } = yield* readAccount(sub);
+        if (deleted) return yield* new Unauthorized();
         const stored = yield* readStored(sub, [...new Set(request.changes.map(Store.itemKey))]);
         const { apply, superseded } = Store.planPush(request.changes, stored);
-        const meta = yield* getItem({
-          Key: { ...userPk(sub), sk: S(Store.metaKey) },
-          ConsistentRead: true,
-        });
-        const counter = Store.readCounter(meta.Item);
         if (apply.length === 0) return { seq: counter, superseded };
         // The counter guard serializes a user's pushes, so seq order is commit order.
         const committed = yield* transactWriteItems({
@@ -170,10 +223,11 @@ export default class Api extends AWS.Lambda.Function<Api>()(
             {
               Update: {
                 Table: table.LogicalId,
-                Key: { ...userPk(sub), sk: S(Store.metaKey) },
+                Key: metaRow(sub),
                 UpdateExpression: "SET #counter = :next",
-                ConditionExpression:
-                  counter === 0 ? "attribute_not_exists(#counter)" : "#counter = :counter",
+                ConditionExpression: `${
+                  counter === 0 ? "attribute_not_exists(#counter)" : "#counter = :counter"
+                } AND attribute_not_exists(deletedAt)`,
                 ExpressionAttributeNames: { "#counter": "counter" },
                 ExpressionAttributeValues: {
                   ":next": N(counter + apply.length),
@@ -202,7 +256,11 @@ export default class Api extends AWS.Lambda.Function<Api>()(
       return yield* failure(503, "Another device is saving. Try again.");
     });
 
-    const pull = Effect.fn("PutmanPlus.pull")(function* (sub: string, since: number) {
+    const pull = Effect.fn("PutmanPlus.pull")(function* (
+      sub: string,
+      counter: number,
+      since: number,
+    ) {
       const page = yield* query({
         IndexName: "bySeq",
         KeyConditionExpression: "pk = :pk AND seq > :since",
@@ -211,51 +269,81 @@ export default class Api extends AWS.Lambda.Function<Api>()(
         Limit: PUTMAN_PLUS_MAX_PULL_ITEMS,
       });
       const items = (page.Items ?? []).map(Store.readItem);
-      return { items, seq: items.at(-1)?.seq ?? since, more: page.LastEvaluatedKey !== undefined };
+      const more = page.LastEvaluatedKey !== undefined;
+      return { items, seq: Store.pullCursor(since, counter, items.at(-1)?.seq, more), more };
     });
 
     const putKeys = Effect.fn("PutmanPlus.putKeys")(function* (sub: string, body: unknown) {
       const { envelope, revision } = yield* decode(PutmanPlusPutKeysRequest, body);
-      yield* putItem({
+      const written = yield* fencedPut(sub, {
         Item: Store.keysRow(sub, envelope, revision + 1),
         ConditionExpression: revision === 0 ? "attribute_not_exists(pk)" : "revision = :revision",
         ...(revision === 0 ? {} : { ExpressionAttributeValues: { ":revision": N(revision) } }),
-      }).pipe(
-        Effect.catchTags({
-          ConditionalCheckFailedException: () =>
-            failure(409, "Your keys changed on another device. Reload and retry."),
-        }),
-      );
+      });
+      if (!written)
+        return yield* failure(409, "Your keys changed on another device. Reload and retry.");
       return { revision: revision + 1 };
     });
 
-    const deleteAccount = Effect.fn("PutmanPlus.deleteAccount")(function* (sub: string) {
+    const deleteRows = Effect.fn("PutmanPlus.deleteRows")(function* (
+      keys: ReadonlyArray<Record<string, AttributeValue>>,
+    ) {
       const name = yield* tableName;
-      const rows = yield* listRows(sub);
-      for (let index = 0; index < rows.length; index += 25) {
-        let requests = rows
-          .slice(index, index + 25)
-          .map((row) => ({ DeleteRequest: { Key: { pk: row.pk!, sk: row.sk! } } }));
-        while (requests.length > 0) {
-          const result = yield* batchWriteItem({ RequestItems: { [table.LogicalId]: requests } });
-          requests = (result.UnprocessedItems?.[name] ?? []) as typeof requests;
-        }
+      let requests = keys.map((Key) => ({ DeleteRequest: { Key } }));
+      while (requests.length > 0) {
+        const result = yield* batchWriteItem({ RequestItems: { [table.LogicalId]: requests } });
+        requests = (result.UnprocessedItems?.[name] ?? []) as typeof requests;
       }
-      yield* admin.adminDeleteUser({ Username: sub });
+    });
+
+    // Safe to run again after a timeout: the fence keeps other writes out until it finishes.
+    const deleteAccount = Effect.fn("PutmanPlus.deleteAccount")(function* (sub: string) {
+      const now = yield* nowSeconds;
+      yield* updateItem({
+        Key: metaRow(sub),
+        UpdateExpression: "SET deletedAt = if_not_exists(deletedAt, :now), expiresAt = :expires",
+        ExpressionAttributeValues: {
+          ":now": N(now),
+          ":expires": N(now + Store.deletionFenceSeconds),
+        },
+      });
+      let start: Store.Row | undefined;
+      do {
+        const page = yield* query({
+          KeyConditionExpression: "pk = :pk",
+          ExpressionAttributeValues: { ":pk": S(Store.userKey(sub)) },
+          ProjectionExpression: "pk, sk",
+          ConsistentRead: true,
+          ...(start ? { ExclusiveStartKey: start } : {}),
+        });
+        const keys = (page.Items ?? []).flatMap(({ pk, sk }) =>
+          pk && sk && !("S" in sk && sk.S === Store.metaKey) ? [{ pk, sk }] : [],
+        );
+        const batches = Array.from({ length: Math.ceil(keys.length / 25) }, (_, index) =>
+          keys.slice(index * 25, index * 25 + 25),
+        );
+        yield* Effect.forEach(batches, deleteRows, { concurrency: 4, discard: true });
+        start = page.LastEvaluatedKey;
+      } while (start);
+      yield* admin
+        .adminDeleteUser({ Username: sub })
+        .pipe(Effect.catchTags({ UserNotFoundException: () => Effect.void }));
     });
 
     const route = Effect.fn("PutmanPlus.route")(function* () {
       const request = yield* HttpServerRequest;
       const url = new URL(request.url, "https://putmanplus.invalid");
-      const sub = yield* verify(bearer(request.headers["authorization"]));
       const [, version, resource, id] = url.pathname.split("/");
-      if (version !== "v1") return yield* failure(404, "Not found.");
       const method = request.method;
+      const { sub, account } = yield* authorize(bearer(request.headers["authorization"]), {
+        duringDeletion: resource === "account" && method === "DELETE",
+      });
+      if (version !== "v1") return yield* failure(404, "Not found.");
       if (resource === "items" && method === "GET") {
         const since = Number(url.searchParams.get("since") ?? "0");
         if (!Number.isSafeInteger(since) || since < 0)
           return yield* failure(400, "Invalid cursor.");
-        return yield* pull(sub, since);
+        return yield* pull(sub, account.counter, since);
       }
       if (resource === "items" && method === "POST") return yield* push(sub, yield* request.json);
       if (resource === "keys" && method === "GET") {
@@ -271,7 +359,7 @@ export default class Api extends AWS.Lambda.Function<Api>()(
       if (resource === "devices" && id && isDeviceId(id)) {
         if (method === "PUT") {
           const registration = yield* decode(PutmanPlusDeviceRegistration, yield* request.json);
-          yield* putItem({
+          yield* fencedPut(sub, {
             Item: Store.deviceRow(sub, {
               ...registration,
               id,
@@ -287,6 +375,12 @@ export default class Api extends AWS.Lambda.Function<Api>()(
       }
       if (resource === "sign-out-everywhere" && method === "POST") {
         yield* admin.adminUserGlobalSignOut({ Username: sub });
+        // Cognito revokes refresh tokens; access tokens would otherwise work until they expire.
+        yield* updateItem({
+          Key: metaRow(sub),
+          UpdateExpression: "SET signedOutAt = :now",
+          ExpressionAttributeValues: { ":now": N(yield* nowSeconds) },
+        });
         return {};
       }
       if (resource === "account" && method === "DELETE") {
@@ -302,15 +396,13 @@ export default class Api extends AWS.Lambda.Function<Api>()(
           .queryStringParameters;
         const deviceId = params?.deviceId ?? "";
         if (!isDeviceId(deviceId)) return { statusCode: 400 };
-        const sub = yield* verify(params?.token);
-        yield* putItem({
+        const { sub } = yield* authorize(params?.token);
+        yield* fencedPut(sub, {
           Item: {
             ...userPk(sub),
             sk: S(Store.connectionKey(event.requestContext.connectionId)),
             deviceId: S(deviceId),
-            expiresAt: N(
-              Math.floor((yield* Clock.currentTimeMillis) / 1000) + Store.connectionTtlSeconds,
-            ),
+            expiresAt: N((yield* nowSeconds) + Store.connectionTtlSeconds),
           },
         });
         return { statusCode: 200 };
@@ -360,7 +452,7 @@ export default class Api extends AWS.Lambda.Function<Api>()(
     Effect.provide(
       Layer.mergeAll(
         AWS.DynamoDB.GetItemHttp,
-        AWS.DynamoDB.PutItemHttp,
+        AWS.DynamoDB.UpdateItemHttp,
         AWS.DynamoDB.DeleteItemHttp,
         AWS.DynamoDB.QueryHttp,
         AWS.DynamoDB.BatchGetItemHttp,

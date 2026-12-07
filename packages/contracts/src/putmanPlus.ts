@@ -4,6 +4,8 @@ import { NonNegativeInt } from "./baseSchemas.ts";
 const PUTMAN_PLUS_MAX_VALUE_LENGTH = 64 * 1024;
 const PUTMAN_PLUS_MAX_PUSH_CHANGES = 50;
 export const PUTMAN_PLUS_MAX_PULL_ITEMS = 200;
+// DynamoDB caps a transaction at 4 MB; keys and attribute names add under 1 KB per change.
+export const PUTMAN_PLUS_MAX_PUSH_BYTES = 3_500_000;
 
 /** `secret` and `chat` values are ciphertext under the account key; the cloud never sees them. */
 export const PutmanPlusCollection = Schema.Literals([
@@ -48,6 +50,18 @@ export const PutmanPlusPushRequest = Schema.Struct({
   ),
 });
 export type PutmanPlusPushRequest = typeof PutmanPlusPushRequest.Type;
+
+/** UTF-8 size of a change's value, which is what counts toward the push limit. */
+export function putmanPlusValueBytes(value: string | null) {
+  if (value === null) return 0;
+  let bytes = 0;
+  for (let index = 0; index < value.length; index++) {
+    const code = value.charCodeAt(index);
+    // A surrogate half is two bytes of a four-byte pair.
+    bytes += code < 0x80 ? 1 : code < 0x800 || (code >= 0xd800 && code < 0xe000) ? 2 : 3;
+  }
+  return bytes;
+}
 
 /** `superseded` holds the newer cloud copy of each change that lost last-writer-wins. */
 export const PutmanPlusPushResponse = Schema.Struct({

@@ -19,18 +19,24 @@ lives in one DynamoDB table partitioned by Cognito `sub`.
 ## Deploy
 
 Needs AWS credentials for the target account in the environment and a Cloudflare API token with
-DNS edit on `putmantech.com`. Cognito refuses an SES sender that is not verified yet, so the first
+Zone Read and DNS Edit on `putmantech.com`. With DNS Edit only, also set `CLOUDFLARE_ZONE_ID` so the
+script skips the zone lookup. Cognito refuses an SES sender that is not verified yet, so the first
 deploy of a new account goes in three steps:
 
 ```sh
 cd infra/putmanplus
 export AWS_REGION=us-east-1   # plus AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY
 node scripts/bootstrap-assets.ts                                # once per account
-npx alchemy deploy --stage prod --include EmailIdentity          # prints dkimTokens
-CLOUDFLARE_API_TOKEN=... node scripts/cloudflare-dkim.ts <the three dkimTokens>
+npx alchemy deploy --stage prod --include EmailIdentity
+# A filtered deploy prints no outputs. Read the three DKIM tokens from SES:
+aws sesv2 get-email-identity --email-identity putmantech.com \
+  --query 'DkimAttributes.Tokens' --output text
+CLOUDFLARE_API_TOKEN=... node scripts/cloudflare-dkim.ts <the three tokens>
 # wait until SES shows the domain verified (usually minutes), then:
 npx alchemy deploy --stage prod
 ```
+
+The SES console shows the same tokens under the identity's DKIM records.
 
 `scripts/bootstrap-assets.ts` stands in for `alchemy provider aws bootstrap`, which only accepts SSO
 or console-login profiles. Copy the `userPoolId`, `clientId`, `apiUrl` and `socketUrl` outputs into
