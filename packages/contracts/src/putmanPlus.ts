@@ -26,11 +26,29 @@ export const PutmanPlusDeviceId = Schema.String.check(Schema.isPattern(/^[A-Za-z
 const Base64 = (max: number) =>
   Schema.String.check(Schema.isMaxLength(max), Schema.isPattern(/^[A-Za-z0-9+/_=-]*$/));
 
+const isHighSurrogate = (code: number) => code >= 0xd800 && code < 0xdc00;
+const isLowSurrogate = (code: number) => code >= 0xdc00 && code < 0xe000;
+
+// JSON.stringify escapes unpaired surrogates, so only a malformed client sends one raw.
+const isWellFormed = (value: string) => {
+  for (let index = 0; index < value.length; index++) {
+    const code = value.charCodeAt(index);
+    if (isHighSurrogate(code) && isLowSurrogate(value.charCodeAt(index + 1))) index++;
+    else if (isHighSurrogate(code) || isLowSurrogate(code)) return false;
+  }
+  return true;
+};
+
 /** A `null` value is a deletion tombstone, kept so other devices learn about it. */
 export const PutmanPlusChange = Schema.Struct({
   collection: PutmanPlusCollection,
   id: PutmanPlusItemId,
-  value: Schema.NullOr(Schema.String.check(Schema.isMaxLength(PUTMAN_PLUS_MAX_VALUE_LENGTH))),
+  value: Schema.NullOr(
+    Schema.String.check(
+      Schema.isMaxLength(PUTMAN_PLUS_MAX_VALUE_LENGTH),
+      Schema.makeFilter(isWellFormed),
+    ),
+  ),
   changedAt: NonNegativeInt,
 });
 export type PutmanPlusChange = typeof PutmanPlusChange.Type;
@@ -57,8 +75,14 @@ export function putmanPlusValueBytes(value: string | null) {
   let bytes = 0;
   for (let index = 0; index < value.length; index++) {
     const code = value.charCodeAt(index);
-    // A surrogate half is two bytes of a four-byte pair.
-    bytes += code < 0x80 ? 1 : code < 0x800 || (code >= 0xd800 && code < 0xe000) ? 2 : 3;
+    if (code < 0x80) bytes += 1;
+    else if (code < 0x800) bytes += 2;
+    else if (isHighSurrogate(code) && isLowSurrogate(value.charCodeAt(index + 1))) {
+      bytes += 4;
+      index++;
+    }
+    // Includes an unpaired surrogate, which UTF-8 encoders replace with a three-byte U+FFFD.
+    else bytes += 3;
   }
   return bytes;
 }
