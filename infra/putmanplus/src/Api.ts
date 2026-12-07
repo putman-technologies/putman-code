@@ -22,23 +22,13 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 
 import { bearer, makeTokenVerifier, Unauthorized } from "./auth.ts";
 import { deleteAccountData } from "./deletion.ts";
+import { decode, failure, HttpFailure, jsonBody } from "./http.ts";
 import { pullChanges } from "./pull.ts";
 import { pushChanges } from "./push.ts";
 import { ChatBlobs, Data, SocketApi, SocketStage, Users, UsersClient } from "./resources.ts";
 import { matchRoute } from "./routes.ts";
 import * as Store from "./store.ts";
 
-class HttpFailure extends Schema.TaggedError<HttpFailure>()("HttpFailure", {
-  status: Schema.Number,
-  message: Schema.String,
-}) {}
-const failure = (status: number, message: string) =>
-  Effect.fail(new HttpFailure({ status, message }));
-
-const decode = <A>(schema: Schema.ConstraintDecoder<A>, value: unknown) =>
-  Schema.decodeUnknownEffect(schema)(value).pipe(
-    Effect.mapError(() => new HttpFailure({ status: 400, message: "Invalid request body." })),
-  );
 const isDeviceId = Schema.is(PutmanPlusDeviceId);
 // A function URL accepts at most 6 MB per request; this leaves room for JSON framing.
 const MAX_CHAT_BLOB = 5_000_000;
@@ -375,9 +365,7 @@ export default class Api extends AWS.Lambda.Function<Api>()(
       const { sub, account } = yield* authorize(bearer(request.headers["authorization"]), {
         duringDeletion: matched._tag === "DeleteAccount",
       });
-      const body = request.json.pipe(
-        Effect.mapError(() => new HttpFailure({ status: 400, message: "Invalid request body." })),
-      );
+      const body = jsonBody(request.json);
       switch (matched._tag) {
         case "Pull": {
           const since = Number(url.searchParams.get("since") ?? "0");
