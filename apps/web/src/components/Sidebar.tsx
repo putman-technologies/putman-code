@@ -2,11 +2,7 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { m } from "../i18n/messages";
 import { attachSidebarTree } from "../lib/sidebarTree";
-import {
-  isProjectCoordinatorThread,
-  type EnvironmentId,
-  type ScopedProjectRef,
-} from "@t3tools/contracts";
+import { type EnvironmentId, type ScopedProjectRef } from "@t3tools/contracts";
 import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
 import {
   dropThreadContext,
@@ -500,14 +496,8 @@ function useSidebarThreads(input: {
     clockKey: `${nowMinute}:${snoozeWakeClock}:${inboxReturnsVersion}`,
   });
 
-  const {
-    coordinatorThreads,
-    pinnedThreads,
-    activeThreads,
-    workingThreads,
-    snoozedThreads,
-    settledThreads,
-  } = partition;
+  const { pinnedThreads, activeThreads, workingThreads, snoozedThreads, settledThreads } =
+    partition;
   // Older settled threads load in pages; the shelf lists them only as far as they are loaded.
   const olderSettledShelf = useOlderSettledShelf({
     scopes: olderSettledScopes([...serverConfigs.keys()], scopedProjectKeys),
@@ -559,7 +549,6 @@ function useSidebarThreads(input: {
           };
         });
   const orderedThreads = [
-    ...coordinatorThreads,
     ...pinnedThreads,
     ...(projectFolders === null
       ? activeThreads
@@ -570,7 +559,6 @@ function useSidebarThreads(input: {
   ];
   const sectionByThreadKey = new Map<string, SidebarSection>();
   for (const [list, section] of [
-    [coordinatorThreads, "pinned"],
     [pinnedThreads, "pinned"],
     [activeThreads, "active"],
     [workingThreads, "working"],
@@ -584,7 +572,6 @@ function useSidebarThreads(input: {
     threads,
     workingShelfEnabled,
     searchableThreads: [
-      ...coordinatorThreads,
       ...pinnedThreads,
       ...activeThreads,
       ...workingThreads,
@@ -644,7 +631,6 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
   const preciseNow = new Date().toISOString();
   const visible = filterSidebarV2VisibleThreads(threads, scopedProjectKeys, delegatedUnderParent);
   const inboxObservation = inboxReturns.observe(workingShelfEnabled ? threads : null);
-  const coordinators: EnvironmentThreadShell[] = [];
   const pinned: EnvironmentThreadShell[] = [];
   const active: EnvironmentThreadShell[] = [];
   const working: EnvironmentThreadShell[] = [];
@@ -663,16 +649,6 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
   for (const thread of visible) {
     const configLoaded = serverConfigs.has(thread.environmentId);
     const threadKey = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
-    if (
-      isProjectCoordinatorThread(thread.projectId, thread.id) &&
-      thread.settledOverride !== "settled" &&
-      !effectiveSnoozed(thread, { now: preciseNow })
-    ) {
-      coordinators.push(thread);
-      draggableThreadKeys.delete(threadKey);
-      activeReorderableThreadKeys.delete(threadKey);
-      continue;
-    }
     if (optimisticDrop?.key === threadKey) {
       const projected = applySidebarThreadDrop(
         thread,
@@ -714,7 +690,6 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
       ? sortInboxThreadsByReturn(active, inboxObservation.returnedAt)
       : sortThreadsForSidebar(active);
   return {
-    coordinatorThreads: sortPinnedThreadsForSidebar(coordinators),
     pinnedThreads:
       optimisticDrop?.section !== "pinned" || optimisticDrop.order === null
         ? sortedPinned
@@ -1365,7 +1340,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
 
   const {
     workingShelfEnabled,
-    coordinatorThreads,
     pinnedThreads,
     draggableThreadKeys,
     activeReorderableThreadKeys,
@@ -2071,8 +2045,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     // Boring mode keeps a pinned open project or one the user filtered to, so it can start a thread.
     if (
       !hasProjectFolders &&
-      coordinatorThreads.length +
-        pinnedThreads.length +
+      pinnedThreads.length +
         activeThreads.length +
         workingThreads.length +
         snoozedThreads.length +
@@ -3466,8 +3439,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           {!isSearchingThreads &&
           !hasProjectFolders &&
           visibleDraftSessionCount === 0 &&
-          coordinatorThreads.length +
-            pinnedThreads.length +
+          pinnedThreads.length +
             activeThreads.length +
             workingThreads.length +
             snoozedThreads.length ===
@@ -3702,11 +3674,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           </h3>
                         </li>
                       );
-                      if (coordinatorThreads.length > 0) {
-                        items.push(heading("coordinator-heading", gt("Coordinators")));
-                        for (const thread of coordinatorThreads)
-                          items.push(renderThreadRow(thread, "pinned"));
-                      }
                       for (const item of sidebarListItems) {
                         if (item.kind === "thread") {
                           // Folders draw active rows in their own place below.

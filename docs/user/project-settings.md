@@ -302,15 +302,11 @@ T3 Code only pulls when it can fast-forward and the checkout has no changed file
 or local commits. It skips checkouts on another branch or without an upstream. If a checkout has
 local work, resolve it yourself before automatic pulls can resume.
 
-## Project GitHub tab
+## Project GitHub page
 
-Select **GitHub** in a project chat header or the status badge beside the project in the sidebar. **Needs your attention** explains failed checks and review requests. **What changed** shows the handoff or PR description. **Review changes** opens the file comparison and existing GitHub review and merge controls. **Ask coordinator** sends your question with the PR and its current commit. **What’s live?** shows the last successful production deployment and the PRs and direct commits on the default branch since then. The tab reports when GitHub cannot verify that comparison.
+Right-click a project in the sidebar and choose **Open project GitHub**. **Needs your attention** explains failed checks, merge conflicts and review requests. **What changed** shows the PR description. **Review changes** opens the file comparison and existing GitHub review and merge controls. **What’s live?** shows the last successful production deployment and the PRs and direct commits on the default branch since then. The page reports when GitHub cannot verify that comparison.
 
-## PutmanCode coordinator releases
-
-The Putman Hub review form accepts a PR number for a project on its connected PutmanCode environment. Projects with a saved coordinator playbook can also submit an open PR by applying the GitHub label `coordinator`. The server checks every 90 seconds.
-
-For a workflow attached to a pull request, use **Configure workflow button** in the PR menu. See the [coordinator workflow and worker setup](../operations/putmancode-coordinator.md) for managed projects.
+For a workflow attached to a pull request, use **Configure workflow button** in the PR menu.
 
 ## Project Second Brain
 

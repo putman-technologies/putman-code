@@ -2,7 +2,6 @@ import { WorkspacePageError } from "@t3tools/contracts";
 import * as SecondBrain from "./project/SecondBrain.ts";
 import { requestLyd } from "./project/lydWorker.ts";
 import * as LydProcessRunner from "./processRunner.ts";
-import { actorFromSession } from "./orchestration-v2/CoordinatorTeam.ts";
 import { OrchestrationDispatchCommandError } from "@t3tools/contracts";
 // @effect-diagnostics-next-line nodeBuiltinImport:off -- A synchronous digest inside the pure provider mapping.
 import * as NodeCrypto from "node:crypto";
@@ -122,16 +121,7 @@ import * as ServerConfig from "./config.ts";
 import * as EnvironmentTheme from "./environmentTheme.ts";
 import * as Keybindings from "./keybindings.ts";
 import * as ExternalLauncher from "./process/externalLauncher.ts";
-import {
-  readCoordinatorBoard,
-  readCoordinatorOverlaps,
-  actOnCoordinatorBoard,
-  reconcileCoordinatorQueues,
-  saveBoardHandoff,
-  retryCoordinatorChecks,
-} from "./orchestration-v2/CoordinatorBoard.ts";
-import { readCoordinatorStatus } from "./orchestration-v2/CoordinatorStatus.ts";
-import { runProjectCoordinator } from "./orchestration-v2/ProjectCoordinator.ts";
+import { readProjectFileOverlaps } from "./orchestration-v2/ProjectFileOverlaps.ts";
 import * as ThreadManagementService from "./orchestration-v2/ThreadManagementService.ts";
 import * as CommandOutputHub from "./orchestration-v2/CommandOutputHub.ts";
 import * as McpAppRequests from "./mcpApps/McpAppRequests.ts";
@@ -269,7 +259,6 @@ import * as IssueTrackerConnections from "./issue/IssueTrackerConnections.ts";
 import * as PullRequestReviewGuideService from "./pullRequest/PullRequestReviewGuideService.ts";
 import { listLinkedPullRequestThreads } from "./pullRequest/linkedThreads.ts";
 import { pullRequestSyncKey } from "./pullRequest/pullRequestSyncKey.ts";
-import * as CoordinatorSchedule from "effect/Schedule";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as PullRequestSyncReactor from "./orchestration-v2/PullRequestSyncReactor.ts";
 import * as SourceControlDiscovery from "./sourceControl/SourceControlDiscovery.ts";
@@ -1430,10 +1419,6 @@ export const layerWsRpc = (
   Layer.effectContext(
     Effect.gen(function* () {
       const currentSessionId = currentSession.sessionId;
-      const boardActor = actorFromSession(
-        currentSession,
-        "Device " + currentSession.sessionId.slice(-8),
-      );
       const sql = yield* SqlClient.SqlClient;
       const threadManagement = yield* ThreadManagementService.ThreadManagementService;
       const intakeContext = yield* Effect.context<
@@ -2053,57 +2038,6 @@ export const layerWsRpc = (
                   }),
                 ),
             ),
-          ),
-        [ORCHESTRATION_V2_WS_METHODS.coordinatorBoard]: ({ projectId, github }) =>
-          readCoordinatorBoard(
-            projectId,
-            sql,
-            projectService,
-            threadManagement,
-            pullRequests,
-            vcsStatusBroadcaster.getLocalStatus,
-            boardActor,
-            github,
-          ),
-        [ORCHESTRATION_V2_WS_METHODS.coordinatorOverlaps]: ({ projectId }) =>
-          readCoordinatorOverlaps(
-            projectId,
-            sql,
-            projectService,
-            threadManagement,
-            vcsStatusBroadcaster.getLocalStatus,
-          ),
-        [ORCHESTRATION_V2_WS_METHODS.coordinatorBoardAction]: (input) =>
-          actOnCoordinatorBoard(
-            input,
-            sql,
-            projectService,
-            threadManagement,
-            pullRequests,
-            boardActor,
-          ),
-        [ORCHESTRATION_V2_WS_METHODS.coordinatorRetry]: (input) =>
-          retryCoordinatorChecks(input, pullRequests),
-        [ORCHESTRATION_V2_WS_METHODS.coordinatorStatus]: ({ projectId }) =>
-          readCoordinatorStatus(projectId, sql, threadManagement, pullRequests.coordinatorStatus),
-        [ORCHESTRATION_V2_WS_METHODS.projectCoordinator]: (input) =>
-          runProjectCoordinator(
-            input,
-            projectService,
-            threadManagement,
-            (cwd) =>
-              vcsStatusBroadcaster
-                .refreshLocalStatus(cwd)
-                .pipe(Effect.timeout("3 seconds"), Effect.option, Effect.map(Option.getOrNull)),
-            (id) =>
-              providerInstances
-                .getInstance(id)
-                .pipe(
-                  Effect.flatMap((instance) =>
-                    instance?.enabled ? instance.snapshot.getSnapshot : Effect.undefined,
-                  ),
-                ),
-            saveBoardHandoff(sql, usage.estimateCoordinatorTurn),
           ),
         [ORCHESTRATION_V2_WS_METHODS.stopWorkflow]: (input) => threadManagement.stopWorkflow(input),
         [ORCHESTRATION_V2_WS_METHODS.forceStopThread]: (input) =>
@@ -3049,6 +2983,16 @@ export const layerWsRpc = (
                 }),
             ),
           ),
+        [WS_METHODS.projectsGitHubStatus]: ({ projectId }) =>
+          pullRequests.projectGitHubStatus(projectId),
+        [WS_METHODS.projectsFileOverlaps]: ({ projectId }) =>
+          readProjectFileOverlaps(
+            projectId,
+            sql,
+            projectService,
+            threadManagement,
+            vcsStatusBroadcaster.getLocalStatus,
+          ),
         [WS_METHODS.projectsListEntries]: (input) =>
           workspaceEntries.list(input).pipe(
             Effect.mapError(
@@ -3678,18 +3622,6 @@ export const layer = Layer.unwrap(
     const peerLinks = yield* PeerLinks.PeerLinks;
     const peerLinkRequests = yield* PeerLinkRequests.PeerLinkRequests;
     const sql = yield* SqlClient.SqlClient;
-    const coordinatorProjects = yield* ProjectService.ProjectService;
-    const coordinatorThreads = yield* ThreadManagementService.ThreadManagementService;
-    yield* reconcileCoordinatorQueues(
-      sql,
-      coordinatorProjects,
-      coordinatorThreads,
-      pullRequests,
-    ).pipe(
-      Effect.ignore,
-      Effect.repeat({ schedule: CoordinatorSchedule.spaced("90 seconds") }),
-      Effect.forkScoped,
-    );
     return HttpRouter.add(
       "GET",
       "/ws",

@@ -476,20 +476,10 @@ export const make = Effect.gen(function* () {
         })
         .pipe(Effect.mapError(fail("listChangeRequestStats"))),
 
-    coordinatorRange: (input) =>
-      cli.coordinatorRange(input).pipe(Effect.mapError(fail("coordinatorRange"))),
-    coordinatorIncludes: (input) =>
-      cli.coordinatorIncludes(input).pipe(Effect.mapError(fail("coordinatorIncludes"))),
-    dispatchCoordinatorRelease: (input) =>
-      cli
-        .dispatchCoordinatorRelease(input)
-        .pipe(Effect.mapError(fail("dispatchCoordinatorRelease"))),
-    coordinatorChange: (input) =>
-      cli.coordinatorChange(input).pipe(Effect.mapError(fail("coordinatorChange"))),
-    coordinatorProduction: (input) =>
-      cli.coordinatorProduction(input).pipe(Effect.mapError(fail("coordinatorProduction"))),
-    coordinatorStatus: (input) =>
-      cli.coordinatorStatus(input).pipe(Effect.mapError(fail("coordinatorStatus"))),
+    productionDeployments: (input) =>
+      cli.productionDeployments(input).pipe(Effect.mapError(fail("productionDeployments"))),
+    unshippedCommits: (input) =>
+      cli.unshippedCommits(input).pipe(Effect.mapError(fail("unshippedCommits"))),
     getChangeRequestSummary: (input) =>
       cli.getPullRequestSummary(input).pipe(
         Effect.map((summary) => ({

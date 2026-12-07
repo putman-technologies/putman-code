@@ -1,5 +1,3 @@
-import { diagnoseCi } from "./coordinatorCi.ts";
-import { reviewCriteria, reviewScreenshots } from "./reviewScreenshots.ts";
 import { isCommitSha, normalizeHost } from "@t3tools/source-control-core/server/pullRequestUtils";
 import {
   diffFileSection,
@@ -27,11 +25,9 @@ import {
   resolvePullRequestAuthorFilter,
   PositiveInt,
   TrimmedNonEmptyString,
-  type CoordinatorStatus,
-  type CoordinatorChange,
-  type ShipRange,
   type ProductionDeployment,
-  coordinatorWebUrl,
+  type UnshippedCommits,
+  httpsWebUrl,
   type PullRequestAction,
   type PullRequestStackHead,
   type PullRequestActor,
@@ -62,7 +58,6 @@ import * as GitHubRest from "./GitHubRest.ts";
 import * as GitHubPullRequestEvents from "./gitHubPullRequestEvents.ts";
 import * as GitHubRequestPolicy from "./GitHubRequestPolicy.ts";
 import * as GitHubGraphQlClient from "./gitHubGraphQlClient.ts";
-import { coordinatorReleaseState } from "./coordinatorReleaseState.ts";
 import { PullRequestBatchesGraphQLGroup } from "./pullRequestBatches.graphql.ts";
 import {
   PullRequestMutationsGraphQLGroup,
@@ -569,46 +564,18 @@ export class GitHubPullRequestApi extends Context.Service<
       }>;
     }) => Effect.Effect<ReadonlyArray<GitHubPullRequestStat>, GitHubPullRequestApiError>;
 
-    readonly dispatchCoordinatorRelease: (input: {
-      host: string;
-      repository: string;
-      branch: string;
-      revision: string;
-      requestId: string;
-      pullNumbers: string;
-    }) => Effect.Effect<void, GitHubPullRequestApiError>;
-    readonly coordinatorChange: (input: {
-      cwd: string;
-      host: string;
-      repository: string;
-      number: number;
-    }) => Effect.Effect<CoordinatorChange | null, GitHubPullRequestApiError>;
-    readonly coordinatorRange: (input: {
-      cwd: string;
-      host: string;
-      repository: string;
-      base: string;
-      head: string;
-      branch: string;
-    }) => Effect.Effect<ShipRange | null, GitHubPullRequestApiError>;
-    readonly coordinatorIncludes: (input: {
-      cwd: string;
-      host: string;
-      repository: string;
-      base: string;
-      head: string;
-    }) => Effect.Effect<boolean | null, GitHubPullRequestApiError>;
-    readonly coordinatorProduction: (input: {
+    readonly productionDeployments: (input: {
       cwd: string;
       host: string;
       repository: string;
     }) => Effect.Effect<readonly ProductionDeployment[] | null, GitHubPullRequestApiError>;
-    readonly coordinatorStatus: (input: {
-      readonly cwd: string;
-      readonly repository: string;
-      readonly host: string;
-      readonly number: number;
-    }) => Effect.Effect<CoordinatorStatus, GitHubPullRequestApiError>;
+    /** Commits on the default branch after `base`, or null when GitHub cannot list them all. */
+    readonly unshippedCommits: (input: {
+      cwd: string;
+      host: string;
+      repository: string;
+      base: string;
+    }) => Effect.Effect<UnshippedCommits | null, GitHubPullRequestApiError>;
     readonly getPullRequestSummary: (input: {
       readonly cwd: string;
       readonly repository: string;
@@ -1071,21 +1038,13 @@ const decodeRepositoryBranch = Schema.decodeUnknownResult(
 const decodeBranchTip = Schema.decodeUnknownResult(
   Schema.fromJsonString(Schema.Struct({ object: Schema.Struct({ sha: Schema.String }) })),
 );
-const decodeReleaseRange = Schema.decodeUnknownResult(
+const decodeCompareRange = Schema.decodeUnknownResult(
   Schema.fromJsonString(
     Schema.Struct({
       status: Schema.String,
       total_commits: Schema.Int,
       commits: Schema.Array(
         Schema.Struct({ sha: Schema.String, commit: Schema.Struct({ message: Schema.String }) }),
-      ),
-      files: Schema.optional(
-        Schema.Array(
-          Schema.Struct({
-            filename: Schema.String,
-            previous_filename: Schema.optional(Schema.String),
-          }),
-        ),
       ),
     }),
   ),
@@ -1103,9 +1062,6 @@ const decodeCommitPulls = Schema.decodeUnknownResult(
       }),
     ),
   ),
-);
-const decodeCompareStatus = Schema.decodeUnknownOption(
-  Schema.fromJsonString(Schema.Struct({ status: Schema.String })),
 );
 const decodeRevisionRefs = Schema.decodeUnknownOption(
   Schema.fromJsonString(
@@ -2009,219 +1965,81 @@ export const make = Effect.gen(function* () {
     batchKey: GitHubGraphQlClient.batchKey,
   }).pipe(RequestResolver.batchN(FILES_VIEWED_PER_REQUEST));
 
-  const coordinatorIncludes: GitHubPullRequestApi["Service"]["coordinatorIncludes"] = Effect.fn(
-    "GitHubPullRequestApi.coordinatorIncludes",
-  )(function* (input) {
-    if (!isCommitSha(input.base) || !isCommitSha(input.head)) return null;
-    if (input.base === input.head) return true;
-    const { owner, name } = parseRepositorySelector(input.repository);
-    const response = yield* api.rest({
-      host: input.host,
-      operation: "coordinatorIncludes",
-      path: `repos/${owner}/${name}/compare/${input.base}...${input.head}?per_page=1`,
-    });
-    const decoded = decodeCompareStatus(response.body);
-    return Option.isSome(decoded) ? ["identical", "ahead"].includes(decoded.value.status) : null;
-  });
-  const coordinatorProduction: GitHubPullRequestApi["Service"]["coordinatorProduction"] = Effect.fn(
-    "GitHubPullRequestApi.coordinatorProduction",
-  )((input) => {
-    const { owner, name } = parseRepositorySelector(input.repository);
-    return client.CoordinatorProduction({ owner, name }).pipe(
-      graphql({ ...input, operation: "coordinatorProduction" }),
-      Effect.map((result) =>
-        result.repository
-          ? (result.repository.deployments.nodes ?? [])
-              .flatMap((d) =>
-                d
-                  ? [
-                      {
-                        repository: input.repository,
-                        host: input.host,
-                        revision: d.commitOid,
-                        environment: d.environment ?? "Production",
-                        state: d.latestStatus?.state ?? "PENDING",
-                        at: d.latestStatus?.createdAt ?? d.createdAt,
-                        url: coordinatorWebUrl(d.latestStatus?.environmentUrl),
-                      },
-                    ]
-                  : [],
-              )
-              .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
-          : null,
-      ),
-    );
-  });
-
   const displayedRanges = yield* Cache.make({
     capacity: 32,
     timeToLive: "5 minutes",
-    lookup: (_key: string) => Effect.succeed(Option.none<ShipRange>()),
+    lookup: (_key: string) => Effect.succeed(Option.none<UnshippedCommits>()),
   });
   return GitHubPullRequestApi.of({
-    dispatchCoordinatorRelease: Effect.fn("GitHubPullRequestApi.dispatchCoordinatorRelease")(
-      function* (input) {
-        const { owner, name } = parseRepositorySelector(input.repository);
-        yield* api.rest({
-          host: input.host,
-          operation: "dispatchCoordinatorRelease",
-          method: "POST",
-          path: `repos/${owner}/${name}/actions/workflows/putmancode-release.yml/dispatches`,
-          body: {
-            ref: input.branch,
-            inputs: {
-              revision: input.revision,
-              request_id: input.requestId,
-              pull_requests: input.pullNumbers,
-            },
-          },
-        });
-      },
-    ),
-    coordinatorChange: Effect.fn("GitHubPullRequestApi.coordinatorChange")((input) => {
+    productionDeployments: Effect.fn("GitHubPullRequestApi.productionDeployments")((input) => {
       const { owner, name } = parseRepositorySelector(input.repository);
-      return client.CoordinatorChange({ owner, name, number: input.number }).pipe(
-        graphql({ ...input, operation: "coordinatorChange" }),
-        Effect.map((result) => {
-          const pull = result.repository?.pullRequest;
-          if (!pull) return null;
-          const head = pull.commits.nodes?.[0]?.commit;
-          const deployment = pull.mergeCommit?.deployments?.nodes?.[0]?.latestStatus;
-          const preview = head?.deployments?.nodes?.find(
-            (d) => d && /(?:^|[ _/-])(?:preview|pr[- ]?\d+)(?:$|[ _/-])/i.test(d.environment ?? ""),
-          );
-          return {
-            ...(result.repository?.defaultBranchRef?.target
-              ? {
-                  defaultBranch: result.repository.defaultBranchRef.name,
-                  defaultRevision: result.repository.defaultBranchRef.target.oid,
-                }
-              : {}),
-            title: pull.title,
-            headChecksComplete: head?.statusCheckRollup?.contexts.pageInfo.hasNextPage === false,
-            headChecks: (head?.statusCheckRollup?.contexts.nodes ?? []).flatMap((c) => {
-              if (!c || !("name" in c || "context" in c)) return [];
-              const check = c.__typename === "CheckRun";
-              const status = check ? (c.conclusion ?? c.status) : c.state;
-              const outcome =
-                status === "SUCCESS"
-                  ? "success"
-                  : status === "SKIPPED"
-                    ? "skipped"
-                    : status === "NEUTRAL"
-                      ? "neutral"
-                      : status === "CANCELLED"
-                        ? "cancelled"
-                        : [
-                              "FAILURE",
-                              "ERROR",
-                              "TIMED_OUT",
-                              "ACTION_REQUIRED",
-                              "STALE",
-                              "STARTUP_FAILURE",
-                            ].includes(status)
-                          ? "failure"
-                          : "pending";
-              return [
-                {
-                  name: check ? c.name : c.context,
-                  status: outcome as
-                    | "success"
-                    | "skipped"
-                    | "neutral"
-                    | "cancelled"
-                    | "failure"
-                    | "pending",
-                  description: null,
-                  url: coordinatorWebUrl(check ? c.detailsUrl : c.targetUrl),
-                },
-              ];
-            }),
-            ciDiagnosis: diagnoseCi(
-              head?.statusCheckRollup?.contexts,
-              pull.baseRef?.target && "statusCheckRollup" in pull.baseRef.target
-                ? pull.baseRef.target.statusCheckRollup?.contexts
-                : null,
-              pull.baseRef?.target && "oid" in pull.baseRef.target ? pull.baseRef.target.oid : null,
-            ),
-            criteria: reviewCriteria(pull.body),
-            ...reviewScreenshots(pull.body),
-            state: pull.state,
-            head: pull.headRefOid,
-            merge: pull.mergeCommit?.oid ?? null,
-            checks: head?.statusCheckRollup?.state ?? null,
-            draft: pull.isDraft,
-            changesRequested:
-              pull.reviewDecision === "CHANGES_REQUESTED" ||
-              pull.reviewDecision === "REVIEW_REQUIRED",
-            conflict: pull.mergeable === "CONFLICTING",
-            preview:
-              preview?.latestStatus?.state === "SUCCESS"
-                ? coordinatorWebUrl(preview.latestStatus.environmentUrl)
-                : null,
-            deployedAt: deployment?.state === "SUCCESS" ? deployment.createdAt : null,
-            deploymentFailed: deployment?.state === "FAILURE" || deployment?.state === "ERROR",
-          };
-        }),
+      return client.ProductionDeployments({ owner, name }).pipe(
+        graphql({ ...input, operation: "productionDeployments" }),
+        Effect.map((result) =>
+          result.repository
+            ? (result.repository.deployments.nodes ?? [])
+                .flatMap((d) =>
+                  d
+                    ? [
+                        {
+                          repository: input.repository,
+                          host: input.host,
+                          revision: d.commitOid,
+                          environment: d.environment ?? "Production",
+                          state: d.latestStatus?.state ?? "PENDING",
+                          at: d.latestStatus?.createdAt ?? d.createdAt,
+                          url: httpsWebUrl(d.latestStatus?.environmentUrl),
+                        },
+                      ]
+                    : [],
+                )
+                .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+            : null,
+        ),
       );
     }),
-    coordinatorRange: Effect.fn("GitHubPullRequestApi.coordinatorRange")(function* (input) {
+    unshippedCommits: Effect.fn("GitHubPullRequestApi.unshippedCommits")(function* (input) {
       const repo = "repos/" + input.repository;
-      let { head, branch } = input;
-      if (head === "HEAD") {
-        const info = yield* revalidatedRestRead({
-          ...input,
-          operation: "coordinatorDefaultBranch",
-          path: repo,
-          decode: decodeRepositoryBranch,
-        });
-        branch = info.default_branch;
-        const tip = yield* revalidatedRestRead({
-          ...input,
-          operation: "coordinatorDefaultRevision",
-          path: repo + "/git/ref/heads/" + branch.split("/").map(encodeURIComponent).join("/"),
-          decode: decodeBranchTip,
-        });
-        head = tip.object.sha;
-      }
+      const { default_branch: branch } = yield* revalidatedRestRead({
+        ...input,
+        operation: "defaultBranch",
+        path: repo,
+        decode: decodeRepositoryBranch,
+      });
+      const tip = yield* revalidatedRestRead({
+        ...input,
+        operation: "defaultBranchRevision",
+        path: repo + "/git/ref/heads/" + branch.split("/").map(encodeURIComponent).join("/"),
+        decode: decodeBranchTip,
+      });
+      const head = tip.object.sha;
       if (![input.base, head].every((x) => /^[a-f0-9]{40}$/i.test(x))) return null;
-      if (head === input.base) return { head, commits: [], files: [] };
-      const displayKey =
-        input.head === "HEAD"
-          ? encodeRangeKey([
-              (yield* api.credential(input.host)).fingerprint,
-              input.host,
-              input.repository,
-              branch,
-              input.base,
-              head,
-            ])
-          : null;
-      if (displayKey) {
-        const cached = yield* Cache.get(displayedRanges, displayKey);
-        if (Option.isSome(cached)) return cached.value;
-      }
+      if (head === input.base) return [];
+      const displayKey = encodeRangeKey([
+        (yield* api.credential(input.host)).fingerprint,
+        input.host,
+        input.repository,
+        branch,
+        input.base,
+        head,
+      ]);
+      const cached = yield* Cache.get(displayedRanges, displayKey);
+      if (Option.isSome(cached)) return cached.value;
       const path = repo + "/compare/" + input.base + "..." + head + "?per_page=100&page=";
       const first = yield* restRead({
         ...input,
-        operation: "coordinatorRange",
+        operation: "compareRange",
         path: path + "1",
-        decode: decodeReleaseRange,
+        decode: decodeCompareRange,
       });
-      if (
-        !["ahead", "identical"].includes(first.status) ||
-        !first.files ||
-        first.files.length >= 300 ||
-        first.total_commits > 1000
-      )
-        return null;
+      if (!["ahead", "identical"].includes(first.status) || first.total_commits > 1000) return null;
       const commits = [...first.commits];
       for (let page = 2; commits.length < first.total_commits; page++) {
         const next = yield* restRead({
           ...input,
-          operation: "coordinatorRange",
+          operation: "compareRange",
           path: path + page,
-          decode: decodeReleaseRange,
+          decode: decodeCompareRange,
         });
         if (!next.commits.length || next.total_commits !== first.total_commits) return null;
         commits.push(...next.commits);
@@ -2232,7 +2050,7 @@ export const make = Effect.gen(function* () {
         Effect.fnUntraced(function* (c) {
           const prs = yield* restRead({
             ...input,
-            operation: "coordinatorCommitPulls",
+            operation: "commitPulls",
             path: repo + "/commits/" + c.sha + "/pulls?per_page=100",
             decode: decodeCommitPulls,
           });
@@ -2253,39 +2071,9 @@ export const make = Effect.gen(function* () {
         { concurrency: 4 },
       );
       if (rows.some((c) => !c)) return null;
-      const range = {
-        head,
-        commits: rows.flatMap((c) => (c ? [c] : [])),
-        files: [
-          ...new Set(
-            first.files.flatMap((f) =>
-              f.previous_filename ? [f.previous_filename, f.filename] : [f.filename],
-            ),
-          ),
-        ],
-      };
-      if (displayKey) yield* Cache.set(displayedRanges, displayKey, Option.some(range));
-      return range;
-    }),
-    coordinatorIncludes,
-    coordinatorProduction,
-    coordinatorStatus: Effect.fn("GitHubPullRequestApi.coordinatorStatus")(function* (input) {
-      const { owner, name } = parseRepositorySelector(input.repository);
-      const result = yield* client
-        .CoordinatorRelease({ owner, name, number: input.number })
-        .pipe(graphql({ ...input, operation: "coordinatorStatus" }));
-      const pull = result.repository?.pullRequest;
-      if (pull?.state !== "MERGED" || !pull.mergeCommit) return coordinatorReleaseState(pull);
-      const production = yield* coordinatorProduction(input);
-      const lastSuccessful = production?.find((deployment) => deployment.state === "SUCCESS");
-      const included = lastSuccessful
-        ? yield* coordinatorIncludes({
-            ...input,
-            base: pull.mergeCommit.oid,
-            head: lastSuccessful.revision,
-          })
-        : null;
-      return coordinatorReleaseState(pull, included);
+      const unshipped = rows.flatMap((c) => (c ? [c] : []));
+      yield* Cache.set(displayedRanges, displayKey, Option.some(unshipped));
+      return unshipped;
     }),
     withVerifiedCredential,
     revalidateChecks,
