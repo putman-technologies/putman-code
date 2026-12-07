@@ -166,6 +166,12 @@ const SETTINGS_SEARCH_TERMS = {
     msg("restart", { $context: "settings search keyword" }),
     msg("manage environments", { $context: "settings search keyword" }),
   ],
+  SettingsPutmanPlus: [
+    msg("account", { $context: "settings search keyword" }),
+    msg("sign in", { $context: "settings search keyword" }),
+    msg("sync", { $context: "settings search keyword" }),
+    msg("chat backups", { $context: "settings search keyword" }),
+  ],
   SettingsAbout: [
     msg("version", { $context: "settings search keyword" }),
     msg("diagnostics", { $context: "settings search keyword" }),

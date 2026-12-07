@@ -138,6 +138,8 @@ import { SettingsProjectOverviewRouteScreen } from "./features/settings/Settings
 import { UsageLimitAccountScreen } from "./features/usage/UsageLimitsPooled";
 import { UsageRouteScreen } from "./features/usage/UsageRouteScreen";
 import { SettingsAboutRouteScreen } from "./features/settings/SettingsAboutRouteScreen";
+import { PutmanPlusChatsRouteScreen } from "./features/putmanplus/PutmanPlusChatsRouteScreen";
+import { PutmanPlusRouteScreen } from "./features/putmanplus/PutmanPlusRouteScreen";
 import { SettingsNotificationsRouteScreen } from "./features/settings/SettingsNotificationsRouteScreen";
 import { SettingsRouteScreen } from "./features/settings/SettingsRouteScreen";
 import { SettingsLabsRouteScreen } from "./features/settings/ThreadSettingsSections";
@@ -179,6 +181,8 @@ const ROUTE_TITLES: Readonly<Record<string, string>> = {
   SettingsNotifications: msg("Notifications"),
   SettingsThreads: msg("Threads"),
   SettingsAbout: msg("About"),
+  SettingsPutmanPlus: msg("PutmanPlus", { $context: "product name" }),
+  SettingsPutmanPlusChats: msg("Chat backups"),
   SettingsEnvironmentNew: msg("Add Environment"),
   SettingsArchive: msg("Archive", { $context: "noun, settings page of archived threads" }),
   SettingsNavigation: msg("Navigation tabs"),
@@ -302,6 +306,16 @@ const SETTINGS_SCREENS = {
   SettingsAbout: createNativeStackScreen({
     screen: SettingsAboutRouteScreen,
     linking: "settings/about",
+    options: settingsPage(),
+  }),
+  SettingsPutmanPlus: createNativeStackScreen({
+    screen: PutmanPlusRouteScreen,
+    linking: "settings/putmanplus",
+    options: settingsPage(),
+  }),
+  SettingsPutmanPlusChats: createNativeStackScreen({
+    screen: PutmanPlusChatsRouteScreen,
+    linking: "settings/putmanplus/chats",
     options: settingsPage(),
   }),
   SettingsEnvironmentNew: createNativeStackScreen({

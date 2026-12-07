@@ -10,6 +10,7 @@ import type {
   PutmanPlusKeyEnvelope,
   PutmanPlusPullResponse,
   PutmanPlusPushResponse,
+  PutmanPlusServer,
 } from "@t3tools/contracts";
 import {
   PUTMAN_PLUS_MAX_PUSH_BYTES,
@@ -81,6 +82,14 @@ export const emptySyncState: PutmanPlusSyncState = {
 };
 
 export const syncKey = (collection: string, id: string) => `${collection}#${id}`;
+
+/** The synced item id for a server, so every device names the same address the same way. */
+export function putmanPlusServerId(server: PutmanPlusServer) {
+  if (server.kind === "ssh") return `ssh:${server.alias}`;
+  if (server.kind === "https")
+    return `https:${server.url.slice("https://".length).replace(/\/$/, "")}`;
+  return "assistant";
+}
 
 /** One id per repository, however a device spells its remote: SSH or HTTPS, with or without .git. */
 export function syncedProjectId(remoteUrl: string) {

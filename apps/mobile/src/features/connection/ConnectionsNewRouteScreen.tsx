@@ -1,4 +1,5 @@
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { PutmanPlusServerSuggestions } from "../putmanplus/PutmanPlusServerSuggestions";
 import { T, useGT } from "gt-react-native";
 import { ListRow } from "../../components/ui/ListRow";
 import * as Dialog from "../../components/ui/Dialog";
@@ -236,6 +237,7 @@ function PairingForm({
                 pairingConnectionError ? "border-danger-foreground" : "border-transparent",
               )}
             >
+              <PutmanPlusServerSuggestions select={handleHostChange} />
               <PairingInputRow
                 label={gt("Address")}
                 keyboardType="url"

@@ -15,6 +15,7 @@ import { runAtomCommand, squashAtomCommandFailure } from "@t3tools/client-runtim
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import {
   createPutmanPlusClient,
+  putmanPlusServerId,
   syncedProjectId,
   type PutmanPlusAdapter,
   type PutmanPlusClient,
@@ -206,17 +207,10 @@ function catalogServers() {
           : profile._tag === "BearerConnectionProfile"
             ? { kind: "https", url: profile.httpBaseUrl }
             : null;
-      if (isServer(server)) servers.set(serverId(server), server);
+      if (isServer(server)) servers.set(putmanPlusServerId(server), server);
     }
   }
   return servers;
-}
-
-function serverId(server: PutmanPlusServer) {
-  if (server.kind === "ssh") return `ssh:${server.alias}`;
-  if (server.kind === "https")
-    return `https:${server.url.slice("https://".length).replace(/\/$/, "")}`;
-  return "assistant";
 }
 
 /**
@@ -240,7 +234,7 @@ const serversAdapter: PutmanPlusAdapter = {
         const next = { ...saved };
         for (const { id, value } of changes) {
           const server: unknown = value === null ? null : JSON.parse(value);
-          if (isServer(server) && serverId(server) === id) next[id] = server;
+          if (isServer(server) && putmanPlusServerId(server) === id) next[id] = server;
           else delete next[id];
         }
         return next;

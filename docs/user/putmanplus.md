@@ -1,8 +1,8 @@
 # Keep your setup in sync with PutmanPlus
 
 PutmanPlus is a free PutmanCode account that keeps your settings, themes and saved server
-addresses the same on every computer and browser you use. A change on one device shows up on the
-others within a few seconds.
+addresses the same on every computer, browser, phone and tablet you use. A change on one device
+shows up on the others within a few seconds.
 
 ## Start
 
@@ -32,6 +32,18 @@ Projects with a git remote sync as a list. On a device whose environments don't 
 appears under **Settings → General → PutmanPlus → Projects from your other devices**. Choose
 **Clone here** to clone it into that environment's usual project folder. Keyboard shortcuts live on
 each host, so every device connected to that host already shares them.
+
+## On iPhone, iPad and Android
+
+Open **Settings → PutmanPlus** in the mobile app and sign in with the same account. The phone shares
+the settings it also has: language, how tool calls show, math rendering, the working shelf and
+light or dark mode. It also follows your desktop theme when the phone has the same theme. Servers
+saved on your other devices appear above the address field in **Add Environment**; pair each one
+with a fresh code.
+
+Signing in on a phone also unlocks your chat backups, under **Settings → PutmanPlus → Chat
+backups**. Phones take a while to derive the encryption key, so sign-in shows its progress. It
+happens once per sign-in. Synced API keys are not used on the phone.
 
 ## API keys and your recovery key
 

@@ -34,6 +34,7 @@ import { useSettingsEnvironmentFilter } from "./settings-environment-filter";
 import { filterSettingsSections } from "./settings-search";
 import { usePaneRole } from "../../components/ui/Pane";
 import { useGT, useMessages } from "gt-react-native";
+import { usePutmanPlusStatus } from "../putmanplus/putmanPlus";
 
 export function SettingsRouteScreen() {
   const list = useSettingsListPlacement();
@@ -230,6 +231,7 @@ function useSettingsIndexSections(): SettingsListSection[] {
   const gt = useGT();
   const { selectedTargets, projectGroups, selectedProjectKey } = useSettingsEnvironmentFilter();
   const noServerTargets = selectedTargets.length === 0;
+  const plus = usePutmanPlusStatus();
   const selectedProject = projectGroups.find((group) => group.key === selectedProjectKey);
   const scopedProjectMembers =
     selectedProject?.members
@@ -257,6 +259,14 @@ function useSettingsIndexSections(): SettingsListSection[] {
   return [
     {
       rows: [
+        page(
+          "SettingsPutmanPlus",
+          "person.crop.circle",
+          gt("PutmanPlus", { $context: "product name" }),
+          {
+            value: plus.state === "signedOut" ? gt("Sign in") : plus.email,
+          },
+        ),
         page("SettingsOrganization", "gearshape", gt("General")),
         page("SettingsAppearance", "paintbrush", gt("Appearance")),
         page("SettingsFollowUp", "bubble.left.and.bubble.right", gt("Chat")),
