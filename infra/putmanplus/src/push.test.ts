@@ -1,4 +1,8 @@
-import type { PutmanPlusChange, PutmanPlusItem } from "@t3tools/contracts";
+import {
+  PUTMAN_PLUS_MAX_SUPERSEDED_WIRE_BYTES,
+  type PutmanPlusChange,
+  type PutmanPlusItem,
+} from "@t3tools/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 
@@ -146,7 +150,11 @@ describe("pushChanges", () => {
     expect(superseded.length).toBeGreaterThan(0);
     expect(superseded.length + deferred.length).toBe(40);
     expect(deferred[0]).toEqual({ collection: "setting", id: `row${superseded.length}` });
-    expect(JSON.stringify(JSON.stringify(superseded)).length).toBeLessThan(4_600_000);
+    // The whole reply, as UTF-8 inside the Lambda response, stays under the 6 MB limit.
+    const reply = JSON.stringify(JSON.stringify({ seq: 40, superseded, deferred }));
+    const bytes = new TextEncoder().encode(reply).length;
+    expect(bytes).toBeLessThanOrEqual(PUTMAN_PLUS_MAX_SUPERSEDED_WIRE_BYTES + 16 * 1024);
+    expect(bytes).toBeLessThan(6 * 1024 * 1024);
   });
 
   it.effect("refuses pushes once account deletion has started", () =>
