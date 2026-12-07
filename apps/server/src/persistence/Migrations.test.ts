@@ -247,13 +247,22 @@ describe("runMigrations", () => {
   it.effect("drops the removed coordinator's tables and indexes", () =>
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
-      yield* runMigrations();
-      // As a Beta 16 database left them: coordinator tables with rows, ledger ending at 4.
-      for (const migration of [CoordinatorHandoffs, CoordinatorQueue, CoordinatorTeam]) {
+      // As Beta 15 left it: coordinator tables with rows, fork migrations under upstream ids.
+      yield* runMigrations({ toMigrationInclusive: 99 });
+      for (const migration of [
+        CoordinatorHandoffs,
+        CoordinatorQueue,
+        CoordinatorTeam,
+        ProjectSecondBrain,
+      ]) {
         yield* migration;
       }
+      yield* sql`
+        INSERT INTO effect_sql_migrations (migration_id, name) VALUES
+          (100, 'CoordinatorHandoffs'), (101, 'CoordinatorQueue'),
+          (102, 'CoordinatorTeam'), (103, 'ProjectSecondBrain')
+      `;
       yield* sql`INSERT INTO coordinator_handoffs (message_id, project_id) VALUES ('handoff:1', 'p')`;
-      yield* sql`DELETE FROM putmancode_migrations WHERE migration_id = 5`;
 
       yield* runMigrations();
 
