@@ -21,7 +21,7 @@ class WorkerTests(unittest.TestCase):
         self.db = sqlite3.connect(self.dbpath)
         self.addCleanup(self.db.close)
         self.db.row_factory = sqlite3.Row
-        source = (path.parents[1] / "apps/server/src/persistence/Migrations/102_CoordinatorTeam.ts").read_text()
+        source = (path.parents[1] / "apps/server/src/persistence/Migrations/PutmanCode/003_CoordinatorTeam.ts").read_text()
         for statement in re.findall(r"sql`(CREATE [^`]+)`",source):
             self.db.execute(statement)
         self.repo = self.root / "project"
