@@ -26,10 +26,10 @@ it.each(["prod", ""])("rejects APP_VARIANT=%j before selecting production IDs", 
 });
 
 it.each([
-  [undefined, "com.t3tools.t3code"],
-  ["development", "com.t3tools.t3code.dev"],
-  ["preview", "com.t3tools.t3code.preview"],
-  ["production", "com.t3tools.t3code"],
+  [undefined, "com.putmantechnologies.putmancode"],
+  ["development", "com.putmantechnologies.putmancode.dev"],
+  ["preview", "com.putmantechnologies.putmancode.preview"],
+  ["production", "com.putmantechnologies.putmancode"],
 ])("keeps the iOS and Android identifiers for APP_VARIANT=%j", async (value, identifier) => {
   const config = await loadConfig(value);
   expect(config.ios?.bundleIdentifier).toBe(identifier);
@@ -43,5 +43,19 @@ it.each([
   expect(config.android?.intentFilters?.[0]?.data).toEqual([
     { scheme: "https", host, pathPrefix: "/threads/" },
   ]);
-  expect(assetLinks.map((link) => link.target.package_name)).toContain(identifier);
+  // Only the release key has a published fingerprint; Dev and Preview builds use debug keys.
+  if (identifier === "com.putmantechnologies.putmancode") {
+    expect(assetLinks.map((link) => link.target.package_name)).toContain(identifier);
+  }
+});
+
+it("signs iOS builds with the Putman Technologies team", async () => {
+  const config = await loadConfig("production");
+  expect(config.ios?.appleTeamId).toBe("2NZKUVA6F5");
+});
+
+it("leaves over-the-air updates off without a PutmanCode update server", async () => {
+  const config = await loadConfig("production");
+  expect(config.updates?.enabled).toBe(false);
+  expect(config.updates?.url).toBeUndefined();
 });

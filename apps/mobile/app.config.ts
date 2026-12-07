@@ -20,6 +20,10 @@ const IOS_BUNDLE_IDENTIFIER_PATTERN = /^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/;
 
 // An unconfigured native Observe client otherwise falls back to Expo's ingest.
 const diagnosticsUrl = repoEnv.PUTMANCODE_MOBILE_CRASH_REPORT_URL?.trim() || null;
+const mobileUpdatesUrl = repoEnv.PUTMANCODE_MOBILE_UPDATES_URL?.trim() || null;
+const PUTMANCODE_APPLE_TEAM_ID = "2NZKUVA6F5";
+// One build number per release, shared by the iOS bundle version and Android versionCode.
+const mobileBuildNumber = parseMobileBuildNumber(repoEnv.PUTMANCODE_MOBILE_BUILD_NUMBER);
 const observeEndpointUrl = diagnosticsUrl ?? "https://observe.invalid";
 
 if (
@@ -54,28 +58,37 @@ const VARIANT_CONFIG = {
   development: {
     appName: "PutmanCode Dev",
     scheme: "t3code-dev",
-    iosBundleIdentifier: "com.t3tools.t3code.dev",
-    androidPackage: "com.t3tools.t3code.dev",
+    iosBundleIdentifier: "com.putmantechnologies.putmancode.dev",
+    androidPackage: "com.putmantechnologies.putmancode.dev",
     relyingParty: "clerk.t3.codes",
     assets: DEVELOPMENT_ASSETS,
   },
   preview: {
     appName: "PutmanCode Preview",
     scheme: "t3code-preview",
-    iosBundleIdentifier: "com.t3tools.t3code.preview",
-    androidPackage: "com.t3tools.t3code.preview",
+    iosBundleIdentifier: "com.putmantechnologies.putmancode.preview",
+    androidPackage: "com.putmantechnologies.putmancode.preview",
     relyingParty: "clerk.t3.codes",
     assets: PREVIEW_ASSETS,
   },
   production: {
     appName: "PutmanCode",
     scheme: "t3code",
-    iosBundleIdentifier: "com.t3tools.t3code",
-    androidPackage: "com.t3tools.t3code",
+    iosBundleIdentifier: "com.putmantechnologies.putmancode",
+    androidPackage: "com.putmantechnologies.putmancode",
     relyingParty: "clerk.t3.codes",
     assets: RELEASE_ASSETS,
   },
 } as const;
+
+function parseMobileBuildNumber(value: string | undefined): number | null {
+  const trimmed = value?.trim();
+  if (!trimmed) return null;
+  if (!/^[1-9][0-9]{0,8}$/.test(trimmed)) {
+    throw new Error("PUTMANCODE_MOBILE_BUILD_NUMBER must be a positive whole number.");
+  }
+  return Number(trimmed);
+}
 
 function resolveAppVariant(value: string | undefined): AppVariant {
   switch (value) {
@@ -210,7 +223,7 @@ const config: ExpoConfig = {
   slug: "t3-code",
   platforms: ["ios", "android"],
   scheme: variant.scheme,
-  version: repoEnv.T3CODE_MOBILE_VERSION ?? "2.3.0",
+  version: repoEnv.T3CODE_MOBILE_VERSION ?? "1.0.0",
   runtimeVersion: {
     // Skip costly fingerprinting on dev launches; preview and production OTAs require matching native projects.
     policy: runtimeVersionPolicy,
@@ -218,19 +231,21 @@ const config: ExpoConfig = {
   orientation: "portrait",
   icon: variant.assets.appIcon,
   userInterfaceStyle: "automatic",
+  // Over-the-air updates stay off until PutmanCode has its own update server; upstream's would never match.
   updates: {
-    enabled: repoEnv.T3CODE_MOBILE_UPDATES_ENABLED !== "0",
-    url: "https://u.expo.dev/d763fcb8-d37c-41ea-a773-b54a0ab4a454",
+    enabled: Boolean(mobileUpdatesUrl) && repoEnv.T3CODE_MOBILE_UPDATES_ENABLED !== "0",
+    ...(mobileUpdatesUrl ? { url: mobileUpdatesUrl } : {}),
     checkAutomatically: "ON_LOAD",
     fallbackToCacheTimeout: 0,
   },
   ios: {
     icon: variant.assets.iosIcon,
+    ...(mobileBuildNumber ? { buildNumber: String(mobileBuildNumber) } : {}),
     supportsTablet: true,
     requireFullScreen: process.env.T3_SHOWCASE_CAPTURE_BUILD === "1",
     bundleIdentifier: iosBundleIdentifier,
-    // Avoid Personal Team fallback: it cannot sign App Groups, Apple sign-in or push entitlements.
-    appleTeamId: "ARK85ZXQ4Z",
+    // Putman Technologies, LLC. Personal Teams cannot sign App Groups, Apple sign-in or push.
+    appleTeamId: PUTMANCODE_APPLE_TEAM_ID,
     associatedDomains: [
       `applinks:${variant.relyingParty}`,
       `webcredentials:${variant.relyingParty}`,
@@ -272,6 +287,7 @@ const config: ExpoConfig = {
   android: {
     icon: variant.assets.appIcon,
     package: variant.androidPackage,
+    ...(mobileBuildNumber ? { versionCode: mobileBuildNumber } : {}),
     ...(repoEnv.T3CODE_ANDROID_GOOGLE_SERVICES_FILE
       ? { googleServicesFile: repoEnv.T3CODE_ANDROID_GOOGLE_SERVICES_FILE }
       : {}),
