@@ -527,6 +527,7 @@ function SecretSettingsControl({
   descriptionId,
   environmentId,
   onChange,
+  syncId,
 }: {
   readonly field: ProviderSettingsFieldModel;
   readonly value: unknown;
@@ -534,6 +535,7 @@ function SecretSettingsControl({
   readonly descriptionId: string | undefined;
   readonly environmentId: EnvironmentId;
   readonly onChange: ProviderSettingsFormProps["onChange"];
+  readonly syncId: string | undefined;
 }) {
   const gt = useGT();
   const sources = useSecretSources(environmentId);
@@ -555,6 +557,7 @@ function SecretSettingsControl({
         configured={reference === undefined && configured}
         sources={sources}
         environmentId={environmentId}
+        syncId={syncId}
         onCommit={(next) => onChange(nextProviderConfigWithFieldValue(value, field, next))}
         onSecretChange={(secret) =>
           onChange(nextProviderConfigWithFieldValue(value, field, secret ?? ""))
@@ -680,6 +683,8 @@ interface ProviderSettingsFieldRowProps {
   readonly onChange: ProviderSettingsFormProps["onChange"];
   readonly managedReason?: string | undefined;
   readonly environmentId: EnvironmentId | undefined;
+  /** The provider driver, so the same key field matches across hosts for PutmanPlus. */
+  readonly driverKind?: string | undefined;
 }
 
 function ProviderSettingsFieldRow({
@@ -690,9 +695,11 @@ function ProviderSettingsFieldRow({
   onChange,
   managedReason,
   environmentId,
+  driverKind,
 }: ProviderSettingsFieldRowProps) {
   const gt = useGT();
   const inputId = `${idPrefix}-${field.key}`;
+  const syncId = driverKind ? `provider:${driverKind}:${field.key}` : undefined;
   const descriptionClassName =
     variant === "dialog"
       ? "text-2xs text-muted-foreground"
@@ -745,6 +752,7 @@ function ProviderSettingsFieldRow({
           descriptionId={descriptionId}
           environmentId={environmentId}
           onChange={onChange}
+          syncId={syncId}
         />
       ) : field.secret ? (
         <div className="flex w-full min-w-0 items-center gap-2 @min-[32rem]/settings-row:w-56">
@@ -755,6 +763,7 @@ function ProviderSettingsFieldRow({
             className="min-w-0 flex-1"
             configured={secretConfigured}
             value=""
+            syncId={syncId}
             onCommit={(next) => onChange(nextProviderConfigWithFieldValue(value, field, next))}
           />
           {secretConfigured ? (
@@ -922,6 +931,7 @@ export function ProviderSettingsForm({
           onChange={onChange}
           managedReason={managed?.keys.has(field.key) ? managed.reason : undefined}
           environmentId={environmentId}
+          driverKind={definition.driverKind}
         />
       ))}
       {isLocalAcp ? (

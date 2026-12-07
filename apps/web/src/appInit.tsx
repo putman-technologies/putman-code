@@ -1,3 +1,4 @@
+import { startPutmanPlus } from "./account/putmanPlus";
 import {
   scopedThreadKey,
   scopeProjectRef,
@@ -278,6 +279,7 @@ export function startAppServices(): AppRouter {
   startBrowserChromeThemeSync(router);
   startDefaultThemeAdoption();
   startModelPreferencesMigration();
+  startPutmanPlus();
   startAgentOpenedPreviews();
   if (isElectron) startElectronBrowserHost();
   startPreviewTitleRecording();

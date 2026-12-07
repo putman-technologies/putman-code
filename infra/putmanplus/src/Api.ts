@@ -16,19 +16,26 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
 import { HttpServerRequest } from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 
 import { bearer, makeTokenVerifier, Unauthorized } from "./auth.ts";
 import { deleteAccountData } from "./deletion.ts";
-import { decode, failure, jsonBody } from "./http.ts";
+import { decode, failure, HttpFailure, jsonBody } from "./http.ts";
 import { pullChanges } from "./pull.ts";
 import { pushChanges } from "./push.ts";
+import { ChatBlobs, Data, SocketApi, SocketStage, Users, UsersClient } from "./resources.ts";
 import { matchRoute } from "./routes.ts";
-import { Data, SocketApi, SocketStage, Users, UsersClient } from "./resources.ts";
 import * as Store from "./store.ts";
 
 const isDeviceId = Schema.is(PutmanPlusDeviceId);
+// A function URL accepts at most 6 MB per request; this leaves room for JSON framing.
+const MAX_CHAT_BLOB = 5_000_000;
+const ChatUpload = Schema.Struct({
+  data: Schema.String.check(Schema.isMaxLength(MAX_CHAT_BLOB)),
+});
+const chatKey = (sub: string, blobId: string) => `users/${sub}/chats/${blobId}`;
 // Each deletion page is removed before the next is read, keeping memory flat.
 const DELETE_PAGE_ROWS = 100;
 
@@ -66,6 +73,12 @@ export default class Api extends AWS.Lambda.Function<Api>()(
     const transactWriteItems = yield* AWS.DynamoDB.TransactWriteItems(table);
     const tableName = yield* table.tableName;
     const admin = yield* AWS.Cognito.UserPoolAdmin(pool);
+    const blobs = yield* ChatBlobs;
+    const putObject = yield* AWS.S3.PutObject(blobs);
+    const getObject = yield* AWS.S3.GetObject(blobs);
+    const deleteObject = yield* AWS.S3.DeleteObject(blobs);
+    const listObjects = yield* AWS.S3.ListObjectsV2(blobs);
+    const deleteObjects = yield* AWS.S3.DeleteObjects(blobs);
     const connections = yield* AWS.ApiGatewayV2.ManageConnections(stage);
     const userPoolId = yield* pool.userPoolId;
     const clientId = yield* appClient.clientId;
@@ -283,6 +296,21 @@ export default class Api extends AWS.Lambda.Function<Api>()(
       }
     });
 
+    const deleteChatBlobs = Effect.fn("PutmanPlus.deleteChatBlobs")(function* (sub: string) {
+      let token: string | undefined;
+      do {
+        const page = yield* listObjects({
+          Prefix: `users/${sub}/`,
+          ...(token ? { ContinuationToken: token } : {}),
+        });
+        const objects = (page.Contents ?? []).flatMap((object) =>
+          object.Key ? [{ Key: object.Key }] : [],
+        );
+        if (objects.length > 0) yield* deleteObjects({ Delete: { Objects: objects, Quiet: true } });
+        token = page.IsTruncated ? page.NextContinuationToken : undefined;
+      } while (token);
+    });
+
     const deleteAccount = (sub: string) =>
       deleteAccountData(
         {
@@ -312,9 +340,11 @@ export default class Api extends AWS.Lambda.Function<Api>()(
               Effect.asVoid,
             ),
           deleteIdentity: (user) =>
-            admin
-              .adminDeleteUser({ Username: user })
-              .pipe(Effect.asVoid, Effect.catchTags({ UserNotFoundException: () => Effect.void })),
+            deleteChatBlobs(user).pipe(
+              Effect.andThen(admin.adminDeleteUser({ Username: user })),
+              Effect.asVoid,
+              Effect.catchTags({ UserNotFoundException: () => Effect.void }),
+            ),
         },
         sub,
       );
@@ -379,6 +409,36 @@ export default class Api extends AWS.Lambda.Function<Api>()(
           return {};
         case "DeleteAccount":
           yield* deleteAccount(sub);
+          return {};
+        case "PutChat": {
+          const { data } = yield* decode(ChatUpload, yield* body);
+          yield* putObject({
+            Key: chatKey(sub, matched.id),
+            Body: data,
+            ContentType: "text/plain",
+          });
+          // S3 can't join the fence transaction. Deletion lists objects after setting the fence,
+          // so an upload it missed sees the fence here.
+          if ((yield* readAccount(sub)).deleted) {
+            yield* deleteObject({ Key: chatKey(sub, matched.id) });
+            return yield* new Unauthorized();
+          }
+          return {};
+        }
+        case "GetChat": {
+          const object = yield* getObject({ Key: chatKey(sub, matched.id) }).pipe(
+            Effect.catchTags({ NoSuchKey: () => failure(404, "No backup for this chat.") }),
+          );
+          if (!object.Body) return yield* failure(404, "No backup for this chat.");
+          const data = yield* Stream.mkString(Stream.decodeText(object.Body)).pipe(
+            Effect.mapError(
+              () => new HttpFailure({ status: 502, message: "Could not read the backup." }),
+            ),
+          );
+          return { data };
+        }
+        case "DeleteChat":
+          yield* deleteObject({ Key: chatKey(sub, matched.id) });
           return {};
       }
     });
@@ -456,6 +516,11 @@ export default class Api extends AWS.Lambda.Function<Api>()(
         AWS.DynamoDB.BatchWriteItemHttp,
         AWS.DynamoDB.TransactWriteItemsHttp,
         AWS.Cognito.UserPoolAdminHttp,
+        AWS.S3.PutObjectHttp,
+        AWS.S3.GetObjectHttp,
+        AWS.S3.DeleteObjectHttp,
+        AWS.S3.ListObjectsV2Http,
+        AWS.S3.DeleteObjectsHttp,
         AWS.ApiGatewayV2.ManageConnectionsHttp,
         AWS.Lambda.WebSocketEventSource,
       ),

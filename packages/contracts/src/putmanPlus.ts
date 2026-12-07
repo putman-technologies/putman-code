@@ -1,8 +1,9 @@
 import * as Schema from "effect/Schema";
 import { NonNegativeInt } from "./baseSchemas.ts";
+import { AssistantHost } from "./personalAssistant.ts";
 
 const PUTMAN_PLUS_MAX_VALUE_LENGTH = 64 * 1024;
-const PUTMAN_PLUS_MAX_PUSH_CHANGES = 50;
+export const PUTMAN_PLUS_MAX_PUSH_CHANGES = 50;
 export const PUTMAN_PLUS_MAX_PULL_ITEMS = 200;
 // DynamoDB caps a transaction at 4 MB; keys and attribute names add under 1 KB per change.
 export const PUTMAN_PLUS_MAX_PUSH_BYTES = 3_500_000;
@@ -127,6 +128,8 @@ export const PutmanPlusKeyEnvelope = Schema.Struct({
   }),
   byPassword: Base64(256),
   byRecoveryKey: Base64(256),
+  /** An HMAC of the account key, so a device can tell when another device replaced the key. */
+  keyCheck: Base64(64),
 });
 export type PutmanPlusKeyEnvelope = typeof PutmanPlusKeyEnvelope.Type;
 
@@ -170,6 +173,51 @@ export const PutmanPlusNotice = Schema.Struct({
   seq: NonNegativeInt,
 });
 export type PutmanPlusNotice = typeof PutmanPlusNotice.Type;
+
+/** A saved server address. Never a credential: each device pairs or brings its own SSH key. */
+export const PutmanPlusServer = Schema.Union([
+  Schema.Struct({
+    kind: Schema.Literal("ssh"),
+    alias: Schema.String.check(Schema.isPattern(/^[A-Za-z0-9_][A-Za-z0-9._-]{0,63}$/)),
+    hostname: Schema.String.check(
+      Schema.isMaxLength(253),
+      Schema.isPattern(/^[a-zA-Z0-9][a-zA-Z0-9._:-]*$/),
+    ),
+    username: Schema.NullOr(
+      Schema.String.check(Schema.isPattern(/^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,63}$/)),
+    ),
+    port: Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 65535 }))),
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("https"),
+    url: Schema.String.check(
+      Schema.isMaxLength(400),
+      Schema.isPattern(/^https:\/\/[a-zA-Z0-9.-]+(?::[0-9]{1,5})?\/?$/),
+    ),
+  }),
+  Schema.Struct({ kind: Schema.Literal("assistant"), host: AssistantHost }),
+]);
+export type PutmanPlusServer = typeof PutmanPlusServer.Type;
+
+/** A project with a git remote, so another device can offer to clone it. */
+export const PutmanPlusProject = Schema.Struct({
+  title: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(200)),
+  remoteUrl: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(500)),
+});
+export type PutmanPlusProject = typeof PutmanPlusProject.Type;
+
+/** Desktop keeps the signed-in session encrypted with the OS keychain via the main process. */
+export const PutmanPlusSessionAction = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal("read") }),
+  Schema.Struct({
+    kind: Schema.Literal("write"),
+    session: Schema.String.check(Schema.isMaxLength(16 * 1024)),
+  }),
+  Schema.Struct({ kind: Schema.Literal("clear") }),
+]);
+export type PutmanPlusSessionAction = typeof PutmanPlusSessionAction.Type;
+export const PutmanPlusSessionResult = Schema.Struct({ session: Schema.NullOr(Schema.String) });
+export type PutmanPlusSessionResult = typeof PutmanPlusSessionResult.Type;
 
 /** Public identifiers of the production PutmanPlus deployment; none of these are secrets. */
 export interface PutmanPlusCloudConfig {

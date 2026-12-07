@@ -3,6 +3,22 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./putmanPlusChats": {
+      "types": "./src/putmanPlusChats.ts",
+      "import": "./src/putmanPlusChats.ts"
+    },
+    "./putmanPlusCrypto": {
+      "types": "./src/putmanPlusCrypto.ts",
+      "import": "./src/putmanPlusCrypto.ts"
+    },
+    "./putmanPlusAuth": {
+      "types": "./src/putmanPlusAuth.ts",
+      "import": "./src/putmanPlusAuth.ts"
+    },
+    "./putmanPlusSync": {
+      "types": "./src/putmanPlusSync.ts",
+      "import": "./src/putmanPlusSync.ts"
+    },
     "./secondBrainLinks": {
       "types": "./src/secondBrainLinks.ts",
       "import": "./src/secondBrainLinks.ts"
@@ -10,10 +26,6 @@
     "./linearBoard": {
       "types": "./src/linearBoard.ts",
       "import": "./src/linearBoard.ts"
-    },
-    "./microsoftProfile": {
-      "types": "./src/microsoftProfile.ts",
-      "import": "./src/microsoftProfile.ts"
     },
     "./png": {
       "types": "./src/png.ts",
@@ -649,6 +661,7 @@
     "test": "vp test run --config ../../vite.config.ts --dir ."
   },
   "dependencies": {
+    "@noble/ciphers": "catalog:",
     "@noble/curves": "catalog:",
     "@noble/hashes": "catalog:",
     "@t3tools/contracts": "workspace:*",

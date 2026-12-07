@@ -11,7 +11,7 @@ import type { EnvironmentPresentation } from "../../state/environments";
 import { PutmanCodeMark } from "../PutmanCodeMark";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { AddEnvironmentDialog } from "../settings/AddEnvironmentDialog";
-import { MicrosoftProfileSection } from "../settings/MicrosoftProfileSection";
+import { PutmanPlusSection } from "../settings/PutmanPlusSection";
 import { Button } from "../ui/button";
 import { SidebarInset } from "../ui/sidebar";
 
@@ -139,7 +139,7 @@ export function WelcomeStart({
               )}
             </fieldset>
           </section>
-          <MicrosoftProfileSection optional />
+          <PutmanPlusSection optional />
           {saveError && (
             <p role="alert" className="text-sm text-destructive">
               {gt("Your settings could not be saved. Try again.")}

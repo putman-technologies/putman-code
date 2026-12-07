@@ -1,3 +1,4 @@
+import { rememberSyncedSecret } from "../../account/putmanPlus";
 import {
   isSecretReference,
   type EnvironmentId,
@@ -79,6 +80,8 @@ export function SourceControlTokenSettings({
     });
     setSaving(false);
     if (result._tag === "Success") {
+      if (typeof token === "string")
+        rememberSyncedSecret(`source-control:${definition.kind}:${target}`, token);
       setPending(null);
       onSaved();
     }
@@ -148,6 +151,10 @@ export function SourceControlTokenSettings({
               configured={isSaved && !isSecretReference(savedToken)}
               value={draft}
               sources={secretSources}
+              syncId={
+                normalizedHost ? `source-control:${definition.kind}:${normalizedHost}` : undefined
+              }
+              onUseSaved={(saved) => setPending({ key: sourceKey, draft: saved })}
               onChange={(event) => setPending({ key: sourceKey, draft: event.target.value })}
               onSecretChange={(secret) => setPending({ key: sourceKey, draft: secret ?? "" })}
             />

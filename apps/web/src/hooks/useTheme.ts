@@ -463,7 +463,8 @@ function handleStorageChange(e: StorageEvent) {
 
 let removeWindowListeners: (() => void) | null = null;
 
-function subscribe(listener: () => void): () => void {
+/** Fires on theme, appearance and per-mode changes, including other windows. */
+export function subscribeThemePreference(listener: () => void): () => void {
   if (typeof window === "undefined") return () => {};
   listeners.push(listener);
 
@@ -493,7 +494,7 @@ export function getThemeSnapshot(): ThemeSnapshot {
 
 /** For code outside React (worker pools) that follows the rendered appearance. */
 export function subscribeRenderedAppearance(listener: () => void): () => void {
-  const unsubscribeTheme = subscribe(listener);
+  const unsubscribeTheme = subscribeThemePreference(listener);
   const unsubscribePreview = subscribeToThemePreview(listener);
   return () => {
     unsubscribeTheme();
@@ -506,7 +507,11 @@ export function getRenderedAppearance(): ThemeAppearance {
 }
 
 export function useRenderedAppearance() {
-  const { resolvedTheme } = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const { resolvedTheme } = useSyncExternalStore(
+    subscribeThemePreference,
+    getSnapshot,
+    getServerSnapshot,
+  );
   const previewAppearance = useSyncExternalStore(
     subscribeToThemePreview,
     getThemePreviewAppearance,
@@ -580,7 +585,7 @@ export function setAppearanceMode(nextAppearanceMode: ThemePreferenceMode): bool
   return true;
 }
 
-function setThemeHalf(appearance: ThemeAppearance, themeId: string | null): boolean {
+export function setThemeHalf(appearance: ThemeAppearance, themeId: string | null): boolean {
   if (typeof window === "undefined") return false;
   try {
     const current = readStoredThemeHalvesRaw();
@@ -640,7 +645,7 @@ export function refreshTheme({ preservePreview = false } = {}): void {
 }
 
 export function useTheme() {
-  const snapshot = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const snapshot = useSyncExternalStore(subscribeThemePreference, getSnapshot, getServerSnapshot);
   const { theme, resolvedTheme } = snapshot;
 
   const setFollowSystem = (nextFollowSystem: boolean): boolean => {

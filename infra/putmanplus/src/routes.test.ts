@@ -23,4 +23,12 @@ describe("matchRoute", () => {
     expect(matchRoute("GET", "/v1/account")).toBeNull();
     expect(matchRoute("PUT", "/v1/devices/bad id")).toBeNull();
   });
+
+  it("matches chat backups only by a full SHA-256 blob id", () => {
+    const blob = "a".repeat(64);
+    expect(matchRoute("PUT", `/v1/chats/${blob}`)).toEqual({ _tag: "PutChat", id: blob });
+    expect(matchRoute("GET", `/v1/chats/${blob}`)).toEqual({ _tag: "GetChat", id: blob });
+    expect(matchRoute("GET", "/v1/chats/abc")).toBeNull();
+    expect(matchRoute("DELETE", `/v1/chats/${blob}/x`)).toBeNull();
+  });
 });

@@ -1,4 +1,4 @@
-import { suggestedAssistantHost } from "../../account/profileSync";
+import { suggestedAssistantHost } from "../../account/putmanPlus";
 import { AssistantHost, type AssistantAction, type AssistantState } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { T, useGT } from "gt-react";

@@ -12,7 +12,6 @@ export * from "./desktopBootstrap.ts";
 export * from "./desktopBrowser.ts";
 export * from "./desktopAppActivation.ts";
 export * from "./remoteAccess.ts";
-export * from "./microsoftProfile.ts";
 export * from "./personalAssistant.ts";
 export * from "./putmanPlus.ts";
 export * from "./workspacePages.ts";
