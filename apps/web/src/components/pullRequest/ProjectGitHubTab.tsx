@@ -18,8 +18,11 @@ import { pullRequestEnvironment } from "../../state/pullRequests";
 import { useEnvironmentQuery } from "../../state/query";
 import { orchestrationEnvironment } from "../../state/orchestration";
 import { useAtomCommand } from "../../state/use-atom-command";
+import { isElectron } from "../../env";
+import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import { SidebarInset } from "../ui/sidebar";
 import { guideRunKey, useGuideRunStore } from "./guide/guideRunStore";
 
 type Scope = { projectId: ProjectId; environmentId: EnvironmentId };
@@ -229,7 +232,7 @@ function ProjectChanges({ scope, board }: { scope: Scope; board: CoordinatorBoar
                           ? gt("CI running")
                           : p.reviewDecision === "approved"
                             ? gt("Approved")
-                            : gt("Ready for your review");
+                            : gt("Ready to merge");
               const failedUrl =
                 coordinatorWebUrl(evidence?.checks.find((c) => failure(c.status) && c.url)?.url) ??
                 (coordinatorWebUrl(p.url) ? p.url + "/checks" : null);
@@ -391,44 +394,44 @@ export function ProjectGitHubTab(scope: Scope) {
   });
   const result = useAtomValue(query);
   return (
-    <main className="scrollbar-gutter-both h-full min-h-0 overflow-auto bg-background text-foreground">
-      <div className="mx-auto max-w-4xl space-y-6 p-4 md:p-7">
-        <header className="flex items-center justify-between border-b pb-3">
-          <div>
-            <div className="text-sm text-muted-foreground">
-              {result._tag === "Success" ? result.value.github?.title : null}
-            </div>
-            <h1 className="flex items-center gap-2 text-2xl font-semibold">
-              <PullRequestGlyph.pullRequest className="size-5" />
-              {"GitHub"}
-            </h1>
-          </div>
-          <div className="flex items-center gap-2">
-            <Link
-              to="/pull-requests"
-              className="text-sm text-primary hover:underline"
-              search={{ ...scope, involvement: "all", state: "open" }}
-            >
-              {gt("Pull requests")}
-            </Link>
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              aria-label={gt("Refresh")}
-              onClick={() => appAtomRegistry.refresh(query)}
-            >
-              <RefreshCwIcon />
-            </Button>
-          </div>
-        </header>
-        {result._tag === "Success" && result.value.github ? (
-          <ProjectChanges key={JSON.stringify(scope)} scope={scope} board={result.value} />
-        ) : (
-          <p role="status">
-            {result._tag === "Initial" ? gt("Loading…") : gt("Project status unavailable")}
-          </p>
-        )}
+    <SidebarInset className="h-dvh min-w-0 overflow-hidden">
+      <WorkspacePageHeader electron={isElectron} className="border-b">
+        <PullRequestGlyph.pullRequest className="size-4 shrink-0" />
+        <h1 className="text-sm font-semibold">{"GitHub"}</h1>
+        {result._tag === "Success" && result.value.github?.title ? (
+          <span className="min-w-0 truncate text-sm text-muted-foreground">
+            {result.value.github.title}
+          </span>
+        ) : null}
+        <div className="ml-auto flex items-center gap-2">
+          <Link
+            to="/pull-requests"
+            className="text-sm text-primary hover:underline"
+            search={{ ...scope, involvement: "all", state: "open" }}
+          >
+            {gt("Pull requests")}
+          </Link>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label={gt("Refresh")}
+            onClick={() => appAtomRegistry.refresh(query)}
+          >
+            <RefreshCwIcon />
+          </Button>
+        </div>
+      </WorkspacePageHeader>
+      <div className="scrollbar-gutter-both min-h-0 flex-1 overflow-auto bg-background text-foreground">
+        <div className="mx-auto max-w-4xl space-y-6 p-4 md:p-7">
+          {result._tag === "Success" && result.value.github ? (
+            <ProjectChanges key={JSON.stringify(scope)} scope={scope} board={result.value} />
+          ) : (
+            <p role="status">
+              {result._tag === "Initial" ? gt("Loading…") : gt("Project status unavailable")}
+            </p>
+          )}
+        </div>
       </div>
-    </main>
+    </SidebarInset>
   );
 }

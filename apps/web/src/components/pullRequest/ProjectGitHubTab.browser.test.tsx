@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { EnvironmentId, ProjectId } from "@t3tools/contracts";
 import { Atom, AsyncResult } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";
@@ -60,6 +61,10 @@ const data = Atom.make(
   }),
 );
 vi.mock("../../rpc/atomRegistry", () => ({ appAtomRegistry: { refresh: vi.fn() } }));
+// The real sidebar module loads client settings, which this isolated page does not need.
+vi.mock("../ui/sidebar", () => ({
+  SidebarInset: (props: ComponentProps<"main">) => <main {...props} />,
+}));
 vi.mock("../../state/projects", () => ({ coordinatorBoardQuery: () => data }));
 vi.mock("../../state/pullRequests", () => ({ pullRequestEnvironment: { detail: () => null } }));
 vi.mock("../../state/query", () => ({
