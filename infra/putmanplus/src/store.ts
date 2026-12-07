@@ -99,6 +99,45 @@ export const readAccount = (row: Row | undefined) => ({
 });
 // Longer than an access token lives (60 minutes) plus clock skew.
 export const deletionFenceSeconds = 2 * 60 * 60;
+const meta = (sub: string) => ({ pk: s(userKey(sub)), sk: s(metaKey) });
+
+/** Starts account deletion. Every write checks this mark in its own transaction. */
+export const deletionFence = (sub: string, now: number) => ({
+  Key: meta(sub),
+  UpdateExpression: "SET deletedAt = if_not_exists(deletedAt, :now), expiresAt = :expires",
+  ExpressionAttributeValues: { ":now": n(now), ":expires": n(now + deletionFenceSeconds) },
+});
+
+/**
+ * Writes `apply` as seq `counter + 1...` with the advanced counter. The counter guard serializes
+ * a user's pushes, so seq order is commit order, and the fence check means nothing lands once
+ * deletion has started, even from a push authorized before it.
+ */
+export function pushTransaction(
+  sub: string,
+  deviceId: string,
+  counter: number,
+  apply: readonly PutmanPlusChange[],
+) {
+  const update = {
+    Key: meta(sub),
+    UpdateExpression: "SET #counter = :next",
+    ConditionExpression: `${
+      counter === 0 ? "attribute_not_exists(#counter)" : "#counter = :counter"
+    } AND attribute_not_exists(deletedAt)`,
+    ExpressionAttributeNames: { "#counter": "counter" },
+    ExpressionAttributeValues: {
+      ":next": n(counter + apply.length),
+      ...(counter === 0 ? {} : { ":counter": n(counter) }),
+    },
+  };
+  const puts = apply.map((change, index) => ({
+    Item: itemRow(sub, deviceId, change, counter + index + 1),
+    ConditionExpression: "attribute_not_exists(changedAt) OR changedAt <= :changedAt",
+    ExpressionAttributeValues: { ":changedAt": n(change.changedAt) },
+  }));
+  return { update, puts };
+}
 
 /**
  * A query is not a snapshot, so a push that commits while it runs can show up half applied.

@@ -206,38 +206,17 @@ export default class Api extends AWS.Lambda.Function<Api>()(
       );
     });
 
-    // The counter guard serializes a user's pushes, so seq order is commit order.
     const commitPush = Effect.fn("PutmanPlus.commitPush")(function* (
       sub: string,
       deviceId: string,
       counter: number,
       apply: readonly PutmanPlusChange[],
     ) {
+      const { update, puts } = Store.pushTransaction(sub, deviceId, counter, apply);
       return yield* transactWriteItems({
         TransactItems: [
-          {
-            Update: {
-              Table: table.LogicalId,
-              Key: metaRow(sub),
-              UpdateExpression: "SET #counter = :next",
-              ConditionExpression: `${
-                counter === 0 ? "attribute_not_exists(#counter)" : "#counter = :counter"
-              } AND attribute_not_exists(deletedAt)`,
-              ExpressionAttributeNames: { "#counter": "counter" },
-              ExpressionAttributeValues: {
-                ":next": N(counter + apply.length),
-                ...(counter === 0 ? {} : { ":counter": N(counter) }),
-              },
-            },
-          },
-          ...apply.map((change, index) => ({
-            Put: {
-              Table: table.LogicalId,
-              Item: Store.itemRow(sub, deviceId, change, counter + index + 1),
-              ConditionExpression: "attribute_not_exists(changedAt) OR changedAt <= :changedAt",
-              ExpressionAttributeValues: { ":changedAt": N(change.changedAt) },
-            },
-          })),
+          { Update: { ...update, Table: table.LogicalId } },
+          ...puts.map((put) => ({ Put: { ...put, Table: table.LogicalId } })),
         ],
       }).pipe(
         Effect.as(true),
@@ -317,17 +296,7 @@ export default class Api extends AWS.Lambda.Function<Api>()(
         {
           fence: (user) =>
             nowSeconds.pipe(
-              Effect.flatMap((now) =>
-                updateItem({
-                  Key: metaRow(user),
-                  UpdateExpression:
-                    "SET deletedAt = if_not_exists(deletedAt, :now), expiresAt = :expires",
-                  ExpressionAttributeValues: {
-                    ":now": N(now),
-                    ":expires": N(now + Store.deletionFenceSeconds),
-                  },
-                }),
-              ),
+              Effect.flatMap((now) => updateItem(Store.deletionFence(user, now))),
               Effect.asVoid,
             ),
           listKeys: (user, start) =>
