@@ -161,7 +161,7 @@ export const make = Effect.gen(function* () {
     if (!config.tailscaleServeEnabled) {
       // A host administrator can provision Serve independently of the SSH-launched server.
       const routes = yield* readTailscaleServeRoutesTo({
-        host: (config.host || "127.0.0.1").replace(/^\\[|\\]$/gu, ""),
+        host: (config.host || "127.0.0.1").replace(/^\[|\]$/gu, ""),
         port: config.port,
       }).pipe(Effect.orElseSucceed(() => []));
       for (const route of routes) {

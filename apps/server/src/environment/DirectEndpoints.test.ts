@@ -359,45 +359,52 @@ const resolveWithServe = (probeStatus: number) =>
   );
 
 describe("DirectEndpoints Tailscale Serve", () => {
-  effectIt.effect("discovers a host-managed HTTPS route without changing Serve configuration", () =>
-    Effect.gen(function* () {
-      const hostname = "bb-1.tail1234.ts.net";
-      const proxy = { Proxy: "http://127.0.0.1:3773" };
-      const serveStatus = JSON.stringify({
-        Web: {
-          [hostname + ":8443"]: { Handlers: { "/": proxy } },
-          [hostname + ":9443"]: { Handlers: { "/other": proxy } },
-        },
-      });
-      const requested: string[] = [];
-      const service = yield* DirectEndpoints.make.pipe(
-        Effect.provide(
-          Layer.mergeAll(
-            layerServeConfig("127.0.0.1", false),
-            tailscaleLayer(serveStatus),
-            Layer.succeed(
-              HttpClient.HttpClient,
-              HttpClient.make((request) => {
-                requested.push(request.url);
-                const own = new URL(request.url).port === "8443";
-                const body = own
-                  ? T3_DESCRIPTOR_BODY
-                  : T3_DESCRIPTOR_BODY.replace("serve-test", "other-host");
-                return Effect.succeed(HttpClientResponse.fromWeb(request, new Response(body)));
-              }),
+  for (const { host, proxyUrl } of [
+    { host: "127.0.0.1", proxyUrl: "http://127.0.0.1:3773" },
+    { host: "[::1]", proxyUrl: "http://[::1]:3773" },
+  ]) {
+    effectIt.effect(
+      `discovers a host-managed HTTPS route to ${host} without changing Serve configuration`,
+      () =>
+        Effect.gen(function* () {
+          const hostname = "bb-1.tail1234.ts.net";
+          const proxy = { Proxy: proxyUrl };
+          const serveStatus = JSON.stringify({
+            Web: {
+              [hostname + ":8443"]: { Handlers: { "/": proxy } },
+              [hostname + ":9443"]: { Handlers: { "/other": proxy } },
+            },
+          });
+          const requested: string[] = [];
+          const service = yield* DirectEndpoints.make.pipe(
+            Effect.provide(
+              Layer.mergeAll(
+                layerServeConfig(host, false),
+                tailscaleLayer(serveStatus),
+                Layer.succeed(
+                  HttpClient.HttpClient,
+                  HttpClient.make((request) => {
+                    requested.push(request.url);
+                    const own = new URL(request.url).port === "8443";
+                    const body = own
+                      ? T3_DESCRIPTOR_BODY
+                      : T3_DESCRIPTOR_BODY.replace("serve-test", "other-host");
+                    return Effect.succeed(HttpClientResponse.fromWeb(request, new Response(body)));
+                  }),
+                ),
+              ),
             ),
-          ),
-        ),
-      );
-      expect(yield* service.resolve()).toEqual([
-        { kind: "tailnet", httpBaseUrl: "https://" + hostname + ":8443/" },
-      ]);
-      expect(requested.toSorted()).toEqual([
-        "https://" + hostname + "/.well-known/t3/environment",
-        "https://" + hostname + ":8443/.well-known/t3/environment",
-      ]);
-    }),
-  );
+          );
+          expect(yield* service.resolve()).toEqual([
+            { kind: "tailnet", httpBaseUrl: "https://" + hostname + ":8443/" },
+          ]);
+          expect(requested.toSorted()).toEqual([
+            "https://" + hostname + "/.well-known/t3/environment",
+            "https://" + hostname + ":8443/.well-known/t3/environment",
+          ]);
+        }),
+    );
+  }
 
   effectIt.effect("lists the tailnet name once Serve answers for this server", () =>
     Effect.gen(function* () {
