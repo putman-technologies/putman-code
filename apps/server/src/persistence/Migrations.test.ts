@@ -235,6 +235,27 @@ describe("runMigrations", () => {
     }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
   );
 
+  it.effect("drops the removed coordinator's tables and indexes", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* runMigrations();
+      // As a Beta 16 database left them: coordinator tables with rows, ledger ending at 4.
+      for (const migration of [CoordinatorHandoffs, CoordinatorQueue, CoordinatorTeam]) {
+        yield* migration;
+      }
+      yield* sql`INSERT INTO coordinator_handoffs (message_id, project_id) VALUES ('handoff:1', 'p')`;
+      yield* sql`DELETE FROM putmancode_migrations WHERE migration_id = 5`;
+
+      yield* runMigrations();
+
+      assert.deepStrictEqual(
+        yield* sql`SELECT type, name FROM sqlite_master WHERE name LIKE 'coordinator%'`,
+        [],
+      );
+      assert.deepStrictEqual(yield* putmanCodeHistory, putmanCodeMigrationManifest);
+    }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
+  );
+
   it.effect("still starts after a newer build recorded a later V2 migration", () =>
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
