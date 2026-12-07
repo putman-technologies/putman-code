@@ -275,7 +275,7 @@ export function createPutmanPlusClient(options: ClientOptions) {
     return tokens.accessToken;
   }
 
-  async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
+  async function api<T>(method: string, path: string, body?: unknown, retry = true): Promise<T> {
     const token = await accessToken();
     let response: Response;
     try {
@@ -289,7 +289,15 @@ export function createPutmanPlusClient(options: ClientOptions) {
     }
     const data = (await response.json().catch(() => ({}))) as { error?: string };
     if (!response.ok) {
-      if (response.status === 401) tokens = null;
+      if (response.status === 401) {
+        tokens = null;
+        // The cloud also refuses tokens minted in the second of "sign out everywhere"; one
+        // refreshed after that second works, and a revoked session fails the refresh instead.
+        if (retry) {
+          await new Promise((resolve) => setTimeout(resolve, 1050 - (Date.now() % 1000)));
+          return api<T>(method, path, body, false);
+        }
+      }
       throw new PutmanPlusApiError(response.status, data.error ?? `HTTP ${response.status}`);
     }
     return data as T;
