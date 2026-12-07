@@ -11,6 +11,11 @@ import type {
   PutmanPlusPullResponse,
   PutmanPlusPushResponse,
 } from "@t3tools/contracts";
+import {
+  PUTMAN_PLUS_MAX_PUSH_BYTES,
+  PUTMAN_PLUS_MAX_PUSH_CHANGES,
+  putmanPlusValueBytes,
+} from "@t3tools/contracts";
 import { cloneUrlRepositoryPath } from "./cloneUrl.ts";
 import {
   createPutmanPlusAuth,
@@ -31,8 +36,6 @@ import {
   unlockWithPassword,
   unlockWithRecoveryKey,
 } from "./putmanPlusCrypto.ts";
-
-const MAX_PUSH = 50;
 
 const putmanPlusCloud: PutmanPlusCloudConfig = {
   region: "us-east-1",
@@ -144,6 +147,27 @@ export function settlePush(
     }
   }
   return { state: { ...state, known, pending }, apply };
+}
+
+/** Splits pending edits into pushes the cloud accepts, by count and by UTF-8 size. */
+export function pushBatches<T extends { readonly wire: string | null }>(entries: readonly T[]) {
+  const batches: T[][] = [];
+  let current: T[] = [];
+  let bytes = 0;
+  for (const entry of entries) {
+    const size = putmanPlusValueBytes(entry.wire);
+    const full =
+      current.length === PUTMAN_PLUS_MAX_PUSH_CHANGES || bytes + size > PUTMAN_PLUS_MAX_PUSH_BYTES;
+    if (current.length > 0 && full) {
+      batches.push(current);
+      current = [];
+      bytes = 0;
+    }
+    current.push(entry);
+    bytes += size;
+  }
+  if (current.length > 0) batches.push(current);
+  return batches;
 }
 
 export interface PutmanPlusSession {
@@ -372,8 +396,7 @@ export function createPutmanPlusClient(options: ClientOptions) {
         return [];
       return [{ key, ...change, wire: encryptValue(accountKey, key, text) }];
     });
-    for (let index = 0; index < entries.length; index += MAX_PUSH) {
-      const sent = entries.slice(index, index + MAX_PUSH);
+    for (const sent of pushBatches(entries)) {
       const changes: PutmanPlusChange[] = sent.map(({ key, wire, changedAt }) => ({
         ...splitKey(key),
         value: wire,

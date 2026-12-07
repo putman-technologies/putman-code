@@ -5,6 +5,7 @@ import {
   detectLocalChanges,
   emptySyncState,
   mergeRemote,
+  pushBatches,
   settlePush,
   syncKey,
   syncedProjectId,
@@ -104,5 +105,18 @@ describe("PutmanPlus sync", () => {
     expect(syncedProjectId("https://github.com/putman-technologies/putman-code")).toBe(
       "github.com/putman-technologies/putman-code",
     );
+  });
+});
+
+describe("pushBatches", () => {
+  it("splits by count and keeps multibyte batches under the transaction size", () => {
+    expect(
+      pushBatches(Array.from({ length: 120 }, () => ({ wire: "x" }))).map((b) => b.length),
+    ).toEqual([50, 50, 20]);
+    // 60,000 three-byte characters is 180 KB per value, so 19 fit under 3.5 MB.
+    const wide = { wire: "\u20ac".repeat(60_000) };
+    expect(pushBatches(Array.from({ length: 50 }, () => wide)).map((b) => b.length)).toEqual([
+      19, 19, 12,
+    ]);
   });
 });

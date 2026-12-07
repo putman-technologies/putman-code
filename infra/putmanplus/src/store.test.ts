@@ -1,7 +1,7 @@
 import type { PutmanPlusChange, PutmanPlusItem } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { itemKey, itemRow, planPush, readItem } from "./store.ts";
+import { itemKey, itemRow, planPush, pullCursor, readItem } from "./store.ts";
 
 const change = (id: string, changedAt: number, value: string | null = "x"): PutmanPlusChange => ({
   collection: "setting",
@@ -44,5 +44,22 @@ describe("item rows", () => {
     const row = itemRow("user", "device-1234", change("theme", 5, null), 9);
     expect(row.value).toBeUndefined();
     expect(readItem(row)).toEqual({ ...change("theme", 5, null), seq: 9, deviceId: "device-1234" });
+  });
+});
+
+describe("pullCursor", () => {
+  it("stops at the counter read before the query when a push lands during it", () => {
+    // Items up to seq 4 were committed before the counter read; seq 6 arrived mid-query.
+    expect(pullCursor(2, 4, 6, false)).toBe(4);
+    expect(pullCursor(2, 4, 6, true)).toBe(4);
+  });
+
+  it("advances to the last item of a full page that is already settled", () => {
+    expect(pullCursor(0, 900, 200, true)).toBe(200);
+  });
+
+  it("moves to the counter when nothing is left and never goes backwards", () => {
+    expect(pullCursor(3, 10, undefined, false)).toBe(10);
+    expect(pullCursor(12, 10, undefined, false)).toBe(12);
   });
 });

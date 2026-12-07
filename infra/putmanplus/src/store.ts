@@ -87,7 +87,33 @@ export const readKeys = (row: Row | undefined) => ({
   revision: row ? (num(row, "revision") ?? 0) : 0,
 });
 
-export const readCounter = (row: Row | undefined) => (row ? (num(row, "counter") ?? 0) : 0);
+/**
+ * The META row holds the push counter and two fences. `signedOutAt` rejects access tokens
+ * minted before "sign out everywhere"; `deletedAt` blocks every write once account deletion
+ * starts and expires with the last access token that could still be in use.
+ */
+export const readAccount = (row: Row | undefined) => ({
+  counter: row ? (num(row, "counter") ?? 0) : 0,
+  signedOutAt: row ? (num(row, "signedOutAt") ?? 0) : 0,
+  deleted: row !== undefined && num(row, "deletedAt") !== undefined,
+});
+// Longer than an access token lives (60 minutes) plus clock skew.
+export const deletionFenceSeconds = 2 * 60 * 60;
+
+/**
+ * A query is not a snapshot, so a push that commits while it runs can show up half applied.
+ * Every change up to the counter read before the query is visible to it, so the cursor
+ * never moves past that counter; later changes come again on the next pull.
+ */
+export function pullCursor(
+  since: number,
+  counter: number,
+  lastSeq: number | undefined,
+  more: boolean,
+) {
+  const settled = Math.max(since, counter);
+  return more && lastSeq !== undefined ? Math.min(lastSeq, settled) : settled;
+}
 
 /**
  * Last writer wins by the time the user made the change, not arrival order, so
