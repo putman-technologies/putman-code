@@ -94,7 +94,17 @@ export const preservation = Layer.effect(
               : yield* sql<BrainEntry>`SELECT e.* FROM second_brain_entries e WHERE next_attempt IS NOT NULL AND kind='checkpoint'
         AND (checkpoint_ref IN (SELECT value FROM json_each(${requested})) OR parent_ref IN (SELECT value FROM json_each(${requested}))) ORDER BY recorded_at`;
           const attachments = kind === "attachment" ? new Set(ids) : undefined;
-          for (const entry of rows) yield* captureEntry(entry, attachments);
+          // Best effort: an unreadable source must not block the rollback or cleanup that asked.
+          for (const entry of rows)
+            yield* captureEntry(entry, attachments).pipe(
+              Effect.catch((cause) =>
+                Effect.logWarning("Second Brain could not preserve a source before removal", {
+                  kind,
+                  sourceId: entry.source_id,
+                  cause,
+                }),
+              ),
+            );
         },
         Effect.provide(services),
         Effect.mapError((cause) => new BrainFileError({ cause })),

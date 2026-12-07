@@ -71,6 +71,8 @@ it.layer(
         yield* Effect.gen(function* () {
           const preserve = yield* Brain.PreserveSources;
           yield* preserve.beforeRemoval("attachment", [attachment.id]);
+          // A source that cannot be copied must not block the removal that asked for it.
+          yield* preserve.beforeRemoval("attachment", [second.id]);
         }).pipe(Effect.provide(Brain.preservation));
         yield* fs.remove(config.attachmentsDir + "/" + attachment.id + ".pdf");
         yield* Brain.capturePending();
