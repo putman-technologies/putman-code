@@ -25,9 +25,9 @@ function table(rows: number, pageSize: number) {
     listKeys: (_sub, start) =>
       Effect.sync(() => {
         const sorted = [...stored.keys()].sort();
-        const from = start
-          ? sorted.indexOf(String(start["sk"] && "S" in start["sk"] ? start["sk"].S : "")) + 1
-          : 0;
+        // Like ExclusiveStartKey: start after that key, even once it has been deleted.
+        const after = start?.["sk"] && "S" in start["sk"] ? start["sk"].S : null;
+        const from = after === null ? 0 : sorted.filter((sk) => sk <= after).length;
         const page = sorted.slice(from, from + pageSize);
         events.push(`list ${page.length}`);
         const last = page.at(-1);
