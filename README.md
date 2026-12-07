@@ -12,7 +12,7 @@ Projects and thread history are stored under `~/.putman-code/userdata`. Your rep
 
 PutmanCode discards product analytics and keeps project token and cost reports in your environment. See [PutmanCode telemetry](./docs/user/telemetry.md) for diagnostics and notification settings.
 
-The Projects list stays above the thread list. Select a project to filter its chats, or use its pencil button to start a chat there. The badge beside each project follows its latest coordinator handoff and refreshes every minute. **Needs review** covers unlinked work, approvals, and failed checks. **CI running** follows pending GitHub checks. After merge, **Awaiting deploy** changes to **Deployed** when GitHub records a successful deployment for that merge commit in the Production or Prod environment.
+The Projects list stays above the thread list. Select a project to filter its chats, or use its pencil button to start a chat there. Right-click a project and choose **Open project GitHub** to see its open pull requests and what is live in production.
 
 ## Sharing Mac updates
 
