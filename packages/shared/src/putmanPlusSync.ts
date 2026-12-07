@@ -233,6 +233,8 @@ export function createPutmanPlusClient(options: ClientOptions) {
   let again = false;
   let lastSyncedAt: number | null = null;
   let generation = 0;
+  // Bumped on unlock, so a sync that started while locked can't save over the reset cursor.
+  let keyEpoch = 0;
   let accountKey: Uint8Array | null = null;
   let keys: "ready" | "locked" | "missing" = "missing";
   const encryptedCollections = new Set(
@@ -336,8 +338,11 @@ export function createPutmanPlusClient(options: ClientOptions) {
     }
   }
 
-  const save = (state: PutmanPlusSyncState, started: number) => {
-    if (started !== generation) return false;
+  const save = (
+    state: PutmanPlusSyncState,
+    started: { readonly generation: number; readonly keyEpoch: number },
+  ) => {
+    if (started.generation !== generation || started.keyEpoch !== keyEpoch) return false;
     options.storage.writeState(state);
     return true;
   };
@@ -362,7 +367,7 @@ export function createPutmanPlusClient(options: ClientOptions) {
   }
 
   async function syncOnce() {
-    const started = generation;
+    const started = { generation, keyEpoch };
     await checkKeys();
     let state = recordLocal();
     let more = true;
@@ -521,9 +526,12 @@ export function createPutmanPlusClient(options: ClientOptions) {
       session = next ? { ...rest, accountKey: toBase64(next) } : rest;
       await options.storage.writeSession(session);
     }
+    if (!next) return;
     // Pull everything again, so encrypted items skipped while locked get their turn.
+    keyEpoch++;
     const state = options.storage.readState();
-    if (next && state) options.storage.writeState({ ...state, cursor: 0 });
+    if (state) options.storage.writeState({ ...state, cursor: 0 });
+    if (running) again = true;
   }
 
   const readKeys = () => api<PutmanPlusKeysResponse>("GET", "/v1/keys");
