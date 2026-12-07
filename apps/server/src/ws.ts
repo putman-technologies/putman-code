@@ -2061,7 +2061,7 @@ export const layerWsRpc = (
             projectService,
             threadManagement,
             pullRequests,
-            vcsStatusBroadcaster.refreshLocalStatus,
+            vcsStatusBroadcaster.getLocalStatus,
             boardActor,
             github,
           ),
@@ -2071,7 +2071,7 @@ export const layerWsRpc = (
             sql,
             projectService,
             threadManagement,
-            vcsStatusBroadcaster.refreshLocalStatus,
+            vcsStatusBroadcaster.getLocalStatus,
           ),
         [ORCHESTRATION_V2_WS_METHODS.coordinatorBoardAction]: (input) =>
           actOnCoordinatorBoard(
