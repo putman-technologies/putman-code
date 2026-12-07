@@ -45,9 +45,19 @@ function safeName(name: string) {
       .replace(/^[. ]+|[. ]+$/g, "") || "file"
   );
 }
-export function brainFilePath(stateDir: string, project: string, fileKey: string, name: string) {
-  return NodePath.join(stateDir, "second-brain", hash(project), fileKey, "file-" + safeName(name));
+export function brainProjectDirectory(stateDir: string, project: string) {
+  return NodePath.join(stateDir, "second-brain", hash(project));
 }
+/** Null unless the key is one this module minted, so a stored value can never leave the folder. */
+export function brainFileKeyDirectory(stateDir: string, project: string, fileKey: string) {
+  return /^[a-f0-9]{64}$/.test(fileKey)
+    ? NodePath.join(brainProjectDirectory(stateDir, project), fileKey)
+    : null;
+}
+export function brainFilePath(stateDir: string, project: string, fileKey: string, name: string) {
+  return NodePath.join(brainProjectDirectory(stateDir, project), fileKey, "file-" + safeName(name));
+}
+export const newNoteId = () => NodeCrypto.randomUUID();
 export async function captureBrainFiles(
   entry: BrainEntry,
   directories: { stateDir: string; attachmentsDir: string },

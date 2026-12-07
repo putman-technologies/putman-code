@@ -1,4 +1,4 @@
-import { WorkspacePageError } from "@t3tools/contracts";
+import { SecondBrainError, WorkspacePageError } from "@t3tools/contracts";
 import * as SecondBrain from "./project/SecondBrain.ts";
 import { requestLyd } from "./project/lydWorker.ts";
 import * as LydProcessRunner from "./processRunner.ts";
@@ -1966,6 +1966,19 @@ export const layerWsRpc = (
         },
       );
 
+      const secondBrain = yield* SecondBrain.SecondBrain;
+      const brainRpc = <A>(
+        effect: Effect.Effect<A, SecondBrainError | SecondBrain.SecondBrainStorageError>,
+      ) =>
+        effect.pipe(
+          Effect.catchTags({
+            SecondBrainStorageError: (cause) =>
+              Effect.logWarning("Second Brain request failed", { cause }).pipe(
+                Effect.andThen(Effect.fail(new SecondBrainError({ reason: "unavailable" }))),
+              ),
+          }),
+        );
+
       const mutateProject = Effect.fn("ws.projects.mutate")(function* (mutation: ProjectMutation) {
         return yield* mutateProjectWithClone(projectService, projectCloneTracker, mutation);
       });
@@ -1982,23 +1995,22 @@ export const layerWsRpc = (
         [WS_METHODS.issuesUpdate]: (input) => issues.update(input),
         [WS_METHODS.issuesSetState]: (input) => issues.setState(input),
         [WS_METHODS.issuesReact]: (input) => issues.react(input),
-        [WS_METHODS.brainBrowse]: ({ projectId, query, offset }) =>
-          SecondBrain.recall(projectId, query, offset, 16).pipe(
-            Effect.provideService(SqlClient.SqlClient, sql),
-            Effect.provideService(ServerConfig.ServerConfig, config),
-            Effect.map(({ enabled, entries }) => ({
-              enabled,
-              hasMore: entries.length > 15,
-              entries: entries.slice(0, 15).map(({ copies, ...entry }) => ({
-                ...entry,
-                files: copies.map((copy) => copy.name),
-              })),
-            })),
-            Effect.mapError(
-              () =>
-                new WorkspacePageError({ message: "Could not read the saved project history." }),
+        [WS_METHODS.brainBrowse]: (input) =>
+          secondBrain
+            .browse(input)
+            .pipe(
+              Effect.mapError(
+                () =>
+                  new WorkspacePageError({ message: "Could not read the saved project history." }),
+              ),
             ),
-          ),
+        [WS_METHODS.brainGraph]: ({ projectId }) => brainRpc(secondBrain.graph(projectId)),
+        [WS_METHODS.brainNote]: (input) => brainRpc(secondBrain.note(input)),
+        [WS_METHODS.brainSearch]: (input) => brainRpc(secondBrain.search(input)),
+        [WS_METHODS.brainSaveNote]: (input) => brainRpc(secondBrain.saveNote(input)),
+        [WS_METHODS.brainDeleteNote]: (input) => brainRpc(secondBrain.deleteNote(input)),
+        [WS_METHODS.brainDeleteEntry]: (input) => brainRpc(secondBrain.deleteEntry(input)),
+        [WS_METHODS.brainClear]: ({ projectId }) => brainRpc(secondBrain.clear(projectId)),
         [WS_METHODS.lydRequest]: ({ action }) =>
           requestLyd(action).pipe(Effect.provide(LydProcessRunner.layer)),
         [WS_METHODS.issueTrackersList]: () => issueTrackers.list,
@@ -3657,7 +3669,7 @@ export const layerWsRpc = (
         yield* OtherWsRpcGroup.toHandlers(otherHandlers),
       );
     }),
-  );
+  ).pipe(Layer.provide(SecondBrain.layer));
 
 // Default socket-level Defect frames end every pending client request.
 export const WS_RPC_SERVER_OPTIONS = {

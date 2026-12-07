@@ -171,6 +171,8 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   projectCloneTracking: Schema.optionalKey(Schema.Boolean),
   /** Server keeps `pinned` and `archived` from project.update. Older servers drop them. */
   projectSecondBrain: Schema.optionalKey(Schema.Boolean),
+  /** Server answers Second Brain notes, map, cross-project search and clearing. */
+  secondBrainNotes: Schema.optionalKey(Schema.Boolean),
   projectOrganization: Schema.optionalKey(Schema.Boolean),
   /** Server answers projects.listIgnoredFiles. */
   ignoredFileListing: Schema.optionalKey(Schema.Boolean),

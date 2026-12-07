@@ -227,11 +227,20 @@ describe("runMigrations", () => {
           (100, 'CoordinatorHandoffs'), (101, 'CoordinatorQueue'),
           (102, 'CoordinatorTeam'), (103, 'ProjectSecondBrain')
       `;
+      // Those builds kept Second Brain history after its project was deleted.
+      yield* sql`INSERT INTO projection_projects(project_id,title,workspace_root,scripts_json,created_at,updated_at,deleted_at)
+        VALUES('gone','gone','/repo','[]','1','1','2')`;
+      yield* sql`INSERT INTO second_brain_entries(project_id,kind,source_id,thread_id,recorded_at,body,files_json)
+        VALUES('gone','user','message','thread','1','private','[]')`;
 
       yield* runMigrations();
 
       assert.deepStrictEqual(yield* history, migrationManifest);
       assert.deepStrictEqual(yield* putmanCodeHistory, putmanCodeMigrationManifest);
+      assert.deepStrictEqual(yield* sql`SELECT project_id FROM second_brain_entries`, []);
+      assert.deepStrictEqual(yield* sql`SELECT project_id FROM second_brain_purges`, [
+        { project_id: "gone" },
+      ]);
     }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
   );
 

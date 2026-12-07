@@ -284,6 +284,7 @@ export const make = Effect.gen(function* () {
       environmentIcon: true,
       projectCloneTracking: true,
       projectSecondBrain: true,
+      secondBrainNotes: true,
       projectOrganization: true,
       ignoredFileListing: true,
       ignoredFileSearch: true,

@@ -19,6 +19,11 @@ import { WS_METHODS } from "./rpc.ts";
 /** Incremental client enforcement; the server still authorizes every request. */
 export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.lydRequest]: AuthPersonalAssistantScope,
+  // Editing or clearing saved project memory changes what agents recall, like operating a thread.
+  [WS_METHODS.brainSaveNote]: AuthOrchestrationOperateScope,
+  [WS_METHODS.brainDeleteNote]: AuthOrchestrationOperateScope,
+  [WS_METHODS.brainDeleteEntry]: AuthOrchestrationOperateScope,
+  [WS_METHODS.brainClear]: AuthOrchestrationOperateScope,
   [WS_METHODS.providerAuthRemoveMethod]: AuthProvidersManageScope,
   [WS_METHODS.previewClose]: AuthPreviewOperateScope,
   // Stopping a server signals its processes, as closing a terminal does.

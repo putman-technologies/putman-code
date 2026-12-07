@@ -6,6 +6,7 @@ import CoordinatorHandoffs from "./Migrations/PutmanCode/001_CoordinatorHandoffs
 import CoordinatorQueue from "./Migrations/PutmanCode/002_CoordinatorQueue.ts";
 import CoordinatorTeam from "./Migrations/PutmanCode/003_CoordinatorTeam.ts";
 import ProjectSecondBrain from "./Migrations/PutmanCode/004_ProjectSecondBrain.ts";
+import SecondBrainNotes from "./Migrations/PutmanCode/006_SecondBrainNotes.ts";
 
 /**
  * PutmanCode's own schema changes keep a separate ledger. The upstream migrator runs only ids
@@ -19,6 +20,7 @@ const putmanCodeMigrationEntries = [
   [2, "CoordinatorQueue", CoordinatorQueue],
   [3, "CoordinatorTeam", CoordinatorTeam],
   [4, "ProjectSecondBrain", ProjectSecondBrain],
+  [6, "SecondBrainNotes", SecondBrainNotes],
 ] as const;
 
 export const putmanCodeMigrationManifest = putmanCodeMigrationEntries.map(
