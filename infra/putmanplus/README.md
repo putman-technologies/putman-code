@@ -19,20 +19,24 @@ lives in one DynamoDB table partitioned by Cognito `sub`.
 ## Deploy
 
 Needs AWS credentials for the target account in the environment and a Cloudflare API token with
-DNS edit on `putmantech.com`.
+DNS edit on `putmantech.com`. Cognito refuses an SES sender that is not verified yet, so the first
+deploy of a new account goes in three steps:
 
 ```sh
 cd infra/putmanplus
-npx alchemy provider aws bootstrap --region us-east-1   # once per account
-AWS_REGION=us-east-1 vp run deploy
-CLOUDFLARE_API_TOKEN=... node scripts/cloudflare-dkim.ts <the three dkimTokens from the deploy output>
+export AWS_REGION=us-east-1   # plus AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY
+node scripts/bootstrap-assets.ts                                # once per account
+npx alchemy deploy --stage prod --include EmailIdentity          # prints dkimTokens
+CLOUDFLARE_API_TOKEN=... node scripts/cloudflare-dkim.ts <the three dkimTokens>
+# wait until SES shows the domain verified (usually minutes), then:
+npx alchemy deploy --stage prod
 ```
 
-Then:
+`scripts/bootstrap-assets.ts` stands in for `alchemy provider aws bootstrap`, which only accepts SSO
+or console-login profiles. Copy the `userPoolId`, `clientId`, `apiUrl` and `socketUrl` outputs into
+the apps' PutmanPlus cloud config.
 
-1. Wait for `dkimStatus` to read `SUCCESS` on a redeploy (usually minutes after the DNS records).
-2. Request SES production access for the account. Until then Cognito can only email verified
-   addresses.
-3. Copy `userPoolId`, `clientId`, `apiUrl` and `socketUrl` into the apps' PutmanPlus cloud config.
+Until AWS grants SES production access for the account, Cognito can only email verified
+addresses, so public sign-up needs that request approved first.
 
 The table and user pool have deletion protection on; `alchemy destroy` will not remove user data.

@@ -321,6 +321,9 @@ export default class Api extends AWS.Lambda.Function<Api>()(
             Effect.as({ statusCode: 500 }),
           ),
         ),
+        Effect.tap((result) =>
+          Effect.logInfo("PutmanPlus socket connect", { status: result.statusCode }),
+        ),
       ),
     );
     // Clients ping to stay under API Gateway's 10-minute idle timeout; stale rows expire by TTL.
