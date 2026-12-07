@@ -1,9 +1,10 @@
 import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vite-plus/test";
 
-import { PutmanPlusChange, putmanPlusValueBytes } from "./putmanPlus.ts";
+import { PutmanPlusChange, PutmanPlusPushRequest, putmanPlusValueBytes } from "./putmanPlus.ts";
 
 const utf8 = (value: string) => new TextEncoder().encode(value).length;
+const decodePush = Schema.decodeUnknownExit(PutmanPlusPushRequest);
 
 describe("putmanPlusValueBytes", () => {
   it.each([
@@ -26,7 +27,15 @@ describe("PutmanPlusChange", () => {
   it("rejects unpaired surrogates, which only a malformed client sends", () => {
     expect(decode(change("a\uD800b"))._tag).toBe("Failure");
     expect(decode(change("😀"))._tag).toBe("Success");
-    // JSON.stringify escapes them, so real values stay valid.
-    expect(decode(change(JSON.stringify("a\uD800b")))._tag).toBe("Success");
+  });
+
+  it("accepts a setting holding an unpaired surrogate after a real request round trip", () => {
+    // Apps send each value as JSON text inside a JSON body, as putmanPlusSync does.
+    const value = JSON.stringify("a\uD800b");
+    const received = JSON.parse(
+      JSON.stringify({ deviceId: "device-aaaaaaaa", changes: [change(value)] }),
+    ) as { changes: unknown[] };
+    expect(decodePush(received)._tag).toBe("Success");
+    expect(JSON.parse((received.changes[0] as { value: string }).value)).toBe("a\uD800b");
   });
 });
