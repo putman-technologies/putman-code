@@ -1,7 +1,7 @@
 import type { PutmanPlusChange, PutmanPlusItem } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { itemKey, itemRow, planPush, pullCursor, readItem } from "./store.ts";
+import { acceptsToken, itemKey, itemRow, planPush, pullCursor, readItem } from "./store.ts";
 
 const change = (id: string, changedAt: number, value: string | null = "x"): PutmanPlusChange => ({
   collection: "setting",
@@ -61,5 +61,26 @@ describe("pullCursor", () => {
   it("moves to the counter when nothing is left and never goes backwards", () => {
     expect(pullCursor(3, 10, undefined, false)).toBe(10);
     expect(pullCursor(12, 10, undefined, false)).toBe(12);
+  });
+});
+
+describe("acceptsToken", () => {
+  const account = { counter: 3, signedOutAt: 0, deleted: false };
+
+  it("accepts tokens when the account was never signed out everywhere", () => {
+    expect(acceptsToken(account, 1_700_000_000)).toBe(true);
+  });
+
+  it("rejects tokens from before and from the same second as sign out everywhere", () => {
+    const signedOut = { ...account, signedOutAt: 1_700_000_100 };
+    expect(acceptsToken(signedOut, 1_700_000_099)).toBe(false);
+    expect(acceptsToken(signedOut, 1_700_000_100)).toBe(false);
+    expect(acceptsToken(signedOut, 1_700_000_101)).toBe(true);
+  });
+
+  it("rejects every token once deletion starts, except to finish deleting", () => {
+    const deleting = { ...account, deleted: true };
+    expect(acceptsToken(deleting, 1_700_000_000)).toBe(false);
+    expect(acceptsToken(deleting, 1_700_000_000, true)).toBe(true);
   });
 });

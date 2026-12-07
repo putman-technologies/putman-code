@@ -109,7 +109,7 @@ export default class Api extends AWS.Lambda.Function<Api>()(
     ) {
       const { sub, issuedAt } = yield* verify(token);
       const account = yield* readAccount(sub);
-      if (issuedAt < account.signedOutAt || (account.deleted && !options?.duringDeletion))
+      if (!Store.acceptsToken(account, issuedAt, options?.duringDeletion))
         return yield* new Unauthorized();
       return { sub, account };
     });
