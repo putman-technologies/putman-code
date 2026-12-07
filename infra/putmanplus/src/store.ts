@@ -97,6 +97,17 @@ export const readAccount = (row: Row | undefined) => ({
   signedOutAt: row ? (num(row, "signedOutAt") ?? 0) : 0,
   deleted: row !== undefined && num(row, "deletedAt") !== undefined,
 });
+/**
+ * Whether a verified access token may still act on the account. `iat` has one-second
+ * resolution, so a token minted in the same second as "sign out everywhere" counts as revoked;
+ * a device that signed in again that second gets a 401 and succeeds after refreshing.
+ */
+export const acceptsToken = (
+  account: ReturnType<typeof readAccount>,
+  issuedAt: number,
+  duringDeletion = false,
+) => issuedAt > account.signedOutAt && (!account.deleted || duringDeletion);
+
 // Longer than an access token lives (60 minutes) plus clock skew.
 export const deletionFenceSeconds = 2 * 60 * 60;
 const meta = (sub: string) => ({ pk: s(userKey(sub)), sk: s(metaKey) });
