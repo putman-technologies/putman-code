@@ -14,6 +14,7 @@ import type { EnvironmentPresentation } from "~/state/environments";
 import { usePreparedConnection } from "~/state/session";
 import { isDesktopLocalConnectionTarget } from "~/connection/desktopLocal";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
+import { useSettingsSearchTarget } from "./settingsLayout";
 import { m, type MessageResolver } from "../../i18n/messages";
 
 const T3_CONNECT_NAME = "T3 Connect";
@@ -79,9 +80,12 @@ export function EnvironmentRow({
   below,
   detail,
   dimmed = false,
+  targetId,
   className,
   children,
 }: {
+  /** Lets a settings link (`#targetId`) scroll to and highlight this row. */
+  readonly targetId?: string;
   readonly kind: EnvironmentMachineKind;
   readonly label: string;
   readonly subtitle: ReactNode;
@@ -91,8 +95,12 @@ export function EnvironmentRow({
   readonly className?: string;
   readonly children?: ReactNode;
 }) {
+  const targetRef = useSettingsSearchTarget<HTMLDivElement>(targetId);
   return (
     <div
+      id={targetId}
+      ref={targetRef}
+      tabIndex={targetId ? -1 : undefined}
       className={cn(
         "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 px-3 py-2.5 sm:px-4",
         className,
