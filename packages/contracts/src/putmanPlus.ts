@@ -29,7 +29,8 @@ const Base64 = (max: number) =>
 const isHighSurrogate = (code: number) => code >= 0xd800 && code < 0xdc00;
 const isLowSurrogate = (code: number) => code >= 0xdc00 && code < 0xe000;
 
-// JSON.stringify escapes unpaired surrogates, so only a malformed client sends one raw.
+// A value is JSON text, which JSON.stringify writes with unpaired surrogates as \u escapes.
+// Only a client that skips that encoding sends one raw, and DynamoDB would reject it.
 const isWellFormed = (value: string) => {
   for (let index = 0; index < value.length; index++) {
     const code = value.charCodeAt(index);
