@@ -1,8 +1,16 @@
-import type { PutmanPlusDevice } from "@t3tools/contracts";
+import type { EnvironmentId, PutmanPlusDevice } from "@t3tools/contracts";
 import { PutmanPlusAuthError, type PutmanPlusAuthErrorCode } from "@t3tools/shared/putmanPlusAuth";
 import { useGT } from "gt-react";
 import { useState, type FormEvent } from "react";
-import { putmanPlus, putmanPlusDevice, usePutmanPlusStatus } from "../../account/putmanPlus";
+import {
+  cloneSyncedProject,
+  forgetSyncedProject,
+  putmanPlus,
+  putmanPlusDevice,
+  usePutmanPlusProjectSuggestions,
+  usePutmanPlusStatus,
+} from "../../account/putmanPlus";
+import { useEnvironments } from "../../state/environments";
 import {
   AlertDialog,
   AlertDialogClose,
@@ -14,6 +22,7 @@ import {
 } from "../ui/alert-dialog";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 
 type Mode = "signIn" | "signUp" | "confirm" | "forgot" | "reset";
 type Gt = ReturnType<typeof useGT>;
@@ -237,12 +246,94 @@ function Devices() {
                 variant="ghost"
                 onClick={() => void putmanPlus.forgetDevice(device.id).then(load)}
               >
-                {gt("Forget", { $context: "verb, removes a device from the list" })}
+                {gt("Forget", { $context: "verb, removes an item from a list" })}
               </Button>
             )}
           </li>
         ))}
       </ul>
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function SyncedProjects() {
+  const gt = useGT();
+  const projects = usePutmanPlusProjectSuggestions();
+  const { environments } = useEnvironments();
+  const [chosen, setChosen] = useState<EnvironmentId | null>(null);
+  const [status, setStatus] = useState("");
+  const [error, setError] = useState("");
+  const target =
+    environments.find((environment) => environment.environmentId === chosen) ?? environments[0];
+  // Keep the clone status on screen after its project leaves the list.
+  if ((projects.length === 0 && !status) || !target) return null;
+  return (
+    <div className="grid gap-2">
+      <h3 className="text-sm font-medium">{gt("Projects from your other devices")}</h3>
+      {environments.length > 1 && (
+        <Select
+          value={target.environmentId}
+          onValueChange={(value) => {
+            if (value) setChosen(value);
+          }}
+          items={environments.map((environment) => ({
+            value: environment.environmentId,
+            label: environment.label,
+          }))}
+        >
+          <SelectTrigger size="sm" aria-label={gt("Machine to clone projects to")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectPopup>
+            {environments.map((environment) => (
+              <SelectItem key={environment.environmentId} value={environment.environmentId}>
+                {environment.label}
+              </SelectItem>
+            ))}
+          </SelectPopup>
+        </Select>
+      )}
+      <ul className="grid gap-1 text-sm">
+        {projects.map((project) => (
+          <li key={project.id} className="flex items-center justify-between gap-2">
+            <span className="min-w-0 truncate">
+              {project.title}
+              <span className="text-muted-foreground">
+                {" · "}
+                {project.id}
+              </span>
+            </span>
+            <span className="flex shrink-0 gap-1">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setError("");
+                  cloneSyncedProject(project, target.environmentId).then(
+                    (path) => setStatus(gt("Cloning into {path}…", { path })),
+                    (cause: unknown) => setError(describe(gt, cause)),
+                  );
+                }}
+              >
+                {gt("Clone here")}
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => forgetSyncedProject(project.id)}>
+                {gt("Forget", { $context: "verb, removes an item from a list" })}
+              </Button>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {status && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {status}
+        </p>
+      )}
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
@@ -352,6 +443,7 @@ function SignedIn({ email }: { readonly email: string }) {
         </Button>
       </div>
       {changing && <ChangePassword onDone={() => setChanging(false)} />}
+      <SyncedProjects />
       <div>
         <Devices />
       </div>

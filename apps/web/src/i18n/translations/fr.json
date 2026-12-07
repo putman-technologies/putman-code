@@ -12215,7 +12215,6 @@
   "cdfdc3c6e3c56d2c": "Envoyer un nouveau code",
   "d7cf4cca2c4a18e4": "Retour à la connexion",
   "2ef3620d5439e307": "Afficher les appareils",
-  "3569e1e970662cae": "Oublier",
   "60148fb7e501a384": "Mot de passe actuel",
   "07c1162f1cfdff2f": "Changer le mot de passe",
   "af60defb50177f81": "Synchronisation…",
@@ -12228,5 +12227,10 @@
   "7c2e06c22290fdd0": "Supprimer le compte",
   "60df21ef81894cd2": "Supprimer votre compte PutmanPlus ?",
   "a88d30038a4fc0fb": "Le compte et tout ce qui y est synchronisé seront définitivement supprimés. Les réglages déjà présents sur cet appareil sont conservés.",
-  "e9a32b12595b84fe": "PutmanPlus (facultatif)"
+  "e9a32b12595b84fe": "PutmanPlus (facultatif)",
+  "768fec6445a0f0da": "Oublier",
+  "71dcf0497aecc144": "Projets de vos autres appareils",
+  "04106f06fa19a94a": "Machine où cloner les projets",
+  "76585ab45d5958df": "Clonage dans {path}…",
+  "3c1087cba11c0e12": "Cloner ici"
 }

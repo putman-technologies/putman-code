@@ -21,10 +21,15 @@ does not have yet, such as a server only that device knows.
 | Chat, diff, sidebar, composer, browser, speech and accessibility preferences | Fonts, microphones, notification permission, the SnapShot shortcut and browser profiles |
 | Theme, light/dark mode and your custom themes                                | Custom themes over 60 KB                                                                |
 | Saved SSH and HTTPS server addresses and the assistant's host                | SSH keys, pairing codes and provider sign-ins                                           |
+| The list of projects that have a git remote                                  | The project files, which each device clones                                             |
 
 Saved servers appear as suggestions under **Add environment**. Connect each device with its own
-SSH key or a fresh pairing code. Keyboard shortcuts and projects live on each host, so every device
-connected to that host already shares them.
+SSH key or a fresh pairing code.
+
+Projects with a git remote sync as a list. On a device whose environments don't have one yet, it
+appears under **Settings → General → PutmanPlus → Projects from your other devices**. Choose
+**Clone here** to clone it into that environment's usual project folder. Keyboard shortcuts live on
+each host, so every device connected to that host already shares them.
 
 If two devices change the same setting, the later change wins. Changes made offline sync when the
 device reconnects, unless a newer change was made elsewhere in the meantime.

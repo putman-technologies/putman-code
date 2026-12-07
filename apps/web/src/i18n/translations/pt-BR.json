@@ -12214,7 +12214,6 @@
   "cdfdc3c6e3c56d2c": "Enviar um novo código",
   "d7cf4cca2c4a18e4": "Voltar para entrar",
   "2ef3620d5439e307": "Mostrar dispositivos",
-  "3569e1e970662cae": "Esquecer",
   "60148fb7e501a384": "Senha atual",
   "07c1162f1cfdff2f": "Alterar senha",
   "af60defb50177f81": "Sincronizando…",
@@ -12227,5 +12226,10 @@
   "7c2e06c22290fdd0": "Excluir conta",
   "60df21ef81894cd2": "Excluir sua conta do PutmanPlus?",
   "a88d30038a4fc0fb": "Isso exclui permanentemente a conta e tudo o que foi sincronizado com ela. As configurações já presentes neste dispositivo permanecem.",
-  "e9a32b12595b84fe": "PutmanPlus (opcional)"
+  "e9a32b12595b84fe": "PutmanPlus (opcional)",
+  "768fec6445a0f0da": "Esquecer",
+  "71dcf0497aecc144": "Projetos dos seus outros dispositivos",
+  "04106f06fa19a94a": "Máquina para clonar os projetos",
+  "76585ab45d5958df": "Clonando em {path}…",
+  "3c1087cba11c0e12": "Clonar aqui"
 }

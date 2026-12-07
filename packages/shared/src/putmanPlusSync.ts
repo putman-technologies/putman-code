@@ -11,6 +11,7 @@ import type {
   PutmanPlusPullResponse,
   PutmanPlusPushResponse,
 } from "@t3tools/contracts";
+import { cloneUrlRepositoryPath } from "./cloneUrl.ts";
 import {
   createPutmanPlusAuth,
   PutmanPlusAuthError,
@@ -54,6 +55,15 @@ export const emptySyncState: PutmanPlusSyncState = {
 };
 
 export const syncKey = (collection: string, id: string) => `${collection}#${id}`;
+
+/** One id per repository, however a device spells its remote: SSH or HTTPS, with or without .git. */
+export function syncedProjectId(remoteUrl: string) {
+  const path = cloneUrlRepositoryPath(remoteUrl) ?? remoteUrl;
+  return path
+    .toLowerCase()
+    .replace(/[^a-z0-9._:@/+=-]/g, "-")
+    .slice(0, 200);
+}
 const splitKey = (key: string) => {
   const index = key.indexOf("#");
   return { collection: key.slice(0, index) as PutmanPlusCollection, id: key.slice(index + 1) };

@@ -145,6 +145,13 @@ export const PutmanPlusServer = Schema.Union([
 ]);
 export type PutmanPlusServer = typeof PutmanPlusServer.Type;
 
+/** A project with a git remote, so another device can offer to clone it. */
+export const PutmanPlusProject = Schema.Struct({
+  title: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(200)),
+  remoteUrl: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(500)),
+});
+export type PutmanPlusProject = typeof PutmanPlusProject.Type;
+
 /** Desktop keeps the signed-in session encrypted with the OS keychain via the main process. */
 export const PutmanPlusSessionAction = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("read") }),

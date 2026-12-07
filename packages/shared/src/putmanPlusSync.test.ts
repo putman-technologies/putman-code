@@ -7,6 +7,7 @@ import {
   mergeRemote,
   settlePush,
   syncKey,
+  syncedProjectId,
   type PutmanPlusSyncState,
 } from "./putmanPlusSync.ts";
 
@@ -94,5 +95,14 @@ describe("PutmanPlus sync", () => {
     const raced = settlePush(editedAgain, [{ key, value: '"narrow"', changedAt: 10 }], []);
     expect(raced.state.known[key]).toBe('"narrow"');
     expect(raced.state.pending[key]).toEqual({ value: '"tiny"', changedAt: 30 });
+  });
+
+  it("gives one project id to SSH and HTTPS remotes of the same repository", () => {
+    expect(syncedProjectId("git@github.com:Putman-Technologies/putman-code.git")).toBe(
+      "github.com/putman-technologies/putman-code",
+    );
+    expect(syncedProjectId("https://github.com/putman-technologies/putman-code")).toBe(
+      "github.com/putman-technologies/putman-code",
+    );
   });
 });

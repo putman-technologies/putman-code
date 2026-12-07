@@ -1,17 +1,33 @@
 import {
   ClientSettingsPatch,
+  PutmanPlusProject,
   PutmanPlusServer,
   type ClientSettings,
+  type EnvironmentId,
   type PutmanPlusDeviceRegistration,
 } from "@t3tools/contracts";
 import {
+  getAddProjectInitialQuery,
+  getCloneDestinationPath,
+  getCloneDirectoryPath,
+} from "@t3tools/client-runtime/operations/projects";
+import { runAtomCommand, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import {
   createPutmanPlusClient,
+  syncedProjectId,
   type PutmanPlusAdapter,
   type PutmanPlusStatus,
 } from "@t3tools/shared/putmanPlusSync";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { useSyncExternalStore } from "react";
+import { m } from "../i18n/messages";
+import { newProjectId } from "../lib/utils";
+import { readProjects, useProjects } from "../state/entities";
+import { readEnvironment } from "../state/environments";
+import { environmentProjects } from "../state/projects";
+import { sourceControlEnvironment } from "../state/sourceControl";
 import { environmentCatalog } from "../connection/catalog";
 import {
   ensureClientSettingsHydrated,
@@ -22,6 +38,7 @@ import {
 import {
   readLocalStorageValue,
   subscribeLocalStorageKey,
+  useLocalStorage,
   writeLocalStorageValue,
 } from "../hooks/useLocalStorage";
 import {
@@ -258,6 +275,110 @@ export function suggestedAssistantHost() {
   return host;
 }
 
+const projectsKey = "putmancode:putmanplus:projects";
+const SavedProjects = Schema.Record(Schema.String, PutmanPlusProject);
+const isProject = Schema.is(PutmanPlusProject);
+const readSavedProjects = () => readLocalStorageValue(projectsKey, {}, SavedProjects);
+
+function connectedProjects() {
+  const projects = new Map<string, PutmanPlusProject>();
+  for (const project of readProjects()) {
+    const remoteUrl =
+      project.repositoryIdentity?.origin?.remoteUrl ??
+      project.repositoryIdentity?.locator.remoteUrl;
+    const record = { title: project.title, remoteUrl };
+    if (remoteUrl && isProject(record)) projects.set(syncedProjectId(remoteUrl), record);
+  }
+  return projects;
+}
+
+/** Like servers: removing a project from a host keeps it on the account; Forget removes it. */
+const projectsAdapter: PutmanPlusAdapter = {
+  collection: "project",
+  read() {
+    const projects = new Map(Object.entries(readSavedProjects()));
+    for (const [id, project] of connectedProjects()) projects.set(id, project);
+    return new Map([...projects].map(([id, project]) => [id, JSON.stringify(project)]));
+  },
+  apply(changes) {
+    writeLocalStorageValue(
+      projectsKey,
+      (saved) => {
+        const next = { ...saved };
+        for (const { id, value } of changes) {
+          const project: unknown = value === null ? null : JSON.parse(value);
+          if (isProject(project)) next[id] = project;
+          else delete next[id];
+        }
+        return next;
+      },
+      {},
+      SavedProjects,
+    );
+  },
+  subscribe(listener) {
+    const offProjects = subscribeAtomChanges(environmentProjects.projectsAtom, listener);
+    const offSaved = subscribeLocalStorageKey(projectsKey, listener);
+    return () => {
+      offProjects();
+      offSaved();
+    };
+  },
+};
+
+/** Synced projects that none of this device's environments have yet. */
+export function usePutmanPlusProjectSuggestions() {
+  const [saved] = useLocalStorage(projectsKey, {}, SavedProjects);
+  const projects = useProjects();
+  const here = new Set(
+    projects.flatMap((project) => {
+      const remoteUrl =
+        project.repositoryIdentity?.origin?.remoteUrl ??
+        project.repositoryIdentity?.locator.remoteUrl;
+      return remoteUrl ? [syncedProjectId(remoteUrl)] : [];
+    }),
+  );
+  return Object.entries(saved)
+    .filter(([id]) => !here.has(id))
+    .map(([id, project]) => ({ id, ...project }));
+}
+
+export function forgetSyncedProject(id: string) {
+  writeLocalStorageValue(
+    projectsKey,
+    (saved) => Object.fromEntries(Object.entries(saved).filter(([key]) => key !== id)),
+    {},
+    SavedProjects,
+  );
+}
+
+/** Clones a synced project into the environment's usual project folder. */
+export async function cloneSyncedProject(project: PutmanPlusProject, environmentId: EnvironmentId) {
+  const settings = readEnvironment(environmentId)?.serverConfig?.settings;
+  const destinationPath = getCloneDestinationPath(
+    getAddProjectInitialQuery(settings?.addProjectBaseDirectory),
+    getCloneDirectoryPath(project.remoteUrl, settings?.ghqCloneLayout === true),
+  );
+  const started = await runAtomCommand(
+    appAtomRegistry,
+    sourceControlEnvironment.startProjectClone,
+    {
+      environmentId,
+      input: {
+        projectId: newProjectId(),
+        title: project.title,
+        createdAt: new Date().toISOString(),
+        remoteUrl: project.remoteUrl,
+        destinationPath,
+      },
+    },
+    { label: "Clone synced project", reportFailure: false },
+  );
+  if (started._tag === "Failure")
+    throw new Error(thrownErrorMessage(squashAtomCommandFailure(started), m) ?? destinationPath);
+  return destinationPath;
+}
+
 function describeDevice(): PutmanPlusDeviceRegistration {
   const agent = navigator.userAgent;
   const os = /Mac/.test(agent)
@@ -282,7 +403,7 @@ export const putmanPlus = createPutmanPlusClient({
   deviceId: putmanPlusDevice.id,
   device: { name: putmanPlusDevice.name, platform: putmanPlusDevice.platform },
   storage: putmanPlusStorage,
-  adapters: [settingsAdapter, themeAdapter, serversAdapter],
+  adapters: [settingsAdapter, themeAdapter, serversAdapter, projectsAdapter],
 });
 
 export function usePutmanPlusStatus(): PutmanPlusStatus {
