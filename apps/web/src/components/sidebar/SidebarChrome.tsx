@@ -36,7 +36,11 @@ import { isSidebarUtilityPage, useNavigateToMainApp } from "./mainAppLocation";
 import { SidebarUsageBar } from "./SidebarUsageBar";
 import { SidebarThreadUndoNotice } from "./SidebarThreadUndoNotice";
 import { SidebarProviderUpdatePill } from "./SidebarProviderUpdatePill";
-import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUpdatePill";
+import {
+  SidebarUpdateArchitectureWarning,
+  SidebarUpdateManualInstallNotice,
+  SidebarUpdatePill,
+} from "./SidebarUpdatePill";
 import { observeResize } from "~/lib/observeResize";
 
 export const SidebarChromeHeader = memo(function SidebarChromeHeader({
@@ -275,6 +279,7 @@ export const SidebarChromeFooter = memo(function SidebarChromeFooter() {
     <SidebarFooter>
       <SidebarProviderUpdatePill />
       <SidebarUpdateArchitectureWarning />
+      <SidebarUpdateManualInstallNotice />
       <SidebarUtilityMenu />
       <SidebarUsageBar />
     </SidebarFooter>
