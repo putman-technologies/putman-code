@@ -14,11 +14,12 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
 import { HttpServerRequest } from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 
 import { bearer, makeTokenVerifier, Unauthorized } from "./auth.ts";
-import { Data, SocketApi, SocketStage, Users, UsersClient } from "./resources.ts";
+import { ChatBlobs, Data, SocketApi, SocketStage, Users, UsersClient } from "./resources.ts";
 import * as Store from "./store.ts";
 
 class HttpFailure extends Schema.TaggedError<HttpFailure>()("HttpFailure", {
@@ -33,6 +34,14 @@ const decode = <A>(schema: Schema.ConstraintDecoder<A>, value: unknown) =>
     Effect.mapError(() => new HttpFailure({ status: 400, message: "Invalid request body." })),
   );
 const isDeviceId = Schema.is(PutmanPlusDeviceId);
+// A function URL accepts at most 6 MB per request; this leaves room for JSON framing.
+const MAX_CHAT_BLOB = 5_000_000;
+const ChatUpload = Schema.Struct({
+  data: Schema.String.check(Schema.isMaxLength(MAX_CHAT_BLOB)),
+});
+const isBlobId = (value: string | undefined): value is string =>
+  value !== undefined && /^[a-f0-9]{64}$/.test(value);
+const chatKey = (sub: string, blobId: string) => `users/${sub}/chats/${blobId}`;
 
 export default class Api extends AWS.Lambda.Function<Api>()(
   "Api",
@@ -68,6 +77,12 @@ export default class Api extends AWS.Lambda.Function<Api>()(
     const transactWriteItems = yield* AWS.DynamoDB.TransactWriteItems(table);
     const tableName = yield* table.tableName;
     const admin = yield* AWS.Cognito.UserPoolAdmin(pool);
+    const blobs = yield* ChatBlobs;
+    const putObject = yield* AWS.S3.PutObject(blobs);
+    const getObject = yield* AWS.S3.GetObject(blobs);
+    const deleteObject = yield* AWS.S3.DeleteObject(blobs);
+    const listObjects = yield* AWS.S3.ListObjectsV2(blobs);
+    const deleteObjects = yield* AWS.S3.DeleteObjects(blobs);
     const connections = yield* AWS.ApiGatewayV2.ManageConnections(stage);
     const userPoolId = yield* pool.userPoolId;
     const clientId = yield* appClient.clientId;
@@ -241,6 +256,18 @@ export default class Api extends AWS.Lambda.Function<Api>()(
           requests = (result.UnprocessedItems?.[name] ?? []) as typeof requests;
         }
       }
+      let token: string | undefined;
+      do {
+        const page = yield* listObjects({
+          Prefix: `users/${sub}/`,
+          ...(token ? { ContinuationToken: token } : {}),
+        });
+        const objects = (page.Contents ?? []).flatMap((object) =>
+          object.Key ? [{ Key: object.Key }] : [],
+        );
+        if (objects.length > 0) yield* deleteObjects({ Delete: { Objects: objects, Quiet: true } });
+        token = page.IsTruncated ? page.NextContinuationToken : undefined;
+      } while (token);
       yield* admin.adminDeleteUser({ Username: sub });
     });
 
@@ -282,6 +309,29 @@ export default class Api extends AWS.Lambda.Function<Api>()(
         }
         if (method === "DELETE") {
           yield* deleteItem({ Key: { ...userPk(sub), sk: S(Store.deviceKey(id)) } });
+          return {};
+        }
+      }
+      if (resource === "chats" && isBlobId(id)) {
+        if (method === "PUT") {
+          const { data } = yield* decode(ChatUpload, yield* request.json);
+          yield* putObject({ Key: chatKey(sub, id), Body: data, ContentType: "text/plain" });
+          return {};
+        }
+        if (method === "GET") {
+          const object = yield* getObject({ Key: chatKey(sub, id) }).pipe(
+            Effect.catchTags({ NoSuchKey: () => failure(404, "No backup for this chat.") }),
+          );
+          if (!object.Body) return yield* failure(404, "No backup for this chat.");
+          const data = yield* Stream.mkString(Stream.decodeText(object.Body)).pipe(
+            Effect.mapError(
+              () => new HttpFailure({ status: 502, message: "Could not read the backup." }),
+            ),
+          );
+          return { data };
+        }
+        if (method === "DELETE") {
+          yield* deleteObject({ Key: chatKey(sub, id) });
           return {};
         }
       }
@@ -367,6 +417,11 @@ export default class Api extends AWS.Lambda.Function<Api>()(
         AWS.DynamoDB.BatchWriteItemHttp,
         AWS.DynamoDB.TransactWriteItemsHttp,
         AWS.Cognito.UserPoolAdminHttp,
+        AWS.S3.PutObjectHttp,
+        AWS.S3.GetObjectHttp,
+        AWS.S3.DeleteObjectHttp,
+        AWS.S3.ListObjectsV2Http,
+        AWS.S3.DeleteObjectsHttp,
         AWS.ApiGatewayV2.ManageConnectionsHttp,
         AWS.Lambda.WebSocketEventSource,
       ),

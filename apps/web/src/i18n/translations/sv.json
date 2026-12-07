@@ -12258,5 +12258,21 @@
   "c91645230cacb979": "API-nycklar som synkats hittills kan inte återställas. Nycklar som sparats på den här enheten laddas upp igen, och dina andra enheter måste låsas upp med ditt lösenord.",
   "af1ae6cb08878457": "Börja om",
   "4ebac998aa5d40fd": "Ny återställningsnyckel",
-  "0d8aff366094e22e": "Använd sparad nyckel"
+  "0d8aff366094e22e": "Använd sparad nyckel",
+  "f5114fb9c40fd929": "Du",
+  "649d1e2534341bbc": "Assistent",
+  "67733c48eaaec73a": "Plan",
+  "6db407a3a24a82d9": "Ändrad fil",
+  "fcd13147ce6865e3": "Det gick inte att öppna säkerhetskopian. Kontrollera anslutningen och försök igen.",
+  "60d6bd2315f527d3": "{count, plural, =1 {1 chattsäkerhetskopia} other {{count} chattsäkerhetskopior}}",
+  "f0b16c8c304ba072": "Säkerhetskopiera chattar från den här enheten",
+  "69dcbf403e81f9ee": "Chattsäkerhetskopior",
+  "996a34deebe99de6": "Totalkrypterade kopior av dina chattar, läsbara även när datorn som körde dem är avstängd.",
+  "b1b92e15268b569e": "Tillbaka till alla säkerhetskopior",
+  "b8d38ce9b0f6c4a4": "Det gick inte att radera säkerhetskopian. Försök igen.",
+  "23b3d5c5036465bd": "Radera säkerhetskopia",
+  "5385d07baa0b6a76": "Dekrypterar…",
+  "f32856f7dc7cbb57": "Sök i chattsäkerhetskopior",
+  "5bfb2be47688d04d": "Inga chattsäkerhetskopior ännu. Chattar säkerhetskopieras efter varje avslutad tur.",
+  "c38265deac0be3d1": "Inga säkerhetskopior matchar din sökning."
 }

@@ -12250,5 +12250,21 @@
   "c91645230cacb979": "As chaves de API sincronizadas até agora não podem ser recuperadas. As chaves salvas neste dispositivo serão enviadas novamente, e seus outros dispositivos precisarão ser desbloqueados com sua senha.",
   "af1ae6cb08878457": "Recomeçar",
   "4ebac998aa5d40fd": "Nova chave de recuperação",
-  "0d8aff366094e22e": "Usar chave salva"
+  "0d8aff366094e22e": "Usar chave salva",
+  "f5114fb9c40fd929": "Você",
+  "649d1e2534341bbc": "Assistente",
+  "67733c48eaaec73a": "Plano",
+  "6db407a3a24a82d9": "Arquivo alterado",
+  "fcd13147ce6865e3": "Não foi possível abrir este backup. Verifique sua conexão e tente de novo.",
+  "60d6bd2315f527d3": "{count, plural, =1 {1 backup de chat} other {{count} backups de chats}}",
+  "f0b16c8c304ba072": "Fazer backup dos chats deste dispositivo",
+  "69dcbf403e81f9ee": "Backups de chats",
+  "996a34deebe99de6": "Cópias criptografadas de ponta a ponta dos seus chats, legíveis mesmo quando o computador que as executou está desligado.",
+  "b1b92e15268b569e": "Voltar para todos os backups",
+  "b8d38ce9b0f6c4a4": "Não foi possível excluir este backup. Tente de novo.",
+  "23b3d5c5036465bd": "Excluir backup",
+  "5385d07baa0b6a76": "Descriptografando…",
+  "f32856f7dc7cbb57": "Pesquisar backups de chats",
+  "5bfb2be47688d04d": "Ainda não há backups de chats. Os chats são salvos após cada turno concluído.",
+  "c38265deac0be3d1": "Nenhum backup corresponde à sua pesquisa."
 }

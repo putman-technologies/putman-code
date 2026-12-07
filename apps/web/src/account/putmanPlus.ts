@@ -20,6 +20,7 @@ import {
   type PutmanPlusClient,
   type PutmanPlusStatus,
 } from "@t3tools/shared/putmanPlusSync";
+import type { ChatBackupSummary } from "@t3tools/shared/putmanPlusChats";
 import { decryptValue, encryptValue } from "@t3tools/shared/putmanPlusCrypto";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -62,6 +63,7 @@ import {
   updateCustomTheme,
 } from "../themePalette";
 import { appAtomRegistry } from "../rpc/atomRegistry";
+import { startChatBackups } from "./putmanPlusChatBackup";
 import { putmanPlusDeviceId, putmanPlusStorage } from "./putmanPlusStorage";
 
 /**
@@ -429,6 +431,66 @@ const secretsAdapter: PutmanPlusAdapter = {
   subscribe: (listener) => subscribeLocalStorageKey(secretsKey, listener),
 };
 
+const chatsKey = "putmancode:putmanplus:chats";
+const localChatKey = (id: string) => `local#chat#${id}`;
+
+/** Summaries of every device's chat backups, sealed with this device's key on disk. */
+const chatsAdapter: PutmanPlusAdapter = {
+  collection: "chat",
+  encrypted: true,
+  read() {
+    const key = putmanPlus().deviceKey();
+    const chats = new Map<string, string>();
+    if (!key) return chats;
+    for (const [id, sealed] of Object.entries(readLocalStorageValue(chatsKey, {}, SealedSecrets))) {
+      try {
+        chats.set(id, decryptValue(key, localChatKey(id), sealed));
+      } catch {
+        // Sealed for an earlier session on this device; the cloud copy replaces it.
+      }
+    }
+    return chats;
+  },
+  apply(changes) {
+    const key = putmanPlus().deviceKey();
+    if (!key) return;
+    writeLocalStorageValue(
+      chatsKey,
+      (saved) => {
+        const next = { ...saved };
+        for (const { id, value } of changes) {
+          if (value === null) delete next[id];
+          else next[id] = encryptValue(key, localChatKey(id), value);
+        }
+        return next;
+      },
+      {},
+      SealedSecrets,
+    );
+  },
+  subscribe: (listener) => subscribeLocalStorageKey(chatsKey, listener),
+};
+
+export const writeChatSummary = (id: string, summary: ChatBackupSummary | null) =>
+  chatsAdapter.apply([{ id, value: summary ? JSON.stringify(summary) : null }]);
+
+export function readChatSummaries(): ReadonlyMap<string, ChatBackupSummary> {
+  return new Map(
+    [...chatsAdapter.read()].map(([id, json]) => [id, JSON.parse(json) as ChatBackupSummary]),
+  );
+}
+
+/** Every backed-up chat across your devices, newest first. */
+export function usePutmanPlusChatSummaries() {
+  const [sealed] = useLocalStorage(chatsKey, {}, SealedSecrets);
+  usePutmanPlusStatus();
+  return Object.keys(sealed).length === 0
+    ? []
+    : [...readChatSummaries()]
+        .map(([id, summary]) => ({ id, ...summary }))
+        .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
 /** Called when a credential field commits a typed value, so other devices can offer it. */
 export function rememberSyncedSecret(syncId: string, value: string) {
   if (putmanPlus().getStatus().state === "signedOut" || value.length === 0) return;
@@ -481,7 +543,14 @@ export function putmanPlus(): PutmanPlusClient {
     deviceId: putmanPlusDevice().id,
     device: { name: putmanPlusDevice().name, platform: putmanPlusDevice().platform },
     storage: putmanPlusStorage,
-    adapters: [settingsAdapter, themeAdapter, serversAdapter, projectsAdapter, secretsAdapter],
+    adapters: [
+      settingsAdapter,
+      themeAdapter,
+      serversAdapter,
+      projectsAdapter,
+      secretsAdapter,
+      chatsAdapter,
+    ],
   });
   return client;
 }
@@ -508,7 +577,9 @@ export function startPutmanPlus() {
     writeLocalStorageValue(secretsKey, {}, {}, SealedSecrets);
     writeLocalStorageValue(serversKey, {}, {}, SavedServers);
     writeLocalStorageValue(projectsKey, {}, {}, SavedProjects);
+    writeLocalStorageValue(chatsKey, {}, {}, SealedSecrets);
   });
+  startChatBackups();
   const wake = () => {
     if (!document.hidden) void putmanPlus().sync();
   };

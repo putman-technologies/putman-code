@@ -12246,5 +12246,21 @@
   "c91645230cacb979": "Las claves de API sincronizadas hasta ahora no se pueden recuperar. Las claves guardadas en este dispositivo se vuelven a subir y tus otros dispositivos deberán desbloquearse con tu contraseña.",
   "af1ae6cb08878457": "Empezar de nuevo",
   "4ebac998aa5d40fd": "Nueva clave de recuperación",
-  "0d8aff366094e22e": "Usar clave guardada"
+  "0d8aff366094e22e": "Usar clave guardada",
+  "f5114fb9c40fd929": "Tú",
+  "649d1e2534341bbc": "Asistente",
+  "67733c48eaaec73a": "Plan",
+  "6db407a3a24a82d9": "Archivo modificado",
+  "fcd13147ce6865e3": "No se pudo abrir esta copia de seguridad. Revisa tu conexión e inténtalo de nuevo.",
+  "60d6bd2315f527d3": "{count, plural, =1 {1 copia de chat} other {{count} copias de chats}}",
+  "f0b16c8c304ba072": "Hacer copia de los chats de este dispositivo",
+  "69dcbf403e81f9ee": "Copias de los chats",
+  "996a34deebe99de6": "Copias cifradas de extremo a extremo de tus chats, legibles aunque el equipo donde se ejecutaron esté apagado.",
+  "b1b92e15268b569e": "Volver a todas las copias",
+  "b8d38ce9b0f6c4a4": "No se pudo eliminar esta copia. Inténtalo de nuevo.",
+  "23b3d5c5036465bd": "Eliminar copia",
+  "5385d07baa0b6a76": "Descifrando…",
+  "f32856f7dc7cbb57": "Buscar en las copias de chats",
+  "5bfb2be47688d04d": "Todavía no hay copias de chats. Los chats se copian después de cada turno terminado.",
+  "c38265deac0be3d1": "Ninguna copia coincide con tu búsqueda."
 }

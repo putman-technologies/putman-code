@@ -12,6 +12,7 @@ import {
   usePutmanPlusStatus,
 } from "../../account/putmanPlus";
 import { useEnvironments } from "../../state/environments";
+import { PutmanPlusChats } from "./PutmanPlusChats";
 import {
   AlertDialog,
   AlertDialogClose,
@@ -666,6 +667,7 @@ function SignedIn({
       )}
       {changing && <ChangePassword onDone={() => setChanging(false)} />}
       <SyncedProjects />
+      {state?.keys === "ready" && <PutmanPlusChats />}
       <div>
         <Devices />
       </div>

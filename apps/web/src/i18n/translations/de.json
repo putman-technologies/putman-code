@@ -12250,5 +12250,21 @@
   "c91645230cacb979": "Bisher synchronisierte API-Schlüssel lassen sich nicht wiederherstellen. Auf diesem Gerät gespeicherte Schlüssel werden erneut hochgeladen, und deine anderen Geräte müssen mit deinem Passwort entsperrt werden.",
   "af1ae6cb08878457": "Neu beginnen",
   "4ebac998aa5d40fd": "Neuer Wiederherstellungsschlüssel",
-  "0d8aff366094e22e": "Gespeicherten Schlüssel verwenden"
+  "0d8aff366094e22e": "Gespeicherten Schlüssel verwenden",
+  "f5114fb9c40fd929": "Du",
+  "649d1e2534341bbc": "Assistent",
+  "67733c48eaaec73a": "Plan",
+  "6db407a3a24a82d9": "Datei geändert",
+  "fcd13147ce6865e3": "Diese Sicherung konnte nicht geöffnet werden. Prüfe deine Verbindung und versuche es erneut.",
+  "60d6bd2315f527d3": "{count, plural, =1 {1 Chat-Sicherung} other {{count} Chat-Sicherungen}}",
+  "f0b16c8c304ba072": "Chats von diesem Gerät sichern",
+  "69dcbf403e81f9ee": "Chat-Sicherungen",
+  "996a34deebe99de6": "Ende-zu-Ende-verschlüsselte Kopien deiner Chats, lesbar auch dann, wenn der Computer, auf dem sie liefen, aus ist.",
+  "b1b92e15268b569e": "Zurück zu allen Sicherungen",
+  "b8d38ce9b0f6c4a4": "Diese Sicherung konnte nicht gelöscht werden. Versuche es erneut.",
+  "23b3d5c5036465bd": "Sicherung löschen",
+  "5385d07baa0b6a76": "Wird entschlüsselt…",
+  "f32856f7dc7cbb57": "Chat-Sicherungen durchsuchen",
+  "5bfb2be47688d04d": "Noch keine Chat-Sicherungen. Chats werden nach jedem abgeschlossenen Durchlauf gesichert.",
+  "c38265deac0be3d1": "Keine Sicherungen passen zu deiner Suche."
 }

@@ -12260,5 +12260,21 @@
   "c91645230cacb979": "API keys synced so far cannot be recovered. Keys saved on this device are uploaded again, and your other devices must unlock with your password.",
   "af1ae6cb08878457": "Start over",
   "4ebac998aa5d40fd": "New recovery key",
-  "0d8aff366094e22e": "Use saved key"
+  "0d8aff366094e22e": "Use saved key",
+  "f5114fb9c40fd929": "You",
+  "649d1e2534341bbc": "Assistant",
+  "67733c48eaaec73a": "Plan",
+  "6db407a3a24a82d9": "File changed",
+  "fcd13147ce6865e3": "Could not open this backup. Check your connection and try again.",
+  "60d6bd2315f527d3": "{count, plural, =1 {1 chat backup} other {{count} chat backups}}",
+  "f0b16c8c304ba072": "Back up chats from this device",
+  "69dcbf403e81f9ee": "Chat backups",
+  "996a34deebe99de6": "End-to-end encrypted copies of your chats, readable even when the computer that ran them is off.",
+  "b1b92e15268b569e": "Back to all backups",
+  "b8d38ce9b0f6c4a4": "Could not delete this backup. Try again.",
+  "23b3d5c5036465bd": "Delete backup",
+  "5385d07baa0b6a76": "Decrypting…",
+  "f32856f7dc7cbb57": "Search chat backups",
+  "5bfb2be47688d04d": "No chat backups yet. Chats back up after each finished turn.",
+  "c38265deac0be3d1": "No backups match your search."
 }

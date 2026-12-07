@@ -78,3 +78,13 @@ export const SocketStage = Effect.gen(function* () {
     defaultRouteSettings: { ThrottlingBurstLimit: 100, ThrottlingRateLimit: 50 },
   });
 });
+
+/** End-to-end encrypted chat backups; the cloud only ever stores ciphertext. */
+export const ChatBlobs = AWS.S3.Bucket("ChatBlobs", {
+  publicAccessBlock: {
+    blockPublicAcls: true,
+    blockPublicPolicy: true,
+    ignorePublicAcls: true,
+    restrictPublicBuckets: true,
+  },
+});

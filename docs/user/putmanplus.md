@@ -23,6 +23,7 @@ does not have yet, such as a server only that device knows.
 | Saved SSH and HTTPS server addresses and the assistant's host                | SSH keys, pairing codes and provider sign-ins                                           |
 | The list of projects that have a git remote                                  | The project files, which each device clones                                             |
 | API keys and tokens you type into credential fields, end-to-end encrypted    | Keys that come from a secret provider such as 1Password                                 |
+| Readable chat backups, end-to-end encrypted                                  | Command output and reasoning                                                            |
 
 Saved servers appear as suggestions under **Add environment**. Connect each device with its own
 SSH key or a fresh pairing code.
@@ -47,6 +48,18 @@ devices ask for your password once. **New recovery key** replaces the old one, w
 
 If two devices change the same setting, the later change wins. Changes made offline sync when the
 device reconnects, unless a newer change was made elsewhere in the meantime.
+
+## Chat backups
+
+When a turn finishes, PutmanPlus backs up a readable copy of the chat: your messages, the
+assistant's replies, plans, the commands that ran and the files that changed. It skips command
+output and reasoning. Backups are end-to-end encrypted like your API keys, so only your devices can
+read them.
+
+Open **Settings → General → PutmanPlus → Chat backups** to search and read them on any device, even
+when the computer that ran the chat is off. Backups are read-only; new messages still run on that
+computer. Turn off **Back up chats from this device** to stop a device from uploading. **Delete
+backup** removes one backup; the chat on its computer is not affected.
 
 ## Devices and your account
 

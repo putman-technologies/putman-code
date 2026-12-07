@@ -3,6 +3,10 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./putmanPlusChats": {
+      "types": "./src/putmanPlusChats.ts",
+      "import": "./src/putmanPlusChats.ts"
+    },
     "./putmanPlusCrypto": {
       "types": "./src/putmanPlusCrypto.ts",
       "import": "./src/putmanPlusCrypto.ts"

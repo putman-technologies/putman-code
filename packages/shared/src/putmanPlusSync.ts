@@ -584,6 +584,12 @@ export function createPutmanPlusClient(options: ClientOptions) {
     async signIn(email: string, password: string) {
       return begin(email, await auth.signIn(email, password), password);
     },
+    /** The account key, for data sealed outside the item sync such as chat transcripts. */
+    accountKey: () => accountKey,
+    putChatBlob: (blobId: string, data: string) => api("PUT", `/v1/chats/${blobId}`, { data }),
+    getChatBlob: (blobId: string) =>
+      api<{ data: string }>("GET", `/v1/chats/${blobId}`).then((result) => result.data),
+    deleteChatBlob: (blobId: string) => api("DELETE", `/v1/chats/${blobId}`),
     /** The device key, for adapters that keep encrypted copies on this device. */
     deviceKey: () => (session?.deviceKey ? fromBase64(session.deviceKey) : null),
     /** For accounts made before encryption: creates the key, returning its recovery key. */

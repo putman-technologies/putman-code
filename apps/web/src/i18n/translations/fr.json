@@ -12251,5 +12251,21 @@
   "c91645230cacb979": "Les clés d’API synchronisées jusqu’ici ne pourront pas être récupérées. Les clés enregistrées sur cet appareil seront de nouveau envoyées, et vos autres appareils devront être déverrouillés avec votre mot de passe.",
   "af1ae6cb08878457": "Recommencer",
   "4ebac998aa5d40fd": "Nouvelle clé de récupération",
-  "0d8aff366094e22e": "Utiliser la clé enregistrée"
+  "0d8aff366094e22e": "Utiliser la clé enregistrée",
+  "f5114fb9c40fd929": "Vous",
+  "649d1e2534341bbc": "Assistant",
+  "67733c48eaaec73a": "Plan",
+  "6db407a3a24a82d9": "Fichier modifié",
+  "fcd13147ce6865e3": "Impossible d’ouvrir cette sauvegarde. Vérifiez votre connexion et réessayez.",
+  "60d6bd2315f527d3": "{count, plural, =1 {1 sauvegarde de chat} other {{count} sauvegardes de chats}}",
+  "f0b16c8c304ba072": "Sauvegarder les chats depuis cet appareil",
+  "69dcbf403e81f9ee": "Sauvegardes des chats",
+  "996a34deebe99de6": "Copies chiffrées de bout en bout de vos chats, lisibles même lorsque l’ordinateur qui les a exécutés est éteint.",
+  "b1b92e15268b569e": "Retour à toutes les sauvegardes",
+  "b8d38ce9b0f6c4a4": "Impossible de supprimer cette sauvegarde. Réessayez.",
+  "23b3d5c5036465bd": "Supprimer la sauvegarde",
+  "5385d07baa0b6a76": "Déchiffrement…",
+  "f32856f7dc7cbb57": "Rechercher dans les sauvegardes",
+  "5bfb2be47688d04d": "Aucune sauvegarde de chat pour l’instant. Les chats sont sauvegardés après chaque tour terminé.",
+  "c38265deac0be3d1": "Aucune sauvegarde ne correspond à votre recherche."
 }
