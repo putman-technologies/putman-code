@@ -8,6 +8,8 @@ The PutmanCode desktop, web, and in-app icons come from three SVG masters in `pu
 - `putmancode-mark.svg`: the full-bleed rounded mark. It produces `putmancode.ico` (16–256px), `putmancode-mark-512.png` for the mobile brand mark, and the web `putman-*.png` icons and `putman.svg` favicon in `apps/web/public`.
 - `putmancode-maskable.svg`: a square, full-bleed variant with the glyph inside the maskable safe zone, for `putman-apple-touch.png` and `putman-maskable-512.png`.
 
+The phone app's launcher artwork lives in `putman/mobile/` and renders to `apps/mobile/assets/putman/`: `ios.svg` (full-bleed square icon and splash), `android-foreground.svg` and `android-background.svg` (adaptive icon layers on a canvas whose central 72/108 stays visible), `android-monochrome.svg` (themed icon), `android-splash.svg` (both layers for the Android 12 splash mask), and `notification.svg` (white status bar silhouette).
+
 Edit the SVG masters and re-rasterize every listed output with an SVG renderer such as resvg; do not hand-edit the PNG, ICO, or ICNS files.
 
 ## T3 Code upstream icons
