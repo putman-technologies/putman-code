@@ -30,7 +30,8 @@ export function MicrosoftAccountRows() {
       if (kind !== "disconnect") setFeedback(gt("Settings synced"));
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : String(error));
-      setConnected((await phoneAccountStatus()).state === "signedIn");
+      const status = await phoneAccountStatus().catch(() => null);
+      if (status) setConnected(status.state === "signedIn");
     }
     setBusy(false);
   }
