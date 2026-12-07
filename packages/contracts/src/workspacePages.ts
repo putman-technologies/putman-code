@@ -5,6 +5,8 @@ export const BrainPageInput = Schema.Struct({
   projectId: ProjectId,
   query: Schema.String.check(Schema.isMaxLength(512)),
   offset: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+  /** Limits the page to one chat's saved entries. */
+  threadId: Schema.optional(Schema.String.check(Schema.isMaxLength(256))),
 });
 export const BrainPage = Schema.Struct({
   enabled: Schema.Boolean,
