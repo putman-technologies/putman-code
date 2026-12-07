@@ -304,9 +304,9 @@ jobs:
         working-directory: packages/ssh
       - run: vp test run --project unit src/ssh/DesktopSshEnvironment.test.ts -t 'resolveDesktopSshCliRunner'
         working-directory: apps/desktop
-      - run: vp test run src/microsoftProfile.test.ts
+      - run: vp test run src/putmanPlusAuth.test.ts src/putmanPlusSync.test.ts
         working-directory: packages/shared
-      - run: vp test run src/updates/DesktopUpdates.test.ts src/updates/githubUpdateFeed.test.ts src/account/MicrosoftLoopback.test.ts
+      - run: vp test run src/updates/DesktopUpdates.test.ts src/updates/githubUpdateFeed.test.ts
         working-directory: apps/desktop
       - run: python3 -B scripts/tests/test_personal_assistant.py
       - run: node apps/web/node_modules/playwright/cli.js install --with-deps --only-shell chromium

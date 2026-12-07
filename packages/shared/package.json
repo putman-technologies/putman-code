@@ -3,9 +3,13 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./microsoftProfile": {
-      "types": "./src/microsoftProfile.ts",
-      "import": "./src/microsoftProfile.ts"
+    "./putmanPlusAuth": {
+      "types": "./src/putmanPlusAuth.ts",
+      "import": "./src/putmanPlusAuth.ts"
+    },
+    "./putmanPlusSync": {
+      "types": "./src/putmanPlusSync.ts",
+      "import": "./src/putmanPlusSync.ts"
     },
     "./png": {
       "types": "./src/png.ts",

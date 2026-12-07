@@ -1,0 +1,98 @@
+import type { PutmanPlusItem } from "@t3tools/contracts";
+import { describe, expect, it } from "vite-plus/test";
+
+import {
+  detectLocalChanges,
+  emptySyncState,
+  mergeRemote,
+  settlePush,
+  syncKey,
+  type PutmanPlusSyncState,
+} from "./putmanPlusSync.ts";
+
+const key = syncKey("setting", "chatWidth");
+const item = (value: string | null, changedAt: number, seq = 1): PutmanPlusItem => ({
+  collection: "setting",
+  id: "chatWidth",
+  value,
+  changedAt,
+  seq,
+  deviceId: "other-device",
+});
+const synced: PutmanPlusSyncState = {
+  ...emptySyncState,
+  initialized: true,
+  known: { [key]: '"normal"' },
+};
+const settings = new Set(["setting"]);
+
+describe("PutmanPlus sync", () => {
+  it("lets a newer edit from another device beat an older offline edit", () => {
+    const edited = detectLocalChanges(synced, new Map([[key, '"narrow"']]), settings, 100);
+    const merged = mergeRemote(edited, new Map([[key, '"narrow"']]), [item('"wide"', 200)], 1);
+    expect(merged.apply).toEqual(new Map([[key, '"wide"']]));
+    expect(merged.state.pending).toEqual({});
+    expect(merged.state.known[key]).toBe('"wide"');
+  });
+
+  it("keeps a local edit that is newer than the pulled one", () => {
+    const edited = detectLocalChanges(synced, new Map([[key, '"narrow"']]), settings, 300);
+    const merged = mergeRemote(edited, new Map([[key, '"narrow"']]), [item('"wide"', 200)], 1);
+    expect(merged.apply.size).toBe(0);
+    expect(merged.state.pending[key]).toEqual({ value: '"narrow"', changedAt: 300 });
+  });
+
+  it("restores the cloud on first sync and uploads only what the cloud lacks", () => {
+    const local = new Map([
+      [key, '"normal"'],
+      [syncKey("setting", "diffLayout"), '"split"'],
+    ]);
+    const merged = mergeRemote(emptySyncState, local, [item('"wide"', 50)], 1);
+    expect(merged.apply).toEqual(new Map([[key, '"wide"']]));
+    const restored = new Map([...local, [key, '"wide"']]);
+    const first = detectLocalChanges(
+      { ...merged.state, initialized: true },
+      restored,
+      settings,
+      900,
+    );
+    expect(first.pending).toEqual({
+      [syncKey("setting", "diffLayout")]: { value: '"split"', changedAt: 900 },
+    });
+  });
+
+  it("turns a removed item into a tombstone and ignores collections it does not own", () => {
+    const state = { ...synced, known: { ...synced.known, [syncKey("environment", "vps")]: "{}" } };
+    const edited = detectLocalChanges(state, new Map([[key, '"normal"']]), settings, 5);
+    expect(edited.pending).toEqual({});
+    const all = detectLocalChanges(
+      state,
+      new Map([[key, '"normal"']]),
+      new Set(["setting", "environment"]),
+      5,
+    );
+    expect(all.pending).toEqual({ [syncKey("environment", "vps")]: { value: null, changedAt: 5 } });
+  });
+
+  it("applies the cloud copy when a push loses, and keeps edits made during the push", () => {
+    const pending: PutmanPlusSyncState = {
+      ...synced,
+      pending: { [key]: { value: '"narrow"', changedAt: 10 } },
+    };
+    const lost = settlePush(
+      pending,
+      [{ key, value: '"narrow"', changedAt: 10 }],
+      [item('"wide"', 20)],
+    );
+    expect(lost.apply).toEqual(new Map([[key, '"wide"']]));
+    expect(lost.state.pending).toEqual({});
+
+    const editedAgain: PutmanPlusSyncState = {
+      ...synced,
+      pending: { [key]: { value: '"tiny"', changedAt: 30 } },
+    };
+    const raced = settlePush(editedAgain, [{ key, value: '"narrow"', changedAt: 10 }], []);
+    expect(raced.state.known[key]).toBe('"narrow"');
+    expect(raced.state.pending[key]).toEqual({ value: '"tiny"', changedAt: 30 });
+  });
+});

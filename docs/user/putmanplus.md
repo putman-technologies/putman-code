@@ -1,0 +1,39 @@
+# Keep your setup in sync with PutmanPlus
+
+PutmanPlus is a free PutmanCode account that keeps your settings, themes and saved server
+addresses the same on every computer and browser you use. A change on one device shows up on the
+others within a few seconds.
+
+## Start
+
+Open **Settings → General → PutmanPlus** and choose **Create an account**. Enter your email and a
+password of at least 10 characters, then the code we email you. Sign in with the same email on
+your other devices.
+
+Start on the computer that already has your setup. The first device to sign in uploads its
+settings. A device that signs in later takes the account's settings and adds anything the account
+does not have yet, such as a server only that device knows.
+
+## What syncs
+
+| Synced                                                                       | Stays on each device                                                                    |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Chat, diff, sidebar, composer, browser, speech and accessibility preferences | Fonts, microphones, notification permission, the SnapShot shortcut and browser profiles |
+| Theme, light/dark mode and your custom themes                                | Custom themes over 60 KB                                                                |
+| Saved SSH and HTTPS server addresses and the assistant's host                | SSH keys, pairing codes and provider sign-ins                                           |
+
+Saved servers appear as suggestions under **Add environment**. Connect each device with its own
+SSH key or a fresh pairing code. Keyboard shortcuts and projects live on each host, so every device
+connected to that host already shares them.
+
+If two devices change the same setting, the later change wins. Changes made offline sync when the
+device reconnects, unless a newer change was made elsewhere in the meantime.
+
+## Devices and your account
+
+**Sign out** ends the session on this device only. **Sign out everywhere** ends every session,
+including this one. **Show devices** lists where you have signed in; **Forget** removes a device
+from that list.
+
+**Delete account** permanently removes the account and everything synced to it. Settings already on
+your devices stay where they are.
