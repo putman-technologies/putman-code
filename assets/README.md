@@ -1,5 +1,17 @@
 # Brand icons
 
+## PutmanCode
+
+The PutmanCode desktop, web, and in-app icons come from three SVG masters in `putman/`:
+
+- `putmancode-icon.svg`: the macOS icon, a 1024×1024 canvas with the classic 824×824 body inset 100px and a soft shadow. It produces `macos-1024.png` and `macos-1024.icns`; the desktop build copies the prebuilt `.icns` when it exists, so regenerate both together.
+- `putmancode-mark.svg`: the full-bleed rounded mark. It produces `putmancode.ico` (16–256px), `putmancode-mark-512.png` for the mobile brand mark, and the web `putman-*.png` icons and `putman.svg` favicon in `apps/web/public`.
+- `putmancode-maskable.svg`: a square, full-bleed variant with the glyph inside the maskable safe zone, for `putman-apple-touch.png` and `putman-maskable-512.png`.
+
+Edit the SVG masters and re-rasterize every listed output with an SVG renderer such as resvg; do not hand-edit the PNG, ICO, or ICNS files.
+
+## T3 Code upstream icons
+
 The three Icon Composer projects are the source of truth for full application icons:
 
 - `dev/app-icon.icon`

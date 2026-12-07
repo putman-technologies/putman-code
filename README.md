@@ -1,3 +1,5 @@
+<img src="assets/putman/putmancode-mark.svg" width="72" height="72" alt="">
+
 # PutmanCode
 
 PutmanCode is a desktop workspace for coding agents. Organize work into projects and chats, review pull requests, and run your configured GitHub workflows.
