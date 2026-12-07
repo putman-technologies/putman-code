@@ -32,7 +32,7 @@ function makeState(overrides: Partial<DesktopUpdateState> = {}): DesktopUpdateSt
 }
 
 describe("nextRemoteDesktopUpdateStep", () => {
-  it("does not install again a version that did not apply on this machine", () => {
+  it("does not install again a version that did not apply or needs its installer", () => {
     const step = nextRemoteDesktopUpdateStep(
       makeState({ status: "available", availableVersion: "1.2.4", notAppliedVersion: "1.2.4" }),
       NO_ATTEMPTS,
@@ -40,6 +40,20 @@ describe("nextRemoteDesktopUpdateStep", () => {
     );
     assert.equal(step.action, "done");
     assert.include(step.action === "done" ? step.reason : "", "1.2.4 did not apply");
+    const needsInstaller = nextRemoteDesktopUpdateStep(
+      makeState({
+        status: "downloaded",
+        downloadedVersion: "1.2.4",
+        errorContext: "install",
+        manualInstall: { reason: "signature", version: "1.2.4" },
+      }),
+      NO_ATTEMPTS,
+      null,
+    );
+    assert.include(
+      needsInstaller.action === "done" ? needsInstaller.reason : "",
+      "1.2.4 cannot install automatically",
+    );
     assert.deepEqual(
       nextRemoteDesktopUpdateStep(
         makeState({ status: "available", availableVersion: "1.2.5", notAppliedVersion: "1.2.4" }),

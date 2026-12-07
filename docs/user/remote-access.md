@@ -257,7 +257,10 @@ credentials, and agent work stay on the remote machine.
 The remote host must be Linux or an Apple Silicon Mac with `curl` or `wget`,
 `tar`, `sha256sum` or `shasum`, and [provider setup](./install.md#providers).
 The first launch downloads T3 Code's server to `~/.t3/runtime` on the host, so
-it takes longer than later ones.
+it takes longer than later ones. PutmanCode publishes its own server only for
+glibc-based Linux. Macs and musl-based Linux hosts such as Alpine get the
+upstream T3 Code runtime, which has no Lyd or Second Brain. **Server Status**
+flags those hosts.
 Provider CLIs must be on the `PATH` of a non-interactive login shell there;
 check with:
 

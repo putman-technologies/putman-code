@@ -8,6 +8,7 @@ import {
   reduceDesktopUpdateStateOnDownloadFailure,
   reduceDesktopUpdateStateOnInstallFailure,
   reduceDesktopUpdateStateOnNoUpdate,
+  reduceDesktopUpdateStateOnUpdateAvailable,
 } from "./updateMachine.ts";
 
 const runtimeInfo = {
@@ -87,6 +88,39 @@ describe("updateMachine", () => {
     expect(failedInstall.status).toBe("downloaded");
     expect(failedInstall.errorContext).toBe("install");
     expect(failedInstall.canRetry).toBe(true);
+    expect(failedInstall.manualInstall).toBeUndefined();
+  });
+
+  it("keeps a manual install for its version until another release, or none, is offered", () => {
+    const rejected = reduceDesktopUpdateStateOnInstallFailure(
+      reduceDesktopUpdateStateOnDownloadComplete(
+        { ...createInitialDesktopUpdateState("1.0.0", runtimeInfo, "latest"), enabled: true },
+        "1.1.0",
+      ),
+      "installer refused",
+      "signature",
+    );
+    const at = "2026-03-04T00:00:00.000Z";
+    expect(rejected.manualInstall).toEqual({ reason: "signature", version: "1.1.0" });
+    expect(
+      reduceDesktopUpdateStateOnUpdateAvailable(
+        reduceDesktopUpdateStateOnCheckStart(rejected, at),
+        "1.1.0",
+        at,
+      ).manualInstall,
+    ).toEqual(rejected.manualInstall);
+    expect(
+      reduceDesktopUpdateStateOnUpdateAvailable(rejected, "1.2.0", at).manualInstall,
+    ).toBeUndefined();
+
+    const missingFeed = reduceDesktopUpdateStateOnCheckFailure(
+      { ...createInitialDesktopUpdateState("1.0.0", runtimeInfo, "latest"), enabled: true },
+      "feed missing",
+      at,
+      "missing-release-file",
+    );
+    expect(missingFeed.manualInstall).toEqual({ reason: "missing-release-file", version: null });
+    expect(reduceDesktopUpdateStateOnNoUpdate(missingFeed, at).manualInstall).toBeUndefined();
   });
 
   it("clears stale available state when no update is available", () => {

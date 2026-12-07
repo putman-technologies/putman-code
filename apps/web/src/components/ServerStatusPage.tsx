@@ -4,14 +4,24 @@ import type { EnvironmentId } from "@t3tools/contracts";
 import { serverEnvironment } from "../state/server";
 import { formatBytes } from "../lib/formatBytes";
 import { useAtomValue } from "@effect/atom-react";
-import { connectionStatusTitle, connectionErrorText } from "@t3tools/client-runtime/connection";
+import {
+  connectionStatusTitle,
+  connectionErrorText,
+  upstreamRuntimeWarning,
+} from "@t3tools/client-runtime/connection";
+import { Link } from "@tanstack/react-router";
 import { useGT, useMessages } from "gt-react";
-import { ServerIcon } from "lucide-react";
+import { ServerIcon, TriangleAlertIcon } from "lucide-react";
 import { isElectron } from "../env";
-import { useEnvironments } from "../state/environments";
+import { environmentCatalog } from "../connection/catalog";
+import { useLiveRefresh } from "../hooks/useLiveRefresh";
+import { type EnvironmentPresentation, useEnvironments } from "../state/environments";
+import { useAtomCommand } from "../state/use-atom-command";
 import { slowRpcAckRequestsAtom } from "../rpc/requestLatencyState";
 import { ConnectionStatusDot, connectionPhaseDotClassName } from "./ConnectionStatusDot";
+import { HOST_RESOURCES_REFRESH_MS, serverStatusSettingsLink } from "./ServerStatusPage.logic";
 import { WorkspacePageHeader } from "./WorkspacePageHeader";
+import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { SidebarInset } from "./ui/sidebar";
 
 export function ServerStatusPage() {
@@ -33,7 +43,8 @@ export function ServerStatusPage() {
               <ul className="mt-4 divide-y rounded-xl border bg-card px-4">
                 {environments.map((e) => {
                   const descriptor = e.serverConfig?.environment,
-                    error = connectionErrorText(e.connection, m);
+                    error = connectionErrorText(e.connection, m),
+                    runtimeWarning = upstreamRuntimeWarning(e, m);
                   return (
                     <li key={e.environmentId} className="py-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -56,10 +67,18 @@ export function ServerStatusPage() {
                             .join(" · ")}
                         </p>
                       )}
+                      {runtimeWarning && (
+                        <Alert variant="warning" className="mt-3">
+                          <TriangleAlertIcon />
+                          <AlertTitle>{runtimeWarning.title}</AlertTitle>
+                          <AlertDescription>{runtimeWarning.reason}</AlertDescription>
+                        </Alert>
+                      )}
                       {e.connection.phase === "connected" && (
                         <HostResources environmentId={e.environmentId} />
                       )}
                       {error && <p className="mt-2 break-words text-sm">{error}</p>}
+                      <EnvironmentActions environment={e} />
                     </li>
                   );
                 })}
@@ -95,10 +114,52 @@ export function ServerStatusPage() {
   );
 }
 
+function EnvironmentActions({ environment }: { environment: EnvironmentPresentation }) {
+  const gt = useGT();
+  const retryNow = useAtomCommand(environmentCatalog.retryNow);
+  const setEnabled = useAtomCommand(environmentCatalog.setEnabled);
+  const { environmentId } = environment;
+  const link = serverStatusSettingsLink(environment, Boolean(window.desktopBridge));
+  return (
+    <div className="mt-3 flex flex-wrap gap-2">
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() =>
+          // A retry does nothing while the environment is switched off.
+          void (environment.entry.enabled
+            ? retryNow(environmentId)
+            : setEnabled({ environmentId, enabled: true }))
+        }
+      >
+        {gt("Reconnect")}
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        render={
+          link.to === "/settings/access" ? (
+            <Link to="/settings/access" search={{ machine: link.machine }} />
+          ) : (
+            <Link to="/settings/connections" hash={link.hash} />
+          )
+        }
+      >
+        {gt("Open in Settings")}
+      </Button>
+    </div>
+  );
+}
+
 function HostResources({ environmentId }: { environmentId: EnvironmentId }) {
   const gt = useGT(),
     atom = serverEnvironment.hostResources({ environmentId, input: {} }),
     result = useAtomValue(atom);
+  const refresh = () => appAtomRegistry.refresh(atom);
+  useLiveRefresh(refresh, {
+    key: `server-status:host-resources:${environmentId}`,
+    intervalMs: HOST_RESOURCES_REFRESH_MS,
+  });
   const snapshot = result._tag === "Success" ? result.value : null;
   const details = snapshot
     ? [
@@ -112,6 +173,7 @@ function HostResources({ environmentId }: { environmentId: EnvironmentId }) {
             })
           : gt("Memory unavailable"),
         gt("Sampled {time}", { time: new Date(snapshot.sampledAt).toLocaleTimeString() }),
+        ...(result.waiting ? [gt("Refreshing…")] : []),
       ].join(" · ")
     : result._tag === "Failure"
       ? gt("Host metrics unavailable.")
@@ -119,7 +181,7 @@ function HostResources({ environmentId }: { environmentId: EnvironmentId }) {
   return (
     <div className="mt-2 flex flex-wrap items-center justify-between gap-1">
       <p className="text-xs text-muted-foreground">{details}</p>
-      <Button variant="ghost" size="sm" onClick={() => appAtomRegistry.refresh(atom)}>
+      <Button variant="ghost" size="sm" onClick={refresh}>
         {gt("Refresh metrics")}
       </Button>
     </div>

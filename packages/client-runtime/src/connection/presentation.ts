@@ -153,6 +153,35 @@ export function connectionStatusTitle(
 }
 
 /**
+ * PutmanCode servers start at 1.0, so a 0.x server is the upstream T3 Code runtime. The desktop
+ * starts that runtime over SSH on hosts PutmanCode publishes no server for (macOS, musl Linux).
+ */
+export function upstreamRuntimeWarning(
+  environment: {
+    readonly entry: { readonly target: Pick<ConnectionTarget, "_tag"> };
+    readonly serverConfig: { readonly environment: { readonly serverVersion: string } } | null;
+  },
+  resolve: MFunctionType = mFallback,
+): { readonly title: string; readonly reason: string } | null {
+  const version = environment.serverConfig?.environment.serverVersion;
+  if (version === undefined || !version.startsWith("0.")) return null;
+  return {
+    title: resolve(msg("This server runs an older runtime without Lyd and Second Brain")),
+    reason:
+      environment.entry.target._tag === "SshConnectionTarget"
+        ? resolve(
+            msg(
+              "PutmanCode publishes its own server only for glibc Linux, so SSH hosts on macOS or musl Linux run upstream T3 Code {version}.",
+              { version },
+            ),
+          )
+        : resolve(
+            msg("It runs upstream T3 Code {version} instead of a PutmanCode server.", { version }),
+          ),
+  };
+}
+
+/**
  * The T3 Connect address wins whenever it is known: it works for agents anywhere, while the
  * connected route is often a LAN or loopback address. SSH routes ride a local forward that
  * disappears with the client, so they have no stable address.

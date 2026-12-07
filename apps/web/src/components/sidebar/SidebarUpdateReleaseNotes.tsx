@@ -78,7 +78,7 @@ export function SidebarUpdateReleaseNotes({
   return (
     <div className="flex max-h-[calc(var(--available-height)-0.5rem)] min-h-0 w-fit max-w-[min(24rem,calc(100vw-2rem))] flex-col text-left text-pretty">
       <div className="shrink-0 px-1">
-        {state.status === "available" ? (
+        {state.status === "available" && !state.manualInstall ? (
           <div>
             <div className="whitespace-nowrap text-sm leading-5 font-medium">
               <T>Update ready to download</T>
