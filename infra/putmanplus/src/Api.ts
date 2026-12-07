@@ -2,14 +2,13 @@ import * as AWS from "@alchemy.run/aws";
 import type { AttributeValue } from "@distilled.cloud/aws/dynamodb";
 import {
   PUTMAN_PLUS_MAX_PULL_ITEMS,
-  PUTMAN_PLUS_MAX_PUSH_BYTES,
   PutmanPlusDeviceId,
   PutmanPlusDeviceRegistration,
   PutmanPlusPushRequest,
   PutmanPlusPutKeysRequest,
   type PutmanPlusItem,
+  type PutmanPlusChange,
   type PutmanPlusNotice,
-  putmanPlusValueBytes,
 } from "@t3tools/contracts";
 import * as Clock from "effect/Clock";
 import * as Config from "effect/Config";
@@ -21,6 +20,7 @@ import { HttpServerRequest } from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 
 import { bearer, makeTokenVerifier, Unauthorized } from "./auth.ts";
+import { pushChanges } from "./push.ts";
 import { Data, SocketApi, SocketStage, Users, UsersClient } from "./resources.ts";
 import * as Store from "./store.ts";
 
@@ -202,58 +202,64 @@ export default class Api extends AWS.Lambda.Function<Api>()(
       );
     });
 
-    const push = Effect.fn("PutmanPlus.push")(function* (sub: string, body: unknown) {
-      const request = yield* decode(PutmanPlusPushRequest, body);
-      const bytes = request.changes.reduce(
-        (total, change) => total + putmanPlusValueBytes(change.value),
-        0,
-      );
-      if (bytes > PUTMAN_PLUS_MAX_PUSH_BYTES)
-        return yield* failure(413, "Too much to save at once. Send fewer changes per push.");
-      for (let attempt = 0; attempt < 5; attempt++) {
-        // The counter is read first so every stored copy below is at least as new as `seq`.
-        const { counter, deleted } = yield* readAccount(sub);
-        if (deleted) return yield* new Unauthorized();
-        const stored = yield* readStored(sub, [...new Set(request.changes.map(Store.itemKey))]);
-        const { apply, superseded } = Store.planPush(request.changes, stored);
-        if (apply.length === 0) return { seq: counter, superseded };
-        // The counter guard serializes a user's pushes, so seq order is commit order.
-        const committed = yield* transactWriteItems({
-          TransactItems: [
-            {
-              Update: {
-                Table: table.LogicalId,
-                Key: metaRow(sub),
-                UpdateExpression: "SET #counter = :next",
-                ConditionExpression: `${
-                  counter === 0 ? "attribute_not_exists(#counter)" : "#counter = :counter"
-                } AND attribute_not_exists(deletedAt)`,
-                ExpressionAttributeNames: { "#counter": "counter" },
-                ExpressionAttributeValues: {
-                  ":next": N(counter + apply.length),
-                  ...(counter === 0 ? {} : { ":counter": N(counter) }),
-                },
+    // The counter guard serializes a user's pushes, so seq order is commit order.
+    const commitPush = Effect.fn("PutmanPlus.commitPush")(function* (
+      sub: string,
+      deviceId: string,
+      counter: number,
+      apply: readonly PutmanPlusChange[],
+    ) {
+      return yield* transactWriteItems({
+        TransactItems: [
+          {
+            Update: {
+              Table: table.LogicalId,
+              Key: metaRow(sub),
+              UpdateExpression: "SET #counter = :next",
+              ConditionExpression: `${
+                counter === 0 ? "attribute_not_exists(#counter)" : "#counter = :counter"
+              } AND attribute_not_exists(deletedAt)`,
+              ExpressionAttributeNames: { "#counter": "counter" },
+              ExpressionAttributeValues: {
+                ":next": N(counter + apply.length),
+                ...(counter === 0 ? {} : { ":counter": N(counter) }),
               },
             },
-            ...apply.map((change, index) => ({
-              Put: {
-                Table: table.LogicalId,
-                Item: Store.itemRow(sub, request.deviceId, change, counter + index + 1),
-                ConditionExpression: "attribute_not_exists(changedAt) OR changedAt <= :changedAt",
-                ExpressionAttributeValues: { ":changedAt": N(change.changedAt) },
-              },
-            })),
-          ],
-        }).pipe(
-          Effect.as(true),
-          Effect.catchTags({ TransactionCanceledException: () => Effect.succeed(false) }),
-        );
-        if (!committed) continue;
-        const seq = counter + apply.length;
-        yield* notify(sub, request.deviceId, seq).pipe(Effect.ignore);
-        return { seq, superseded };
+          },
+          ...apply.map((change, index) => ({
+            Put: {
+              Table: table.LogicalId,
+              Item: Store.itemRow(sub, deviceId, change, counter + index + 1),
+              ConditionExpression: "attribute_not_exists(changedAt) OR changedAt <= :changedAt",
+              ExpressionAttributeValues: { ":changedAt": N(change.changedAt) },
+            },
+          })),
+        ],
+      }).pipe(
+        Effect.as(true),
+        Effect.catchTags({ TransactionCanceledException: () => Effect.succeed(false) }),
+      );
+    });
+
+    const push = Effect.fn("PutmanPlus.push")(function* (sub: string, body: unknown) {
+      const request = yield* decode(PutmanPlusPushRequest, body);
+      const result = yield* pushChanges(
+        { readAccount, readStored, commit: commitPush },
+        sub,
+        request,
+      );
+      switch (result._tag) {
+        case "TooLarge":
+          return yield* failure(413, "Too much to save at once. Send fewer changes per push.");
+        case "Deleted":
+          return yield* new Unauthorized();
+        case "Busy":
+          return yield* failure(503, "Another device is saving. Try again.");
+        case "Pushed":
+          if (result.committed)
+            yield* notify(sub, request.deviceId, result.seq).pipe(Effect.ignore);
+          return { seq: result.seq, superseded: result.superseded };
       }
-      return yield* failure(503, "Another device is saving. Try again.");
     });
 
     const pull = Effect.fn("PutmanPlus.pull")(function* (
