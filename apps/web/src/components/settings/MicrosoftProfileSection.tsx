@@ -11,7 +11,7 @@ import { Button } from "../ui/button";
 export function MicrosoftProfileSection({ optional = false }: { readonly optional?: boolean }) {
   const gt = useGT();
   const [signedIn, setSignedIn] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"connect" | "sync" | "disconnect" | null>(null);
   const [error, setError] = useState("");
   const [synced, setSynced] = useState(false);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- read the account state from the native credential store.
@@ -23,7 +23,7 @@ export function MicrosoftProfileSection({ optional = false }: { readonly optiona
   }, []);
   async function run(kind: "connect" | "sync" | "disconnect") {
     if (busy) return;
-    setBusy(true);
+    setBusy(kind);
     setError("");
     setSynced(false);
     try {
@@ -37,7 +37,7 @@ export function MicrosoftProfileSection({ optional = false }: { readonly optiona
       const status = await microsoftAccountStatus().catch(() => null);
       if (status) setSignedIn(status.state === "signedIn");
     }
-    setBusy(false);
+    setBusy(null);
   }
   if (!window.desktopBridge?.microsoftProfile) return null;
   return (
@@ -53,26 +53,30 @@ export function MicrosoftProfileSection({ optional = false }: { readonly optiona
       <div className="flex flex-wrap items-center gap-2">
         {signedIn ? (
           <>
-            <Button disabled={busy} size="sm" onClick={() => void run("sync")}>
+            <Button disabled={busy !== null} size="sm" onClick={() => void run("sync")}>
               {gt("Sync now")}
             </Button>
             <Button
               size="sm"
               variant="ghost"
-              disabled={busy}
+              disabled={busy !== null}
               onClick={() => void run("disconnect")}
             >
               {gt("Sign out")}
             </Button>
           </>
         ) : (
-          <Button size="sm" disabled={busy} onClick={() => void run("connect")}>
+          <Button size="sm" disabled={busy !== null} onClick={() => void run("connect")}>
             {gt("Sign in with Microsoft 365")}
           </Button>
         )}
         {busy && (
           <span role="status" className="text-sm">
-            {gt("Connecting…")}
+            {busy === "connect"
+              ? gt("Connecting…")
+              : busy === "sync"
+                ? gt("Syncing…")
+                : gt("Signing out…")}
           </span>
         )}
         {synced && (
