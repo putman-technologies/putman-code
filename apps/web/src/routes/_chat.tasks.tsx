@@ -1,4 +1,4 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { linearBoardUrl, TASKS_PARTITION } from "@t3tools/shared/linearBoard";
 import * as Schema from "effect/Schema";
 import { useGT } from "gt-react";
@@ -11,6 +11,9 @@ import { isElectron } from "../env";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 
 export const Route = createFileRoute("/_chat/tasks")({
+  // A Linear link opened elsewhere in the app shows here instead of the saved board.
+  validateSearch: (search: Record<string, unknown>): { open?: string } =>
+    typeof search.open === "string" && linearBoardUrl(search.open) ? { open: search.open } : {},
   beforeLoad: () => {
     if (!isElectron) {
       throw redirect({
@@ -25,8 +28,11 @@ export const Route = createFileRoute("/_chat/tasks")({
 
 function TasksPage() {
   const gt = useGT();
+  const navigate = useNavigate();
+  const { open } = Route.useSearch();
   const [saved, save] = useLocalStorage("putmancode:linear-board", "", Schema.String);
   const board = linearBoardUrl(saved);
+  const link = open === undefined ? null : linearBoardUrl(open);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(board ?? "");
   const [error, setError] = useState("");
@@ -34,7 +40,23 @@ function TasksPage() {
     <SidebarInset aria-label={gt("Tasks")} className="h-dvh min-w-0 overflow-hidden">
       <WorkspacePageHeader electron className="border-b border-border">
         <h1 className="mr-auto text-sm font-semibold">{gt("Tasks")}</h1>
-        {board && !editing && (
+        {link && (
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void window.desktopBridge?.openExternal(link)}
+            >
+              {gt("Open in browser")}
+            </Button>
+            {board && (
+              <Button variant="outline" size="sm" onClick={() => void navigate({ to: "/tasks" })}>
+                {gt("Back to board")}
+              </Button>
+            )}
+          </>
+        )}
+        {board && !link && !editing && (
           <Button
             variant="outline"
             size="sm"
@@ -48,7 +70,9 @@ function TasksPage() {
           </Button>
         )}
       </WorkspacePageHeader>
-      {!board || editing ? (
+      {link ? (
+        <BoardView key={link} url={link} />
+      ) : !board || editing ? (
         <form
           className="mx-auto grid w-full max-w-lg gap-4 px-6 py-8"
           onSubmit={(event) => {

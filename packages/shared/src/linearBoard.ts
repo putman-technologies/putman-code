@@ -17,6 +17,34 @@ export function linearBoardUrl(input: string): string | null {
   }
 }
 
+// Pages inside a Linear workspace, as opposed to sign-in, OAuth consent, or marketing pages.
+const LINEAR_WORKSPACE_SECTIONS = new Set([
+  "issue",
+  "project",
+  "projects",
+  "team",
+  "view",
+  "views",
+  "inbox",
+  "my-issues",
+  "cycle",
+  "initiative",
+  "initiatives",
+  "roadmap",
+  "document",
+  "customer",
+  "customers",
+  "search",
+]);
+
+/** A Linear workspace page that can open in Tasks, or null for anything else. */
+export function linearWorkspaceLinkUrl(input: string): string | null {
+  const url = linearBoardUrl(input);
+  if (url === null) return null;
+  const section = new URL(url).pathname.split("/").filter(Boolean)[1];
+  return section !== undefined && LINEAR_WORKSPACE_SECTIONS.has(section) ? url : null;
+}
+
 export const TASKS_PARTITION = "persist:putmancode-tasks";
 
 export function isTasksNavigationUrl(input: string): boolean {

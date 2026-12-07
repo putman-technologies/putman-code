@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { isTasksNavigationUrl, linearBoardUrl } from "./linearBoard.ts";
+import { isTasksNavigationUrl, linearBoardUrl, linearWorkspaceLinkUrl } from "./linearBoard.ts";
 
 describe("Linear board shortcuts", () => {
   it("preserves a private custom view and its filters", () => {
@@ -31,4 +31,26 @@ describe("Linear board shortcuts", () => {
     "https://linear.app:8080/org/view/123",
     "https://linear.app/org",
   ])("rejects %s", (url) => expect(linearBoardUrl(url)).toBeNull());
+});
+
+describe("linearWorkspaceLinkUrl", () => {
+  it.each([
+    "https://linear.app/example/issue/ENG-7/fix-the-thing",
+    "https://linear.app/example/project/launch-abc123/overview",
+    "https://linear.app/example/team/ENG/active",
+    "https://linear.app/example/view/view-id?grouping=status",
+  ])("opens %s in Tasks", (url) => {
+    expect(linearWorkspaceLinkUrl(url)).toBe(url);
+  });
+
+  it.each([
+    "https://linear.app/oauth/authorize?client_id=abc",
+    "https://linear.app/login",
+    "https://linear.app/changelog/2026-12-01-release",
+    "https://linear.app/example",
+    "http://linear.app/example/issue/ENG-7",
+    "https://example.com/example/issue/ENG-7",
+  ])("leaves %s to the system browser", (url) => {
+    expect(linearWorkspaceLinkUrl(url)).toBeNull();
+  });
 });
