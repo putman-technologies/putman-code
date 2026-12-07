@@ -6,7 +6,11 @@ import * as NodePath from "node:path";
 
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { AuthStandardClientScopes, ORCHESTRATION_PROTOCOL_VERSION } from "@t3tools/contracts";
+import {
+  AuthStandardClientScopes,
+  AuthPersonalAssistantScope,
+  ORCHESTRATION_PROTOCOL_VERSION,
+} from "@t3tools/contracts";
 import * as NetService from "@t3tools/shared/Net";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { assert, describe, expect, it } from "@effect/vitest";
@@ -318,6 +322,18 @@ describe("t3 pair", () => {
         assert.equal(credentials.length, 1);
         assert.equal(credentials[0]?.label, "t3 pair");
         assert.deepEqual(credentials[0]?.scopes, AuthStandardClientScopes);
+        yield* captureStdout(
+          runCli(["pair", "--base-dir", baseDir, "--label", "personal-phone", "--with-lyd"]),
+        );
+        const updated = JSON.parse(
+          yield* captureStdout(
+            runCli(["auth", "pairing", "list", "--base-dir", baseDir, "--json"]),
+          ),
+        ) as typeof credentials;
+        assert.sameMembers(
+          [...(updated.find((item) => item.label === "personal-phone")?.scopes ?? [])],
+          [...AuthStandardClientScopes, AuthPersonalAssistantScope],
+        );
       }),
     ).pipe(
       Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
@@ -631,7 +647,7 @@ describe("t3 pair", () => {
 
   // regression: #37459 - on Linux without an operator, tailscaled refuses Serve config
   // from a normal user, and the CLI must say how to fix it.
-  it.effect("explains the operator fix when Tailscale denies the Serve config", () =>
+  it.effect("directs users to their administrator when Tailscale denies the Serve config", () =>
     Effect.gen(function* () {
       const baseDir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-pair-remote-"));
       yield* persistServerRuntimeState({
@@ -690,7 +706,8 @@ describe("t3 pair", () => {
         ),
       );
 
-      assert.include(String(error), "sudo tailscale set --operator=$USER");
+      assert.include(String(error), "Ask the server administrator");
+      assert.notInclude(String(error), "sudo");
       assert.notInclude(String(error), "by hand to see why");
     }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
   );

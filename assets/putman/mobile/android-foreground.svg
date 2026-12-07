@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-138 -134 1300 1300">
+  <defs>
+    <linearGradient id="pc-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#16295f"/>
+      <stop offset="1" stop-color="#060d27"/>
+    </linearGradient>
+    <radialGradient id="pc-glow" cx="300" cy="230" r="620" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2f6bff" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#2f6bff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="pc-glyph" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#d6e2ff"/>
+    </linearGradient>
+    <linearGradient id="pc-cursor" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5aa2ff"/>
+      <stop offset="1" stop-color="#1f66ff"/>
+    </linearGradient>
+    <filter id="pc-cursor-glow" x="-50%" y="-150%" width="200%" height="400%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+  </defs>
+  
+  <path d="M362 760 V272 H512 A150 150 0 0 1 512 572 H362" fill="none" stroke="url(#pc-glyph)" stroke-width="112" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="556" y="704" width="156" height="56" rx="16" fill="#2f7bff" opacity="0.55" filter="url(#pc-cursor-glow)"/>
+  <rect x="556" y="704" width="156" height="56" rx="16" fill="url(#pc-cursor)"/>
+</svg>

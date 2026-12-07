@@ -1,9 +1,32 @@
 import type {
   DesktopRuntimeInfo,
   DesktopUpdateChannel,
+  DesktopUpdateManualInstallReason,
   DesktopUpdateReleaseNote,
   DesktopUpdateState,
 } from "@t3tools/contracts";
+
+function withoutManualInstall(state: DesktopUpdateState): DesktopUpdateState {
+  const { manualInstall: _manualInstall, ...rest } = state;
+  return rest;
+}
+
+/** A manual install stays offered for its own version until another release, or none, is offered. */
+function keepManualInstallFor(
+  state: DesktopUpdateState,
+  version: string | null,
+): DesktopUpdateState {
+  return state.manualInstall === undefined || state.manualInstall.version === version
+    ? state
+    : withoutManualInstall(state);
+}
+
+function manualInstall(
+  reason: DesktopUpdateManualInstallReason | null,
+  version: string | null,
+): Pick<DesktopUpdateState, "manualInstall"> {
+  return reason === null ? {} : { manualInstall: { reason, version } };
+}
 
 function nextStatusAfterDownloadFailure(
   currentState: DesktopUpdateState,
@@ -62,6 +85,7 @@ export function reduceDesktopUpdateStateOnCheckFailure(
   state: DesktopUpdateState,
   message: string,
   checkedAt: string,
+  manualInstallReason: DesktopUpdateManualInstallReason | null = null,
 ): DesktopUpdateState {
   if (state.downloadedVersion !== null) {
     return {
@@ -83,6 +107,7 @@ export function reduceDesktopUpdateStateOnCheckFailure(
     downloadPercent: null,
     errorContext: "check",
     canRetry: true,
+    ...manualInstall(manualInstallReason, state.availableVersion),
   };
 }
 
@@ -96,7 +121,7 @@ export function reduceDesktopUpdateStateOnUpdateAvailable(
   const isDownloadedVersion = state.downloadedVersion === version;
   const preserveReleaseNotes = isDownloadedVersion && releaseNotes.length === 0;
   return {
-    ...state,
+    ...keepManualInstallFor(state, version),
     status: isDownloadedVersion ? "downloaded" : "available",
     availableVersion: version,
     downloadedVersion: isDownloadedVersion ? version : null,
@@ -116,7 +141,7 @@ export function reduceDesktopUpdateStateOnNoUpdate(
 ): DesktopUpdateState {
   if (state.downloadedVersion !== null) {
     return {
-      ...state,
+      ...keepManualInstallFor(state, state.downloadedVersion),
       status: "downloaded",
       availableVersion: state.downloadedVersion,
       downloadPercent: 100,
@@ -128,7 +153,7 @@ export function reduceDesktopUpdateStateOnNoUpdate(
   }
 
   return {
-    ...state,
+    ...withoutManualInstall(state),
     status: "up-to-date",
     availableVersion: null,
     downloadedVersion: null,
@@ -158,6 +183,7 @@ export function reduceDesktopUpdateStateOnDownloadStart(
 export function reduceDesktopUpdateStateOnDownloadFailure(
   state: DesktopUpdateState,
   message: string,
+  manualInstallReason: DesktopUpdateManualInstallReason | null = null,
 ): DesktopUpdateState {
   return {
     ...state,
@@ -166,6 +192,7 @@ export function reduceDesktopUpdateStateOnDownloadFailure(
     downloadPercent: null,
     errorContext: "download",
     canRetry: getCanRetryAfterDownloadFailure(state),
+    ...manualInstall(manualInstallReason, state.availableVersion),
   };
 }
 
@@ -188,7 +215,7 @@ export function reduceDesktopUpdateStateOnDownloadComplete(
   version: string,
 ): DesktopUpdateState {
   return {
-    ...state,
+    ...keepManualInstallFor(state, version),
     status: "downloaded",
     availableVersion: version,
     downloadedVersion: version,
@@ -202,6 +229,7 @@ export function reduceDesktopUpdateStateOnDownloadComplete(
 export function reduceDesktopUpdateStateOnInstallFailure(
   state: DesktopUpdateState,
   message: string,
+  manualInstallReason: DesktopUpdateManualInstallReason | null = null,
 ): DesktopUpdateState {
   return {
     ...state,
@@ -209,6 +237,7 @@ export function reduceDesktopUpdateStateOnInstallFailure(
     message,
     errorContext: "install",
     canRetry: true,
+    ...manualInstall(manualInstallReason, state.downloadedVersion),
   };
 }
 

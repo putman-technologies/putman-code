@@ -431,6 +431,71 @@ it("a question that opens while a stashed file is checked keeps a machine stash"
   usePromptStashStore.getState().takeEntry("stash-late-question");
 });
 
+it("opens the worktree base picker on Send while VPS refs are pending and preserves the draft", async () => {
+  using _environment = installFakeEnvironment([]);
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const style = document.createElement("style");
+  style.textContent = stylesheet;
+  document.head.append(style);
+  using _style = { [Symbol.dispose]: () => style.remove() };
+  await page.viewport(1440, 900);
+  const refsReady = Promise.withResolvers<void>();
+  using _list = answerRpc(WS_METHODS.vcsListRefs, () =>
+    Effect.promise(async () => {
+      await refsReady.promise;
+      return {
+        refs: [{ name: "main", isDefault: true, current: true, worktreePath: null }],
+        isRepo: true,
+        hasPrimaryRemote: true,
+        totalCount: 1,
+        nextCursor: null,
+      };
+    }),
+  );
+  const draftId = DraftId.make("draft-pending-base");
+  const drafts = useComposerDraftStore.getState();
+  drafts.setProjectDraftThreadId(scopeProjectRef(ENVIRONMENT_ID, PROJECT_ID), draftId, {
+    threadId: ThreadId.make("thread-pending-base"),
+    envMode: "worktree",
+    environmentSelection: "manual",
+  });
+  const router = getRouter(createMemoryHistory({ initialEntries: [`/draft/${draftId}`] }));
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, { router: false });
+  const editor = page.getByTestId("composer-editor");
+  const trigger = page.getByLabelText("Branch: Select ref", { exact: true }).first();
+  const search = page.getByPlaceholder("Search refs...");
+  try {
+    await expect.element(trigger, { timeout: 5_000 }).toBeEnabled();
+    await expect
+      .element(page.getByRole("region", { name: "Usage", exact: true }))
+      .not.toBeInTheDocument();
+    await userEvent.click(trigger);
+    await expect.element(search, { timeout: 4_000 }).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(editor);
+    await insertText("Review purchasing");
+    const send = page.getByRole("button", { name: "Submit message", exact: true }).first();
+    await expect.element(send, { timeout: 4_000 }).toBeEnabled();
+    await userEvent.click(send);
+    await expect.element(search, { timeout: 4_000 }).toBeVisible();
+    await expect.element(editor).toHaveTextContent("Review purchasing");
+  } finally {
+    refsReady.resolve();
+  }
+  await vi.waitFor(
+    () => expect(useComposerDraftStore.getState().getDraftSession(draftId)?.branch).toBe("main"),
+    { timeout: 4_000 },
+  );
+  await expect
+    .element(page.getByRole("option", { name: /main/ }), { timeout: 4_000 })
+    .toBeVisible();
+  await expect.element(editor).toHaveTextContent("Review purchasing");
+}, 45_000);
+
 it("a new draft does not load its reserved thread before the server lists it", async () => {
   using _environment = installFakeEnvironment([]);
   using fetchSpy = vi.spyOn(globalThis, "fetch");
@@ -967,4 +1032,30 @@ it("/side sends the draft's attachments and context, and keeps them when it does
       "/side what is this?",
     ]),
   );
+});
+
+it("keeps Server Status in the workspace rail without the retired Orchestrator", async () => {
+  using _environment = installFakeEnvironment([]);
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  using _metrics = answerRpc(WS_METHODS.serverGetHostResources, () =>
+    Effect.succeed({
+      sampledAt: 1,
+      cpuUtilization: 0.25,
+      cpuCount: 8,
+      totalMemoryBytes: 8000000000,
+      availableMemoryBytes: 4000000000,
+    }),
+  );
+  const router = getRouter(createMemoryHistory({ initialEntries: ["/usage"] }));
+  await router.load();
+  await using _screen = await render(<AppRoot router={router} />, { router: false });
+  await expect
+    .element(page.getByRole("button", { name: "Orchestrator", exact: true }))
+    .not.toBeInTheDocument();
+  await page.getByRole("button", { name: "Server Status", exact: true }).click();
+  await expect.element(page.getByRole("heading", { name: "Server connections" })).toBeVisible();
+  await expect.element(page.getByText(/CPU 25%/)).toBeVisible();
 });

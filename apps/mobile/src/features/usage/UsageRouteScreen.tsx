@@ -107,12 +107,12 @@ function UsageScreen(props: {
   const headerOnly = use(NativeWorkspaceTabActivityContext)?.headerOnly === true;
   const [selection, setSelection] = useState(() => ({
     params: props.tabParam,
-    view: (props.tabParam === "usage" ? "cost" : "limits") as UsageView,
+    view: (props.tabParam === "limits" ? "limits" : "cost") as UsageView,
   }));
   if (selection.params !== props.tabParam) {
     setSelection({
       params: props.tabParam,
-      view: props.tabParam === "usage" ? "cost" : "limits",
+      view: props.tabParam === "limits" ? "limits" : "cost",
     });
   }
   const { view } = selection;

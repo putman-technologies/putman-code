@@ -11,9 +11,11 @@ import android.text.method.PasswordTransformationMethod
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.modules.Module
@@ -62,6 +64,14 @@ class T3SecretInputView(context: Context, appContext: AppContext) : ExpoView(con
   // Reporting no autofill type keeps this input out of credential autofill.
   val input = object : EditText(context) {
     override fun getAutofillType(): Int = View.AUTOFILL_TYPE_NONE
+
+    // Inside the thread feed a tap can focus this field without raising the keyboard, so a tap
+    // asks for it explicitly, as the composer and terminal do.
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+      val handled = super.onTouchEvent(event)
+      if (event.actionMasked == MotionEvent.ACTION_UP && isEnabled) post { showKeyboard() }
+      return handled
+    }
   }
   private val onChangeText by EventDispatcher()
   private val onSubmit by EventDispatcher()
@@ -79,6 +89,7 @@ class T3SecretInputView(context: Context, appContext: AppContext) : ExpoView(con
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       input.importantForAutofill = IMPORTANT_FOR_AUTOFILL_NO
     }
+    input.isFocusableInTouchMode = true
     input.imeOptions = EditorInfo.IME_ACTION_DONE
     // Not setSingleLine(): that swaps out the password transformation. The password variation is
     // already single line, and the keyboard keeps typed text out of suggestions.
@@ -145,6 +156,13 @@ class T3SecretInputView(context: Context, appContext: AppContext) : ExpoView(con
     input.transformationMethod = method
     if (start >= 0 && end >= 0) input.setSelection(start, end)
     applyingValue = false
+  }
+
+  fun showKeyboard() {
+    if (!input.isEnabled) return
+    input.requestFocus()
+    val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+    imm?.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT)
   }
 
   fun setCursorColor(color: Int) {

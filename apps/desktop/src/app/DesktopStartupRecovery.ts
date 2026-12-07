@@ -55,8 +55,12 @@ export function resolveStartupRecoveryOffer(
   }
   const updateVersion =
     update.downloadedVersion ?? (update.status === "available" ? update.availableVersion : null);
-  // A version that already failed to apply here would loop through install and relaunch.
-  if (updateVersion !== null && updateVersion !== update.notAppliedVersion) {
+  // A version that already failed to apply here, or needs its installer, would loop through install.
+  if (
+    updateVersion !== null &&
+    updateVersion !== update.notAppliedVersion &&
+    updateVersion !== update.manualInstall?.version
+  ) {
     return { _tag: "Update", version: updateVersion };
   }
   // A newer release can know a key this one refuses; an older one or the releases page cannot help.

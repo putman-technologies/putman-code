@@ -1,3 +1,27 @@
+import { AssistantAction, AssistantState } from "./personalAssistant.ts";
+import { BrainPageInput, BrainPage, WorkspacePageError } from "./workspacePages.ts";
+import {
+  ProjectGitHubStatus,
+  ProjectGitHubStatusError,
+  ProjectGitHubStatusInput,
+} from "./projectGitHub.ts";
+import {
+  FileOverlap,
+  ProjectFileOverlapsError,
+  ProjectFileOverlapsInput,
+} from "./projectFileOverlaps.ts";
+import {
+  SecondBrainClearInput,
+  SecondBrainDeleteEntryInput,
+  SecondBrainError,
+  SecondBrainGraph,
+  SecondBrainGraphInput,
+  SecondBrainNote,
+  SecondBrainNoteInput,
+  SecondBrainSaveNoteInput,
+  SecondBrainSearchInput,
+  SecondBrainSearchResult,
+} from "./secondBrain.ts";
 import {
   OrchestrationV2SearchThreadError,
   OrchestrationV2SearchThreadInput,
@@ -257,7 +281,6 @@ import {
   OrchestrationV2GetNativeChildWorkError,
   OrchestrationV2StopWorkflowError,
   OrchestrationV2ForceStopThreadError,
-  ProjectCoordinatorError,
   OrchestrationV2DispatchCommandError,
   OrchestrationV2GetShellSnapshotError,
   OrchestrationV2CommandOutputError,
@@ -448,6 +471,8 @@ export const WS_METHODS = {
   projectsListIgnoredFiles: "projects.listIgnoredFiles",
   projectsReadFile: "projects.readFile",
   projectsSearchContents: "projects.searchContents",
+  projectsGitHubStatus: "projects.gitHubStatus",
+  projectsFileOverlaps: "projects.fileOverlaps",
   projectsSearchEntries: "projects.searchEntries",
   projectsWriteFile: "projects.writeFile",
   projectsMutate: "projects.mutate",
@@ -644,6 +669,15 @@ export const WS_METHODS = {
   issuesSetState: "issues.setState",
   issuesReact: "issues.react",
   issuesLinkedThreads: "issues.linkedThreads",
+  brainBrowse: "secondBrain.browse",
+  brainGraph: "secondBrain.graph",
+  brainNote: "secondBrain.note",
+  brainSearch: "secondBrain.search",
+  brainSaveNote: "secondBrain.saveNote",
+  brainDeleteNote: "secondBrain.deleteNote",
+  brainDeleteEntry: "secondBrain.deleteEntry",
+  brainClear: "secondBrain.clear",
+  lydRequest: "lyd.request",
   issueTrackersList: "issueTrackers.list",
   issueTrackersConnect: "issueTrackers.connect",
   issueTrackersBindProject: "issueTrackers.bindProject",
@@ -1408,6 +1442,54 @@ const WsIssuesReactRpc = Rpc.make(WS_METHODS.issuesReact, {
   error: IssueRpcError,
 });
 
+const workspacePageErrors = Schema.Union([WorkspacePageError, EnvironmentAuthorizationError]);
+const WsBrainBrowseRpc = Rpc.make(WS_METHODS.brainBrowse, {
+  payload: BrainPageInput,
+  success: BrainPage,
+  error: workspacePageErrors,
+});
+const secondBrainErrors = Schema.Union([SecondBrainError, EnvironmentAuthorizationError]);
+const WsBrainGraphRpc = Rpc.make(WS_METHODS.brainGraph, {
+  payload: SecondBrainGraphInput,
+  success: SecondBrainGraph,
+  error: secondBrainErrors,
+});
+const WsBrainNoteRpc = Rpc.make(WS_METHODS.brainNote, {
+  payload: SecondBrainNoteInput,
+  success: SecondBrainNote,
+  error: secondBrainErrors,
+});
+const WsBrainSearchRpc = Rpc.make(WS_METHODS.brainSearch, {
+  payload: SecondBrainSearchInput,
+  success: SecondBrainSearchResult,
+  error: secondBrainErrors,
+});
+const WsBrainSaveNoteRpc = Rpc.make(WS_METHODS.brainSaveNote, {
+  payload: SecondBrainSaveNoteInput,
+  success: SecondBrainNote,
+  error: secondBrainErrors,
+});
+const WsBrainDeleteNoteRpc = Rpc.make(WS_METHODS.brainDeleteNote, {
+  payload: SecondBrainNoteInput,
+  success: Schema.Void,
+  error: secondBrainErrors,
+});
+const WsBrainDeleteEntryRpc = Rpc.make(WS_METHODS.brainDeleteEntry, {
+  payload: SecondBrainDeleteEntryInput,
+  success: Schema.Void,
+  error: secondBrainErrors,
+});
+const WsBrainClearRpc = Rpc.make(WS_METHODS.brainClear, {
+  payload: SecondBrainClearInput,
+  success: Schema.Void,
+  error: secondBrainErrors,
+});
+const WsLydRequestRpc = Rpc.make(WS_METHODS.lydRequest, {
+  payload: Schema.Struct({ action: AssistantAction }),
+  success: AssistantState,
+  error: workspacePageErrors,
+});
+
 const IssueTrackerRpcError = Schema.Union([
   IssueTrackerConnectionError,
   EnvironmentAuthorizationError,
@@ -1535,6 +1617,18 @@ const WsProjectsSearchContentsRpc = Rpc.make(WS_METHODS.projectsSearchContents, 
   payload: ProjectSearchContentsInput,
   success: ProjectSearchContentsResult,
   error: Schema.Union([ProjectSearchContentsError, EnvironmentAuthorizationError]),
+});
+
+const WsProjectsGitHubStatusRpc = Rpc.make(WS_METHODS.projectsGitHubStatus, {
+  payload: ProjectGitHubStatusInput,
+  success: ProjectGitHubStatus,
+  error: Schema.Union([ProjectGitHubStatusError, EnvironmentAuthorizationError]),
+});
+
+const WsProjectsFileOverlapsRpc = Rpc.make(WS_METHODS.projectsFileOverlaps, {
+  payload: ProjectFileOverlapsInput,
+  success: Schema.Array(FileOverlap),
+  error: Schema.Union([ProjectFileOverlapsError, EnvironmentAuthorizationError]),
 });
 
 const WsProjectsListEntriesRpc = Rpc.make(WS_METHODS.projectsListEntries, {
@@ -2067,42 +2161,6 @@ const WsOrchestrationV2StopWorkflowRpc = Rpc.make(ORCHESTRATION_V2_WS_METHODS.st
   error: Schema.Union([OrchestrationV2StopWorkflowError, EnvironmentAuthorizationError]),
 });
 
-const WsCoordinatorBoardRpc = Rpc.make(ORCHESTRATION_V2_WS_METHODS.coordinatorBoard, {
-  payload: OrchestrationV2RpcSchemas.coordinatorBoard.input,
-  success: OrchestrationV2RpcSchemas.coordinatorBoard.output,
-  error: Schema.Union([ProjectCoordinatorError, EnvironmentAuthorizationError]),
-});
-
-const WsCoordinatorRetryRpc = Rpc.make(ORCHESTRATION_V2_WS_METHODS.coordinatorRetry, {
-  payload: OrchestrationV2RpcSchemas.coordinatorRetry.input,
-  success: OrchestrationV2RpcSchemas.coordinatorRetry.output,
-  error: Schema.Union([ProjectCoordinatorError, EnvironmentAuthorizationError]),
-});
-
-const WsCoordinatorBoardActionRpc = Rpc.make(ORCHESTRATION_V2_WS_METHODS.coordinatorBoardAction, {
-  payload: OrchestrationV2RpcSchemas.coordinatorBoardAction.input,
-  success: OrchestrationV2RpcSchemas.coordinatorBoardAction.output,
-  error: Schema.Union([ProjectCoordinatorError, EnvironmentAuthorizationError]),
-});
-
-const WsCoordinatorOverlapsRpc = Rpc.make(ORCHESTRATION_V2_WS_METHODS.coordinatorOverlaps, {
-  payload: OrchestrationV2RpcSchemas.coordinatorOverlaps.input,
-  success: OrchestrationV2RpcSchemas.coordinatorOverlaps.output,
-  error: Schema.Union([ProjectCoordinatorError, EnvironmentAuthorizationError]),
-});
-
-const WsCoordinatorStatusRpc = Rpc.make(ORCHESTRATION_V2_WS_METHODS.coordinatorStatus, {
-  payload: OrchestrationV2RpcSchemas.coordinatorStatus.input,
-  success: OrchestrationV2RpcSchemas.coordinatorStatus.output,
-  error: Schema.Union([ProjectCoordinatorError, EnvironmentAuthorizationError]),
-});
-
-const WsProjectCoordinatorRpc = Rpc.make(ORCHESTRATION_V2_WS_METHODS.projectCoordinator, {
-  payload: OrchestrationV2RpcSchemas.projectCoordinator.input,
-  success: OrchestrationV2RpcSchemas.projectCoordinator.output,
-  error: Schema.Union([ProjectCoordinatorError, EnvironmentAuthorizationError]),
-});
-
 const WsOrchestrationV2ForceStopThreadRpc = Rpc.make(ORCHESTRATION_V2_WS_METHODS.forceStopThread, {
   payload: OrchestrationV2RpcSchemas.forceStopThread.input,
   success: OrchestrationV2RpcSchemas.forceStopThread.output,
@@ -2311,6 +2369,15 @@ export const WsRpcGroup = RpcGroup.make(
   WsIssuesUpdateRpc,
   WsIssuesSetStateRpc,
   WsIssuesReactRpc,
+  WsBrainBrowseRpc,
+  WsBrainGraphRpc,
+  WsBrainNoteRpc,
+  WsBrainSearchRpc,
+  WsBrainSaveNoteRpc,
+  WsBrainDeleteNoteRpc,
+  WsBrainDeleteEntryRpc,
+  WsBrainClearRpc,
+  WsLydRequestRpc,
   WsIssueTrackersListRpc,
   WsIssueTrackersConnectRpc,
   WsIssueTrackersBindProjectRpc,
@@ -2440,6 +2507,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsProjectsListIgnoredFilesRpc,
   WsProjectsReadFileRpc,
   WsProjectsSearchContentsRpc,
+  WsProjectsGitHubStatusRpc,
+  WsProjectsFileOverlapsRpc,
   WsProjectsSearchEntriesRpc,
   WsProjectsEnsureScratchRpc,
   WsProjectsCreateNewRpc,
@@ -2518,12 +2587,6 @@ export const WsRpcGroup = RpcGroup.make(
   WsOrchestrationV2GetNativeChildWorkRpc,
   WsOrchestrationV2StopWorkflowRpc,
   WsOrchestrationV2ForceStopThreadRpc,
-  WsProjectCoordinatorRpc,
-  WsCoordinatorRetryRpc,
-  WsCoordinatorBoardRpc,
-  WsCoordinatorBoardActionRpc,
-  WsCoordinatorOverlapsRpc,
-  WsCoordinatorStatusRpc,
   WsOrchestrationV2GetTurnItemRpc,
   WsOrchestrationV2GetTurnDiffRpc,
   WsOrchestrationV2GetFullThreadDiffRpc,

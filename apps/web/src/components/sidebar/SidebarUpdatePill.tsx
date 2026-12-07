@@ -1,7 +1,7 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { managedUpdatesDenial } from "@t3tools/client-runtime/contract-labels";
 import { type DesktopBridge, type DesktopUpdateState } from "@t3tools/contracts";
-import { TriangleAlertIcon } from "lucide-react";
+import { DownloadIcon, TriangleAlertIcon } from "lucide-react";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { type ComponentProps, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -22,14 +22,19 @@ import {
   getDesktopUpdateDownloadedVersion,
   getDesktopUpdateIdleTooltip,
   getDesktopUpdateInstallConfirmationMessage,
+  getDesktopUpdateManualInstall,
   isDesktopUpdateButtonDisabled,
   resolveDesktopUpdateButtonAction,
   shouldShowArm64IntelBuildWarning,
   shouldToastDesktopUpdateActionResult,
 } from "../desktopUpdate.logic";
-import { showDesktopUpdateDownloadedToast } from "../desktopUpdate.toast";
+import {
+  openDesktopUpdateInstallerPage,
+  showDesktopUpdateDownloadedToast,
+} from "../desktopUpdate.toast";
 import { useCheckProviderUpdates } from "../ProviderUpdatesAction";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
+import { Button } from "../ui/button";
 import { Popover, PopoverCreateHandle, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { SidebarMenuItem } from "../ui/sidebar";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
@@ -140,6 +145,38 @@ function SidebarUpdateArchitectureWarningContent() {
   );
 }
 
+export function SidebarUpdateManualInstallNotice() {
+  return isElectron ? <SidebarUpdateManualInstallNoticeContent /> : null;
+}
+
+function SidebarUpdateManualInstallNoticeContent() {
+  const state = useDesktopUpdateState();
+  const messages = useMessages();
+  const manualInstall = getDesktopUpdateManualInstall(state, messages);
+  if (!manualInstall) return null;
+
+  return (
+    <Alert variant="warning">
+      <TriangleAlertIcon />
+      <AlertTitle>{manualInstall.title}</AlertTitle>
+      <AlertDescription>
+        {manualInstall.detail}
+        <Button
+          className="self-start"
+          size="xs"
+          variant="outline"
+          onClick={() =>
+            void openDesktopUpdateInstallerPage(window.desktopBridge, manualInstall.url)
+          }
+        >
+          <DownloadIcon />
+          <T>Download installer</T>
+        </Button>
+      </AlertDescription>
+    </Alert>
+  );
+}
+
 const toastUpdateError: ReportLocalUpdateError = (title, description) => {
   toastManager.add(stackedThreadToast({ type: "error", title, description }));
 };
@@ -235,9 +272,12 @@ function SidebarUpdateControl() {
   }
 
   const action = state ? resolveDesktopUpdateButtonAction(state) : "none";
+  const manualInstall = getDesktopUpdateManualInstall(state, messages);
+  // Retrying cannot install it, so updating everything leaves this app out.
+  const localAction = manualInstall ? "none" : action;
   const isDownloading = state?.status === "downloading";
   const localUpdateVersion =
-    state && action !== "none" ? getDesktopUpdateDownloadedVersion(state) : null;
+    state && localAction !== "none" ? getDesktopUpdateDownloadedVersion(state) : null;
   const everything = useUpdateEverything(localUpdateVersion);
   const checkProviderUpdates = useCheckProviderUpdates();
   const runsEverything = everything.hasUpdates && !isDownloading;
@@ -302,6 +342,10 @@ function SidebarUpdateControl() {
     }
 
     if (!bridge || !state) return;
+    if (manualInstall && action !== "none") {
+      void openDesktopUpdateInstallerPage(bridge, manualInstall.url);
+      return;
+    }
     setIsActionPending(true);
 
     if (action === "download") {
@@ -376,13 +420,13 @@ function SidebarUpdateControl() {
     setIsActionPending(true);
     const result = await settlePromise(() =>
       everything.run({
-        ...(bridge && action === "download"
+        ...(bridge && localAction === "download"
           ? {
               downloadLocal: (reportError) =>
                 downloadLocalUpdate(bridge, { notifyDownloaded: false, reportError }),
             }
           : {}),
-        ...(bridge && action !== "none"
+        ...(bridge && localAction !== "none"
           ? { installLocal: (reportError) => installLocalUpdate(bridge, reportError) }
           : {}),
       }),
@@ -446,7 +490,7 @@ function SidebarUpdateControl() {
           run={run}
           local={local}
           icon={statusIcon}
-          {...(run.localVersion === null && action === "install" && window.desktopBridge
+          {...(run.localVersion === null && localAction === "install" && window.desktopBridge
             ? {
                 onRestart: async () => {
                   saveUpdateEverythingResult({

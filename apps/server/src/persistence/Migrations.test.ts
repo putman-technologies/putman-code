@@ -8,6 +8,11 @@ import * as Path from "effect/Path";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import { migrationManifest, runMigrations } from "./Migrations.ts";
+import CoordinatorHandoffs from "./Migrations/PutmanCode/001_CoordinatorHandoffs.ts";
+import CoordinatorQueue from "./Migrations/PutmanCode/002_CoordinatorQueue.ts";
+import CoordinatorTeam from "./Migrations/PutmanCode/003_CoordinatorTeam.ts";
+import ProjectSecondBrain from "./Migrations/PutmanCode/004_ProjectSecondBrain.ts";
+import { putmanCodeMigrationManifest } from "./PutmanCodeMigrations.ts";
 
 const v2Migrations = migrationManifest.filter(([id]) => id >= 55);
 const newerMigrationId = Math.max(...migrationManifest.map(([id]) => id)) + 1;
@@ -16,6 +21,14 @@ const history = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   const rows = yield* sql<{ readonly migration_id: number; readonly name: string }>`
     SELECT migration_id, name FROM effect_sql_migrations ORDER BY migration_id
+  `;
+  return rows.map((row) => [row.migration_id, row.name] as const);
+});
+
+const putmanCodeHistory = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  const rows = yield* sql<{ readonly migration_id: number; readonly name: string }>`
+    SELECT migration_id, name FROM putmancode_migrations ORDER BY migration_id
   `;
   return rows.map((row) => [row.migration_id, row.name] as const);
 });
@@ -184,6 +197,80 @@ describe("runMigrations", () => {
         migrationManifest.filter(([id]) => id >= 70),
       );
       assert.deepStrictEqual(yield* history, migrationManifest);
+    }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
+  );
+
+  it.effect("keeps PutmanCode migrations out of the upstream ledger", () =>
+    Effect.gen(function* () {
+      yield* runMigrations();
+
+      assert.deepStrictEqual(yield* history, migrationManifest);
+      assert.deepStrictEqual(yield* putmanCodeHistory, putmanCodeMigrationManifest);
+    }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
+  );
+
+  it.effect("adopts PutmanCode migrations an earlier build recorded as upstream ids", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* runMigrations({ toMigrationInclusive: 99 });
+      // Builds through Beta 15 ran the fork migrations as upstream ids 100-103.
+      for (const migration of [
+        CoordinatorHandoffs,
+        CoordinatorQueue,
+        CoordinatorTeam,
+        ProjectSecondBrain,
+      ]) {
+        yield* migration;
+      }
+      yield* sql`
+        INSERT INTO effect_sql_migrations (migration_id, name) VALUES
+          (100, 'CoordinatorHandoffs'), (101, 'CoordinatorQueue'),
+          (102, 'CoordinatorTeam'), (103, 'ProjectSecondBrain')
+      `;
+      // Those builds kept Second Brain history after its project was deleted.
+      yield* sql`INSERT INTO projection_projects(project_id,title,workspace_root,scripts_json,created_at,updated_at,deleted_at)
+        VALUES('gone','gone','/repo','[]','1','1','2')`;
+      yield* sql`INSERT INTO second_brain_entries(project_id,kind,source_id,thread_id,recorded_at,body,files_json)
+        VALUES('gone','user','message','thread','1','private','[]')`;
+
+      yield* runMigrations();
+
+      assert.deepStrictEqual(yield* history, migrationManifest);
+      assert.deepStrictEqual(yield* putmanCodeHistory, putmanCodeMigrationManifest);
+      assert.deepStrictEqual(yield* sql`SELECT project_id FROM second_brain_entries`, []);
+      assert.deepStrictEqual(yield* sql`SELECT project_id FROM second_brain_purges`, [
+        { project_id: "gone" },
+      ]);
+    }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
+  );
+
+  it.effect("drops the removed coordinator's tables and indexes", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      // As Beta 15 left it: coordinator tables with rows, fork migrations under upstream ids.
+      yield* runMigrations({ toMigrationInclusive: 99 });
+      for (const migration of [
+        CoordinatorHandoffs,
+        CoordinatorQueue,
+        CoordinatorTeam,
+        ProjectSecondBrain,
+      ]) {
+        yield* migration;
+      }
+      yield* sql`
+        INSERT INTO effect_sql_migrations (migration_id, name) VALUES
+          (100, 'CoordinatorHandoffs'), (101, 'CoordinatorQueue'),
+          (102, 'CoordinatorTeam'), (103, 'ProjectSecondBrain')
+      `;
+      yield* sql`INSERT INTO coordinator_handoffs (message_id, project_id) VALUES ('handoff:1', 'p')`;
+
+      yield* runMigrations();
+
+      assert.deepStrictEqual(
+        yield* sql`SELECT type, name FROM sqlite_master WHERE name LIKE 'coordinator%'`,
+        [],
+      );
+      assert.deepStrictEqual(yield* putmanCodeHistory, putmanCodeMigrationManifest);
     }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
   );
 

@@ -38,9 +38,11 @@ import {
   getDesktopUpdateButtonTooltip,
   getDesktopUpdateDisabledReason,
   getDesktopUpdateInstallConfirmationMessage,
+  getDesktopUpdateManualInstall,
   isDesktopUpdateButtonDisabled,
   resolveDesktopUpdateButtonAction,
 } from "../../components/desktopUpdate.logic";
+import { openDesktopUpdateInstallerPage } from "../../components/desktopUpdate.toast";
 import { ProviderModelPicker } from "../chat/ProviderModelPicker";
 import { TraitsPicker } from "../chat/TraitsPicker";
 import { isElectron } from "../../env";
@@ -162,9 +164,15 @@ function AboutVersionSection() {
   const updatesDenial = hasDesktopBridge
     ? managedUpdatesDenial(primaryPolicy, messages)
     : undefined;
+  const manualInstall = getDesktopUpdateManualInstall(updateState, messages);
   const handleButtonClick = async () => {
     const bridge = window.desktopBridge;
     if (!bridge) return;
+
+    if (manualInstall) {
+      void openDesktopUpdateInstallerPage(bridge, manualInstall.url);
+      return;
+    }
 
     const action = updateState ? resolveDesktopUpdateButtonAction(updateState) : "none";
 
@@ -254,8 +262,9 @@ function AboutVersionSection() {
 
   const action = updateState ? resolveDesktopUpdateButtonAction(updateState) : "none";
   const buttonTooltip = updateState ? getDesktopUpdateButtonTooltip(updateState, messages) : null;
-  const buttonDisabled =
-    action === "none"
+  const buttonDisabled = manualInstall
+    ? false
+    : action === "none"
       ? !canCheckForUpdate(updateState)
       : isDesktopUpdateButtonDisabled(updateState);
 
@@ -265,10 +274,12 @@ function AboutVersionSection() {
     downloading: gt("Downloading…"),
     "up-to-date": gt("Up to Date"),
   };
-  const buttonLabel =
-    actionLabel[action] ?? statusLabel[updateState?.status ?? ""] ?? gt("Check for Updates");
-  const description =
-    action === "download" || action === "install"
+  const buttonLabel = manualInstall
+    ? gt("Download installer")
+    : (actionLabel[action] ?? statusLabel[updateState?.status ?? ""] ?? gt("Check for Updates"));
+  const description = manualInstall
+    ? manualInstall.detail
+    : action === "download" || action === "install"
       ? gt("Update available.")
       : (getDesktopUpdateDisabledReason(updateState, updatesDenial, messages) ??
         gt("Current version of the application."));

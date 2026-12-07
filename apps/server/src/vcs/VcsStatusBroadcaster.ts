@@ -220,6 +220,10 @@ export class VcsStatusBroadcaster extends Context.Service<
     readonly getStatus: (
       input: VcsStatusInput,
     ) => Effect.Effect<VcsStatusResult, GitManagerServiceError>;
+    /** The cached local status, read from disk only when nothing is cached for this branch. */
+    readonly getLocalStatus: (
+      cwd: string,
+    ) => Effect.Effect<VcsStatusLocalResult, GitManagerServiceError>;
     readonly refreshLocalStatus: (
       cwd: string,
     ) => Effect.Effect<VcsStatusLocalResult, GitManagerServiceError>;
@@ -547,6 +551,12 @@ export const make = Effect.gen(function* () {
       );
     },
   );
+
+  const getLocalStatus: VcsStatusBroadcaster["Service"]["getLocalStatus"] = Effect.fn(
+    "VcsStatusBroadcaster.getLocalStatus",
+  )(function* (rawCwd) {
+    return yield* getOrLoadLocalStatus(yield* withFileSystem(normalizeCwd(rawCwd)));
+  });
 
   const refreshLocalStatus: VcsStatusBroadcaster["Service"]["refreshLocalStatus"] = Effect.fn(
     "VcsStatusBroadcaster.refreshLocalStatus",
@@ -1235,6 +1245,7 @@ export const make = Effect.gen(function* () {
       Stream.map(({ cwd, refName }) => ({ cwd, refName })),
     ),
     getStatus,
+    getLocalStatus,
     refreshLocalStatus,
     refreshAfterCheckout,
     refreshStatus: shareQueuedRefreshStatus,

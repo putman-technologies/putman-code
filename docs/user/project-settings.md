@@ -57,6 +57,11 @@ or press the thread pin shortcut (`mod+shift+p` by default) on the highlighted r
 project** in the command palette and **Settings → Projects** work too. A list keeps its order
 while it is open, so a new pin moves up the next time you open it.
 
+Drag a project in the sidebar's **Projects** list to reorder it, or right-click it and choose
+**Move up** or **Move down**. Pinned and unpinned projects reorder within their own group. The
+first move switches **Settings → General → Project order** to **Manual**; choose another order
+there to go back. Each device keeps its own order.
+
 Archive a project you are done with in **Settings → Projects**. It leaves the project pickers.
 Its threads, settings, and files stay as they are, and archived projects still show in the
 Settings project list, marked **Archived**. Choose one there and select **Unarchive** to bring it
@@ -297,18 +302,18 @@ T3 Code only pulls when it can fast-forward and the checkout has no changed file
 or local commits. It skips checkouts on another branch or without an upstream. If a checkout has
 local work, resolve it yourself before automatic pulls can resume.
 
-## Project GitHub tab
+## Project GitHub page
 
-Select **GitHub** in a project chat header or the status badge beside the project in the sidebar. **Needs your attention** explains failed checks and review requests. **What changed** shows the handoff or PR description. **Review changes** opens the file comparison and existing GitHub review and merge controls. **Ask coordinator** sends your question with the PR and its current commit. **What’s live?** shows the last successful production deployment and the PRs and direct commits on the default branch since then. The tab reports when GitHub cannot verify that comparison.
+Right-click a project in the sidebar and choose **Open project GitHub**. **Needs your attention** explains failed checks, merge conflicts and review requests. **What changed** shows the PR description. **Review changes** opens the file comparison and existing GitHub review and merge controls. **What’s live?** shows the last successful production deployment and the PRs and direct commits on the default branch since then. The page reports when GitHub cannot verify that comparison.
 
-## PutmanCode coordinator releases
-
-The Putman Hub review form accepts a PR number for a project on its connected PutmanCode environment. Projects with a saved coordinator playbook can also submit an open PR by applying the GitHub label `coordinator`. The server checks every 90 seconds.
-
-For a workflow attached to a pull request, use **Configure workflow button** in the PR menu. See the [coordinator workflow and worker setup](../operations/putmancode-coordinator.md) for managed projects.
+For a workflow attached to a pull request, use **Configure workflow button** in the PR menu.
 
 ## Project Second Brain
 
-In **Create project**, select **Save this project to Second Brain** to remember this project's chats and files on its PutmanCode environment. The option starts off. In **Project settings** you can include an existing project's history, or turn off capture and recall for that checkout. Turning it back on includes the project's available history.
+In **Create project**, select **Save this project to Second Brain** to remember this project's chats and files on its PutmanCode environment. The option starts off. In **Project settings** you can include an existing project's history, or turn it off for that checkout. Turning it back on includes the project's available history again.
+
+Open **Second Brain** in the workspace rail to browse a project's saved chats, files, notes and tags. Write notes in Markdown. Link notes with `[[Note title]]`, group them with `#tags`, and use **Link** to add a chat or saved file. Selecting a link to a note that does not exist offers to create it, and renaming a note updates the links to it. A note lists the notes that link to it, and a chat lists the notes that mention it. **Map** shows everything as a graph: drag to pan, scroll to zoom, filter by type, and select a node to open it. Search at the top looks through every project with Second Brain on.
 
 Ask a chat in the project to “search Second Brain” for a phrase or file name. A result identifies the original conversation and any saved file copies. Uploaded files retain their original bytes. New documents and media captured in a turn's Git checkpoint are copied into Second Brain. Code changes, existing repository documents and pasted OneDrive links remain references. To keep a full copy of an existing file, attach the file itself to a project message. A link alone does not connect a OneDrive account.
+
+Delete a note or a saved entry from its page. **Clear Second Brain** deletes a project's saved chats, copied files and notes without changing the chats themselves; turning Second Brain off offers the same choice. Removing a project deletes its Second Brain data.

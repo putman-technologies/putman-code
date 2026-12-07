@@ -1,4 +1,10 @@
-import { collectLimitPools, type LimitAccount } from "@t3tools/shared/usageLimits";
+import { isProviderAvailable } from "@t3tools/contracts";
+import {
+  collectLimitAccounts,
+  collectLimitPools,
+  type LimitAccount,
+  type LimitPresentations,
+} from "@t3tools/shared/usageLimits";
 
 export function sidebarUsageWindows(accounts: readonly LimitAccount[], now: number) {
   // Ignore a reading after its reset. The provider's next snapshot supplies the new balance.
@@ -17,4 +23,31 @@ export function sidebarUsageWindows(accounts: readonly LimitAccount[], now: numb
     .find((pool) => pool.driver === "codex")
     ?.windows.toSorted((left, right) => left.remainingPercent - right.remainingPercent)[0];
   return { codex, claude: pools.find((pool) => pool.driver === "claudeAgent")?.windows[0] };
+}
+
+/**
+ * A meter per provider set up on a connected environment or reported by a usage hub. None when
+ * no such provider reports usage, so the bar never shows only placeholders.
+ */
+export function sidebarUsageMeters(presentations: LimitPresentations, now: number) {
+  const accounts = collectLimitAccounts(presentations);
+  const windows = sidebarUsageWindows(accounts, now);
+  const configured = new Set<string>(accounts.map((account) => account.driver));
+  for (const { serverConfig } of presentations.values()) {
+    for (const provider of serverConfig?.providers ?? []) {
+      if (
+        provider.enabled &&
+        provider.installed &&
+        isProviderAvailable(provider) &&
+        provider.auth.status !== "unauthenticated"
+      ) {
+        configured.add(provider.driver);
+      }
+    }
+  }
+  const meters = [
+    { driver: "codex", label: "Codex", window: windows.codex },
+    { driver: "claudeAgent", label: "Claude", window: windows.claude },
+  ].filter((meter) => configured.has(meter.driver));
+  return meters.some((meter) => meter.window !== undefined) ? meters : [];
 }

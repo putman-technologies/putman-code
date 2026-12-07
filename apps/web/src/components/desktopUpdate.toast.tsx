@@ -21,6 +21,16 @@ export async function openDesktopUpdateReleaseNotes(
   toastManager.add({ type: "error", title: m(msg("Unable to open release notes")) });
 }
 
+export async function openDesktopUpdateInstallerPage(
+  shell: DesktopUpdateShell | undefined,
+  releaseUrl: string,
+): Promise<void> {
+  try {
+    if (shell && (await shell.openExternal(releaseUrl))) return;
+  } catch {}
+  toastManager.add({ type: "error", title: m(msg("Unable to open the installer download")) });
+}
+
 function ReleaseNotesLink({
   shell,
   releaseUrl,

@@ -61,13 +61,23 @@ describe("resolveStartupRecoveryOffer", () => {
     });
   });
 
-  it("does not offer an update that already failed to apply here", () => {
+  it("does not offer an update that already failed to apply here or needs its installer", () => {
     expect(
       resolveStartupRecoveryOffer(
         updateState({
           status: "downloaded",
           downloadedVersion: "0.1.4",
           notAppliedVersion: "0.1.4",
+        }),
+        "0.1.2",
+      ),
+    ).toEqual({ _tag: "Reinstall", version: "0.1.2" });
+    expect(
+      resolveStartupRecoveryOffer(
+        updateState({
+          status: "downloaded",
+          downloadedVersion: "0.1.4",
+          manualInstall: { reason: "signature", version: "0.1.4" },
         }),
         "0.1.2",
       ),

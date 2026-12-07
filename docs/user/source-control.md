@@ -377,6 +377,12 @@ requests.
 To list a Linear team's issues beside a project's, connect Linear with an API key under
 Settings → Source control & issues, then choose the team for that project there.
 
+On desktop, Linear links you open from PutmanCode (issues, projects, views and teams) open on the
+**Tasks** page with your Linear sign-in, instead of a browser that would pass them to the Linear
+app. **Open in browser** on that page sends the link to your system browser, and **Back to board**
+returns to your saved board. Other web links follow **Settings → Browser → Open links in**, which
+opens them in a thread's browser panel by default.
+
 Select an issue to open it beside the list: description, comments, state changes, linked pull
 requests, labels, assignees, and reactions. Linked pull requests open in the same panel. You can
 comment, edit the title and description, change labels and assignees, react, and close or

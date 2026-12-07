@@ -64,6 +64,7 @@ function makeBridge(
   options?: {
     readonly failDescriptor?: boolean;
     readonly savedTokenRejected?: boolean;
+    readonly personalAssistant?: boolean;
     readonly savedTokenPermissions?: ReadonlyArray<string>;
   },
 ): DesktopBridge {
@@ -107,6 +108,7 @@ function makeBridge(
         serverVersion: "0.0.0-test",
         capabilities: {
           repositoryIdentity: true,
+          ...(options?.personalAssistant ? { personalAssistant: true } : {}),
         },
       };
     },
@@ -298,6 +300,21 @@ describe("desktop SSH pairing", () => {
     }),
   );
 
+  it.effect("refreshes the SSH owner grant on a host with private Lyd support", () =>
+    Effect.gen(function* () {
+      const calls: string[] = [];
+      const prepared = yield* prepareDesktopSshEnvironment(
+        makeBridge(calls, { personalAssistant: true }),
+        {
+          target: TARGET,
+          expectedEnvironmentId: EnvironmentId.make("environment-ssh"),
+          bearerToken: "saved-token",
+        },
+      );
+      expect(prepared.bearerToken).toBe("bearer-token");
+      expect(calls).toEqual(["ensure", "descriptor", "session", "ensure", "descriptor", "token"]);
+    }),
+  );
   it.effect("pairs again when the saved token predates a standard scope", () =>
     Effect.gen(function* () {
       const calls: string[] = [];

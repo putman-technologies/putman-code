@@ -1159,7 +1159,7 @@ function UserMessageIntentMarker({
           ? gt("Sent from queue")
           : unread
             ? gt("Steered · Waiting to be read")
-            : gt("Steered · Current turn")}
+            : gt("Steered")}
       </TooltipTrigger>
       <TooltipPopup side="top">
         {queued

@@ -294,6 +294,18 @@ export interface DesktopUpdateState {
   notAppliedVersion?: string;
   /** Off only because a managed policy rules out this channel; switching channels turns it on. */
   channelBlockedByPolicy?: true;
+  /** Retrying cannot install this update; `version` (or the newest release when null) needs its installer. */
+  manualInstall?: DesktopUpdateManualInstall;
+}
+
+export type DesktopUpdateManualInstallReason =
+  | "signature"
+  | "missing-release-file"
+  | "repeated-failure";
+
+export interface DesktopUpdateManualInstall {
+  reason: DesktopUpdateManualInstallReason;
+  version: string | null;
 }
 
 export interface DesktopUpdateReleaseNote {
@@ -338,6 +350,12 @@ export const DesktopUpdateStateSchema = Schema.Struct({
   canRetry: Schema.Boolean,
   notAppliedVersion: Schema.optionalKey(Schema.String),
   channelBlockedByPolicy: Schema.optionalKey(Schema.Literal(true)),
+  manualInstall: Schema.optionalKey(
+    Schema.Struct({
+      reason: Schema.Literals(["signature", "missing-release-file", "repeated-failure"]),
+      version: Schema.NullOr(Schema.String),
+    }),
+  ),
 });
 
 export const DesktopCliCommandStateSchema = Schema.Struct({

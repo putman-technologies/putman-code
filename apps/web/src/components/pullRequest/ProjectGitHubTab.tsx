@@ -1,31 +1,29 @@
 import { useAtomValue } from "@effect/atom-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
-  coordinatorWebUrl,
-  type CoordinatorBoard,
+  httpsWebUrl,
   type EnvironmentId,
+  type ProjectGitHubStatus,
   type ProjectId,
   type PullRequestListEntry,
 } from "@t3tools/contracts";
 import { useGT } from "gt-react";
 import { PullRequestGlyph } from "./pullRequestIcons";
 import { RefreshCwIcon } from "lucide-react";
-import { useRef, useState } from "react";
-import { randomUUID } from "../../lib/utils";
+import { useState } from "react";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
-import { coordinatorBoardQuery } from "../../state/projects";
+import { projectGitHubStatusQuery } from "../../state/projects";
 import { pullRequestEnvironment } from "../../state/pullRequests";
 import { useEnvironmentQuery } from "../../state/query";
-import { orchestrationEnvironment } from "../../state/orchestration";
-import { useAtomCommand } from "../../state/use-atom-command";
+import { isElectron } from "../../env";
+import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { Button } from "../ui/button";
-import { Input } from "../ui/input";
+import { SidebarInset } from "../ui/sidebar";
 import { guideRunKey, useGuideRunStore } from "./guide/guideRunStore";
 
 type Scope = { projectId: ProjectId; environmentId: EnvironmentId };
 type Pull = Pick<PullRequestListEntry, "host" | "repository" | "number" | "url">;
 type Review = (pull: Pull, code: boolean) => void;
-const failure = (status: string) => status === "failure" || status === "action-required";
 function summary(body: string) {
   return body
     .replace(/<!--[\s\S]*?-->/g, "")
@@ -49,16 +47,13 @@ function summary(body: string) {
 function ChangeSummary({
   scope,
   pull,
-  handoff,
   review,
 }: {
   scope: Scope;
   pull: PullRequestListEntry;
-  handoff?: string | undefined;
   review: Review;
 }) {
-  const gt = useGT(),
-    navigate = useNavigate();
+  const gt = useGT();
   const detail = useEnvironmentQuery(
     pullRequestEnvironment.detail({
       environmentId: scope.environmentId,
@@ -71,94 +66,30 @@ function ChangeSummary({
       },
     }),
   );
-  const command = orchestrationEnvironment.coordinatorBoardAction;
-  const canAsk = useAtomValue(command.permissionAtom(scope.environmentId)),
-    ask = useAtomCommand(command);
-  const [show, setShow] = useState(false),
-    [question, setQuestion] = useState(""),
-    [busy, setBusy] = useState(false);
-  const attempt = useRef(""),
-    lock = useRef(false);
-  const prose = handoff?.trim() || summary(detail.data?.body ?? "");
+  const prose = summary(detail.data?.body ?? "");
   return (
     <div className="space-y-3">
       <p className="whitespace-pre-line break-words text-sm">{prose || pull.title}</p>
       <p className="break-all font-mono text-xs text-muted-foreground">
         {pull.headBranch} → {pull.baseBranch}
       </p>
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" onClick={() => review(pull, true)}>
-          {gt("Review changes")}
-        </Button>
-        <Button size="sm" variant="outline" onClick={() => setShow(!show)} disabled={!canAsk}>
-          {gt("Ask coordinator")}
-        </Button>
-      </div>
-      {show && (
-        <form
-          className="flex gap-2"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (!question.trim() || lock.current) return;
-            lock.current = true;
-            setBusy(true);
-            if (!attempt.current) attempt.current = randomUUID();
-            await ask({
-              environmentId: scope.environmentId,
-              input: {
-                type: "askPull",
-                projectId: scope.projectId,
-                url: pull.url,
-                question: question.trim(),
-                requestId: attempt.current,
-              },
-            })
-              .then((result) => {
-                if (result._tag === "Success")
-                  return navigate({
-                    to: "/$environmentId/$threadId",
-                    params: { environmentId: scope.environmentId, threadId: result.value.threadId },
-                  });
-              })
-              .finally(() => {
-                lock.current = false;
-                setBusy(false);
-              });
-          }}
-        >
-          <Input
-            aria-label={gt("Question about this change")}
-            placeholder={gt("Question about this change")}
-            required
-            maxLength={4000}
-            value={question}
-            onChange={(e) => {
-              setQuestion(e.target.value);
-              attempt.current = "";
-            }}
-          />
-          <Button size="sm" type="submit" disabled={busy || !question.trim()}>
-            {gt("Send")}
-          </Button>
-        </form>
-      )}
+      <Button size="sm" onClick={() => review(pull, true)}>
+        {gt("Review changes")}
+      </Button>
     </div>
   );
 }
-function ProjectChanges({ scope, board }: { scope: Scope; board: CoordinatorBoard }) {
+function ProjectChanges({ scope, status }: { scope: Scope; status: ProjectGitHubStatus }) {
   const gt = useGT(),
     navigate = useNavigate();
-  const github = board.github!;
   const [selected, setSelected] = useState("");
-  const open = github.open ?? [];
+  const open = status.open ?? [];
   const pulls = [...open].sort(
     (a, b) =>
       Number(b.checksState === "failing") - Number(a.checksState === "failing") ||
       Number(b.viewerReviewRequested) - Number(a.viewerReviewRequested),
   );
   const chosen = pulls.find((p) => p.url === selected) ?? pulls[0];
-  const handoff = (url: string) =>
-    board.items.find((i) => i.pulls.some((p) => p.url?.toLowerCase() === url.toLowerCase()));
   const review: Review = (p, code) => {
     const ref = {
       projectId: scope.projectId,
@@ -183,11 +114,11 @@ function ProjectChanges({ scope, board }: { scope: Scope; board: CoordinatorBoar
       },
     });
   };
-  const prod = board.production?.find((d) => d.state === "SUCCESS");
-  const last = board.production?.[0];
-  const range = github.unshipped;
+  const prod = status.production?.find((d) => d.state === "SUCCESS");
+  const last = status.production?.[0];
+  const range = status.unshipped;
   const merges = new Map<number, string>();
-  for (const c of range?.commits ?? []) for (const pr of c.pulls) merges.set(pr, c.title);
+  for (const c of range ?? []) for (const pr of c.pulls) merges.set(pr, c.title);
   const blocked = pulls.filter(
     (p) =>
       !p.isDraft ||
@@ -199,24 +130,16 @@ function ProjectChanges({ scope, board }: { scope: Scope; board: CoordinatorBoar
     <div className="space-y-7">
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">{gt("Needs your attention")}</h2>
-        {github.open === null ? (
+        {status.open === null ? (
           <p role="status">{gt("Pull requests unavailable")}</p>
         ) : blocked.length === 0 ? (
           <p className="text-muted-foreground">{gt("Nothing needs your attention.")}</p>
         ) : (
           <ul className="divide-y rounded-lg border">
             {blocked.map((p) => {
-              const evidence = handoff(p.url)?.pulls.find(
-                (link) => link.url?.toLowerCase() === p.url.toLowerCase(),
-              );
               const failing = p.checksState === "failing";
-              const confirmed = evidence?.evidence?.headChecksComplete
-                ? evidence.evidence.headChecks?.filter((c) => failure(c.status) && !c.placeholder)
-                : undefined;
               const reason = failing
-                ? confirmed?.length
-                  ? gt("{count} failed checks", { count: confirmed.length })
-                  : gt("CI failed")
+                ? gt("CI failed")
                 : p.mergeability === "conflicting"
                   ? gt("Resolve merge conflicts")
                   : p.reviewDecision === "changes-requested"
@@ -229,10 +152,8 @@ function ProjectChanges({ scope, board }: { scope: Scope; board: CoordinatorBoar
                           ? gt("CI running")
                           : p.reviewDecision === "approved"
                             ? gt("Approved")
-                            : gt("Ready for your review");
-              const failedUrl =
-                coordinatorWebUrl(evidence?.checks.find((c) => failure(c.status) && c.url)?.url) ??
-                (coordinatorWebUrl(p.url) ? p.url + "/checks" : null);
+                            : gt("Ready to merge");
+              const failedUrl = httpsWebUrl(p.url) ? p.url + "/checks" : null;
               return (
                 <li key={p.url} className="flex flex-wrap items-center gap-3 p-3">
                   <div className="min-w-0 flex-1">
@@ -272,7 +193,7 @@ function ProjectChanges({ scope, board }: { scope: Scope; board: CoordinatorBoar
             })}
           </ul>
         )}
-        {github.truncated && (
+        {status.truncated && (
           <Link
             className="text-sm text-primary underline"
             to="/pull-requests"
@@ -298,17 +219,11 @@ function ProjectChanges({ scope, board }: { scope: Scope; board: CoordinatorBoar
                 </option>
               ))}
             </select>
-            <ChangeSummary
-              key={chosen.url}
-              scope={scope}
-              pull={chosen}
-              review={review}
-              handoff={handoff(chosen.url)?.summary}
-            />
+            <ChangeSummary key={chosen.url} scope={scope} pull={chosen} review={review} />
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">
-            {github.open === null ? gt("Pull requests unavailable") : gt("No open pull requests")}
+            {status.open === null ? gt("Pull requests unavailable") : gt("No open pull requests")}
           </p>
         )}
       </section>
@@ -357,16 +272,14 @@ function ProjectChanges({ scope, board }: { scope: Scope; board: CoordinatorBoar
                     #{n} · {title}
                   </button>
                 ))}
-                {range.commits
+                {range
                   .filter((c) => !c.pulls.length)
                   .map((c) => (
                     <div key={c.sha} className="text-sm">
                       {gt("Direct commit")} · {c.title} · <code>{c.sha.slice(0, 8)}</code>
                     </div>
                   ))}
-                {!range.commits.length && (
-                  <p className="text-sm">{gt("Production is up to date.")}</p>
-                )}
+                {!range.length && <p className="text-sm">{gt("Production is up to date.")}</p>}
               </>
             ) : (
               <p className="text-sm">{gt("The production comparison is unavailable.")}</p>
@@ -374,7 +287,7 @@ function ProjectChanges({ scope, board }: { scope: Scope; board: CoordinatorBoar
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">
-            {board.production === null
+            {status.production === null
               ? gt("Deployment status unavailable")
               : gt("No confirmed production deployment.")}
           </p>
@@ -385,50 +298,50 @@ function ProjectChanges({ scope, board }: { scope: Scope; board: CoordinatorBoar
 }
 export function ProjectGitHubTab(scope: Scope) {
   const gt = useGT();
-  const query = coordinatorBoardQuery({
+  const query = projectGitHubStatusQuery({
     environmentId: scope.environmentId,
-    input: { projectId: scope.projectId, github: true },
+    input: { projectId: scope.projectId },
   });
   const result = useAtomValue(query);
   return (
-    <main className="scrollbar-gutter-both h-full min-h-0 overflow-auto bg-background text-foreground">
-      <div className="mx-auto max-w-4xl space-y-6 p-4 md:p-7">
-        <header className="flex items-center justify-between border-b pb-3">
-          <div>
-            <div className="text-sm text-muted-foreground">
-              {result._tag === "Success" ? result.value.github?.title : null}
-            </div>
-            <h1 className="flex items-center gap-2 text-2xl font-semibold">
-              <PullRequestGlyph.pullRequest className="size-5" />
-              {"GitHub"}
-            </h1>
-          </div>
-          <div className="flex items-center gap-2">
-            <Link
-              to="/pull-requests"
-              className="text-sm text-primary hover:underline"
-              search={{ ...scope, involvement: "all", state: "open" }}
-            >
-              {gt("Pull requests")}
-            </Link>
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              aria-label={gt("Refresh")}
-              onClick={() => appAtomRegistry.refresh(query)}
-            >
-              <RefreshCwIcon />
-            </Button>
-          </div>
-        </header>
-        {result._tag === "Success" && result.value.github ? (
-          <ProjectChanges key={JSON.stringify(scope)} scope={scope} board={result.value} />
-        ) : (
-          <p role="status">
-            {result._tag === "Initial" ? gt("Loading…") : gt("Project status unavailable")}
-          </p>
-        )}
+    <SidebarInset className="h-dvh min-w-0 overflow-hidden">
+      <WorkspacePageHeader electron={isElectron} className="border-b">
+        <PullRequestGlyph.pullRequest className="size-4 shrink-0" />
+        <h1 className="text-sm font-semibold">{"GitHub"}</h1>
+        {result._tag === "Success" ? (
+          <span className="min-w-0 truncate text-sm text-muted-foreground">
+            {result.value.title}
+          </span>
+        ) : null}
+        <div className="ml-auto flex items-center gap-2">
+          <Link
+            to="/pull-requests"
+            className="text-sm text-primary hover:underline"
+            search={{ ...scope, involvement: "all", state: "open" }}
+          >
+            {gt("Pull requests")}
+          </Link>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label={gt("Refresh")}
+            onClick={() => appAtomRegistry.refresh(query)}
+          >
+            <RefreshCwIcon />
+          </Button>
+        </div>
+      </WorkspacePageHeader>
+      <div className="scrollbar-gutter-both min-h-0 flex-1 overflow-auto bg-background text-foreground">
+        <div className="mx-auto max-w-4xl space-y-6 p-4 md:p-7">
+          {result._tag === "Success" ? (
+            <ProjectChanges key={JSON.stringify(scope)} scope={scope} status={result.value} />
+          ) : (
+            <p role="status">
+              {result._tag === "Initial" ? gt("Loading…") : gt("Project status unavailable")}
+            </p>
+          )}
+        </div>
       </div>
-    </main>
+    </SidebarInset>
   );
 }

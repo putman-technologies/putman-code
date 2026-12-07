@@ -58,6 +58,12 @@ import {
   reduceDesktopUpdateStateOnUpdateAvailable,
   resolveNotAppliedInstallVersion,
 } from "./updateMachine.ts";
+import {
+  classifyDesktopUpdateFailure,
+  type DesktopUpdateInstallFailures,
+  recordDesktopUpdateInstallFailure,
+  resolveDesktopUpdateInstallFailureReason,
+} from "./updateFailure.ts";
 
 const CHANNEL_CHANGE_RETRY_DELAY = Duration.seconds(1);
 const CHANNEL_CHANGE_RETRIES = 30;
@@ -87,7 +93,12 @@ const DownloadProgressInfo = Schema.Struct({
 });
 export const DESKTOP_UPDATE_INSTALL_RECORD_FILE = "desktop-update-install.json";
 const DesktopUpdateInstallRecord = Schema.fromJsonString(
-  Schema.Struct({ fromVersion: Schema.String, targetVersion: Schema.String }),
+  Schema.Struct({
+    fromVersion: Schema.String,
+    targetVersion: Schema.String,
+    /** Installs of `targetVersion` so far, when this is a retry. */
+    attempts: Schema.optionalKey(Schema.Int),
+  }),
 );
 const decodeInstallRecord = Schema.decodeUnknownEffect(DesktopUpdateInstallRecord);
 const encodeInstallRecord = Schema.encodeEffect(DesktopUpdateInstallRecord);
@@ -396,6 +407,7 @@ export const make = Effect.gen(function* () {
   const updaterConfiguredRef = yield* Ref.make(false);
   const lastLoggedDownloadMilestoneRef = yield* Ref.make(-1);
   const notAppliedVersionRef = yield* Ref.make(Option.none<string>());
+  const installFailuresRef = yield* Ref.make<DesktopUpdateInstallFailures | null>(null);
   // The release a track switch's database check cleared. A build crosses to another track only
   // through such a switch, and never below that release: version order alone cannot tell whether
   // a Stable knows a Nightly's migrations.
@@ -610,7 +622,12 @@ export const make = Effect.gen(function* () {
           )(function* (error) {
             const failedAt = yield* currentIsoTimestamp;
             yield* updateState((current) =>
-              reduceDesktopUpdateStateOnCheckFailure(current, error.message, failedAt),
+              reduceDesktopUpdateStateOnCheckFailure(
+                current,
+                error.message,
+                failedAt,
+                classifyDesktopUpdateFailure(describeUpdateErrorCause(error.cause)),
+              ),
             );
             yield* logUpdaterError(error.message, {
               errorTag: error._tag,
@@ -694,7 +711,11 @@ export const make = Effect.gen(function* () {
           function* (error) {
             const cause = describeUpdateErrorCause(error.cause);
             yield* updateState((current) =>
-              reduceDesktopUpdateStateOnDownloadFailure(current, `${error.message} ${cause}`),
+              reduceDesktopUpdateStateOnDownloadFailure(
+                current,
+                `${error.message} ${cause}`,
+                classifyDesktopUpdateFailure(cause),
+              ),
             );
             yield* logUpdaterError(error.message, {
               errorTag: error._tag,
@@ -783,7 +804,15 @@ export const make = Effect.gen(function* () {
     DESKTOP_UPDATE_INSTALL_RECORD_FILE,
   );
   const writeInstallRecord = (targetVersion: string) =>
-    encodeInstallRecord({ fromVersion: environment.appVersion, targetVersion }).pipe(
+    Ref.get(installFailuresRef).pipe(
+      Effect.flatMap((failures) => {
+        const attempts = failures?.version === targetVersion ? failures.count + 1 : 1;
+        return encodeInstallRecord({
+          fromVersion: environment.appVersion,
+          targetVersion,
+          ...(attempts > 1 ? { attempts } : {}),
+        });
+      }),
       Effect.flatMap((text) => fileSystem.writeFileString(installRecordPath, text)),
       Effect.catch((error) =>
         logUpdaterWarning("Could not record the update install.", { errorTag: error._tag }),
@@ -793,22 +822,25 @@ export const make = Effect.gen(function* () {
     .remove(installRecordPath, { force: true })
     .pipe(Effect.ignore);
 
-  const readNotAppliedInstallVersion = fileSystem.readFileString(installRecordPath).pipe(
+  const readNotAppliedInstall = fileSystem.readFileString(installRecordPath).pipe(
     Effect.flatMap(decodeInstallRecord),
     Effect.option,
     Effect.map((record) =>
       Option.flatMap(record, (value) =>
-        Option.fromNullishOr(resolveNotAppliedInstallVersion(value, environment.appVersion)),
+        Option.fromNullishOr(resolveNotAppliedInstallVersion(value, environment.appVersion)).pipe(
+          Option.map((version): DesktopUpdateInstallFailures => ({
+            version,
+            count: value.attempts ?? 1,
+          })),
+        ),
       ),
     ),
-    Effect.tap((notAppliedVersion) =>
-      Option.isNone(notAppliedVersion) ? removeInstallRecord : Effect.void,
-    ),
+    Effect.tap((notApplied) => (Option.isNone(notApplied) ? removeInstallRecord : Effect.void)),
   );
 
   const baseUpdateState = (channel: DesktopUpdateChannel, disabledReason: Option.Option<string>) =>
-    Ref.get(notAppliedVersionRef).pipe(
-      Effect.map((notAppliedVersion) => ({
+    Effect.all([Ref.get(notAppliedVersionRef), Ref.get(installFailuresRef)]).pipe(
+      Effect.map(([notAppliedVersion, installFailures]) => ({
         ...createBaseUpdateState(channel, disabledReason, environment),
         // Callers fall back to the channel's reason only when nothing else turns updates off.
         ...(Option.isSome(disabledReason) &&
@@ -819,6 +851,14 @@ export const make = Effect.gen(function* () {
           onNone: () => ({}),
           onSome: (version) => ({ notAppliedVersion: version }),
         }),
+        ...(installFailures !== null && installFailures.count >= 2
+          ? {
+              manualInstall: {
+                reason: "repeated-failure" as const,
+                version: installFailures.version,
+              },
+            }
+          : {}),
       })),
     );
 
@@ -836,6 +876,7 @@ export const make = Effect.gen(function* () {
 
   const recoverFailedInstall = Effect.fn("desktop.updates.recoverFailedInstall")(function* (
     message: string,
+    cause: unknown,
   ) {
     const ownsRecovery = yield* Ref.modify(activeUpdateActionRef, (activeAction) =>
       Option.isSome(activeAction) && activeAction.value === "install"
@@ -857,7 +898,21 @@ export const make = Effect.gen(function* () {
         concurrency: "unbounded",
         discard: true,
       }).pipe(Effect.exit);
-      yield* updateState((current) => reduceDesktopUpdateStateOnInstallFailure(current, message));
+      const description = describeUpdateErrorCause(cause);
+      const failedVersion = (yield* Ref.get(updateStateRef)).downloadedVersion;
+      const reason =
+        failedVersion === null
+          ? classifyDesktopUpdateFailure(description)
+          : resolveDesktopUpdateInstallFailureReason(
+              description,
+              yield* Ref.modify(installFailuresRef, (previous) => {
+                const failures = recordDesktopUpdateInstallFailure(previous, failedVersion);
+                return [failures, failures] as const;
+              }),
+            );
+      yield* updateState((current) =>
+        reduceDesktopUpdateStateOnInstallFailure(current, message, reason),
+      );
       if (Exit.isFailure(restartExit)) {
         yield* logUpdaterError("Desktop update install recovery could not restart every backend.");
       }
@@ -941,7 +996,7 @@ export const make = Effect.gen(function* () {
           Effect.catchTags({
             ElectronUpdaterQuitAndInstallError: Effect.fn("desktop.updates.handleInstallFailure")(
               function* (error) {
-                yield* recoverFailedInstall(error.message);
+                yield* recoverFailedInstall(error.message, error.cause);
                 yield* logUpdaterError(error.message, {
                   errorTag: error._tag,
                   cause: describeUpdateErrorCause(error.cause),
@@ -960,7 +1015,7 @@ export const make = Effect.gen(function* () {
                 return yield* Effect.failCause(cause);
               }
               const error = new DesktopUpdateUnexpectedActionError({ action: "install", cause });
-              yield* recoverFailedInstall(error.message);
+              yield* recoverFailedInstall(error.message, error.cause);
               yield* logUpdaterError(error.message, {
                 errorTag: error._tag,
                 cause: describeUpdateErrorCause(error.cause),
@@ -1139,7 +1194,7 @@ export const make = Effect.gen(function* () {
       cause,
     });
     if (Option.isSome(activeAction) && activeAction.value === "install") {
-      yield* recoverFailedInstall(error.message);
+      yield* recoverFailedInstall(error.message, error.cause);
       yield* logUpdaterError(error.message, {
         errorTag: error._tag,
         cause: describeUpdateErrorCause(error.cause),
@@ -1268,8 +1323,10 @@ export const make = Effect.gen(function* () {
       const appUpdateYmlConfig = yield* readAppUpdateYml;
       yield* Ref.set(appUpdateYmlConfigRef, appUpdateYmlConfig);
 
-      const notAppliedVersion = yield* readNotAppliedInstallVersion;
+      const notApplied = yield* readNotAppliedInstall;
+      const notAppliedVersion = Option.map(notApplied, (failures) => failures.version);
       yield* Ref.set(notAppliedVersionRef, notAppliedVersion);
+      yield* Ref.set(installFailuresRef, Option.getOrNull(notApplied));
       if (Option.isSome(notAppliedVersion)) {
         yield* logUpdaterWarning("the last update install did not apply", {
           version: environment.appVersion,

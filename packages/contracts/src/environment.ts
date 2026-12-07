@@ -88,6 +88,8 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   connectionProbe: Schema.optionalKey(Schema.Boolean),
   /** A DPoP session from a pairing link renews at /oauth/token; pair with a bearer where absent. */
   accessTokenRenewal: Schema.optionalKey(Schema.Boolean),
+  /** The host offers private Lyd RPC and can delegate the assistant scope. */
+  personalAssistant: Schema.optionalKey(Schema.Boolean),
   attachmentUploads: Schema.optionalKey(Schema.Boolean),
   questionAttachments: Schema.optionalKey(Schema.Boolean),
   fileAttachments: Schema.optionalKey(
@@ -126,11 +128,8 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   /** Serves `orchestration.forceStopThread`; hide Force stop where it is absent. */
   threadForceStop: Schema.optionalKey(Schema.Boolean),
   guardedSettledDeletion: Schema.optionalKey(Schema.Boolean),
-  projectCoordinator: Schema.optionalKey(Schema.Boolean),
-  coordinatorModelRouting: Schema.optionalKey(Schema.Boolean),
-  coordinatorBoard: Schema.optionalKey(Schema.Boolean),
-  coordinatorQueue: Schema.optionalKey(Schema.Boolean),
-  coordinatorStatus: Schema.optionalKey(Schema.Boolean),
+  /** Serves `projects.fileOverlaps` for the chat overlap notice. */
+  projectFileOverlaps: Schema.optionalKey(Schema.Boolean),
   /** Every protocol-2 server sends this; older mobile builds still read it. */
   environmentThemes: Schema.optionalKey(Schema.Boolean),
   usageLimitSources: Schema.optionalKey(Schema.Boolean),
@@ -169,6 +168,8 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   projectCloneTracking: Schema.optionalKey(Schema.Boolean),
   /** Server keeps `pinned` and `archived` from project.update. Older servers drop them. */
   projectSecondBrain: Schema.optionalKey(Schema.Boolean),
+  /** Server answers Second Brain notes, map, cross-project search and clearing. */
+  secondBrainNotes: Schema.optionalKey(Schema.Boolean),
   projectOrganization: Schema.optionalKey(Schema.Boolean),
   /** Server answers projects.listIgnoredFiles. */
   ignoredFileListing: Schema.optionalKey(Schema.Boolean),

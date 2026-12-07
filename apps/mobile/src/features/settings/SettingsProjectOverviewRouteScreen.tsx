@@ -22,6 +22,8 @@ import { Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { projectEnvironment } from "../../state/projects";
+import { secondBrain } from "../../state/secondBrain";
+import { secondBrainErrorMessage } from "@t3tools/client-runtime/state/second-brain";
 import { useThreadShells } from "../../state/entities";
 import { appAtomRegistry } from "../../state/atom-registry";
 import {
@@ -163,6 +165,7 @@ function ProjectOverviewContent(props: {
     label: "project name update",
     reportFailure: true,
   });
+  const clearSecondBrain = useAtomCommand(secondBrain.clear, { reportFailure: false });
   const organizeProject = useAtomCommand(projectEnvironment.update, {
     label: "project update",
     reportFailure: true,
@@ -391,6 +394,36 @@ function ProjectOverviewContent(props: {
                 void updateProject({
                   environmentId: member.environmentId,
                   input: { projectId: member.id, secondBrainEnabled },
+                }).then((result) => {
+                  if (
+                    secondBrainEnabled ||
+                    result._tag !== "Success" ||
+                    !props.connectedTargets.find(
+                      (target) => target.environmentId === member.environmentId,
+                    )?.serverConfig.environment.capabilities.secondBrainNotes
+                  )
+                    return;
+                  // Turning off keeps everything; this is where the user can also delete it.
+                  Dialog.confirm({
+                    title: gt("Second Brain is off for {project}", { project: member.title }),
+                    message: gt(
+                      "Its saved chats, copied files and notes are kept. Delete them now? Chats in the project do not change.",
+                    ),
+                    cancelText: gt("Keep saved data"),
+                    confirmText: gt("Clear saved data"),
+                    destructive: true,
+                    onConfirm: () =>
+                      void clearSecondBrain({
+                        environmentId: member.environmentId,
+                        input: { projectId: member.id },
+                      }).then((cleared) => {
+                        if (cleared._tag === "Failure" && !isAtomCommandInterrupted(cleared))
+                          Dialog.alert(
+                            gt("Could not clear Second Brain"),
+                            secondBrainErrorMessage(squashAtomCommandFailure(cleared), m),
+                          );
+                      }),
+                  });
                 })
               }
             />

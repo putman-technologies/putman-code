@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 import { GitPreparePullRequestThreadInput, GitRunStackedActionInput } from "./git.ts";
 import {
+  AuthPersonalAssistantScope,
   AuthAccessWriteScope,
   AuthEnvironmentMaintainScope,
   AuthOrchestrationOperateScope,
@@ -17,6 +18,12 @@ import { WS_METHODS } from "./rpc.ts";
 
 /** Incremental client enforcement; the server still authorizes every request. */
 export const CLIENT_GUARDED_RPC_SCOPES = {
+  [WS_METHODS.lydRequest]: AuthPersonalAssistantScope,
+  // Editing or clearing saved project memory changes what agents recall, like operating a thread.
+  [WS_METHODS.brainSaveNote]: AuthOrchestrationOperateScope,
+  [WS_METHODS.brainDeleteNote]: AuthOrchestrationOperateScope,
+  [WS_METHODS.brainDeleteEntry]: AuthOrchestrationOperateScope,
+  [WS_METHODS.brainClear]: AuthOrchestrationOperateScope,
   [WS_METHODS.providerAuthRemoveMethod]: AuthProvidersManageScope,
   [WS_METHODS.previewClose]: AuthPreviewOperateScope,
   // Stopping a server signals its processes, as closing a terminal does.
@@ -81,9 +88,6 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [ORCHESTRATION_V2_WS_METHODS.stopWorkflow]: AuthOrchestrationOperateScope,
   // Force stop kills agent processes, as Stop on a terminal does.
   [ORCHESTRATION_V2_WS_METHODS.forceStopThread]: AuthOrchestrationOperateScope,
-  [ORCHESTRATION_V2_WS_METHODS.coordinatorRetry]: AuthSourceControlWriteScope,
-  [ORCHESTRATION_V2_WS_METHODS.coordinatorBoardAction]: AuthOrchestrationOperateScope,
-  [ORCHESTRATION_V2_WS_METHODS.projectCoordinator]: AuthOrchestrationOperateScope,
   // A guest link hands thread access to someone outside, like a pairing link.
   [WS_METHODS.guestShareCreate]: AuthAccessWriteScope,
   [WS_METHODS.peerLinksLink]: AuthAccessWriteScope,

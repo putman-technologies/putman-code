@@ -6,6 +6,10 @@ desktop when the terminal is not focused. Customize `usage.open` in
 
 On mobile, choose **Usage** in the workspace navigation.
 
+The bar at the bottom of the sidebar shows how much Codex and Claude allowance is left, for
+whichever of them is set up on a connected environment. Click it to open **Usage**. It stays
+hidden until one of them reports a limit.
+
 ## Understand your usage
 
 **Usage** combines Codex, Claude Code, Grok Build, OpenCode, Antigravity, Pi, Muse Code, and Cursor history

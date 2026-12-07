@@ -4,6 +4,7 @@ import type { DesktopUpdateState } from "@t3tools/contracts";
 import {
   canCheckForUpdate,
   getDesktopUpdateButtonTooltip,
+  getDesktopUpdateManualInstall,
   getDesktopUpdateReleaseHistoryUrl,
   getDesktopUpdateReleaseUrl,
   resolveDesktopUpdateButtonAction,
@@ -92,6 +93,32 @@ describe("desktop update UI helpers", () => {
       );
     },
   );
+
+  it("sends an update retrying cannot install to its installer, or to every release", () => {
+    expect(getDesktopUpdateManualInstall(baseState)).toBeNull();
+    const signature: DesktopUpdateState = {
+      ...baseState,
+      status: "downloaded",
+      downloadedVersion: "1.0.0-beta.16",
+      errorContext: "install",
+      manualInstall: { reason: "signature", version: "1.0.0-beta.16" },
+    };
+    expect(getDesktopUpdateManualInstall(signature)).toMatchObject({
+      title: "Update 1.0.0-beta.16 needs its installer",
+      url: "https://github.com/putman-technologies/putman-code/releases/tag/v1.0.0-beta.16",
+    });
+    expect(getDesktopUpdateButtonTooltip(signature)).toBe(
+      "Update 1.0.0-beta.16 needs its installer\nClick to download the installer.",
+    );
+    expect(
+      getDesktopUpdateManualInstall({
+        manualInstall: { reason: "missing-release-file", version: null },
+      }),
+    ).toMatchObject({
+      title: "Update needs its installer",
+      url: "https://github.com/putman-technologies/putman-code/releases",
+    });
+  });
 });
 
 describe("canCheckForUpdate", () => {

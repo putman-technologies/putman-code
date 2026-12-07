@@ -52,6 +52,16 @@ export function nextRemoteDesktopUpdateStep(
       reason: `Update ${state.notAppliedVersion} did not apply on this machine. Retry it from the desktop app there.`,
     };
   }
+  if (
+    state.manualInstall?.version != null &&
+    (state.downloadedVersion ?? state.availableVersion) === state.manualInstall.version
+  ) {
+    return {
+      action: "done",
+      outcome: "failed",
+      reason: `Update ${state.manualInstall.version} cannot install automatically on this machine. Download its installer there.`,
+    };
+  }
   // Match install admission, including retained downloads after unrelated background or earlier install errors.
   if (isInstallableDesktopUpdateState(state)) {
     return { action: "install" };

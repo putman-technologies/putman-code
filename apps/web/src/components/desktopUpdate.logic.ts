@@ -44,6 +44,41 @@ export function getDesktopUpdateReleaseHistoryUrl(
   return desktopReleaseRepositoryUrl(repository);
 }
 
+/** An update retrying cannot install, explained in plain words with its installer's release page. */
+export function getDesktopUpdateManualInstall(
+  state: Pick<DesktopUpdateState, "manualInstall"> | null,
+  resolve: MessageResolver = m,
+): { readonly title: string; readonly detail: string; readonly url: string } | null {
+  const manualInstall = state?.manualInstall;
+  if (!manualInstall) return null;
+  const { reason, version } = manualInstall;
+  return {
+    title:
+      version === null
+        ? resolve(msg("Update needs its installer"))
+        : resolve(msg("Update {version} needs its installer", { version })),
+    detail:
+      reason === "signature"
+        ? resolve(
+            msg(
+              "This update is signed differently from the installed app, which happens when switching between beta and stable builds, so it cannot install automatically. Download the installer and run it to update.",
+            ),
+          )
+        : reason === "missing-release-file"
+          ? resolve(
+              msg(
+                "The release is missing the files automatic updates need. Download the installer and run it to update.",
+              ),
+            )
+          : resolve(
+              msg(
+                "This update failed to install more than once. Download the installer and run it to update.",
+              ),
+            ),
+    url: getDesktopUpdateReleaseUrl(version) ?? getDesktopUpdateReleaseHistoryUrl(),
+  };
+}
+
 export function resolveDesktopUpdateButtonAction(
   state: DesktopUpdateState,
 ): DesktopUpdateButtonAction {
@@ -108,6 +143,10 @@ export function getDesktopUpdateButtonTooltip(
   state: DesktopUpdateState,
   resolve: MessageResolver = m,
 ): string {
+  const manualInstall = getDesktopUpdateManualInstall(state, resolve);
+  if (manualInstall) {
+    return `${manualInstall.title}\n${resolve(msg("Click to download the installer."))}`;
+  }
   if (
     state.notAppliedVersion !== undefined &&
     (state.status === "available" || state.status === "downloaded") &&
