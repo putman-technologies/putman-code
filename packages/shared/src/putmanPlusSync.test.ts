@@ -115,7 +115,40 @@ describe("PutmanPlus sync", () => {
   });
 });
 
+describe("settlePush with deferred conflicts", () => {
+  it("keeps an edit pending when the reply had no room for its cloud copy", () => {
+    const other = syncKey("setting", "diffLayout");
+    const state: PutmanPlusSyncState = {
+      ...synced,
+      pending: {
+        [key]: { value: '"narrow"', changedAt: 10 },
+        [other]: { value: '"split"', changedAt: 10 },
+      },
+    };
+    const settled = settlePush(
+      state,
+      [
+        { key, value: '"narrow"', changedAt: 10 },
+        { key: other, value: '"split"', changedAt: 10 },
+      ],
+      [item('"wide"', 20)],
+      [{ collection: "setting", id: "diffLayout" }],
+    );
+    expect(settled.apply).toEqual(new Map([[key, '"wide"']]));
+    expect(settled.state.pending).toEqual({ [other]: { value: '"split"', changedAt: 10 } });
+    expect(settled.state.known[other]).toBeUndefined();
+  });
+});
+
 describe("pushBatches", () => {
+  it("splits backslash-heavy values by their escaped size in the Lambda event", () => {
+    // Each 65,536-backslash value is 64 KB but about 256 KB once escaped twice.
+    const escaped = { wire: "\\".repeat(65_536) };
+    const batches = pushBatches(Array.from({ length: 50 }, () => escaped));
+    expect(batches.length).toBeGreaterThan(2);
+    expect(Math.max(...batches.map((batch) => batch.length))).toBeLessThan(20);
+  });
+
   it("splits by count and keeps multibyte batches under the transaction size", () => {
     expect(
       pushBatches(Array.from({ length: 120 }, () => ({ wire: "x" }))).map((b) => b.length),
