@@ -154,6 +154,10 @@
       // Alchemy loads src/worker.ts as the Worker entry and reads its default export.
       "entry": ["alchemy.run.ts!", "src/persistence/schema.ts!", "src/worker.ts!"],
     },
+    "infra/putmanplus": {
+      // Alchemy bundles src/Api.ts as the Lambda entry and reads its default export.
+      "entry": ["alchemy.run.ts!", "src/Api.ts!", "scripts/*.ts!"],
+    },
     "packages/*": {
       // These workspace packages are private to this monorepo.
       "includeEntryExports": true,

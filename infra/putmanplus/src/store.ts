@@ -1,0 +1,115 @@
+import type {
+  PutmanPlusChange,
+  PutmanPlusDevice,
+  PutmanPlusItem,
+  PutmanPlusKeyEnvelope,
+} from "@t3tools/contracts";
+import type { AttributeValue } from "@distilled.cloud/aws/dynamodb";
+
+/**
+ * One table, partitioned by user. `seq` exists only on synced items, so the
+ * `bySeq` local index lists exactly the changes a device has not pulled yet.
+ */
+export const userKey = (sub: string) => `USER#${sub}`;
+export const metaKey = "META";
+export const keysKey = "KEYS";
+export const itemKey = (change: Pick<PutmanPlusChange, "collection" | "id">) =>
+  `ITEM#${change.collection}#${change.id}`;
+export const deviceKey = (id: string) => `DEVICE#${id}`;
+export const connectionKey = (id: string) => `CONN#${id}`;
+export const connectionTtlSeconds = 2 * 60 * 60 + 10 * 60;
+
+export type Row = Record<string, AttributeValue | undefined>;
+
+const s = (value: string): AttributeValue => ({ S: value });
+const n = (value: number): AttributeValue => ({ N: String(value) });
+const str = (row: Row, key: string) => {
+  const value = row[key];
+  return value && "S" in value && typeof value.S === "string" ? value.S : undefined;
+};
+const num = (row: Row, key: string) => {
+  const value = row[key];
+  return value && "N" in value && typeof value.N === "string" ? Number(value.N) : undefined;
+};
+
+export function itemRow(sub: string, deviceId: string, change: PutmanPlusChange, seq: number): Row {
+  return {
+    pk: s(userKey(sub)),
+    sk: s(itemKey(change)),
+    collection: s(change.collection),
+    id: s(change.id),
+    changedAt: n(change.changedAt),
+    seq: n(seq),
+    deviceId: s(deviceId),
+    ...(change.value === null ? {} : { value: s(change.value) }),
+  };
+}
+
+export function readItem(row: Row): PutmanPlusItem {
+  return {
+    collection: str(row, "collection") as PutmanPlusItem["collection"],
+    id: str(row, "id") ?? "",
+    value: str(row, "value") ?? null,
+    changedAt: num(row, "changedAt") ?? 0,
+    seq: num(row, "seq") ?? 0,
+    deviceId: str(row, "deviceId") ?? "",
+  };
+}
+
+export function deviceRow(sub: string, device: PutmanPlusDevice): Row {
+  return {
+    pk: s(userKey(sub)),
+    sk: s(deviceKey(device.id)),
+    name: s(device.name),
+    platform: s(device.platform),
+    lastSeenAt: n(device.lastSeenAt),
+  };
+}
+
+export function readDevice(row: Row): PutmanPlusDevice {
+  return {
+    id: (str(row, "sk") ?? "").slice("DEVICE#".length),
+    name: str(row, "name") ?? "",
+    platform: str(row, "platform") as PutmanPlusDevice["platform"],
+    lastSeenAt: num(row, "lastSeenAt") ?? 0,
+  };
+}
+
+export const keysRow = (sub: string, envelope: PutmanPlusKeyEnvelope, revision: number): Row => ({
+  pk: s(userKey(sub)),
+  sk: s(keysKey),
+  envelope: s(JSON.stringify(envelope)),
+  revision: n(revision),
+});
+
+export const readKeys = (row: Row | undefined) => ({
+  envelope: row ? (JSON.parse(str(row, "envelope") ?? "null") as unknown) : null,
+  revision: row ? (num(row, "revision") ?? 0) : 0,
+});
+
+export const readCounter = (row: Row | undefined) => (row ? (num(row, "counter") ?? 0) : 0);
+
+/**
+ * Last writer wins by the time the user made the change, not arrival order, so
+ * a device that was offline cannot overwrite newer edits when it reconnects.
+ * Ties go to the incoming change so a retried push stays idempotent.
+ */
+export function planPush(
+  changes: readonly PutmanPlusChange[],
+  stored: ReadonlyMap<string, PutmanPlusItem>,
+) {
+  const latest = new Map<string, PutmanPlusChange>();
+  for (const change of changes) {
+    const key = itemKey(change);
+    const prior = latest.get(key);
+    if (!prior || change.changedAt >= prior.changedAt) latest.set(key, change);
+  }
+  const apply: PutmanPlusChange[] = [];
+  const superseded: PutmanPlusItem[] = [];
+  for (const [key, change] of latest) {
+    const current = stored.get(key);
+    if (current && current.changedAt > change.changedAt) superseded.push(current);
+    else apply.push(change);
+  }
+  return { apply, superseded };
+}
