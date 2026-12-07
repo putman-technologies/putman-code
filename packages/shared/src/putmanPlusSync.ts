@@ -17,6 +17,20 @@ import {
   PutmanPlusAuthError,
   type PutmanPlusTokens,
 } from "./putmanPlusAuth.ts";
+import { randomBytes } from "@noble/hashes/utils";
+import {
+  createAccountKeys,
+  decryptValue,
+  encryptValue,
+  fingerprint,
+  fromBase64,
+  keyCheckValue,
+  replaceRecoveryKey,
+  rewrapForPassword,
+  toBase64,
+  unlockWithPassword,
+  unlockWithRecoveryKey,
+} from "./putmanPlusCrypto.ts";
 
 const MAX_PUSH = 50;
 
@@ -31,6 +45,8 @@ const putmanPlusCloud: PutmanPlusCloudConfig = {
 /** One synced collection on this device. Values are JSON text; absent means deleted. */
 export interface PutmanPlusAdapter {
   readonly collection: PutmanPlusCollection;
+  /** Values cross the wire and sit in sync state only encrypted or fingerprinted. */
+  readonly encrypted?: boolean;
   read(): ReadonlyMap<string, string>;
   apply(changes: ReadonlyArray<{ id: string; value: string | null }>): Promise<void> | void;
   subscribe(listener: () => void): () => void;
@@ -133,6 +149,10 @@ export function settlePush(
 export interface PutmanPlusSession {
   readonly email: string;
   readonly refreshToken: string;
+  /** Base64 account key; kept with the refresh token so a restart needs no password. */
+  readonly accountKey?: string;
+  /** Base64 key for this device's own encrypted copies, which outlive an account key reset. */
+  readonly deviceKey?: string;
 }
 
 export interface PutmanPlusStorage {
@@ -149,6 +169,8 @@ export type PutmanPlusStatus =
       readonly state: "syncing" | "synced" | "offline" | "error";
       readonly email: string;
       readonly lastSyncedAt: number | null;
+      /** `locked`: encrypted items wait for the password or recovery key on this device. */
+      readonly keys: "ready" | "locked" | "missing";
       readonly error?: string;
     };
 
@@ -187,6 +209,16 @@ export function createPutmanPlusClient(options: ClientOptions) {
   let again = false;
   let lastSyncedAt: number | null = null;
   let generation = 0;
+  let accountKey: Uint8Array | null = null;
+  let keys: "ready" | "locked" | "missing" = "missing";
+  const encryptedCollections = new Set(
+    options.adapters.filter((adapter) => adapter.encrypted).map((adapter) => adapter.collection),
+  );
+  // While locked, encrypted collections sit out entirely, so nothing reads as deleted.
+  const activeCollections = () =>
+    accountKey
+      ? collections
+      : new Set([...collections].filter((c) => !encryptedCollections.has(c)));
 
   const setStatus = (next: PutmanPlusStatus) => {
     status = next;
@@ -194,7 +226,7 @@ export function createPutmanPlusClient(options: ClientOptions) {
   };
   const report = (state: "syncing" | "synced" | "offline" | "error", error?: string) => {
     if (session)
-      setStatus({ state, email: session.email, lastSyncedAt, ...(error ? { error } : {}) });
+      setStatus({ state, email: session.email, lastSyncedAt, keys, ...(error ? { error } : {}) });
   };
 
   async function accessToken() {
@@ -224,19 +256,58 @@ export function createPutmanPlusClient(options: ClientOptions) {
     return data as T;
   }
 
+  /** Sync values per item, plus the plaintext behind each encrypted item's fingerprint. */
   const readLocal = () => {
-    const local = new Map<string, string>();
-    for (const adapter of options.adapters)
-      for (const [id, value] of adapter.read()) local.set(syncKey(adapter.collection, id), value);
-    return local;
+    const values = new Map<string, string>();
+    const plain = new Map<string, string>();
+    for (const adapter of options.adapters) {
+      if (adapter.encrypted && !accountKey) continue;
+      for (const [id, value] of adapter.read()) {
+        const key = syncKey(adapter.collection, id);
+        if (adapter.encrypted && accountKey) {
+          plain.set(key, value);
+          values.set(key, fingerprint(accountKey, key, value));
+        } else values.set(key, value);
+      }
+    }
+    return { values, plain };
   };
 
-  async function applyLocal(changes: ReadonlyMap<string, string | null>) {
+  /** Decrypts pulled items into fingerprints for merging; drops ones this key cannot open. */
+  function openRemote(items: readonly PutmanPlusItem[]) {
+    const opened: PutmanPlusItem[] = [];
+    const plain = new Map<string, string>();
+    for (const item of items) {
+      if (!encryptedCollections.has(item.collection) || item.value === null) {
+        if (accountKey || !encryptedCollections.has(item.collection)) opened.push(item);
+        continue;
+      }
+      if (!accountKey) continue;
+      const key = syncKey(item.collection, item.id);
+      try {
+        const text = decryptValue(accountKey, key, item.value);
+        plain.set(key, text);
+        opened.push({ ...item, value: fingerprint(accountKey, key, text) });
+      } catch {
+        // Sealed with an account key that was since replaced; the next local edit overwrites it.
+      }
+    }
+    return { opened, plain };
+  }
+
+  async function applyLocal(
+    changes: ReadonlyMap<string, string | null>,
+    plain: ReadonlyMap<string, string>,
+  ) {
     for (const adapter of options.adapters) {
       const mine = [...changes]
-        .map(([key, value]) => ({ ...splitKey(key), value }))
+        .map(([key, value]) => ({ key, ...splitKey(key), value }))
         .filter((change) => change.collection === adapter.collection)
-        .map(({ id, value }) => ({ id, value }));
+        .flatMap(({ key, id, value }) => {
+          if (!adapter.encrypted || value === null) return [{ id, value }];
+          const text = plain.get(key);
+          return text === undefined ? [] : [{ id, value: text }];
+        });
       if (mine.length > 0) await adapter.apply(mine);
     }
   }
@@ -251,22 +322,32 @@ export function createPutmanPlusClient(options: ClientOptions) {
   function recordLocal() {
     const state = options.storage.readState();
     if (!session || !state?.initialized) return state ?? emptySyncState;
-    const next = detectLocalChanges(state, readLocal(), collections, Date.now());
+    const next = detectLocalChanges(state, readLocal().values, activeCollections(), Date.now());
     options.storage.writeState(next);
     return next;
   }
 
   // Each step saves state before touching local data, so the adapters' own change events
   // see the new agreed values and are not mistaken for edits.
+  /** Locks this device when another one replaced the account key. */
+  async function checkKeys() {
+    const { envelope } = await api<PutmanPlusKeysResponse>("GET", "/v1/keys");
+    if (envelope && accountKey && envelope.keyCheck !== keyCheckValue(accountKey))
+      await setAccountKey(null);
+    keys = !envelope ? "missing" : accountKey ? "ready" : "locked";
+  }
+
   async function syncOnce() {
     const started = generation;
+    await checkKeys();
     let state = recordLocal();
     let more = true;
     while (more) {
       const page = await api<PutmanPlusPullResponse>("GET", `/v1/items?since=${state.cursor}`);
-      const merged = mergeRemote(state, readLocal(), page.items, page.seq);
+      const { opened, plain } = openRemote(page.items);
+      const merged = mergeRemote(state, readLocal().values, opened, page.seq);
       if (!save(merged.state, started)) return;
-      await applyLocal(merged.apply);
+      await applyLocal(merged.apply, plain);
       state = merged.state;
       more = page.more;
     }
@@ -274,29 +355,38 @@ export function createPutmanPlusClient(options: ClientOptions) {
     if (!state.initialized) {
       state = detectLocalChanges(
         { ...state, initialized: true },
-        readLocal(),
-        collections,
+        readLocal().values,
+        activeCollections(),
         Date.now(),
       );
       if (!save(state, started)) return;
     }
-    const entries = Object.entries(state.pending);
+    const local = readLocal();
+    const entries = Object.entries(state.pending).flatMap(([key, change]) => {
+      const { collection } = splitKey(key);
+      if (!encryptedCollections.has(collection) || change.value === null)
+        return activeCollections().has(collection) ? [{ key, ...change, wire: change.value }] : [];
+      const text = local.plain.get(key);
+      // A fingerprint with no matching plaintext is stale; the next pass records the new edit.
+      if (!accountKey || text === undefined || fingerprint(accountKey, key, text) !== change.value)
+        return [];
+      return [{ key, ...change, wire: encryptValue(accountKey, key, text) }];
+    });
     for (let index = 0; index < entries.length; index += MAX_PUSH) {
-      const sent = entries
-        .slice(index, index + MAX_PUSH)
-        .map(([key, change]) => ({ key, ...change }));
-      const changes: PutmanPlusChange[] = sent.map(({ key, value, changedAt }) => ({
+      const sent = entries.slice(index, index + MAX_PUSH);
+      const changes: PutmanPlusChange[] = sent.map(({ key, wire, changedAt }) => ({
         ...splitKey(key),
-        value,
+        value: wire,
         changedAt,
       }));
       const result = await api<PutmanPlusPushResponse>("POST", "/v1/items", {
         deviceId: options.deviceId,
         changes,
       });
-      const settled = settlePush(options.storage.readState() ?? state, sent, result.superseded);
+      const { opened, plain } = openRemote(result.superseded);
+      const settled = settlePush(options.storage.readState() ?? state, sent, opened);
       if (!save(settled.state, started)) return;
-      await applyLocal(settled.apply);
+      await applyLocal(settled.apply, plain);
       state = settled.state;
     }
   }
@@ -401,24 +491,76 @@ export function createPutmanPlusClient(options: ClientOptions) {
     socket = null;
   }
 
+  async function setAccountKey(next: Uint8Array | null) {
+    accountKey = next;
+    if (session) {
+      const { accountKey: _old, ...rest } = session;
+      session = next ? { ...rest, accountKey: toBase64(next) } : rest;
+      await options.storage.writeSession(session);
+    }
+    // Pull everything again, so encrypted items skipped while locked get their turn.
+    const state = options.storage.readState();
+    if (next && state) options.storage.writeState({ ...state, cursor: 0 });
+  }
+
+  const readKeys = () => api<PutmanPlusKeysResponse>("GET", "/v1/keys");
+  const writeKeys = (envelope: PutmanPlusKeyEnvelope, revision: number) =>
+    api<{ revision: number }>("PUT", "/v1/keys", { envelope, revision });
+
+  /** Unlocks with the password, creating the account key on the first sign-in anywhere. */
+  async function establishKeys(password: string): Promise<{ recoveryKey?: string }> {
+    const { envelope, revision } = await readKeys();
+    if (!envelope) {
+      const created = await createAccountKeys(password);
+      try {
+        await writeKeys(created.envelope, revision);
+      } catch (error) {
+        // Another device created the key first; unlock with that one.
+        if (error instanceof PutmanPlusApiError && error.status === 409)
+          return establishKeys(password);
+        throw error;
+      }
+      await setAccountKey(created.accountKey);
+      keys = "ready";
+      return { recoveryKey: created.recoveryKey };
+    }
+    try {
+      await setAccountKey(await unlockWithPassword(envelope, password));
+      keys = "ready";
+    } catch {
+      // A password reset leaves the key wrapped by the old password; the recovery key opens it.
+      keys = "locked";
+    }
+    return {};
+  }
+
   async function signOutLocally() {
     stop();
     session = null;
     tokens = null;
     lastSyncedAt = null;
+    accountKey = null;
+    keys = "missing";
     await options.storage.clearSession();
     options.storage.writeState(null);
     setStatus({ state: "signedOut" });
   }
 
-  async function begin(email: string, next: PutmanPlusTokens) {
+  async function begin(email: string, next: PutmanPlusTokens, password: string) {
     stop();
-    session = { email: email.trim().toLowerCase(), refreshToken: next.refreshToken };
+    accountKey = null;
+    session = {
+      email: email.trim().toLowerCase(),
+      refreshToken: next.refreshToken,
+      deviceKey: toBase64(randomBytes(32)),
+    };
     tokens = next;
     await options.storage.writeSession(session);
     options.storage.writeState(null);
+    const result = await establishKeys(password);
     report("syncing");
     start();
+    return result;
   }
 
   return {
@@ -432,12 +574,57 @@ export function createPutmanPlusClient(options: ClientOptions) {
     async restore() {
       const saved = await options.storage.readSession();
       if (!saved) return setStatus({ state: "signedOut" });
-      session = saved;
+      session = saved.deviceKey ? saved : { ...saved, deviceKey: toBase64(randomBytes(32)) };
+      if (session !== saved) await options.storage.writeSession(session);
+      accountKey = saved.accountKey ? fromBase64(saved.accountKey) : null;
       report("syncing");
       start();
     },
+    /** Returns the recovery key when this sign-in created the account key; show it once. */
     async signIn(email: string, password: string) {
-      await begin(email, await auth.signIn(email, password));
+      return begin(email, await auth.signIn(email, password), password);
+    },
+    /** The device key, for adapters that keep encrypted copies on this device. */
+    deviceKey: () => (session?.deviceKey ? fromBase64(session.deviceKey) : null),
+    /** For accounts made before encryption: creates the key, returning its recovery key. */
+    async setUpKeys(password: string) {
+      const result = await establishKeys(password);
+      await sync();
+      return result;
+    },
+    async unlock(password: string) {
+      const { envelope } = await readKeys();
+      if (!envelope) return;
+      await setAccountKey(await unlockWithPassword(envelope, password));
+      keys = "ready";
+      await sync();
+    },
+    /** After a password reset: opens the key with the recovery key and rewraps it for the password. */
+    async unlockWithRecoveryKey(recoveryKey: string, password: string) {
+      const { envelope, revision } = await readKeys();
+      if (!envelope) return;
+      const key = unlockWithRecoveryKey(envelope, recoveryKey);
+      await writeKeys(await rewrapForPassword(envelope, key, password), revision);
+      await setAccountKey(key);
+      keys = "ready";
+      await sync();
+    },
+    /** Starts over with a new key; secrets sealed with the old one become unreadable. */
+    async resetEncryption(password: string) {
+      const { revision } = await readKeys();
+      const created = await createAccountKeys(password);
+      await writeKeys(created.envelope, revision);
+      await setAccountKey(created.accountKey);
+      keys = "ready";
+      await sync();
+      return created.recoveryKey;
+    },
+    async newRecoveryKey() {
+      const { envelope, revision } = await readKeys();
+      if (!envelope || !accountKey) throw new PutmanPlusApiError(409, "Unlock PutmanPlus first.");
+      const replaced = replaceRecoveryKey(envelope, accountKey);
+      await writeKeys(replaced.envelope, revision);
+      return replaced.recoveryKey;
     },
     sync,
     async signOut() {
@@ -455,13 +642,14 @@ export function createPutmanPlusClient(options: ClientOptions) {
     },
     async changePassword(previous: string, password: string) {
       await auth.changePassword(await accessToken(), previous, password);
+      if (!accountKey) return;
+      const { envelope, revision } = await readKeys();
+      if (envelope)
+        await writeKeys(await rewrapForPassword(envelope, accountKey, password), revision);
     },
     devices: () =>
       api<{ devices: PutmanPlusDevice[] }>("GET", "/v1/devices").then((r) => r.devices),
     forgetDevice: (id: string) => api("DELETE", `/v1/devices/${encodeURIComponent(id)}`),
-    keys: () => api<PutmanPlusKeysResponse>("GET", "/v1/keys"),
-    saveKeys: (envelope: PutmanPlusKeyEnvelope, revision: number) =>
-      api<{ revision: number }>("PUT", "/v1/keys", { envelope, revision }),
   };
 }
 

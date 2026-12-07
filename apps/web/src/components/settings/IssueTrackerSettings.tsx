@@ -203,6 +203,7 @@ function TrackerRow({
                       className="min-w-0 flex-1"
                       configured={tracker.connected}
                       value=""
+                      syncId={`issue-tracker:${tracker.tracker}`}
                       onCommit={(next) => {
                         if (next.trim()) void submit(next.trim());
                       }}

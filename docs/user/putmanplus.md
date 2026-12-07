@@ -22,6 +22,7 @@ does not have yet, such as a server only that device knows.
 | Theme, light/dark mode and your custom themes                                | Custom themes over 60 KB                                                                |
 | Saved SSH and HTTPS server addresses and the assistant's host                | SSH keys, pairing codes and provider sign-ins                                           |
 | The list of projects that have a git remote                                  | The project files, which each device clones                                             |
+| API keys and tokens you type into credential fields, end-to-end encrypted    | Keys that come from a secret provider such as 1Password                                 |
 
 Saved servers appear as suggestions under **Add environment**. Connect each device with its own
 SSH key or a fresh pairing code.
@@ -30,6 +31,19 @@ Projects with a git remote sync as a list. On a device whose environments don't 
 appears under **Settings → General → PutmanPlus → Projects from your other devices**. Choose
 **Clone here** to clone it into that environment's usual project folder. Keyboard shortcuts live on
 each host, so every device connected to that host already shares them.
+
+## API keys and your recovery key
+
+When you type an API key or token into a credential field (a provider's API key, a source control
+token, an issue tracker token or a cloud voice key), PutmanPlus keeps an encrypted copy. On another
+device or host the same empty field offers **Use saved key**. Keys are encrypted on your device with
+a key only your devices hold, so PutmanPlus itself cannot read them.
+
+The first time you sign in, PutmanPlus shows a **recovery key**. Save it in a password manager. If
+you forget your password and reset it, the recovery key is the only way to unlock your synced API
+keys again; enter it when **Unlock your API keys** asks. If you lose both, choose **Lost both? Start
+over**: keys already synced are gone, keys saved on that device upload again, and your other
+devices ask for your password once. **New recovery key** replaces the old one, which stops working.
 
 If two devices change the same setting, the later change wins. Changes made offline sync when the
 device reconnects, unless a newer change was made elsewhere in the meantime.

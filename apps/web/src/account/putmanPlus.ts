@@ -17,8 +17,10 @@ import {
   createPutmanPlusClient,
   syncedProjectId,
   type PutmanPlusAdapter,
+  type PutmanPlusClient,
   type PutmanPlusStatus,
 } from "@t3tools/shared/putmanPlusSync";
+import { decryptValue, encryptValue } from "@t3tools/shared/putmanPlusCrypto";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { useSyncExternalStore } from "react";
@@ -379,6 +381,75 @@ export async function cloneSyncedProject(project: PutmanPlusProject, environment
   return destinationPath;
 }
 
+const secretsKey = "putmancode:putmanplus:secrets";
+const SealedSecrets = Schema.Record(Schema.String, Schema.String);
+const localSecretKey = (id: string) => `local#secret#${id}`;
+
+/**
+ * API keys typed into credential fields, sealed with this device's key on disk. The engine
+ * sends them to the cloud only encrypted with the account key.
+ */
+function readSecrets() {
+  const key = putmanPlus().deviceKey();
+  const secrets = new Map<string, string>();
+  if (!key) return secrets;
+  for (const [id, sealed] of Object.entries(readLocalStorageValue(secretsKey, {}, SealedSecrets))) {
+    try {
+      secrets.set(id, decryptValue(key, localSecretKey(id), sealed));
+    } catch {
+      // Sealed for an earlier session on this device; the cloud copy replaces it.
+    }
+  }
+  return secrets;
+}
+
+function writeSecrets(changes: ReadonlyArray<{ id: string; value: string | null }>) {
+  const key = putmanPlus().deviceKey();
+  if (!key) return;
+  writeLocalStorageValue(
+    secretsKey,
+    (saved) => {
+      const next = { ...saved };
+      for (const { id, value } of changes) {
+        if (value === null) delete next[id];
+        else next[id] = encryptValue(key, localSecretKey(id), value);
+      }
+      return next;
+    },
+    {},
+    SealedSecrets,
+  );
+}
+
+const secretsAdapter: PutmanPlusAdapter = {
+  collection: "secret",
+  encrypted: true,
+  read: readSecrets,
+  apply: writeSecrets,
+  subscribe: (listener) => subscribeLocalStorageKey(secretsKey, listener),
+};
+
+/** Called when a credential field commits a typed value, so other devices can offer it. */
+export function rememberSyncedSecret(syncId: string, value: string) {
+  if (putmanPlus().getStatus().state === "signedOut" || value.length === 0) return;
+  writeSecrets([{ id: syncId, value: JSON.stringify(value) }]);
+}
+
+/** The key saved for this credential field on any of your devices, or null. */
+export function useSyncedSecret(syncId: string | undefined): string | null {
+  const status = usePutmanPlusStatus();
+  const [sealed] = useLocalStorage(secretsKey, {}, SealedSecrets);
+  const key = putmanPlus().deviceKey();
+  const entry = syncId ? sealed[syncId] : undefined;
+  if (!syncId || !entry || !key || status.state === "signedOut") return null;
+  try {
+    const value: unknown = JSON.parse(decryptValue(key, localSecretKey(syncId), entry));
+    return typeof value === "string" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
 function describeDevice(): PutmanPlusDeviceRegistration {
   const agent = navigator.userAgent;
   const os = /Mac/.test(agent)
@@ -397,17 +468,27 @@ function describeDevice(): PutmanPlusDeviceRegistration {
   };
 }
 
-export const putmanPlusDevice = { id: putmanPlusDeviceId(), ...describeDevice() };
+let device: (PutmanPlusDeviceRegistration & { readonly id: string }) | null = null;
+/** Created on first use: it reads local storage and the window, which tests and SSR lack. */
+export function putmanPlusDevice() {
+  device ??= { id: putmanPlusDeviceId(), ...describeDevice() };
+  return device;
+}
 
-export const putmanPlus = createPutmanPlusClient({
-  deviceId: putmanPlusDevice.id,
-  device: { name: putmanPlusDevice.name, platform: putmanPlusDevice.platform },
-  storage: putmanPlusStorage,
-  adapters: [settingsAdapter, themeAdapter, serversAdapter, projectsAdapter],
-});
+let client: PutmanPlusClient | null = null;
+export function putmanPlus(): PutmanPlusClient {
+  client ??= createPutmanPlusClient({
+    deviceId: putmanPlusDevice().id,
+    device: { name: putmanPlusDevice().name, platform: putmanPlusDevice().platform },
+    storage: putmanPlusStorage,
+    adapters: [settingsAdapter, themeAdapter, serversAdapter, projectsAdapter, secretsAdapter],
+  });
+  return client;
+}
 
 export function usePutmanPlusStatus(): PutmanPlusStatus {
-  return useSyncExternalStore(putmanPlus.subscribe, putmanPlus.getStatus, putmanPlus.getStatus);
+  const plus = putmanPlus();
+  return useSyncExternalStore(plus.subscribe, plus.getStatus, plus.getStatus);
 }
 
 let started = false;
@@ -418,10 +499,18 @@ export function startPutmanPlus() {
   // The Microsoft 365 profile cache from the feature PutmanPlus replaced.
   writeLocalStorageValue("putmancode:365:last-profile", null, null, Schema.Null);
   void ensureClientSettingsHydrated()
-    .then(() => putmanPlus.restore())
+    .then(() => putmanPlus().restore())
     .catch(() => undefined);
+  // Synced copies belong to the account; left behind, the next account on this device would
+  // upload them as its own.
+  putmanPlus().subscribe((status) => {
+    if (status.state !== "signedOut") return;
+    writeLocalStorageValue(secretsKey, {}, {}, SealedSecrets);
+    writeLocalStorageValue(serversKey, {}, {}, SavedServers);
+    writeLocalStorageValue(projectsKey, {}, {}, SavedProjects);
+  });
   const wake = () => {
-    if (!document.hidden) void putmanPlus.sync();
+    if (!document.hidden) void putmanPlus().sync();
   };
   window.addEventListener("online", wake);
   document.addEventListener("visibilitychange", wake);

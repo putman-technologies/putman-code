@@ -1,5 +1,6 @@
 import type { EnvironmentId, PutmanPlusDevice } from "@t3tools/contracts";
 import { PutmanPlusAuthError, type PutmanPlusAuthErrorCode } from "@t3tools/shared/putmanPlusAuth";
+import { PutmanPlusKeyError } from "@t3tools/shared/putmanPlusCrypto";
 import { useGT } from "gt-react";
 import { useState, type FormEvent } from "react";
 import {
@@ -52,7 +53,15 @@ function describe(gt: Gt, error: unknown) {
   }
 }
 
-function SignedOut({ optional }: { readonly optional: boolean }) {
+type SignedInWith = (result: { readonly recoveryKey?: string }, password: string) => void;
+
+function SignedOut({
+  optional,
+  onSignedIn,
+}: {
+  readonly optional: boolean;
+  readonly onSignedIn: SignedInWith;
+}) {
   const gt = useGT();
   const [mode, setMode] = useState<Mode>("signIn");
   const [email, setEmail] = useState("");
@@ -70,7 +79,9 @@ function SignedOut({ optional }: { readonly optional: boolean }) {
       await action();
     } catch (cause) {
       if (cause instanceof PutmanPlusAuthError && cause.code === "UserNotConfirmed") {
-        await putmanPlus.auth.resendCode(email).catch(() => undefined);
+        await putmanPlus()
+          .auth.resendCode(email)
+          .catch(() => undefined);
         setMode("confirm");
         setNotice(gt("Enter the code we emailed to {email}.", { email }));
       } else setError(describe(gt, cause));
@@ -81,21 +92,22 @@ function SignedOut({ optional }: { readonly optional: boolean }) {
   function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
-    if (mode === "signIn") void run(() => putmanPlus.signIn(email, password));
+    const signIn = async () => onSignedIn(await putmanPlus().signIn(email, password), password);
+    if (mode === "signIn") void run(signIn);
     if (mode === "signUp")
       void run(async () => {
-        await putmanPlus.auth.signUp(email, password);
+        await putmanPlus().auth.signUp(email, password);
         setMode("confirm");
         setNotice(gt("Enter the code we emailed to {email}.", { email }));
       });
     if (mode === "confirm")
       void run(async () => {
-        await putmanPlus.auth.confirmSignUp(email, code);
-        await putmanPlus.signIn(email, password);
+        await putmanPlus().auth.confirmSignUp(email, code);
+        await signIn();
       });
     if (mode === "forgot")
       void run(async () => {
-        await putmanPlus.auth.forgotPassword(email);
+        await putmanPlus().auth.forgotPassword(email);
         setCode("");
         setPassword("");
         setMode("reset");
@@ -103,8 +115,8 @@ function SignedOut({ optional }: { readonly optional: boolean }) {
       });
     if (mode === "reset")
       void run(async () => {
-        await putmanPlus.auth.confirmForgotPassword(email, code, password);
-        await putmanPlus.signIn(email, password);
+        await putmanPlus().auth.confirmForgotPassword(email, code, password);
+        await signIn();
       });
   }
 
@@ -189,7 +201,7 @@ function SignedOut({ optional }: { readonly optional: boolean }) {
             size="sm"
             variant="ghost"
             disabled={busy}
-            onClick={() => void run(() => putmanPlus.auth.resendCode(email))}
+            onClick={() => void run(() => putmanPlus().auth.resendCode(email))}
           >
             {gt("Send a new code")}
           </Button>
@@ -219,7 +231,9 @@ function Devices() {
   const [devices, setDevices] = useState<readonly PutmanPlusDevice[] | null>(null);
   const [error, setError] = useState("");
   const load = () =>
-    putmanPlus.devices().then(setDevices, (cause: unknown) => setError(describe(gt, cause)));
+    putmanPlus()
+      .devices()
+      .then(setDevices, (cause: unknown) => setError(describe(gt, cause)));
   if (devices === null)
     return (
       <Button size="sm" variant="ghost" onClick={() => void load()}>
@@ -234,17 +248,17 @@ function Devices() {
           <li key={device.id} className="flex items-center justify-between gap-2">
             <span>
               {device.name}
-              {device.id === putmanPlusDevice.id ? ` (${gt("this device")})` : ""}
+              {device.id === putmanPlusDevice().id ? ` (${gt("this device")})` : ""}
               <span className="text-muted-foreground">
                 {" · "}
                 {new Date(device.lastSeenAt).toLocaleDateString()}
               </span>
             </span>
-            {device.id !== putmanPlusDevice.id && (
+            {device.id !== putmanPlusDevice().id && (
               <Button
                 size="sm"
                 variant="ghost"
-                onClick={() => void putmanPlus.forgetDevice(device.id).then(load)}
+                onClick={() => void putmanPlus().forgetDevice(device.id).then(load)}
               >
                 {gt("Forget", { $context: "verb, removes an item from a list" })}
               </Button>
@@ -356,10 +370,12 @@ function ChangePassword({ onDone }: { readonly onDone: () => void }) {
         event.preventDefault();
         setBusy(true);
         setError("");
-        putmanPlus.changePassword(previous, next).then(onDone, (cause: unknown) => {
-          setError(describe(gt, cause));
-          setBusy(false);
-        });
+        putmanPlus()
+          .changePassword(previous, next)
+          .then(onDone, (cause: unknown) => {
+            setError(describe(gt, cause));
+            setBusy(false);
+          });
       }}
     >
       <Input
@@ -398,7 +414,193 @@ function ChangePassword({ onDone }: { readonly onDone: () => void }) {
   );
 }
 
-function SignedIn({ email }: { readonly email: string }) {
+function RecoveryKeyNotice({
+  recoveryKey,
+  onDone,
+}: {
+  readonly recoveryKey: string;
+  readonly onDone: () => void;
+}) {
+  const gt = useGT();
+  const [saved, setSaved] = useState(false);
+  return (
+    <div className="grid gap-2 rounded-md border border-warning/40 bg-warning/8 p-3">
+      <h3 className="text-sm font-medium">{gt("Save your recovery key")}</h3>
+      <p className="text-sm text-muted-foreground">
+        {gt(
+          "Your API keys are encrypted so only your devices can read them. If you forget your password, this key is the only way to get them back. Store it somewhere safe, like a password manager.",
+        )}
+      </p>
+      <code className="rounded bg-muted px-2 py-1.5 font-mono text-sm break-all select-all">
+        {recoveryKey}
+      </code>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => void navigator.clipboard.writeText(recoveryKey).then(() => setSaved(true))}
+        >
+          {gt("Copy")}
+        </Button>
+        <Button size="sm" onClick={onDone}>
+          {gt("I saved it")}
+        </Button>
+        {saved && (
+          <span role="status" className="text-sm text-muted-foreground">
+            {gt("Copied")}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Asks for what opens the account key on this device: the password, or the recovery key. */
+function UnlockKeys({
+  knownPassword,
+  missing,
+  onRecoveryKey,
+}: {
+  readonly knownPassword: string;
+  readonly missing: boolean;
+  readonly onRecoveryKey: (recoveryKey: string) => void;
+}) {
+  const gt = useGT();
+  const [password, setPassword] = useState(knownPassword);
+  const [recoveryKey, setRecoveryKey] = useState("");
+  const [useRecovery, setUseRecovery] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const run = (action: () => Promise<unknown>) => {
+    setBusy(true);
+    setError("");
+    action().then(
+      () => setBusy(false),
+      (cause: unknown) => {
+        setError(
+          cause instanceof PutmanPlusKeyError
+            ? useRecovery
+              ? gt("That recovery key does not match this account.")
+              : gt("That password does not open your keys. Use your recovery key instead.")
+            : describe(gt, cause),
+        );
+        if (!useRecovery && cause instanceof PutmanPlusKeyError) setUseRecovery(true);
+        setBusy(false);
+      },
+    );
+  };
+  return (
+    <form
+      className="grid gap-2 rounded-md border p-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (missing)
+          run(async () => {
+            const result = await putmanPlus().setUpKeys(password);
+            if (result.recoveryKey) onRecoveryKey(result.recoveryKey);
+          });
+        else if (useRecovery && recoveryKey)
+          run(() => putmanPlus().unlockWithRecoveryKey(recoveryKey, password));
+        else run(() => putmanPlus().unlock(password));
+      }}
+    >
+      <h3 className="text-sm font-medium">
+        {missing ? gt("Turn on encrypted sync") : gt("Unlock your API keys")}
+      </h3>
+      <p className="text-sm text-muted-foreground">
+        {missing
+          ? gt("Enter your password to create the key that encrypts your API keys.")
+          : useRecovery
+            ? gt("Your password changed. Enter your recovery key to unlock your synced API keys.")
+            : gt("Enter your password to unlock your synced API keys on this device.")}
+      </p>
+      <Input
+        type="password"
+        autoComplete="current-password"
+        required
+        value={password}
+        onChange={(event) => setPassword(event.currentTarget.value)}
+        placeholder={gt("Password")}
+        aria-label={gt("Password")}
+      />
+      {useRecovery && (
+        <Input
+          required
+          autoComplete="off"
+          spellCheck={false}
+          value={recoveryKey}
+          onChange={(event) => setRecoveryKey(event.currentTarget.value)}
+          placeholder={gt("Recovery key")}
+          aria-label={gt("Recovery key")}
+          font="mono"
+        />
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" size="sm" disabled={busy}>
+          {missing ? gt("Turn on") : gt("Unlock")}
+        </Button>
+        {!missing && !useRecovery && (
+          <Button type="button" size="sm" variant="ghost" onClick={() => setUseRecovery(true)}>
+            {gt("Use recovery key")}
+          </Button>
+        )}
+        {!missing && (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost-destructive"
+            onClick={() => setConfirmReset(true)}
+          >
+            {gt("Lost both? Start over")}
+          </Button>
+        )}
+      </div>
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      <AlertDialog open={confirmReset} onOpenChange={setConfirmReset}>
+        <AlertDialogPopup>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{gt("Start over with new keys?")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {gt(
+                "API keys synced so far cannot be recovered. Keys saved on this device are uploaded again, and your other devices must unlock with your password.",
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogClose render={<Button variant="outline" />}>
+              {gt("Cancel")}
+            </AlertDialogClose>
+            <Button
+              variant="destructive"
+              disabled={!password}
+              onClick={() => {
+                setConfirmReset(false);
+                run(async () => onRecoveryKey(await putmanPlus().resetEncryption(password)));
+              }}
+            >
+              {gt("Start over")}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogPopup>
+      </AlertDialog>
+    </form>
+  );
+}
+
+function SignedIn({
+  email,
+  knownPassword,
+  onRecoveryKey,
+}: {
+  readonly email: string;
+  readonly knownPassword: string;
+  readonly onRecoveryKey: (recoveryKey: string) => void;
+}) {
   const gt = useGT();
   const status = usePutmanPlusStatus();
   const [changing, setChanging] = useState(false);
@@ -426,22 +628,42 @@ function SignedIn({ email }: { readonly email: string }) {
         {label}
       </p>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" onClick={() => act(() => putmanPlus.sync())}>
+        <Button size="sm" onClick={() => act(() => putmanPlus().sync())}>
           {gt("Sync now")}
         </Button>
         <Button size="sm" variant="ghost" onClick={() => setChanging((open) => !open)}>
           {gt("Change password")}
         </Button>
-        <Button size="sm" variant="ghost" onClick={() => act(() => putmanPlus.signOut())}>
+        {state?.keys === "ready" && (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => act(async () => onRecoveryKey(await putmanPlus().newRecoveryKey()))}
+          >
+            {gt("New recovery key")}
+          </Button>
+        )}
+        <Button size="sm" variant="ghost" onClick={() => act(() => putmanPlus().signOut())}>
           {gt("Sign out")}
         </Button>
-        <Button size="sm" variant="ghost" onClick={() => act(() => putmanPlus.signOutEverywhere())}>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => act(() => putmanPlus().signOutEverywhere())}
+        >
           {gt("Sign out everywhere")}
         </Button>
         <Button size="sm" variant="ghost-destructive" onClick={() => setConfirmDelete(true)}>
           {gt("Delete account")}
         </Button>
       </div>
+      {state && state.keys !== "ready" && (
+        <UnlockKeys
+          knownPassword={knownPassword}
+          missing={state.keys === "missing"}
+          onRecoveryKey={onRecoveryKey}
+        />
+      )}
       {changing && <ChangePassword onDone={() => setChanging(false)} />}
       <SyncedProjects />
       <div>
@@ -470,7 +692,7 @@ function SignedIn({ email }: { readonly email: string }) {
               variant="destructive"
               onClick={() => {
                 setConfirmDelete(false);
-                act(() => putmanPlus.deleteAccount());
+                act(() => putmanPlus().deleteAccount());
               }}
             >
               {gt("Delete account")}
@@ -485,15 +707,27 @@ function SignedIn({ email }: { readonly email: string }) {
 export function PutmanPlusSection({ optional = false }: { readonly optional?: boolean }) {
   const gt = useGT();
   const status = usePutmanPlusStatus();
+  // Held only in memory: shown once, and the password rewraps keys after a reset.
+  const [recoveryKey, setRecoveryKey] = useState<string | null>(null);
+  const [password, setPassword] = useState("");
   return (
     <section id="putmanplus" className="grid gap-3 rounded-lg border bg-card p-4">
       <h2 className="text-sm font-semibold">
         {optional ? gt("PutmanPlus (optional)") : "PutmanPlus"}
       </h2>
+      {recoveryKey && status.state !== "signedOut" && (
+        <RecoveryKeyNotice recoveryKey={recoveryKey} onDone={() => setRecoveryKey(null)} />
+      )}
       {status.state === "signedOut" ? (
-        <SignedOut optional={optional} />
+        <SignedOut
+          optional={optional}
+          onSignedIn={(result, typed) => {
+            setPassword(typed);
+            setRecoveryKey(result.recoveryKey ?? null);
+          }}
+        />
       ) : (
-        <SignedIn email={status.email} />
+        <SignedIn email={status.email} knownPassword={password} onRecoveryKey={setRecoveryKey} />
       )}
     </section>
   );

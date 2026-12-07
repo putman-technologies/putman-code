@@ -76,6 +76,8 @@ export const PutmanPlusKeyEnvelope = Schema.Struct({
   }),
   byPassword: Base64(256),
   byRecoveryKey: Base64(256),
+  /** An HMAC of the account key, so a device can tell when another device replaced the key. */
+  keyCheck: Base64(64),
 });
 export type PutmanPlusKeyEnvelope = typeof PutmanPlusKeyEnvelope.Type;
 

@@ -3,6 +3,10 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./putmanPlusCrypto": {
+      "types": "./src/putmanPlusCrypto.ts",
+      "import": "./src/putmanPlusCrypto.ts"
+    },
     "./putmanPlusAuth": {
       "types": "./src/putmanPlusAuth.ts",
       "import": "./src/putmanPlusAuth.ts"
@@ -645,6 +649,7 @@
     "test": "vp test run --config ../../vite.config.ts --dir ."
   },
   "dependencies": {
+    "@noble/ciphers": "catalog:",
     "@noble/curves": "catalog:",
     "@noble/hashes": "catalog:",
     "@t3tools/contracts": "workspace:*",

@@ -11,7 +11,12 @@ const sessionKey = "putmancode:putmanplus:session";
 const stateKey = "putmancode:putmanplus:state";
 const deviceKey = "putmancode:putmanplus:device-id";
 
-const Session = Schema.Struct({ email: Schema.String, refreshToken: Schema.String });
+const Session = Schema.Struct({
+  email: Schema.String,
+  refreshToken: Schema.String,
+  accountKey: Schema.optionalKey(Schema.String),
+  deviceKey: Schema.optionalKey(Schema.String),
+});
 const SessionJson = Schema.fromJsonString(Session);
 const State = Schema.NullOr(
   Schema.Struct({
