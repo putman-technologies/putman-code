@@ -132,30 +132,31 @@ export default class Api extends AWS.Lambda.Function<Api>()(
     /** Writes one row unless account deletion has started. False when `ConditionExpression` failed. */
     const fencedPut = Effect.fn("PutmanPlus.fencedPut")(function* (
       sub: string,
-      put: {
+      write: {
         readonly Item: Store.Row;
         readonly ConditionExpression?: string;
         readonly ExpressionAttributeValues?: Record<string, AttributeValue>;
       },
     ) {
-      const committed = yield* transactWriteItems({
-        TransactItems: [
-          {
-            ConditionCheck: {
-              Table: table.LogicalId,
-              Key: metaRow(sub),
-              ConditionExpression: "attribute_not_exists(deletedAt)",
-            },
-          },
-          { Put: { Table: table.LogicalId, ...put } },
-        ],
-      }).pipe(
-        Effect.as(true),
-        Effect.catchTags({ TransactionCanceledException: () => Effect.succeed(false) }),
-      );
-      if (committed) return true;
-      if ((yield* readAccount(sub)).deleted) return yield* new Unauthorized();
-      return false;
+      const { check, put } = Store.fencedPutTransaction(sub, write);
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const outcome = yield* transactWriteItems({
+          TransactItems: [
+            { ConditionCheck: { ...check, Table: table.LogicalId } },
+            { Put: { ...put, Table: table.LogicalId } },
+          ],
+        }).pipe(
+          Effect.as("written" as const),
+          Effect.catchTags({
+            TransactionCanceledException: (error) =>
+              Effect.succeed(Store.fencedPutOutcome(error.CancellationReasons)),
+          }),
+        );
+        if (outcome === "written") return true;
+        if (outcome === "deleted") return yield* new Unauthorized();
+        if (outcome === "condition") return false;
+      }
+      return yield* failure(503, "Another device is saving. Try again.");
     });
 
     const listRows = Effect.fn("PutmanPlus.listRows")(function* (sub: string, prefix: string) {
@@ -344,6 +345,11 @@ export default class Api extends AWS.Lambda.Function<Api>()(
               })),
             ),
           deleteKeys: deleteRows,
+          release: (user) =>
+            nowSeconds.pipe(
+              Effect.flatMap((now) => updateItem(Store.deletionRelease(user, now))),
+              Effect.asVoid,
+            ),
           deleteIdentity: (user) =>
             deleteChatBlobs(user).pipe(
               Effect.andThen(admin.adminDeleteUser({ Username: user })),
@@ -460,7 +466,11 @@ export default class Api extends AWS.Lambda.Function<Api>()(
         });
         return { statusCode: 200 };
       }).pipe(
-        Effect.catchTags({ Unauthorized: () => Effect.succeed({ statusCode: 401 }) }),
+        Effect.catchTags({
+          Unauthorized: () => Effect.succeed({ statusCode: 401 }),
+          // The client reconnects after a refused connect, so a transient conflict heals itself.
+          HttpFailure: (error) => Effect.succeed({ statusCode: error.status }),
+        }),
         Effect.catch((error) =>
           Effect.logError("PutmanPlus socket connect failed", error).pipe(
             Effect.as({ statusCode: 500 }),

@@ -112,12 +112,41 @@ export const acceptsToken = (
 export const deletionFenceSeconds = 2 * 60 * 60;
 const meta = (sub: string) => ({ pk: s(userKey(sub)), sk: s(metaKey) });
 
-/** Starts account deletion. Every write checks this mark in its own transaction. */
+/**
+ * Starts account deletion. Every write checks this mark in its own transaction. It has no
+ * expiry yet: an interrupted deletion must keep the account closed while its sign-in exists.
+ */
 export const deletionFence = (sub: string, now: number) => ({
   Key: meta(sub),
-  UpdateExpression: "SET deletedAt = if_not_exists(deletedAt, :now), expiresAt = :expires",
-  ExpressionAttributeValues: { ":now": n(now), ":expires": n(now + deletionFenceSeconds) },
+  UpdateExpression: "SET deletedAt = if_not_exists(deletedAt, :now)",
+  ExpressionAttributeValues: { ":now": n(now) },
 });
+
+/** Once the sign-in is deleted, the fence only has to outlive the tokens still in use. */
+export const deletionRelease = (sub: string, now: number) => ({
+  Key: meta(sub),
+  UpdateExpression: "SET expiresAt = :expires",
+  ExpressionAttributeValues: { ":expires": n(now + deletionFenceSeconds) },
+});
+
+/** A single-row write that lands only while the account isn't being deleted. */
+export const fencedPutTransaction = <Put extends { readonly Item: Row }>(
+  sub: string,
+  put: Put,
+) => ({
+  check: { Key: meta(sub), ConditionExpression: "attribute_not_exists(deletedAt)" },
+  put,
+});
+
+/**
+ * Why a fenced put's transaction was canceled, from DynamoDB's per-item reasons: the fence, the
+ * put's own condition, or a conflict with another write to the account that is worth retrying.
+ */
+export function fencedPutOutcome(reasons: ReadonlyArray<{ readonly Code?: string }> | undefined) {
+  if (reasons?.[0]?.Code === "ConditionalCheckFailed") return "deleted";
+  if (reasons?.[1]?.Code === "ConditionalCheckFailed") return "condition";
+  return "conflict";
+}
 
 /**
  * Writes `apply` as seq `counter + 1...` with the advanced counter. The counter guard serializes

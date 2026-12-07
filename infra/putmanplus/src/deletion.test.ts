@@ -44,6 +44,7 @@ function table(rows: number, pageSize: number) {
               stored.delete(String(row["sk"] && "S" in row["sk"] ? row["sk"].S : ""));
           }),
     deleteIdentity: () => Effect.sync(() => void events.push("identity")),
+    release: () => Effect.sync(() => void events.push("release")),
   };
   return {
     store,
@@ -62,7 +63,7 @@ describe("deleteAccountData", () => {
       yield* deleteAccountData(account.store, "sub");
       expect(account.events.filter((event) => event.startsWith("list")).length).toBeGreaterThan(2);
       expect(account.events[0]).toBe("fence");
-      expect(account.events.at(-1)).toBe("identity");
+      expect(account.events.slice(-2)).toEqual(["identity", "release"]);
       expect(account.remaining()).toEqual(["META"]);
     }),
   );
@@ -74,13 +75,14 @@ describe("deleteAccountData", () => {
       const interrupted = yield* Effect.exit(deleteAccountData(account.store, "sub"));
       expect(Exit.isFailure(interrupted)).toBe(true);
       expect(account.events).not.toContain("identity");
+      expect(account.events).not.toContain("release");
       expect(account.remaining().length).toBeGreaterThan(1);
 
       account.failAfterBatches(Number.POSITIVE_INFINITY);
       yield* deleteAccountData(account.store, "sub");
       expect(account.remaining()).toEqual(["META"]);
       expect(account.events.filter((event) => event === "fence")).toHaveLength(2);
-      expect(account.events.at(-1)).toBe("identity");
+      expect(account.events.slice(-2)).toEqual(["identity", "release"]);
     }),
   );
 });

@@ -2,6 +2,8 @@ import type { AttributeValue } from "@distilled.cloud/aws/dynamodb";
 import type { PutmanPlusChange, PutmanPlusItem } from "@t3tools/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import * as Schema from "effect/Schema";
 
 import { deleteAccountData, type DeletionStore } from "./deletion.ts";
 import { pushChanges, type PushStore } from "./push.ts";
@@ -75,16 +77,25 @@ class Table {
     return true;
   }
 
-  transact(update: Request, puts: readonly Request[]) {
-    const ok =
-      this.holds(update, this.get(update.Key!)) &&
-      puts.every((put) => this.holds(put, this.get(put.Item!)));
-    if (!ok) return false;
-    this.rows.set(this.id(update.Key!), this.updated(update));
-    for (const put of puts) this.rows.set(this.id(put.Item!), put.Item!);
-    return true;
+  /** All or nothing, with DynamoDB's per-item cancellation reasons. */
+  transact(
+    items: ReadonlyArray<{ readonly kind: "check" | "update" | "put"; readonly request: Request }>,
+  ) {
+    const reasons = items.map(({ kind, request }) =>
+      this.holds(request, this.get(kind === "put" ? request.Item! : request.Key!))
+        ? { Code: "None" }
+        : { Code: "ConditionalCheckFailed" },
+    );
+    if (reasons.some((reason) => reason.Code !== "None")) return { ok: false, reasons };
+    for (const { kind, request } of items) {
+      if (kind === "update") this.rows.set(this.id(request.Key!), this.updated(request));
+      if (kind === "put") this.rows.set(this.id(request.Item!), request.Item!);
+    }
+    return { ok: true, reasons };
   }
 }
+
+class Boom extends Schema.TaggedError<Boom>()("Boom", {}) {}
 
 const sub = "sub";
 const meta = { pk: { S: Store.userKey(sub) }, sk: { S: Store.metaKey } };
@@ -95,13 +106,18 @@ const change: PutmanPlusChange = {
   changedAt: 5,
 };
 
-function stores(table: Table, beforeCommit: () => Effect.Effect<void>) {
-  const deletion: DeletionStore<never, never, never, never> = {
+function stores(
+  table: Table,
+  beforeCommit: () => Effect.Effect<void>,
+  identity: Effect.Effect<void, Boom> = Effect.void,
+) {
+  const deletion: DeletionStore<never, never, never, Boom, never> = {
     fence: (user) => Effect.sync(() => void table.update(Store.deletionFence(user, 1_000))),
     listKeys: (user) =>
       Effect.sync(() => ({ keys: table.partition(Store.userKey(user)), next: undefined })),
     deleteKeys: (keys) => Effect.sync(() => keys.forEach((key) => table.delete(key))),
-    deleteIdentity: () => Effect.void,
+    deleteIdentity: () => identity,
+    release: (user) => Effect.sync(() => void table.update(Store.deletionRelease(user, 2_000))),
   };
   const push: PushStore<never> = {
     readAccount: () => Effect.sync(() => Store.readAccount(table.get(meta))),
@@ -111,7 +127,10 @@ function stores(table: Table, beforeCommit: () => Effect.Effect<void>) {
         Effect.andThen(
           Effect.sync(() => {
             const { update, puts } = Store.pushTransaction(user, deviceId, counter, apply);
-            return table.transact(update, puts);
+            return table.transact([
+              { kind: "update", request: update },
+              ...puts.map((put) => ({ kind: "put" as const, request: put })),
+            ]).ok;
           }),
         ),
       ),
@@ -140,11 +159,70 @@ describe("deletion fence", () => {
         paused
           ? Effect.suspend(() => {
               paused = false;
-              return deleteAccountData(deletion, sub);
+              return deleteAccountData(deletion, sub).pipe(Effect.orDie);
             })
           : Effect.void,
       );
       expect(yield* pushChanges(push, sub, request)).toEqual({ _tag: "Deleted" });
+      expect(table.keys()).toEqual([`USER#${sub}|META`]);
+    }),
+  );
+
+  it.effect("refuses a fenced write once deletion has started, and says why", () =>
+    Effect.gen(function* () {
+      const table = new Table();
+      const device = Store.deviceRow(sub, {
+        id: "device-aaaaaaaa",
+        name: "Laptop",
+        platform: "desktop",
+        lastSeenAt: 1,
+      });
+      const write = (put: Request) => {
+        const { check, put: row } = Store.fencedPutTransaction(sub, put as { Item: Store.Row });
+        const result = table.transact([
+          { kind: "check", request: check },
+          { kind: "put", request: row },
+        ]);
+        return result.ok ? "written" : Store.fencedPutOutcome(result.reasons);
+      };
+      expect(write({ Item: device })).toBe("written");
+      // A keys row whose own revision check fails is a condition failure, not the fence.
+      expect(
+        write({
+          Item: Store.keysRow(sub, {} as never, 2),
+          ConditionExpression: "revision = :revision",
+          ExpressionAttributeValues: { ":revision": { N: "5" } },
+        }),
+      ).toBe("condition");
+      table.update(Store.deletionFence(sub, 1_000));
+      table.delete(device);
+      expect(write({ Item: device })).toBe("deleted");
+      expect(table.get(device)).toBeUndefined();
+      expect(Store.fencedPutOutcome([{ Code: "None" }, { Code: "TransactionConflict" }])).toBe(
+        "conflict",
+      );
+    }),
+  );
+
+  it.effect("keeps the account closed until the sign-in is deleted", () =>
+    Effect.gen(function* () {
+      const table = new Table();
+      expect((yield* pushChanges(stores(table, () => Effect.void).push, sub, request))._tag).toBe(
+        "Pushed",
+      );
+      // Deletion stops before the sign-in is removed: the fence must not be set to expire.
+      const interrupted = stores(table, () => Effect.void, Effect.fail(new Boom()));
+      expect(Exit.isFailure(yield* Effect.exit(deleteAccountData(interrupted.deletion, sub)))).toBe(
+        true,
+      );
+      expect(table.get(meta)?.["deletedAt"]).toBeDefined();
+      expect(table.get(meta)?.["expiresAt"]).toBeUndefined();
+
+      const retried = stores(table, () => Effect.void);
+      yield* deleteAccountData(retried.deletion, sub);
+      expect(table.get(meta)?.["expiresAt"]).toEqual({
+        N: String(2_000 + Store.deletionFenceSeconds),
+      });
       expect(table.keys()).toEqual([`USER#${sub}|META`]);
     }),
   );
