@@ -26,7 +26,7 @@ const synced: PutmanPlusSyncState = {
   initialized: true,
   known: { [key]: '"normal"' },
 };
-const settings = new Set(["setting"]);
+const settings = (key: string) => key.startsWith("setting#");
 
 describe("PutmanPlus sync", () => {
   it("lets a newer edit from another device beat an older offline edit", () => {
@@ -70,10 +70,17 @@ describe("PutmanPlus sync", () => {
     const all = detectLocalChanges(
       state,
       new Map([[key, '"normal"']]),
-      new Set(["setting", "environment"]),
+      (k) => settings(k) || k.startsWith("environment#"),
       5,
     );
     expect(all.pending).toEqual({ [syncKey("environment", "vps")]: { value: null, changedAt: 5 } });
+  });
+
+  it("leaves synced ids alone when this device doesn't own them", () => {
+    const newer = syncKey("setting", "fromNewerVersion");
+    const state = { ...synced, known: { ...synced.known, [newer]: "true" } };
+    const owned = (k: string) => k === key;
+    expect(detectLocalChanges(state, new Map([[key, '"normal"']]), owned, 5).pending).toEqual({});
   });
 
   it("applies the cloud copy when a push loses, and keeps edits made during the push", () => {

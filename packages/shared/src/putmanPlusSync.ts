@@ -50,6 +50,12 @@ export interface PutmanPlusAdapter {
   readonly collection: PutmanPlusCollection;
   /** Values cross the wire and sit in sync state only encrypted or fingerprinted. */
   readonly encrypted?: boolean;
+  /**
+   * The ids this device manages, when it handles only part of the collection. Synced ids it
+   * doesn't own, such as a setting from a newer version or another platform, are left alone
+   * instead of looking deleted. Defaults to every id.
+   */
+  owns?(id: string): boolean;
   read(): ReadonlyMap<string, string>;
   apply(changes: ReadonlyArray<{ id: string; value: string | null }>): Promise<void> | void;
   subscribe(listener: () => void): () => void;
@@ -92,13 +98,13 @@ const splitKey = (key: string) => {
 export function detectLocalChanges(
   state: PutmanPlusSyncState,
   local: ReadonlyMap<string, string>,
-  collections: ReadonlySet<string>,
+  tracks: (key: string) => boolean,
   now: number,
 ): PutmanPlusSyncState {
   const pending = { ...state.pending };
   const keys = new Set([...local.keys(), ...Object.keys(state.known)]);
   for (const key of keys) {
-    if (!collections.has(splitKey(key).collection)) continue;
+    if (!tracks(key)) continue;
     const value = local.get(key) ?? null;
     const agreed = key in pending ? pending[key]!.value : (state.known[key] ?? null);
     if (value !== agreed && !(value === null && !(key in state.known)))
@@ -245,6 +251,13 @@ export function createPutmanPlusClient(options: ClientOptions) {
     accountKey
       ? collections
       : new Set([...collections].filter((c) => !encryptedCollections.has(c)));
+  const tracks = (key: string) => {
+    const { collection, id } = splitKey(key);
+    if (!activeCollections().has(collection)) return false;
+    return options.adapters.some(
+      (adapter) => adapter.collection === collection && (adapter.owns?.(id) ?? true),
+    );
+  };
 
   const setStatus = (next: PutmanPlusStatus) => {
     status = next;
@@ -351,7 +364,7 @@ export function createPutmanPlusClient(options: ClientOptions) {
   function recordLocal() {
     const state = options.storage.readState();
     if (!session || !state?.initialized) return state ?? emptySyncState;
-    const next = detectLocalChanges(state, readLocal().values, activeCollections(), Date.now());
+    const next = detectLocalChanges(state, readLocal().values, tracks, Date.now());
     options.storage.writeState(next);
     return next;
   }
@@ -385,7 +398,7 @@ export function createPutmanPlusClient(options: ClientOptions) {
       state = detectLocalChanges(
         { ...state, initialized: true },
         readLocal().values,
-        activeCollections(),
+        tracks,
         Date.now(),
       );
       if (!save(state, started)) return;

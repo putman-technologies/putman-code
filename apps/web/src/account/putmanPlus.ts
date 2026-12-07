@@ -101,6 +101,7 @@ const decodePatch = Schema.decodeUnknownSync(ClientSettingsPatch);
 
 const settingsAdapter: PutmanPlusAdapter = {
   collection: "setting",
+  owns: (id) => syncedSettingKeys.includes(id),
   read() {
     const settings = getClientSettings() as Record<string, unknown>;
     const values = new Map<string, string>();
@@ -129,6 +130,7 @@ const MAX_THEME_JSON = 60 * 1024;
 
 const themeAdapter: PutmanPlusAdapter = {
   collection: "theme",
+  owns: (id) => ["theme", "appearance", "halves"].includes(id) || id.startsWith("custom:"),
   read() {
     const values = new Map<string, string>();
     const snapshot = getThemeSnapshot();
