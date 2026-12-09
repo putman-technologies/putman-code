@@ -11,7 +11,7 @@ jobs:
   inputs:
     outputs:
       previous: ${{ steps.collect.outputs.previous }}
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     # GitHub shows a draft to release editors. Only this download job needs that permission.
     permissions:
       contents: write
@@ -75,9 +75,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-26
+          - os: blacksmith-6vcpu-macos-26
             platform: mac
-          - os: windows-2025
+          - os: blacksmith-2vcpu-windows-2025
             platform: windows
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
