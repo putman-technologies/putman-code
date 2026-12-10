@@ -14,7 +14,8 @@ env:
 jobs:
   assistant-service:
     name: Install and exercise the Linux user service
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    # The service test creates a system user and requires a GitHub-hosted VM.
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
