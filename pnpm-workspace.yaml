@@ -29,6 +29,7 @@ allowBuilds:
   workerd: false
 
 catalog:
+  "@alchemy.run/aws": 2.0.0-beta.85
   "@alchemy.run/axiom": 2.0.0-beta.85
   "@alchemy.run/cloudflare": 2.0.0-beta.85
   "@alchemy.run/drizzle": 2.0.0-beta.85
@@ -44,6 +45,7 @@ catalog:
   # Must match the version alchemy depends on: the relay overrides its
   # Cloudflare retry policy through this package's Retry service.
   "@distilled.cloud/cloudflare": 1.0.0-rc.18
+  "@distilled.cloud/aws": 1.0.0-rc.18
   "@effect/atom-react": 4.1.2
   "@effect/graphql-generator": 4.1.2
   "@effect/openapi-generator": 4.1.2

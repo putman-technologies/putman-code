@@ -1,0 +1,26 @@
+{
+  "name": "putmanplus-cloud",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "alchemy deploy",
+    "destroy": "alchemy destroy",
+    "dkim:cloudflare": "node scripts/cloudflare-dkim.ts",
+    "test": "vp test run --config ../../vite.config.ts --dir .",
+    "typecheck": "effect-tsgo tsrs --noEmit"
+  },
+  "dependencies": {
+    "@alchemy.run/aws": "catalog:",
+    "@distilled.cloud/aws": "catalog:",
+    "@t3tools/contracts": "workspace:*",
+    "alchemy": "catalog:",
+    "effect": "catalog:",
+    "jose": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@types/node": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}
