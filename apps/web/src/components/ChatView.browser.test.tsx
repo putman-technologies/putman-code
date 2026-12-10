@@ -211,6 +211,7 @@ it("opens a linked Linear issue from an inactive thread's sidebar badge", async 
   using _style = { [Symbol.dispose]: () => style.remove() };
   const first = threadWithHistory("issue-first", 1);
   const linked = threadWithHistory("issue-linked", 1);
+  const linkedRef = scopeThreadRef(ENVIRONMENT_ID, linked.id);
   const issueRef = {
     projectId: PROJECT_ID,
     tracker: IssueTrackerKind.make("linear"),
@@ -227,6 +228,8 @@ it("opens a linked Linear issue from an inactive thread's sidebar badge", async 
     title: "Add keyboard support",
   };
   using _environment = installFakeEnvironment([first, { ...linked, issues: [issue] }]);
+  // The details panel is opt-in for each thread. Keep it open behind the issue pane.
+  useRightPanelStore.getState().setThreadPanelOpen(linkedRef, "inline", true);
   const liveTitle = "Add keyboard shortcuts to the sidebar";
   using _detail = answerRpc(WS_METHODS.issuesDetail, (input: IssueRef) => {
     expect(input).toEqual(issueRef);
@@ -308,7 +311,7 @@ it("opens a linked Linear issue from an inactive thread's sidebar badge", async 
   await userEvent.click(issueRow);
   expect(router.history.location.pathname).toBe(`/${ENVIRONMENT_ID}/${linked.id}`);
   await expect.element(page.getByRole("heading", { name: liveTitle })).toBeVisible();
-  await act(() => useRightPanelStore.getState().close(scopeThreadRef(ENVIRONMENT_ID, linked.id)));
+  await act(() => useRightPanelStore.getState().close(linkedRef));
   await expect
     .element(
       page.getByRole("region", { name: "Thread details" }).getByRole("link", {
@@ -494,7 +497,7 @@ it("opens the worktree base picker on Send while VPS refs are pending and preser
     .element(page.getByRole("option", { name: /main/ }), { timeout: 4_000 })
     .toBeVisible();
   await expect.element(editor).toHaveTextContent("Review purchasing");
-}, 45_000);
+});
 
 it("a new draft does not load its reserved thread before the server lists it", async () => {
   using _environment = installFakeEnvironment([]);

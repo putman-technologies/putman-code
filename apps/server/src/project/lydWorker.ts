@@ -7,6 +7,7 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as ProcessRunner from "../processRunner.ts";
 
 declare const __PUTMANCODE_LYD_WORKER__: string;
+const encodeAction = Schema.encodeEffect(Schema.fromJsonString(AssistantAction));
 const decodeState = Schema.decodeUnknownEffect(Schema.fromJsonString(AssistantState));
 
 export const requestLyd = Effect.fn("Lyd.request")(function* (action: AssistantAction) {
@@ -47,7 +48,7 @@ export const requestLyd = Effect.fn("Lyd.request")(function* (action: AssistantA
       ),
     );
   }
-  const input = yield* Schema.encodeEffect(Schema.fromJsonString(AssistantAction))(action).pipe(
+  const input = yield* encodeAction(action).pipe(
     Effect.mapError(
       () => new WorkspacePageError({ message: "Lyd could not encode this request." }),
     ),

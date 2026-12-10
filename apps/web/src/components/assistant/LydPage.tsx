@@ -3,14 +3,14 @@ import { AssistantHost, type AssistantAction, type AssistantState } from "@t3too
 import * as Schema from "effect/Schema";
 import { T, useGT } from "gt-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { randomUUID } from "../../lib/utils";
+import { cn, randomUUID } from "../../lib/utils";
 import ReactMarkdown, { type Components } from "react-markdown";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { Button } from "../ui/button";
 import { ArrowUpIcon, BellIcon, ServerIcon } from "lucide-react";
 import { SidebarInset } from "../ui/sidebar";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
-import "./lyd.css";
+import styles from "./lyd.module.css";
 import { Input } from "../ui/input";
 import { Textarea } from "../ui/textarea";
 
@@ -42,7 +42,7 @@ function errorText(error: unknown) {
 }
 
 function LydOrb({ small = false }: { small?: boolean }) {
-  return <span aria-hidden="true" className={small ? "lyd-orb lyd-orb-small" : "lyd-orb"} />;
+  return <span aria-hidden="true" className={cn(styles.orb, small && styles.orbSmall)} />;
 }
 
 function OpeningConversation({ host }: { host: string }) {
@@ -54,7 +54,7 @@ function OpeningConversation({ host }: { host: string }) {
       aria-atomic="true"
       className="flex flex-1 flex-col items-center justify-center gap-4 px-5 pb-12 text-center"
     >
-      <div className="lyd-orbit" aria-hidden="true">
+      <div className={styles.orbit} aria-hidden="true">
         <LydOrb />
       </div>
       <h2 className="text-2xl font-medium tracking-tight">{gt("Opening your conversation")}</h2>
@@ -95,12 +95,12 @@ export default function LydPage({ call = request }: { call?: Request }) {
   }
 
   return (
-    <SidebarInset className="h-dvh min-w-0 overflow-hidden" aria-label="Lyd">
+    <SidebarInset className="h-dvh min-w-0 overflow-hidden" aria-label={gt("Lyd")}>
       <WorkspacePageHeader electron className="border-b border-border/60">
         <LydOrb small />
-        <h1 className="text-sm font-semibold tracking-tight">Lyd</h1>
+        <h1 className="text-sm font-semibold tracking-tight">{gt("Lyd")}</h1>
       </WorkspacePageHeader>
-      <div className="lyd-workspace flex min-h-0 flex-1 flex-col">
+      <div className={cn(styles.workspace, "flex min-h-0 flex-1 flex-col")}>
         {host ? (
           <Conversation
             key={host}
@@ -116,7 +116,7 @@ export default function LydPage({ call = request }: { call?: Request }) {
         ) : busy ? (
           <OpeningConversation host={address.trim()} />
         ) : (
-          <div className="flex min-h-0 flex-1 flex-col items-center justify-safe-center overflow-y-auto px-5 py-10">
+          <div className="flex min-h-0 flex-1 flex-col items-center justify-center-safe overflow-y-auto scrollbar-gutter-both px-5 py-10">
             <div className="mb-7 flex flex-col items-center gap-4">
               <LydOrb />
               <h2 className="text-3xl font-medium tracking-tight">{gt("Connect Lyd")}</h2>
@@ -392,7 +392,7 @@ function Conversation({
               const el = event.currentTarget;
               followEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
             }}
-            className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-gutter-both"
             aria-label={gt("Conversation")}
           >
             {state.tasks.length === 0 && before === undefined && (
@@ -419,7 +419,7 @@ function Conversation({
                       key={label}
                       type="button"
                       disabled={busy}
-                      className="lyd-suggestion"
+                      className={styles.suggestion}
                       onClick={() => {
                         setDraft(prompt);
                         requestId.current = "";
@@ -440,7 +440,7 @@ function Conversation({
                   </p>
                   <div className="mt-2 flex items-center gap-2">
                     <LydOrb small />
-                    <strong className="font-medium">Lyd</strong>
+                    <strong className="font-medium">{gt("Lyd")}</strong>
                     <span className="text-xs text-muted-foreground">
                       {statusLabels[item.status]}
                     </span>
@@ -464,7 +464,10 @@ function Conversation({
           </div>
           {before === undefined && (
             <form
-              className="lyd-composer mx-auto mb-4 grid w-[min(44rem,calc(100%-2rem))] shrink-0 gap-2 rounded-3xl border border-border bg-card p-3 sm:mb-7"
+              className={cn(
+                styles.composer,
+                "mx-auto mb-4 grid w-[min(44rem,calc(100%-2rem))] shrink-0 gap-2 rounded-3xl border border-border bg-card p-3 sm:mb-7",
+              )}
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!draft.trim()) return;
@@ -477,28 +480,34 @@ function Conversation({
                 });
               }}
             >
-              <Textarea
-                value={draft}
-                unstyled
-                ref={composer}
-                className="min-h-12 max-h-36 resize-none px-2 py-2 text-base"
-                rows={2}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                    event.preventDefault();
-                    if (!busy && state.running && draft.trim())
-                      event.currentTarget.form?.requestSubmit();
-                  }
-                }}
-                disabled={busy}
-                maxLength={16000}
-                aria-label={gt("Message")}
-                placeholder={gt("Message Lyd…")}
-                onChange={(e) => {
-                  setDraft(e.target.value);
-                  requestId.current = "";
-                }}
-              />
+              <div className="px-2 py-2 text-base">
+                <Textarea
+                  value={draft}
+                  unstyled
+                  ref={composer}
+                  className="min-h-12 max-h-36 resize-none"
+                  rows={2}
+                  onKeyDown={(event) => {
+                    if (
+                      event.key === "Enter" &&
+                      !event.shiftKey &&
+                      !event.nativeEvent.isComposing
+                    ) {
+                      event.preventDefault();
+                      if (!busy && state.running && draft.trim())
+                        event.currentTarget.form?.requestSubmit();
+                    }
+                  }}
+                  disabled={busy}
+                  maxLength={16000}
+                  aria-label={gt("Message")}
+                  placeholder={gt("Message Lyd…")}
+                  onChange={(e) => {
+                    setDraft(e.target.value);
+                    requestId.current = "";
+                  }}
+                />
+              </div>
               <div className="flex items-center justify-between gap-2">
                 <label className="flex items-center gap-2 px-2 text-xs text-muted-foreground">
                   <input
@@ -513,7 +522,7 @@ function Conversation({
                 <Button
                   type="submit"
                   aria-label={gt("Send")}
-                  className="size-9 rounded-full p-0"
+                  size="icon-sm-pill"
                   disabled={busy || !state.running || !draft.trim()}
                 >
                   <ArrowUpIcon aria-hidden="true" className="size-4" />

@@ -292,7 +292,7 @@ describe("DesktopLinuxUrlHandler", () => {
         environment: { desktopLauncherPath: Option.some("/opt/PutmanCode/t3code") },
       });
 
-      assert.include(recorded.files[0]?.content, 'Exec="/opt/PutmanCode/t3code" %U');
+      assert.include(recorded.files[0]?.content, "Exec=/opt/PutmanCode/t3code %U");
     });
   });
 

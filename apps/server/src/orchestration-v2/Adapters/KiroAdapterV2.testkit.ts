@@ -10,6 +10,7 @@ import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
+import { materializeReplayClientIdentity } from "../testkit/ReplayClientIdentity.ts";
 import * as TestProviderHost from "@t3tools/provider-testing/TestProviderHost";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import * as ProviderAdapterRegistry from "../ProviderAdapterRegistry.ts";
@@ -81,6 +82,7 @@ export const KiroOrchestratorReplayHarness: OrchestratorV2ProviderReplayHarness<
   AcpReplayTranscriptDecodeError
 > = {
   driver: KIRO_PROVIDER,
-  decodeTranscript: (transcript) => decodeAcpReplayTranscript(transcript, KIRO_PROVIDER),
+  decodeTranscript: (transcript) =>
+    decodeAcpReplayTranscript(materializeReplayClientIdentity(transcript), KIRO_PROVIDER),
   makeProviderAdapterRegistryLayer: layerKiroProviderAdapterRegistryReplay,
 };

@@ -442,13 +442,14 @@ export function getStandardThemeColors(appearance: ThemeAppearance): ThemeColors
   return (standardLightThemeColors ??= decodeThemeColors(T3_CODE_LIGHT_THEME_COLORS));
 }
 
-// index.css paints the light bubble a step darker than the shared palette mobile uses.
+// Standard web surfaces and navigation can differ from the shared mobile palette.
 const STANDARD_WEB_PAINTED_COLORS: Record<ThemeAppearance, Partial<ThemeColors>> = {
   light: {
     canvas: "#f5f8fc",
     chrome: "#f5f8fc",
     text: "#17283e",
     accent: "#245db8",
+    surfaceRaised: "#ffffff",
     messageSurface: "#e7eef8",
     sidebar: "#172d49",
     sidebarForeground: "#f2f6fc",

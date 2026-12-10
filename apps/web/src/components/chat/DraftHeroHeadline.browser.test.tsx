@@ -101,7 +101,8 @@ it("the new-thread project picker follows the manual sidebar project order", asy
   });
 });
 
-it("shows historical usage on a new draft and includes tokens without a price", async () => {
+it("opens historical usage from a new draft and includes tokens without a price", async () => {
+  await page.viewport(1400, 900);
   using _environment = installFakeEnvironment([]);
   using _usage = answerRpc(WS_METHODS.serverGetUsageSummary, (input: UsageSummaryInput) =>
     Effect.succeed({
@@ -162,8 +163,14 @@ it("shows historical usage on a new draft and includes tokens without a price", 
   const router = getRouter(createMemoryHistory({ initialEntries: [`/draft/${draftId}`] }));
   await router.load();
   await using _app = await render(<AppRoot router={router} />, { router: false });
-  const panel = page.getByRole("region", { name: "Usage", exact: true });
-  await expect.element(panel.getByText("$1.25", { exact: true })).toBeVisible();
-  await expect.element(panel.getByText("1,000", { exact: true })).toBeVisible();
-  await expect.element(panel.getByText(/excludes 50\.0%/)).toBeVisible();
+  await userEvent.click(
+    page
+      .getByRole("navigation", { name: "Threads" })
+      .getByRole("button", { name: "Usage", exact: true }),
+  );
+  const dashboard = page.getByRole("main", { name: "Usage" });
+  await expect.element(dashboard.getByText("100.0% of cost · 1K tokens")).toBeVisible();
+  await expect.element(dashboard.getByText("$1.25", { exact: true }).first()).toBeVisible();
+  await userEvent.hover(dashboard.getByRole("button", { name: "Unpriced usage details" }));
+  await expect.element(page.getByText(/excludes 50\.0% unpriced records/)).toBeVisible();
 });
