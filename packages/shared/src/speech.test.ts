@@ -61,16 +61,17 @@ describe("resolveSpeechVocabulary", () => {
     const resolved = resolveSpeechVocabulary({
       personal,
       project: [{ term: "effect", aliases: ["a fact"] }],
-      hints: ["  T3   Code ", "word1", "", "x".repeat(51)],
+      hints: ["  T3   Code ", "  PutmanCode ", "word1", "", "x".repeat(51)],
     });
     expect(resolved).toHaveLength(100);
-    expect(resolved.slice(0, 3)).toEqual([
+    expect(resolved.slice(0, 4)).toEqual([
+      { term: "T3 Code", aliases: [] },
       { term: "PutmanCode", aliases: [] },
       { term: "effect", aliases: ["a fact"] },
       { term: "word0", aliases: [] },
     ]);
     expect(resolved.filter(({ term }) => term === "word1")).toHaveLength(1);
-    expect(resolved.at(-1)?.term).toBe("word97");
+    expect(resolved.at(-1)?.term).toBe("word96");
   });
 });
 
