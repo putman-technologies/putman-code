@@ -16,7 +16,7 @@ env:
 jobs:
   monitor:
     name: Compile Windows resource monitor
-    runs-on: windows-2025
+    runs-on: blacksmith-2vcpu-windows-2025
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -35,7 +35,7 @@ jobs:
   package:
     name: Build Windows installer
     needs: monitor
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -87,7 +87,7 @@ jobs:
   verify:
     name: Install and launch on Windows
     needs: package
-    runs-on: windows-2025
+    runs-on: blacksmith-2vcpu-windows-2025
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803

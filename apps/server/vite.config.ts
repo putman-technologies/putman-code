@@ -2,7 +2,7 @@ import "vite-plus/test/config";
 // @effect-diagnostics-next-line nodeBuiltinImport:off -- tsdown needs the asset path when it reads this config.
 import * as NodePath from "node:path";
 // @effect-diagnostics-next-line nodeBuiltinImport:off -- Build-time embedding of the standalone VPS worker.
-import { readFileSync } from "node:fs";
+import * as NodeFS from "node:fs";
 import { defineConfig, mergeConfig } from "vite-plus";
 
 import baseConfig from "../../vite.config.ts";
@@ -148,7 +148,7 @@ export default mergeConfig(
       },
       define: {
         __PUTMANCODE_LYD_WORKER__: JSON.stringify(
-          readFileSync(
+          NodeFS.readFileSync(
             new URL("../desktop/resources/assistant/worker.py", import.meta.url),
             "utf8",
           ),

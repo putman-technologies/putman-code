@@ -399,7 +399,6 @@ describe("sidebar settled pagination", () => {
         settledAt: "2026-01-01T00:00:00.000Z",
       }),
     );
-    threads.unshift(threadShell(activeProject.id, 100));
     vi.mocked(useProjects).mockReturnValue([activeProject]);
     vi.mocked(useQuietThreadShells).mockReturnValue(threads);
     vi.mocked(useThreadRouteTarget).mockReturnValue({
@@ -437,8 +436,7 @@ describe("sidebar settled pagination", () => {
         <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
       </SidebarProvider>,
     );
-    await screen.getByLabelText("Filter threads by project", { exact: true }).click();
-    await page.getByRole("option", { name: /Show settled chats/ }).click();
+    await screen.getByRole("button", { name: "Show settled chats", exact: true }).click();
     const more = screen.getByRole("button", { name: "Show 25 more", exact: true });
     await expect.element(more).toBeInTheDocument();
     const moreButton = more.element() as HTMLButtonElement;

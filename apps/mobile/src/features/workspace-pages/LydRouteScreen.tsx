@@ -107,68 +107,71 @@ function Conversation({ environmentId }: { environmentId: EnvironmentId }) {
     [busy, setBusy] = useState(false),
     [draft, setDraft] = useState(""),
     [notify, setNotify] = useState(false);
-  const [before, setBefore] = useState<number | undefined>(),
-    [reload, refresh] = useState(0);
+  const [page, setPage] = useState<{ before?: number }>({});
+  const { before } = page;
   const alive = useRef(false),
     locked = useRef(false),
     readVersion = useRef(0),
     messageId = useRef<string | null>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Ignore outstanding VPS replies after this screen unmounts.
   useEffect(() => {
     alive.current = true;
     return () => {
       alive.current = false;
     };
   }, []);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Poll the selected VPS page while the screen is focused and cancel its timer when leaving.
   useEffect(() => {
     if (!focused || !allowed) return;
     let current = true,
       timer: ReturnType<typeof setTimeout> | undefined;
     async function read() {
       const version = readVersion.current;
-      try {
-        if (!locked.current) {
-          const next = await request(environmentId, {
-            kind: "state",
-            ...(before === undefined ? {} : { before }),
+      if (!locked.current) {
+        await request(environmentId, { kind: "state", ...page })
+          .then((next) => {
+            if (current && version === readVersion.current) {
+              setState(next);
+              setError("");
+            }
+          })
+          .catch((error: unknown) => {
+            if (current && version === readVersion.current)
+              setError(error instanceof Error ? error.message : gt("Could not reach Lyd."));
           });
-          if (current && version === readVersion.current) {
-            setState(next);
-            setError("");
-          }
-        }
-      } catch (e) {
-        if (current && version === readVersion.current)
-          setError(e instanceof Error ? e.message : gt("Could not reach Lyd."));
       }
-      if (current && before === undefined) timer = setTimeout(() => void read(), 8000);
+      if (current && page.before === undefined) timer = setTimeout(() => void read(), 8000);
     }
     void read();
     return () => {
       current = false;
       clearTimeout(timer);
     };
-  }, [environmentId, allowed, focused, before, reload, gt]);
+  }, [environmentId, allowed, focused, page, gt]);
   async function act(action: AssistantAction) {
     if (locked.current) return;
     locked.current = true;
     readVersion.current++;
     setBusy(true);
     setError("");
-    try {
-      const next = await request(environmentId, action);
-      if (!alive.current) return;
-      setState(next);
-      setBefore(undefined);
-      if (action.kind === "send") {
-        messageId.current = null;
-        setDraft("");
-      }
-    } catch (e) {
-      if (alive.current) setError(e instanceof Error ? e.message : gt("Could not reach Lyd."));
-    } finally {
-      locked.current = false;
-      if (alive.current) setBusy(false);
-    }
+    await request(environmentId, action)
+      .then((next) => {
+        if (!alive.current) return;
+        setState(next);
+        setPage((previous) => (previous.before === undefined ? previous : {}));
+        if (action.kind === "send") {
+          messageId.current = null;
+          setDraft("");
+        }
+      })
+      .catch((error: unknown) => {
+        if (alive.current)
+          setError(error instanceof Error ? error.message : gt("Could not reach Lyd."));
+      })
+      .finally(() => {
+        locked.current = false;
+        if (alive.current) setBusy(false);
+      });
   }
   if (!allowed)
     return (
@@ -200,12 +203,13 @@ function Conversation({ environmentId }: { environmentId: EnvironmentId }) {
         <Button
           disabled={busy}
           label={gt("Earlier messages")}
-          onPress={() => setBefore(state.tasks[0]?.seq)}
+          onPress={() => {
+            const first = state.tasks[0];
+            if (first) setPage({ before: first.seq });
+          }}
         />
       )}
-      {before !== undefined && (
-        <Button label={gt("Latest messages")} onPress={() => setBefore(undefined)} />
-      )}
+      {before !== undefined && <Button label={gt("Latest messages")} onPress={() => setPage({})} />}
       {state?.tasks.map((task) => (
         <View key={task.id} className="gap-3">
           <View className="ml-8 self-end rounded-2xl bg-secondary px-4 py-3">
@@ -255,10 +259,11 @@ function Conversation({ environmentId }: { environmentId: EnvironmentId }) {
             tone="contrast"
             disabled={busy || !draft.trim()}
             onPress={() => {
-              messageId.current ??= uuidv4();
+              const id = messageId.current ?? uuidv4();
+              messageId.current = id;
               void act({
                 kind: "send",
-                id: messageId.current,
+                id,
                 prompt: draft.trim(),
                 notify: state.phone && notify,
               });
@@ -266,7 +271,7 @@ function Conversation({ environmentId }: { environmentId: EnvironmentId }) {
           />
         </>
       )}
-      {Boolean(error) && <Button label={gt("Refresh")} onPress={() => refresh((n) => n + 1)} />}
+      {Boolean(error) && <Button label={gt("Refresh")} onPress={() => setPage({ ...page })} />}
     </>
   );
 }

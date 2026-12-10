@@ -1052,8 +1052,11 @@ const make = Effect.gen(function* () {
     const roots: Array<string> = [];
     // A git worktree's dev home is seeded from real data, so its threads and any
     // copied settings can point at the developer's real worktrees.
+    const worktreeHome = yield* resolveWorktreeT3Home(config.baseDir);
+    const baseDir = path.resolve(config.baseDir);
     const isWorktreeDevHome =
-      (yield* resolveWorktreeT3Home(config.baseDir)) === path.resolve(config.baseDir);
+      worktreeHome !== undefined &&
+      (baseDir === worktreeHome || baseDir === path.join(path.dirname(worktreeHome), ".t3"));
     for (const directory of isWorktreeDevHome
       ? [config.worktreesDir]
       : managedWorktreesDirectories(

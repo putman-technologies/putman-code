@@ -211,6 +211,7 @@ it("opens a linked Linear issue from an inactive thread's sidebar badge", async 
   using _style = { [Symbol.dispose]: () => style.remove() };
   const first = threadWithHistory("issue-first", 1);
   const linked = threadWithHistory("issue-linked", 1);
+  const linkedRef = scopeThreadRef(ENVIRONMENT_ID, linked.id);
   const issueRef = {
     projectId: PROJECT_ID,
     tracker: IssueTrackerKind.make("linear"),
@@ -227,6 +228,8 @@ it("opens a linked Linear issue from an inactive thread's sidebar badge", async 
     title: "Add keyboard support",
   };
   using _environment = installFakeEnvironment([first, { ...linked, issues: [issue] }]);
+  // The details panel is opt-in for each thread. Keep it open behind the issue pane.
+  useRightPanelStore.getState().setThreadPanelOpen(linkedRef, "inline", true);
   const liveTitle = "Add keyboard shortcuts to the sidebar";
   using _detail = answerRpc(WS_METHODS.issuesDetail, (input: IssueRef) => {
     expect(input).toEqual(issueRef);
@@ -284,15 +287,19 @@ it("opens a linked Linear issue from an inactive thread's sidebar badge", async 
     // AppRoot brings its own router.
     router: false,
   });
-  const badge = page.getByRole("button", {
-    name: `Issue ${issue.displayKey}: ${issue.title}, Open`,
-  });
-  await expect.element(badge).toBeVisible();
+  const issueName = `Issue ${issue.displayKey}: ${liveTitle}`;
+  const badge = page.getByRole("button", { name: /^Issue WEB-123:/ });
+  // Only rows near the sidebar viewport subscribe to live issue state.
+  await expect.element(badge).toBeInTheDocument();
+  badge.element().scrollIntoView({ block: "nearest" });
+  await expect
+    .element(badge)
+    .toHaveAccessibleName(`Issue ${issue.displayKey}: ${issue.title}, Open`);
   expect(badge.element().querySelector("svg")).toHaveClass(/text-emerald-600/);
   await userEvent.hover(badge);
-  const issueName = `Issue ${issue.displayKey}: ${liveTitle}`;
   const previewLink = page.getByRole("link", { name: issueName });
-  await userEvent.hover(previewLink.getByText("sam", { exact: true }));
+  const previewAuthor = previewLink.getByText("sam", { exact: true });
+  await userEvent.hover(previewAuthor);
   await expect.element(previewLink).toBeVisible();
   const contextMenu = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
   await act(() => previewLink.element().dispatchEvent(contextMenu));
@@ -308,7 +315,7 @@ it("opens a linked Linear issue from an inactive thread's sidebar badge", async 
   await userEvent.click(issueRow);
   expect(router.history.location.pathname).toBe(`/${ENVIRONMENT_ID}/${linked.id}`);
   await expect.element(page.getByRole("heading", { name: liveTitle })).toBeVisible();
-  await act(() => useRightPanelStore.getState().close(scopeThreadRef(ENVIRONMENT_ID, linked.id)));
+  await act(() => useRightPanelStore.getState().close(linkedRef));
   await expect
     .element(
       page.getByRole("region", { name: "Thread details" }).getByRole("link", {
@@ -494,7 +501,7 @@ it("opens the worktree base picker on Send while VPS refs are pending and preser
     .element(page.getByRole("option", { name: /main/ }), { timeout: 4_000 })
     .toBeVisible();
   await expect.element(editor).toHaveTextContent("Review purchasing");
-}, 45_000);
+});
 
 it("a new draft does not load its reserved thread before the server lists it", async () => {
   using _environment = installFakeEnvironment([]);
@@ -892,12 +899,7 @@ it("a shortcut conditioned on rightPanelOpen sees the thread's open right panel"
 
 it("selecting a side-chat tab focuses that side chat's composer", async () => {
   const parent = threadWithHistory("focus-parent", 1);
-  // The shell loaded by the file's first test stays; a family read serves side chats added later.
-  const sideChat = (name: string) => ({
-    ...threadWithHistory(name, 1),
-    sideChatOf: parent.id,
-    olderSettled: true as const,
-  });
+  const sideChat = (name: string) => ({ ...threadWithHistory(name, 1), sideChatOf: parent.id });
   const side = sideChat("focus-side");
   const otherSide = sideChat("focus-other-side");
   await page.viewport(1400, 900);
@@ -924,7 +926,8 @@ it("selecting a side-chat tab focuses that side chat's composer", async () => {
   await userEvent.click(mainEditor);
   await userEvent.keyboard("main draft");
 
-  await userEvent.click(screen.getByRole("button", { name: otherSide.title, exact: true }));
+  const panel = screen.getByRole("region", { name: /^Workspace panel/ });
+  await userEvent.click(panel.getByRole("button", { name: otherSide.title, exact: true }));
   const otherEditor = screen.getByRole("textbox", {
     name: `Message ${otherSide.title}`,
     exact: true,
@@ -933,7 +936,7 @@ it("selecting a side-chat tab focuses that side chat's composer", async () => {
   await userEvent.keyboard("other draft");
   await expect.element(otherEditor).toHaveTextContent("other draft");
 
-  await userEvent.click(screen.getByRole("button", { name: side.title, exact: true }));
+  await userEvent.click(panel.getByRole("button", { name: side.title, exact: true }));
   await expect.element(sideEditor).toHaveFocus();
   await expect.element(mainEditor).toHaveTextContent("main draft");
 });

@@ -13,6 +13,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
+import { materializeReplayClientIdentity } from "../testkit/ReplayClientIdentity.ts";
 import * as TestProviderHost from "@t3tools/provider-testing/TestProviderHost";
 import {
   museInitializeParams,
@@ -467,7 +468,7 @@ export const MuseOrchestratorReplayHarness: OrchestratorV2ProviderReplayHarness<
 > = {
   driver: ProviderDriverKind.make(MUSE_PROVIDER_KIND),
   decodeTranscript: (transcript: ProviderReplayTranscript) =>
-    decodeMuseReplayTranscript(transcript).pipe(
+    decodeMuseReplayTranscript(materializeReplayClientIdentity(transcript)).pipe(
       Effect.mapError(
         (cause) => new MuseReplayTranscriptDecodeError({ scenario: transcript.scenario, cause }),
       ),
