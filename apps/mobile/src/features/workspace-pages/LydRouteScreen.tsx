@@ -127,20 +127,18 @@ function Conversation({ environmentId }: { environmentId: EnvironmentId }) {
       timer: ReturnType<typeof setTimeout> | undefined;
     async function read() {
       const version = readVersion.current;
-      try {
-        if (!locked.current) {
-          const next = await request(environmentId, {
-            kind: "state",
-            ...page,
+      if (!locked.current) {
+        await request(environmentId, { kind: "state", ...page })
+          .then((next) => {
+            if (current && version === readVersion.current) {
+              setState(next);
+              setError("");
+            }
+          })
+          .catch((error: unknown) => {
+            if (current && version === readVersion.current)
+              setError(error instanceof Error ? error.message : gt("Could not reach Lyd."));
           });
-          if (current && version === readVersion.current) {
-            setState(next);
-            setError("");
-          }
-        }
-      } catch (e) {
-        if (current && version === readVersion.current)
-          setError(e instanceof Error ? e.message : gt("Could not reach Lyd."));
       }
       if (current && page.before === undefined) timer = setTimeout(() => void read(), 8000);
     }
@@ -156,21 +154,24 @@ function Conversation({ environmentId }: { environmentId: EnvironmentId }) {
     readVersion.current++;
     setBusy(true);
     setError("");
-    try {
-      const next = await request(environmentId, action);
-      if (!alive.current) return;
-      setState(next);
-      setPage((previous) => (previous.before === undefined ? previous : {}));
-      if (action.kind === "send") {
-        messageId.current = null;
-        setDraft("");
-      }
-    } catch (e) {
-      if (alive.current) setError(e instanceof Error ? e.message : gt("Could not reach Lyd."));
-    } finally {
-      locked.current = false;
-      if (alive.current) setBusy(false);
-    }
+    await request(environmentId, action)
+      .then((next) => {
+        if (!alive.current) return;
+        setState(next);
+        setPage((previous) => (previous.before === undefined ? previous : {}));
+        if (action.kind === "send") {
+          messageId.current = null;
+          setDraft("");
+        }
+      })
+      .catch((error: unknown) => {
+        if (alive.current)
+          setError(error instanceof Error ? error.message : gt("Could not reach Lyd."));
+      })
+      .finally(() => {
+        locked.current = false;
+        if (alive.current) setBusy(false);
+      });
   }
   if (!allowed)
     return (
@@ -258,10 +259,11 @@ function Conversation({ environmentId }: { environmentId: EnvironmentId }) {
             tone="contrast"
             disabled={busy || !draft.trim()}
             onPress={() => {
-              messageId.current ??= uuidv4();
+              const id = messageId.current ?? uuidv4();
+              messageId.current = id;
               void act({
                 kind: "send",
-                id: messageId.current,
+                id,
                 prompt: draft.trim(),
                 notify: state.phone && notify,
               });
