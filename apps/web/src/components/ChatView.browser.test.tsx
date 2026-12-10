@@ -297,7 +297,7 @@ it("opens a linked Linear issue from an inactive thread's sidebar badge", async 
     .toHaveAccessibleName(`Issue ${issue.displayKey}: ${issue.title}, Open`);
   expect(badge.element().querySelector("svg")).toHaveClass(/text-emerald-600/);
   await userEvent.hover(badge, { timeout: 4_000 });
-  const previewLink = page.getByRole("tooltip").getByRole("link", { name: issueName });
+  const previewLink = page.getByRole("link", { name: issueName });
   const previewAuthor = previewLink.getByText("sam", { exact: true });
   await expect.element(previewAuthor, { timeout: 4_000 }).toBeVisible();
   await userEvent.hover(previewAuthor, { timeout: 4_000 });
