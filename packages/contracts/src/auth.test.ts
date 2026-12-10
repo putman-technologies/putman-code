@@ -121,6 +121,12 @@ describe("authorization grants", () => {
       expected: false,
     },
     {
+      label: "no assistant access through its legacy denial label",
+      session: { authenticated: true, scopes: ["orchestration:operate"], auth: {} },
+      scope: "assistant:use",
+      expected: false,
+    },
+    {
       label: "no parent for scopes that were never split",
       session: { authenticated: true, scopes: ["orchestration:operate"], auth: {} },
       scope: "access:write",

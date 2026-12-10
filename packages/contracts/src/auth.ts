@@ -114,13 +114,17 @@ const legacyParents: Partial<Record<AuthEnvironmentScope, AuthEnvironmentScope>>
   [AuthTerminalReadScope]: AuthTerminalOperateScope,
 };
 
+// Denial labels for older clients. A display label does not confer the permission.
+const legacyDenialScopes: Partial<Record<AuthEnvironmentScope, AuthEnvironmentScope>> = {
+  ...legacyParents,
+  [AuthRelayConfigureScope]: AuthRelayWriteScope,
+  [AuthPersonalAssistantScope]: AuthOrchestrationOperateScope,
+};
+
 /** Keep permission denials decodable by clients with the original scope enum. */
 export function authScopeRequiredResponse(requiredPermission: AuthEnvironmentScope) {
   return {
-    requiredScope:
-      requiredPermission === AuthRelayConfigureScope
-        ? AuthRelayWriteScope
-        : (legacyParents[requiredPermission] ?? requiredPermission),
+    requiredScope: legacyDenialScopes[requiredPermission] ?? requiredPermission,
     requiredPermission,
   };
 }
