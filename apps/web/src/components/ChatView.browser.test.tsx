@@ -290,35 +290,31 @@ it("opens a linked Linear issue from an inactive thread's sidebar badge", async 
   const issueName = `Issue ${issue.displayKey}: ${liveTitle}`;
   const badge = page.getByRole("button", { name: /^Issue WEB-123:/ });
   // Only rows near the sidebar viewport subscribe to live issue state.
-  await expect.element(badge, { timeout: 4_000 }).toBeInTheDocument();
+  await expect.element(badge).toBeInTheDocument();
   badge.element().scrollIntoView({ block: "nearest" });
   await expect
-    .element(badge, { timeout: 4_000 })
+    .element(badge)
     .toHaveAccessibleName(`Issue ${issue.displayKey}: ${issue.title}, Open`);
   expect(badge.element().querySelector("svg")).toHaveClass(/text-emerald-600/);
-  await userEvent.hover(badge, { timeout: 4_000 });
+  await userEvent.hover(badge);
   const previewLink = page.getByRole("link", { name: issueName });
   const previewAuthor = previewLink.getByText("sam", { exact: true });
-  await expect.element(previewAuthor, { timeout: 4_000 }).toBeVisible();
-  await userEvent.hover(previewAuthor, { timeout: 4_000 });
+  await userEvent.hover(previewAuthor);
   await expect.element(previewLink).toBeVisible();
   const contextMenu = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
   await act(() => previewLink.element().dispatchEvent(contextMenu));
   expect(contextMenu.defaultPrevented).toBe(false);
-  await userEvent.click(badge, { timeout: 4_000 });
+  await userEvent.click(badge);
   const issueRow = page
     .getByRole("region", { name: "Linked issues" })
     .getByRole("link", { name: issueName });
-  await expect.element(issueRow, { timeout: 4_000 }).toBeVisible();
   await expect.element(issueRow.getByRole("img", { name: "Open" })).toBeVisible();
   await expect.element(issueRow.getByRole("img", { name: "3 comments" })).toBeVisible();
   await expect.element(issueRow.getByRole("img", { name: "Linear" })).toBeVisible();
   await expect.element(issueRow.getByText(issue.scope, { exact: true })).toBeVisible();
-  await userEvent.click(issueRow, { timeout: 4_000 });
+  await userEvent.click(issueRow);
   expect(router.history.location.pathname).toBe(`/${ENVIRONMENT_ID}/${linked.id}`);
-  await expect
-    .element(page.getByRole("heading", { name: liveTitle }), { timeout: 4_000 })
-    .toBeVisible();
+  await expect.element(page.getByRole("heading", { name: liveTitle })).toBeVisible();
   await act(() => useRightPanelStore.getState().close(linkedRef));
   await expect
     .element(
@@ -326,7 +322,6 @@ it("opens a linked Linear issue from an inactive thread's sidebar badge", async 
         name: issueName,
         exact: true,
       }),
-      { timeout: 4_000 },
     )
     .toBeVisible();
 });
@@ -904,12 +899,7 @@ it("a shortcut conditioned on rightPanelOpen sees the thread's open right panel"
 
 it("selecting a side-chat tab focuses that side chat's composer", async () => {
   const parent = threadWithHistory("focus-parent", 1);
-  // The shell loaded by the file's first test stays; a family read serves side chats added later.
-  const sideChat = (name: string) => ({
-    ...threadWithHistory(name, 1),
-    sideChatOf: parent.id,
-    olderSettled: true as const,
-  });
+  const sideChat = (name: string) => ({ ...threadWithHistory(name, 1), sideChatOf: parent.id });
   const side = sideChat("focus-side");
   const otherSide = sideChat("focus-other-side");
   await page.viewport(1400, 900);
@@ -936,7 +926,8 @@ it("selecting a side-chat tab focuses that side chat's composer", async () => {
   await userEvent.click(mainEditor);
   await userEvent.keyboard("main draft");
 
-  await userEvent.click(screen.getByRole("button", { name: otherSide.title, exact: true }));
+  const panel = screen.getByRole("region", { name: /^Workspace panel/ });
+  await userEvent.click(panel.getByRole("button", { name: otherSide.title, exact: true }));
   const otherEditor = screen.getByRole("textbox", {
     name: `Message ${otherSide.title}`,
     exact: true,
@@ -945,7 +936,7 @@ it("selecting a side-chat tab focuses that side chat's composer", async () => {
   await userEvent.keyboard("other draft");
   await expect.element(otherEditor).toHaveTextContent("other draft");
 
-  await userEvent.click(screen.getByRole("button", { name: side.title, exact: true }));
+  await userEvent.click(panel.getByRole("button", { name: side.title, exact: true }));
   await expect.element(sideEditor).toHaveFocus();
   await expect.element(mainEditor).toHaveTextContent("main draft");
 });
