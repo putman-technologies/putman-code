@@ -3,12 +3,7 @@ import { selectedNavigationTab, visibleNavigationTabs } from "./navigation-tab-o
 import { Toolbar } from "../../../components/ui/Toolbar";
 import { useControlTheme } from "../../../components/ui/useControlTheme";
 import { useDeviceType } from "../../../native/native-layout-metrics";
-import {
-  NAVIGATION_TAB_ICONS,
-  WORKSPACE_TAB_LABELS,
-  useNavigationTabOrder,
-  useHiddenNavigationTabs,
-} from "./navigation-tabs";
+import { NAVIGATION_TAB_ICONS, WORKSPACE_TAB_LABELS } from "./navigation-tabs";
 import { useWorkspaceTabs } from "./WorkspaceTabsContext";
 import { useSelectWorkspaceTab } from "./useSelectWorkspaceTab";
 import { useCompactWorkspaceTabs, useSidebarWorkspaceTabs } from "./useSystemWorkspaceTabBar";
@@ -19,20 +14,13 @@ const ISSUE_ICON = require("../../../../assets/icons/issue.png");
 export function WorkspaceTabToolbarButtons() {
   const gt = useGT();
   const m = useMessages();
-  const order = useNavigationTabOrder();
-  const hidden = useHiddenNavigationTabs();
   const workspace = useWorkspaceTabs()!;
   const selectTab = useSelectWorkspaceTab();
-  const selected = selectedNavigationTab(
-    order,
-    workspace.state.selectedTab,
-    workspace.settingsOpen,
-    hidden,
-  );
+  const selected = selectedNavigationTab(workspace.state.selectedTab, workspace.settingsOpen);
   const selectedTint = useControlTheme().colors["--color-primary"];
   return (
     <>
-      {visibleNavigationTabs(order, hidden).map((tab) => (
+      {visibleNavigationTabs().map((tab) => (
         <Toolbar.Button
           key={tab}
           identifier={`workspace-tab-${tab}`}
@@ -50,8 +38,8 @@ export function WorkspaceTabToolbarButtons() {
       ))}
       <Toolbar.Button
         identifier="workspace-tab-settings"
-        accessibilityLabel={gt("Settings")}
-        icon="gearshape"
+        accessibilityLabel={gt("More", { $context: "navigation tab, the More page with settings" })}
+        icon="ellipsis"
         tintColor={selected === "settings" ? selectedTint : undefined}
         onPress={() => selectTab("settings")}
       />

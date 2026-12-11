@@ -171,12 +171,15 @@ export function upstreamRuntimeWarning(
       environment.entry.target._tag === "SshConnectionTarget"
         ? resolve(
             msg(
-              "PutmanCode publishes its own server only for glibc Linux, so SSH hosts on macOS or musl Linux run upstream T3 Code {version}.",
+              "PutmanCode publishes its own server only for glibc Linux, so SSH hosts on macOS or musl Linux run the upstream open-source server {version}.",
               { version },
             ),
           )
         : resolve(
-            msg("It runs upstream T3 Code {version} instead of a PutmanCode server.", { version }),
+            msg(
+              "It runs the upstream open-source server {version} instead of a PutmanCode server.",
+              { version },
+            ),
           ),
   };
 }

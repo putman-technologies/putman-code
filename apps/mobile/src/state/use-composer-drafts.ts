@@ -1018,33 +1018,10 @@ export async function releaseUnusedComposerAttachmentFiles(
     return;
   }
 
-  let incomingShareFileUris: ReadonlySet<string>;
-  try {
-    const { loadIncomingShareDrafts } = await import("../features/sharing/incoming-share-storage");
-    const incomingShares = await loadIncomingShareDrafts({ strict: true });
-    incomingShareFileUris = new Set(
-      incomingShares.flatMap((share) =>
-        share.attachments.flatMap((attachment) =>
-          attachment.fileUri !== undefined
-            ? [composerAttachmentFileReferenceKey(attachment.fileUri)]
-            : [],
-        ),
-      ),
-    );
-  } catch (error) {
-    console.warn("[composer-attachments] could not verify incoming share ownership", error);
-    return;
-  }
-
   const { removePersistedComposerAttachmentFile } = await import("../lib/composerImages");
   for (const fileUri of candidates) {
     // Re-check immediately before deletion; restores or edits can acquire ownership after scanning.
-    if (
-      isComposerAttachmentFileReferenced(fileUri) ||
-      incomingShareFileUris.has(composerAttachmentFileReferenceKey(fileUri))
-    ) {
-      continue;
-    }
+    if (isComposerAttachmentFileReferenced(fileUri)) continue;
     await removePersistedComposerAttachmentFile(fileUri);
   }
 

@@ -60,8 +60,8 @@ describe("stepPendingPromptLink", () => {
 
 describe("withoutPromptLinkParams", () => {
   it("keeps the route's other params", () => {
-    expect(withoutPromptLinkParams({ prompt: "hi", repo: "a/b", incomingShareId: "1" })).toEqual({
-      incomingShareId: "1",
+    expect(withoutPromptLinkParams({ prompt: "hi", repo: "a/b", draftId: "1" })).toEqual({
+      draftId: "1",
     });
   });
 });

@@ -1,29 +1,24 @@
 import { MicrosoftAccountRows } from "../microsoft-account/MicrosoftAccountRows";
 import {
-  navigationCustomizationAvailable,
+  NAVIGATION_BAR_CAPACITY,
   overflowNavigationTabs,
 } from "../layout/workspace/navigation-tab-order";
-import {
-  NAVIGATION_TAB_ICONS,
-  WORKSPACE_TAB_LABELS,
-  useNavigationTabOrder,
-  useHiddenNavigationTabs,
-} from "../layout/workspace/navigation-tabs";
+import { NAVIGATION_TAB_ICONS, WORKSPACE_TAB_LABELS } from "../layout/workspace/navigation-tabs";
 import { currentWorkspaceSelections } from "../layout/workspace/workspace-selection-store";
 import { rememberedSettingsPage } from "../layout/workspace/workspace-tab-navigation";
 import { useSelectWorkspaceTab } from "../layout/workspace/useSelectWorkspaceTab";
 import { useWorkspaceTabs } from "../layout/workspace/WorkspaceTabsContext";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import { EmptyState } from "../../components/ui/EmptyState";
-import { useAuth, useUser } from "@clerk/expo";
 import { useNavigation, useNavigationState } from "@react-navigation/native";
 import { use, type ComponentProps } from "react";
-import { Platform, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
+import { SymbolView } from "../../components/ui/AppSymbol";
+import { AppText as Text } from "../../components/ui/AppText";
 import { useNativeColumnLayoutMetrics } from "../../native/native-layout-metrics";
 import { deriveProjectGroupLabel } from "@t3tools/client-runtime/state/project-grouping";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { hasCloudPublicConfig } from "../cloud/publicConfig";
 import { useAdaptiveWorkspaceLayout } from "../layout/adaptive-workspace-context";
 import { useSavedRemoteConnections } from "../../state/use-remote-environment-registry";
 import { SettingsRow } from "./components/SettingsRow";
@@ -33,6 +28,7 @@ import type { SettingsPageTarget } from "./components/settings-page-targets";
 import { useSettingsEnvironmentMenu } from "./components/SettingsEnvironmentFilterHeader";
 import { useSettingsEnvironmentFilter } from "./settings-environment-filter";
 import { filterSettingsSections } from "./settings-search";
+import { openSettings } from "./settings-navigation";
 import { usePaneRole } from "../../components/ui/Pane";
 import { useGT, useMessages } from "gt-react-native";
 
@@ -68,7 +64,13 @@ function useSettingsListPlacement() {
 }
 
 function SettingsListContent() {
-  return hasCloudPublicConfig() ? <ConfiguredSettingsRouteScreen /> : <LocalSettingsRouteScreen />;
+  const gt = useGT();
+  const { savedConnectionsById } = useSavedRemoteConnections();
+  return (
+    <SettingsList
+      connections={[environmentsRow(gt("Environments"), Object.keys(savedConnectionsById).length)]}
+    />
+  );
 }
 
 export function SettingsListScreen(props: {
@@ -82,7 +84,7 @@ export function SettingsListScreen(props: {
     <SettingsSidebarContext value={props.sidebar ? { selected: props.selected } : null}>
       <View className="flex-1 bg-screen">
         <SettingsScreen
-          title={gt("Settings")}
+          title={gt("More", { $context: "navigation tab, the More page with settings" })}
           workspaceRoot={props.sidebar}
           menus={[environmentMenu]}
           search={
@@ -110,51 +112,6 @@ interface SettingsListSection {
   readonly rows: readonly SettingsListRow[];
 }
 
-function ConfiguredSettingsRouteScreen() {
-  const gt = useGT();
-  const navigation = useNavigation();
-  const { isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
-  const { user } = useUser();
-  const { savedConnectionsById } = useSavedRemoteConnections();
-  const accountLabel = !isLoaded
-    ? gt("Checking")
-    : !isSignedIn
-      ? gt("Sign in")
-      : (user?.primaryEmailAddress?.emailAddress ?? gt("Signed in"));
-
-  return (
-    <SettingsList
-      connections={[
-        {
-          id: "account",
-          icon: "person.crop.circle",
-          label: gt("T3 Account"),
-          value: accountLabel,
-          disabled: !isLoaded,
-          onPress: () => navigation.navigate("SettingsAuth"),
-        },
-        environmentsRow(gt("Environments"), Object.keys(savedConnectionsById).length),
-        {
-          id: "SettingsNotifications",
-          icon: "bell.badge",
-          label: gt("Notifications"),
-          target: "SettingsNotifications",
-        },
-      ]}
-    />
-  );
-}
-
-function LocalSettingsRouteScreen() {
-  const gt = useGT();
-  const { savedConnectionsById } = useSavedRemoteConnections();
-  return (
-    <SettingsList
-      connections={[environmentsRow(gt("Environments"), Object.keys(savedConnectionsById).length)]}
-    />
-  );
-}
-
 function environmentsRow(label: string, count: number): SettingsListRow {
   return {
     id: "SettingsEnvironments",
@@ -178,14 +135,12 @@ function SettingsList(props: { readonly connections: readonly SettingsListRow[] 
   const bottomSafeArea = useNativeColumnLayoutMetrics()?.safeArea.bottom ?? insets.bottom;
   const workspace = useWorkspaceTabs();
   const query = workspace?.state.tabs.settings.query ?? "";
-  const overflowRows = useOverflowRows();
+  const destinations = useMoreDestinations();
   const indexSections = useSettingsIndexSections();
+  const searching = query.trim() !== "";
+  // At rest More leads with tiles for its pages; a search finds them among the settings rows.
   const sections = filterSettingsSections(
-    [
-      { rows: overflowRows },
-      { title: gt("Connections"), rows: props.connections },
-      ...indexSections,
-    ],
+    [...(searching ? [{ rows: destinations }] : []), ...indexSections(props.connections)],
     query,
     m,
   );
@@ -207,6 +162,7 @@ function SettingsList(props: { readonly connections: readonly SettingsListRow[] 
               : Math.max(Math.max(insets.bottom, 18) + 18, workspace?.bottomClearance ?? 0),
         }}
       >
+        {searching || destinations.length === 0 ? null : <MoreTiles destinations={destinations} />}
         {Platform.OS === "android" ? <MicrosoftAccountRows /> : null}
         {sections.length ? (
           sections.map((section, index) => (
@@ -228,7 +184,9 @@ function SettingsList(props: { readonly connections: readonly SettingsListRow[] 
   );
 }
 
-function useSettingsIndexSections(): SettingsListSection[] {
+function useSettingsIndexSections(): (
+  connections: readonly SettingsListRow[],
+) => SettingsListSection[] {
   const gt = useGT();
   const { selectedTargets, projectGroups, selectedProjectKey } = useSettingsEnvironmentFilter();
   const noServerTargets = selectedTargets.length === 0;
@@ -255,27 +213,14 @@ function useSettingsIndexSections(): SettingsListSection[] {
   ): SettingsListRow => ({ id: target, icon, label, target, ...extra });
   const serverPage = (target: SettingsPageTarget, icon: SettingsListRow["icon"], label: string) =>
     page(target, icon, label, { disabled: noServerTargets });
-  // The same pages and groups as Settings on web, minus what mobile has no setting for.
-  return [
+  // The same pages and groups as Settings on the Mac, minus what mobile has no setting for.
+  return (connections: readonly SettingsListRow[]): SettingsListSection[] => [
     {
       rows: [
         page("SettingsOrganization", "gearshape", gt("General")),
         page("SettingsAppearance", "paintbrush", gt("Appearance")),
-        page("SettingsLinearBoard", "square.split.2x1", gt("Tasks")),
         page("SettingsFollowUp", "bubble.left.and.bubble.right", gt("Chat")),
-        ...(navigationCustomizationAvailable()
-          ? [page("SettingsNavigation", "line.3.horizontal", gt("Navigation tabs"))]
-          : []),
-        page("SettingsKeyboard", "keyboard", gt("Keyboard")),
-        page("SettingsVoice", "mic", gt("Voice")),
-      ],
-    },
-    {
-      title: gt("Agents"),
-      rows: [
-        serverPage("SettingsProviderAccounts", "person.crop.circle", gt("Providers")),
-        serverPage("SettingsThreads", "text.bubble", gt("Threads")),
-        page("SettingsScheduledTasks", "clock", gt("Scheduled tasks")),
+        page("SettingsAbout", "info.circle", gt("About")),
       ],
     },
     {
@@ -292,32 +237,103 @@ function useSettingsIndexSections(): SettingsListSection[] {
           "arrow.triangle.branch",
           gt("Source control & issues"),
         ),
-        serverPage("SettingsWorktrees", "square.on.square", gt("Worktrees")),
       ],
     },
     {
+      title: gt("Agents"),
       rows: [
+        serverPage("SettingsProviderAccounts", "person.crop.circle", gt("Providers")),
+        serverPage("SettingsThreads", "text.bubble", gt("Threads")),
+      ],
+    },
+    { title: gt("Connections"), rows: connections },
+    {
+      title: gt("Advanced"),
+      rows: [
+        page("SettingsArchive", "archivebox", gt("Archive")),
+        page("SettingsScheduledTasks", "clock", gt("Scheduled tasks")),
+        serverPage("SettingsWorktrees", "square.on.square", gt("Worktrees")),
+        page("SettingsKeyboard", "keyboard", gt("Keyboard")),
+        page("SettingsVoice", "mic", gt("Voice")),
         serverPage("SettingsEnvironmentMaintenance", "arrow.clockwise", gt("Maintenance")),
         page("SettingsLabs", "flask", gt("Labs")),
-        page("SettingsAbout", "info.circle", gt("About")),
-        page("SettingsArchive", "archivebox", gt("Archive")),
       ],
     },
   ];
 }
 
-function useOverflowRows(): SettingsListRow[] {
+type MoreDestination = SettingsListRow & { readonly detail: string };
+
+/** Pages More opens: the tabs the bar leaves out, then Lyd and Server Status. */
+function useMoreDestinations(): MoreDestination[] {
+  const gt = useGT();
   const m = useMessages();
-  const order = useNavigationTabOrder();
-  const hidden = useHiddenNavigationTabs();
+  const navigation = useNavigation();
   const { layout } = useAdaptiveWorkspaceLayout();
-  const tabs =
-    Platform.OS === "android" && layout.usesSplitView ? [] : overflowNavigationTabs(order, hidden);
+  // The Android tablet rail has room for one more tab than the phone's bar.
+  const capacity =
+    Platform.OS === "android" && layout.usesSplitView
+      ? NAVIGATION_BAR_CAPACITY + 1
+      : NAVIGATION_BAR_CAPACITY;
   const selectTab = useSelectWorkspaceTab();
-  return tabs.map((tab) => ({
-    id: tab,
-    icon: NAVIGATION_TAB_ICONS[tab],
-    label: m(WORKSPACE_TAB_LABELS[tab]),
-    onPress: () => selectTab(tab),
-  }));
+  const tabDetails = {
+    issues: gt("From your issue trackers"),
+    usage: gt("Costs and limits"),
+  };
+  return [
+    ...overflowNavigationTabs(capacity).map((tab) => ({
+      id: tab,
+      icon: NAVIGATION_TAB_ICONS[tab],
+      label: m(WORKSPACE_TAB_LABELS[tab]),
+      detail: tabDetails[tab as keyof typeof tabDetails] ?? "",
+      onPress: () => selectTab(tab),
+    })),
+    {
+      id: "SettingsLyd",
+      icon: "ellipsis.bubble",
+      label: gt("Lyd"),
+      detail: gt("Personal assistant"),
+      onPress: () => openSettings(navigation, "SettingsLyd"),
+    },
+    {
+      id: "SettingsServerStatus",
+      icon: "server.rack",
+      label: gt("Server Status"),
+      detail: gt("Servers and health"),
+      onPress: () => openSettings(navigation, "SettingsServerStatus"),
+    },
+  ];
+}
+
+function MoreTiles(props: { readonly destinations: readonly MoreDestination[] }) {
+  return (
+    <View className="flex-row flex-wrap gap-3">
+      {props.destinations.map((destination) => (
+        <Pressable
+          key={destination.id}
+          accessibilityRole="button"
+          accessibilityLabel={destination.label}
+          accessibilityHint={destination.detail || undefined}
+          onPress={destination.onPress}
+          className="min-w-36 grow basis-[45%] gap-1 rounded-2xl border border-border-subtle bg-grouped-card p-3.5 active:bg-row-hover"
+        >
+          {destination.icon ? (
+            <SymbolView
+              name={destination.icon}
+              size={20}
+              tintColorClassName="accent-primary-text"
+            />
+          ) : null}
+          <Text className="mt-1 text-base font-t3-bold text-foreground" numberOfLines={1}>
+            {destination.label}
+          </Text>
+          {destination.detail ? (
+            <Text className="text-xs text-foreground-muted" numberOfLines={1}>
+              {destination.detail}
+            </Text>
+          ) : null}
+        </Pressable>
+      ))}
+    </View>
+  );
 }

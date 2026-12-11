@@ -7,7 +7,6 @@ export type NewTaskDraftRouteParams = {
   readonly title?: string | string[];
   readonly cloning?: string | string[];
   readonly draftId?: string | string[];
-  readonly incomingShareId?: string | string[];
 };
 
 export function isDraftThreadRoute(
@@ -36,6 +35,5 @@ export function draftRouteIdentity(draft: NewTaskDraftRouteParams): string {
     first(draft.projectId),
     draft.branch ?? null,
     draft.worktreePath ?? null,
-    first(draft.incomingShareId),
   ]);
 }

@@ -11,7 +11,6 @@ type ProjectRef = { readonly environmentId: string; readonly projectId: string }
 
 type DraftProjectSelectionResolution =
   | { readonly kind: "preserve" }
-  | { readonly kind: "select"; readonly project: EnvironmentProject }
   | { readonly kind: "pick" }
   | { readonly kind: "dismiss" };
 
@@ -153,13 +152,9 @@ export function isSameRepository(
 export function resolveDraftProjectSelection(
   selectedProjectKey: string | null,
   projects: ReadonlyArray<EnvironmentProject>,
-  projectScopes: ReadonlyArray<HomeProjectScope>,
   draft: {
-    readonly incomingShareId: string | undefined;
     /** The draft's first project picker closed and the draft is showing again. */
     readonly pickerClosed: boolean;
-    readonly useLastProject?: boolean | undefined;
-    readonly lastProject?: ProjectRef | undefined;
   },
 ): DraftProjectSelectionResolution {
   const hasExplicitProjectSelection =
@@ -170,28 +165,10 @@ export function resolveDraftProjectSelection(
   if (hasExplicitProjectSelection) {
     return { kind: "preserve" };
   }
-  // A share draft holds content the user sent here, so cancelling the picker must not drop it.
-  if (draft.pickerClosed && selectedProjectKey === null && draft.incomingShareId === undefined) {
+  if (draft.pickerClosed && selectedProjectKey === null) {
     return { kind: "dismiss" };
   }
-
-  if (draft.incomingShareId === undefined) {
-    return { kind: "pick" };
-  }
-  const last =
-    draft.useLastProject === false
-      ? undefined
-      : projects.find(
-          (project) =>
-            project.environmentId === draft.lastProject?.environmentId &&
-            project.id === draft.lastProject.projectId &&
-            project.archivedAt == null,
-        );
-  if (last) {
-    return { kind: "select", project: last };
-  }
-  const onlyScope = projectScopes.length === 1 ? projectScopes[0] : null;
-  return onlyScope ? { kind: "select", project: onlyScope.representative } : { kind: "pick" };
+  return { kind: "pick" };
 }
 
 /** The live copy of the thread list's filtered project a new thread starts in: the remembered one if it is a copy. */

@@ -59,29 +59,29 @@ describe("missing shared-content project recovery", () => {
     const staleDraft = router.getStateForAction(
       initial,
       CommonActions.navigate("Thread", {
-        draft: { environmentId: "environment", projectId: "deleted", incomingShareId: "share" },
+        draft: { environmentId: "environment", projectId: "deleted" },
       }),
       options,
     )!;
     if (staleDraft.stale !== false) throw new Error("Draft route was not initialized");
     const picker = router.getStateForAction(
       staleDraft,
-      StackActions.replace("NewTaskProject", { incomingShareId: "share" }),
+      StackActions.replace("NewTaskProject", { draftId: "stale" }),
       options,
     )!;
     if (picker.stale !== false) throw new Error("Project picker was not initialized");
     expect(picker.routes.some(isDraftThreadRoute)).toBe(false);
-    expect(picker.routes.at(-1)?.params).toEqual({ incomingShareId: "share" });
+    expect(picker.routes.at(-1)?.params).toEqual({ draftId: "stale" });
     const recovered = router.getStateForAction(
       picker,
       CommonActions.navigate("Thread", {
-        draft: { environmentId: "environment", projectId: "replacement", incomingShareId: "share" },
+        draft: { environmentId: "environment", projectId: "replacement" },
       }),
       options,
     )!;
     expect(recovered.routes.filter(isDraftThreadRoute)).toHaveLength(1);
     expect(recovered.routes.at(-1)?.params).toEqual({
-      draft: { environmentId: "environment", projectId: "replacement", incomingShareId: "share" },
+      draft: { environmentId: "environment", projectId: "replacement" },
     });
   });
 });
@@ -95,9 +95,6 @@ describe("draft route identity", () => {
     );
     expect(draftRouteIdentity(draft)).not.toBe(
       draftRouteIdentity({ ...draft, projectId: "other" }),
-    );
-    expect(draftRouteIdentity(draft)).not.toBe(
-      draftRouteIdentity({ ...draft, incomingShareId: "share" }),
     );
   });
 

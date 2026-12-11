@@ -4,20 +4,15 @@ import { installComposerAttachmentUploads } from "./state/composer-attachment-up
 import { installThreadOutboxDelivery } from "./state/threadOutboxDelivery";
 import * as Linking from "expo-linking";
 import * as SplashScreen from "expo-splash-screen";
-import { requireNativeModule } from "expo";
-import { useLocale } from "gt-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Platform, StatusBar } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import {
-  CommonActions,
-  createPathConfigForStaticNavigation,
   createStaticNavigation,
   getActionFromState,
   getStateFromPath,
-  type NavigationAction,
   type NavigationState,
 } from "@react-navigation/native";
 import { pipe } from "effect/Function";
@@ -31,27 +26,12 @@ import { CloudAuthProvider } from "./features/cloud/CloudAuthProvider";
 import { prepareNativeShowcaseCapture } from "./features/showcase/nativeShowcaseScene";
 import { installShowcaseCapture } from "./features/showcase/ShowcaseCaptureCoordinator";
 import {
-  presentPendingIncomingShare,
-  pruneIncomingShareImports,
-  startIncomingShareInbox,
-} from "./features/sharing/IncomingShareProvider";
-import {
-  installAgentNotificationNavigation,
-  setAgentNotificationPathname,
-} from "./features/agent-awareness/notificationNavigation";
-import {
-  installAppShortcuts,
-  republishAppShortcuts,
-  recordAppShortcutNavigationState,
-} from "./features/shortcuts/appShortcutsRuntime";
-import {
   AppearancePreferencesProvider,
   installAppearanceRuntime,
   useAppearancePreferences,
 } from "./features/settings/appearance/AppearancePreferencesProvider";
-import { RootStack, rootPathnameFromState, workspaceLocationFromState } from "./Stack";
+import { RootStack, rootPathnameFromState } from "./Stack";
 import { I18nProvider } from "./i18n/I18nProvider";
-import { DEFAULT_LOCALE } from "./i18n/locales";
 import { appAtomRegistry } from "./state/atom-registry";
 import { subscribeComposerDraftModelReconciliation } from "./state/use-composer-drafts";
 import { environmentThreadShells, threadEnvironment } from "./state/threads";
@@ -79,9 +59,6 @@ import {
 } from "./lib/foundation-fast-refresh";
 import { useMobileNavigationTheme } from "./lib/useMobileNavigationTheme";
 import { installUiRuntimeMemoryWarningGc } from "./lib/useUiRuntimeMemoryWarningGc";
-import { SubscriptionUsageCoordinator } from "./widgets/SubscriptionUsageCoordinator";
-import { ConnectDeviceApprovalCoordinator } from "./features/connection/ConnectDeviceApprovalCoordinator";
-import { installSubscriptionUsageRefresh } from "./widgets/useSubscriptionUsage";
 import { GlobalVoiceInputControl } from "./features/voice-input/GlobalVoiceInputControl";
 import {
   launchSplashHomeRowsPending,
@@ -104,12 +81,12 @@ import { NativeLayoutMetricsProvider } from "./native/native-layout-metrics";
 import {
   attachRootNavigation,
   flushRootNavigationQueue,
-  linkToRootPath,
   rootNavigationRef,
 } from "./lib/rootNavigation";
 import { pruneNewTaskFlowStates } from "./features/threads/new-task-flow-state";
 import { pruneNewTaskBranchCheckouts } from "./features/threads/NewTaskDraftRouteScreen";
 import { installAppUpdateChecks } from "./features/updates/app-updates";
+import { setNavigationBarThemeAppearance } from "./lib/androidNavigationBar";
 
 import "../global.css";
 
@@ -119,11 +96,6 @@ if (process.env.EXPO_PUBLIC_SHOWCASE === "1") {
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 void hydrateWorkspaceSelections();
-
-const linkingConfig = {
-  initialRouteName: "Home",
-  screens: createPathConfigForStaticNavigation(RootStack, { initialRouteName: "Home" }) ?? {},
-} as const;
 
 function getAppStateFromPath(path: string, options: Parameters<typeof getStateFromPath>[1]) {
   return pipe(
@@ -141,6 +113,9 @@ function getAppStateFromPath(path: string, options: Parameters<typeof getStateFr
 const appLinking = {
   prefixes: [
     Linking.createURL("/"),
+    "putmancode://",
+    "putmancode-dev://",
+    "putmancode-preview://",
     "t3code://",
     "t3code-dev://",
     "t3code-preview://",
@@ -165,31 +140,17 @@ const appLinking = {
   getStateFromPath: getAppStateFromPath,
 };
 
-function appLinkAction(href: string): NavigationAction {
-  const state = getAppStateFromPath(href, linkingConfig);
-  if (!state) throw new Error(`Failed to parse the href to a navigation state (${href}).`);
-  return appLinking.getActionFromState(state, linkingConfig) ?? CommonActions.reset(state);
-}
-
-function linkToAppPath(href: string): void {
-  linkToRootPath(href, appLinkAction);
-}
-
 const Navigation = createStaticNavigation(RootStack);
 
 function handleNavigationStateChange(state: NavigationState | undefined): void {
   recordWorkspaceSelections(state);
-  presentPendingIncomingShare();
   resolvePendingNewTaskPromptLink(state);
   resolvePendingThreadPromptLink(state);
   if (!state) return;
   // A launch that opens another route has no Home rows for the splash to wait for.
   if (state.routes[state.index]?.name !== "Home") settleLaunchSplashHomeRows();
-  setAgentNotificationPathname(workspaceLocationFromState(state).pathname);
-  recordAppShortcutNavigationState(state);
   pruneNewTaskFlowStates(state);
   pruneNewTaskBranchCheckouts(state);
-  pruneIncomingShareImports(state);
 }
 
 function handleNavigationReady(): void {
@@ -209,13 +170,9 @@ const appServiceDisposers = [
     pendingThreadIdsAtom: threadEnvironment.pendingThreadIdsAtom,
   }),
   installAppearanceRuntime(),
-  installSubscriptionUsageRefresh(),
   installPermissionUpdateNotice(),
   installThreadOutboxDelivery(),
   installComposerAttachmentUploads(),
-  startIncomingShareInbox(),
-  installAgentNotificationNavigation(linkToAppPath),
-  installAppShortcuts(linkToAppPath),
   installAppUpdateChecks(),
   installShowcaseCapture(rootPathnameFromState),
 ];
@@ -259,19 +216,6 @@ function SplashScreenCoordinator() {
   return null;
 }
 
-function QuickActionsLanguage() {
-  const locale = useLocale();
-  // Shortcuts published before the catalog loaded are English.
-  const publishedLocale = useRef(DEFAULT_LOCALE);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the launcher keeps quick action titles from the last publish, so a language switch republishes them
-  useEffect(() => {
-    if (Platform.OS !== "android" || publishedLocale.current === locale) return;
-    publishedLocale.current = locale;
-    republishAppShortcuts();
-  }, [locale]);
-  return null;
-}
-
 export default function App() {
   return (
     <RegistryContext.Provider value={appAtomRegistry}>
@@ -292,19 +236,13 @@ function AppContent() {
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- matches the Android navigation bar to the app theme, as StatusBar does for the status bar
   useEffect(() => {
-    if (Platform.OS !== "android") return;
-    void requireNativeModule<{ setNavigationBarStyle(light: boolean): Promise<void> }>(
-      "T3NativeControls",
-    ).setNavigationBarStyle(themeAppearance === "light");
+    setNavigationBarThemeAppearance(themeAppearance);
   }, [themeAppearance]);
 
   return (
     <>
       <SplashScreenCoordinator />
-      <QuickActionsLanguage />
       {Platform.OS === "android" && <PhoneProfileSync />}
-      <SubscriptionUsageCoordinator />
-      <ConnectDeviceApprovalCoordinator />
       <GestureHandlerRootView className="flex-1">
         <KeyboardProvider statusBarTranslucent>
           <SafeAreaProvider>

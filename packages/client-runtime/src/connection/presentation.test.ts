@@ -57,7 +57,7 @@ function supervisorState(overrides: Partial<SupervisorConnectionState>): Supervi
 }
 
 describe("connection presentation", () => {
-  it("copies the T3 Connect MCP address first, then the route this device is connected over", () => {
+  it("copies the PutmanCode Connect MCP address first, then the route this device is connected over", () => {
     const route = (connectionId: string, httpBaseUrl: string): ConnectionRoute => {
       const target = new BearerConnectionTarget({ ...TARGET, connectionId });
       return {
@@ -215,10 +215,10 @@ describe("connection presentation", () => {
     expect(upstreamRuntimeWarning(environment("SshConnectionTarget", "0.1.10"))).toEqual({
       title: "This server runs an older runtime without Lyd and Second Brain",
       reason:
-        "PutmanCode publishes its own server only for glibc Linux, so SSH hosts on macOS or musl Linux run upstream T3 Code 0.1.10.",
+        "PutmanCode publishes its own server only for glibc Linux, so SSH hosts on macOS or musl Linux run the upstream open-source server 0.1.10.",
     });
     expect(upstreamRuntimeWarning(environment("BearerConnectionTarget", "0.1.10"))?.reason).toBe(
-      "It runs upstream T3 Code 0.1.10 instead of a PutmanCode server.",
+      "It runs the upstream open-source server 0.1.10 instead of a PutmanCode server.",
     );
     expect(upstreamRuntimeWarning(environment("SshConnectionTarget", "1.0.0-beta.16"))).toBeNull();
     expect(upstreamRuntimeWarning(environment("SshConnectionTarget", null))).toBeNull();

@@ -30,9 +30,6 @@ import {
 } from "@t3tools/contracts";
 import { onTestFinished, vi } from "vite-plus/test";
 
-import { buildIncomingShareDraft } from "../features/sharing/incoming-share-model";
-import { composerContextSendBlockReason } from "../lib/composerContext";
-
 const composerDraftFileMocks = vi.hoisted(() => {
   let document = JSON.stringify({ schemaVersion: 1, drafts: {} });
   let readError: Error | null = null;
@@ -130,12 +127,6 @@ const composerAttachmentCleanupMocks = vi.hoisted(() => ({
   releaseUploads: vi.fn(async () => undefined),
 }));
 
-const incomingShareStorageMocks = vi.hoisted(() => ({
-  load: vi.fn<typeof import("../features/sharing/incoming-share-storage").loadIncomingShareDrafts>(
-    async () => [],
-  ),
-}));
-
 vi.mock("expo-file-system", () => ({
   Directory: composerDraftFileMocks.Directory,
   File: composerDraftFileMocks.File,
@@ -164,10 +155,6 @@ vi.mock("@t3tools/client-runtime/state/runtime", () => ({
 
 vi.mock("../lib/attachmentUpload", () => ({
   releasePendingAttachmentUploads: composerAttachmentCleanupMocks.releaseUploads,
-}));
-
-vi.mock("../features/sharing/incoming-share-storage", () => ({
-  loadIncomingShareDrafts: incomingShareStorageMocks.load,
 }));
 
 import type { DraftComposerAttachment } from "../lib/composerImages";
@@ -248,8 +235,6 @@ afterEach(() => {
   composerAttachmentCleanupMocks.remove.mockClear();
   composerAttachmentCleanupMocks.releaseUploads.mockReset();
   composerAttachmentCleanupMocks.releaseUploads.mockResolvedValue(undefined);
-  incomingShareStorageMocks.load.mockReset();
-  incomingShareStorageMocks.load.mockResolvedValue([]);
 });
 
 function contextDraft(start: number, count: number): ComposerDraft {
@@ -1508,42 +1493,6 @@ describe("mobile composer drafts", () => {
     },
   );
 
-  it("preserves a preview opened while cleanup is checking the incoming inbox", async () => {
-    const outboxLoad = vi.spyOn(threadOutboxManager, "load").mockResolvedValue(true);
-    onTestFinished(() => outboxLoad.mockRestore());
-    const file = {
-      id: "file-opening-preview",
-      type: "file" as const,
-      name: "recording.mp4",
-      mimeType: "video/mp4",
-      sizeBytes: 42,
-      fileUri: "file:///documents/t3-composer-attachments/recording.mp4",
-    };
-    const ownershipReadStarted = Promise.withResolvers<void>();
-    const ownershipRead = Promise.withResolvers<[]>();
-    incomingShareStorageMocks.load.mockImplementationOnce(() => {
-      ownershipReadStarted.resolve();
-      return ownershipRead.promise;
-    });
-
-    const cleanup = releaseUnusedComposerAttachmentFiles([file]);
-    await ownershipReadStarted.promise;
-    const release = retainComposerAttachmentFileForPreview(file);
-    onTestFinished(release);
-    ownershipRead.resolve([]);
-    await cleanup;
-    expect(composerAttachmentCleanupMocks.remove).not.toHaveBeenCalled();
-
-    const deleted = Promise.withResolvers<void>();
-    composerAttachmentCleanupMocks.remove.mockImplementationOnce(async () => {
-      deleted.resolve();
-      return undefined;
-    });
-    release();
-    await deleted.promise;
-    expect(composerAttachmentCleanupMocks.remove.mock.calls).toEqual([[file.fileUri]]);
-  });
-
   it("removes an unreferenced local file and its pending upload", async () => {
     const outboxLoad = vi.spyOn(threadOutboxManager, "load").mockResolvedValue(true);
     onTestFinished(() => outboxLoad.mockRestore());
@@ -1688,63 +1637,7 @@ describe("mobile composer drafts", () => {
     }
   });
 
-  it("keeps a file until its incoming share is consumed", async () => {
-    const outboxLoad = vi.spyOn(threadOutboxManager, "load").mockResolvedValue(true);
-    onTestFinished(() => outboxLoad.mockRestore());
-    const file = {
-      id: "file-incoming",
-      type: "file" as const,
-      name: "report.pdf",
-      mimeType: "application/pdf",
-      sizeBytes: 42,
-      fileUri: "file:///documents/t3-composer-attachments/incoming.pdf",
-    };
-    incomingShareStorageMocks.load
-      .mockResolvedValueOnce([
-        {
-          schemaVersion: 1,
-          id: "share-1",
-          createdAt: "2026-08-28T12:00:00.000Z",
-          text: "Review this file",
-          attachments: [file],
-          warnings: [],
-        },
-      ])
-      .mockResolvedValueOnce([]);
-
-    await releaseUnusedComposerAttachmentFiles([file]);
-
-    expect(incomingShareStorageMocks.load).toHaveBeenLastCalledWith({ strict: true });
-    expect(composerAttachmentCleanupMocks.remove).not.toHaveBeenCalled();
-
-    await releaseUnusedComposerAttachmentFiles([file]);
-
-    expect(incomingShareStorageMocks.load).toHaveBeenCalledTimes(2);
-    expect(composerAttachmentCleanupMocks.remove).toHaveBeenCalledWith(file.fileUri);
-  });
-
-  it("does not delete files when incoming share ownership cannot be loaded", async () => {
-    const outboxLoad = vi.spyOn(threadOutboxManager, "load").mockResolvedValue(true);
-    onTestFinished(() => outboxLoad.mockRestore());
-    const file = {
-      id: "file-incoming-unknown",
-      type: "file" as const,
-      name: "report.pdf",
-      mimeType: "application/pdf",
-      sizeBytes: 42,
-      fileUri: "file:///documents/t3-composer-attachments/incoming-unknown.pdf",
-    };
-    const warning = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    incomingShareStorageMocks.load.mockRejectedValueOnce(new Error("inbox unavailable"));
-    onTestFinished(() => warning.mockRestore());
-
-    await releaseUnusedComposerAttachmentFiles([file]);
-
-    expect(incomingShareStorageMocks.load).toHaveBeenCalledWith({ strict: true });
-    expect(composerAttachmentCleanupMocks.remove).not.toHaveBeenCalled();
-  });
-
-  it.each(["draft", "outbox", "inbox"] as const)(
+  it.each(["draft", "outbox"] as const)(
     "preserves relocated files still referenced by a persisted %s",
     async (owner) => {
       const fileName = "33333333-3333-4333-8333-333333333333-report.pdf";
@@ -1768,7 +1661,7 @@ describe("mobile composer drafts", () => {
           drafts: { "environment-1:thread-1": { text: "Saved draft", attachments: [oldFile] } },
         });
         resetComposerDraftsLoadState();
-      } else if (owner === "outbox") {
+      } else {
         outboxLoad.mockImplementation(async () => {
           appAtomRegistry.set(threadOutboxManager.queuedMessagesByThreadKeyAtom, {
             "environment-1:thread-1": [
@@ -1785,17 +1678,6 @@ describe("mobile composer drafts", () => {
           });
           return true;
         });
-      } else {
-        incomingShareStorageMocks.load.mockResolvedValue([
-          {
-            schemaVersion: 1,
-            id: "share-relocated",
-            createdAt: "2026-08-28T12:00:00.000Z",
-            text: "Incoming file",
-            attachments: [oldFile],
-            warnings: [],
-          },
-        ]);
       }
 
       await releaseUnusedComposerAttachmentFiles([currentFile]);
@@ -1805,7 +1687,6 @@ describe("mobile composer drafts", () => {
       appAtomRegistry.set(composerDraftsAtom, {});
       appAtomRegistry.set(threadOutboxManager.queuedMessagesByThreadKeyAtom, {});
       outboxLoad.mockResolvedValue(true);
-      incomingShareStorageMocks.load.mockResolvedValue([]);
       await releaseUnusedComposerAttachmentFiles([currentFile]);
 
       expect(composerAttachmentCleanupMocks.remove).toHaveBeenCalledWith(currentFile.fileUri);
@@ -2367,37 +2248,6 @@ describe("mobile composer drafts", () => {
     const once = mergeComposerDraftContentState({}, draftKey, recovered);
     expect(once[draftKey]?.text).toBe("Retry this");
     expect(mergeComposerDraftContentState(once, draftKey, recovered)).toBe(once);
-  });
-
-  it("lets a shared file through the send check", async () => {
-    const { attachments } = await buildIncomingShareDraft({
-      id: "share-1",
-      createdAt: "2026-07-15T10:00:00.000Z",
-      payloads: [
-        {
-          shareType: "file",
-          value: "file:///shared/report.xlsx",
-          mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-          originalName: "report.xlsx",
-        },
-      ],
-      resolvedPayloads: [],
-      fileReader: {
-        readBase64: async () => "",
-        readSize: async () => 42,
-        removeOwnedFile: async () => {},
-      },
-    });
-    const draftKey = "new-task:environment-1:project-1";
-
-    const merged = mergeComposerDraftContentState({}, draftKey, {
-      text: "",
-      attachments,
-      sourceShareId: "share-1",
-    })[draftKey]!;
-
-    expect(merged.context?.records).toHaveLength(1);
-    expect(composerContextSendBlockReason(merged.context)).toBeNull();
   });
 
   it("preserves existing images when shared content exceeds the draft attachment limit", () => {

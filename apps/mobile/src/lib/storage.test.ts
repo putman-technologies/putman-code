@@ -106,30 +106,27 @@ describe("mobile connection storage", () => {
     vi.clearAllMocks();
   });
 
-  it("persists tab order locally and retains it when another preference changes", async () => {
-    const navigationTabOrder = ["usage", "threads", "pullRequests"];
-    const hiddenNavigationTabs = ["issues", "home"];
-    await savePreferencesPatch({ navigationTabOrder, hiddenNavigationTabs });
+  it("persists a list preference locally and retains it when another preference changes", async () => {
+    const collapsedProjectGroups = ["repo:a", "repo:b"];
+    await savePreferencesPatch({ collapsedProjectGroups });
     await savePreferencesPatch({ baseFontSize: 19 });
     await expect(loadPreferences()).resolves.toEqual({
-      navigationTabOrder,
-      hiddenNavigationTabs,
+      collapsedProjectGroups,
       baseFontSize: 19,
     });
   });
 
-  it("ignores invalid tab-order entries without dropping other saved preferences", async () => {
+  it("ignores invalid list entries and removed preferences without dropping the rest", async () => {
     mocks.setPreferencesJson(
       JSON.stringify({
-        navigationTabOrder: ["usage", null, 4, "threads"],
-        hiddenNavigationTabs: ["home", null],
+        collapsedProjectGroups: ["repo:a", null, 4, "repo:b"],
+        navigationTabOrder: ["usage", "threads"],
         baseFontSize: 18,
       }),
       1,
     );
     await expect(loadPreferences()).resolves.toEqual({
-      navigationTabOrder: ["usage", "threads"],
-      hiddenNavigationTabs: ["home"],
+      collapsedProjectGroups: ["repo:a", "repo:b"],
       baseFontSize: 18,
     });
   });

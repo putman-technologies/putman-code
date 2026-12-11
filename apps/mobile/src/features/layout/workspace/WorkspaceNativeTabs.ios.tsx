@@ -1,9 +1,5 @@
 import { useGT, useMessages } from "gt-react-native";
-import {
-  WORKSPACE_TAB_LABELS,
-  NAVIGATION_TAB_ICONS,
-  useEnabledNavigationTabs,
-} from "./navigation-tabs";
+import { WORKSPACE_TAB_LABELS, NAVIGATION_TAB_ICONS } from "./navigation-tabs";
 import {
   useEffect,
   useLayoutEffect,
@@ -17,7 +13,7 @@ import { View, useWindowDimensions, type NativeSyntheticEvent } from "react-nati
 import { Tabs, type TabSelectedEvent, type TabSelectionRejectedEvent } from "react-native-screens";
 
 import { WorkspaceTabsContext, useWorkspaceTabs } from "./WorkspaceTabsContext";
-import type { NavigationTab } from "./navigation-tab-order";
+import { visibleNavigationTabs, type NavigationTab } from "./navigation-tab-order";
 import {
   NATIVE_WORKSPACE_TAB_SLOTS,
   workspaceTabForNativeSlot,
@@ -151,9 +147,7 @@ export function WorkspaceNativeTabs(props: {
   const gt = useGT();
   const m = useMessages();
   const workspace = useWorkspaceTabs()!;
-  const order = useEnabledNavigationTabs();
-  const primaryTabs = order.slice(0, 4);
-  const overflow = order[4];
+  const primaryTabs = visibleNavigationTabs();
   const selectTab = useSelectWorkspaceTab();
   const [provenance, setProvenance] = useState(0);
   const systemTabBar = useSystemWorkspaceTabBar();
@@ -228,7 +222,8 @@ export function WorkspaceNativeTabs(props: {
         >
           {NATIVE_WORKSPACE_TAB_SLOTS.map((slot, index) => {
             const settings = slot === "settings";
-            const tab = settings ? (overflow ?? selectedTab) : primaryTabs[index];
+            // More shows its page, or a tab it opened that the bar leaves out.
+            const tab = settings ? selectedTab : primaryTabs[index];
             if (!tab) return null;
             return (
               <Tabs.Screen
@@ -237,13 +232,15 @@ export function WorkspaceNativeTabs(props: {
                 screenKey={slot}
                 title=""
                 tabBarItemAccessibilityLabel={
-                  settings ? gt("Settings") : m(WORKSPACE_TAB_LABELS[tab])
+                  settings
+                    ? gt("More", { $context: "navigation tab, the More page with settings" })
+                    : m(WORKSPACE_TAB_LABELS[tab])
                 }
                 ios={{
                   prewarmRequest: prewarmRequests.get(slot) ?? 0,
                   contentReady: mountedSlots.has(slot),
                   icon: settings
-                    ? { type: "sfSymbol", name: "gearshape" }
+                    ? { type: "sfSymbol", name: "ellipsis" }
                     : tab === "pullRequests"
                       ? { type: "templateSource", templateSource: PULL_REQUEST_ICON }
                       : tab === "issues"

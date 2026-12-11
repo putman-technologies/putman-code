@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
-import { Hct, SchemeTonalSpot, argbFromHex, hexFromArgb } from "@material/material-color-utilities";
 
 import { MOBILE_THEME_IDS } from "../../../lib/mobileTheme";
 import { getMobileThemeRuntimeVariables } from "../../../lib/mobileThemeVariables";
-import { materialYouPaletteToMobileThemeVariables } from "../../../lib/materialYouTheme.android";
-import type { MaterialYouPalette } from "../../../lib/materialYouPalette";
 import { androidWorkspaceNavigationColors } from "./android-workspace-navigation-colors";
 
 function luminance(hex: string) {
@@ -34,77 +31,17 @@ function expectVisibleSelection(colors: ReturnType<typeof androidWorkspaceNaviga
 }
 
 describe("Android workspace navigation colors", () => {
-  it.each(MOBILE_THEME_IDS)("keeps %s selection visible in every navigation layout", (themeId) => {
+  it.each(MOBILE_THEME_IDS)("keeps %s selection visible on the tab bar", (themeId) => {
     for (const appearance of ["light", "dark"] as const) {
       const variables = getMobileThemeRuntimeVariables(themeId, appearance, "android");
       const snapshot = { ...variables };
-      for (const [rail, floating] of [
-        [false, false],
-        [true, false],
-        [false, true],
-      ] as const) {
-        expectVisibleSelection(androidWorkspaceNavigationColors(variables, rail, floating));
-      }
-      if (appearance === "dark") {
-        const pill = androidWorkspaceNavigationColors(variables, false, true).containerColor;
-        for (const surface of ["--color-screen", "--color-grouped-card"] as const) {
-          expect(contrast(pill, variables[surface]), surface).toBeGreaterThanOrEqual(1.25);
-        }
-      }
+      expectVisibleSelection(androidWorkspaceNavigationColors(variables));
       expect(variables).toEqual(snapshot);
     }
   });
 
-  it.each(["#6750a4", "#9c4146"])(
-    "keeps Material You selection visible for system seed %s",
-    (seed) => {
-      for (const appearance of ["light", "dark"] as const) {
-        const scheme = new SchemeTonalSpot(
-          Hct.fromInt(argbFromHex(seed)),
-          appearance === "dark",
-          0,
-        );
-        const roles = [
-          "primary",
-          "onPrimary",
-          "primaryContainer",
-          "onPrimaryContainer",
-          "inversePrimary",
-          "secondaryContainer",
-          "onSecondaryContainer",
-          "tertiary",
-          "tertiaryContainer",
-          "onTertiaryContainer",
-          "surface",
-          "onSurface",
-          "onSurfaceVariant",
-          "surfaceContainer",
-          "surfaceContainerHigh",
-          "surfaceContainerHighest",
-          "surfaceContainerLow",
-          "surfaceContainerLowest",
-          "errorContainer",
-          "onErrorContainer",
-          "outline",
-          "outlineVariant",
-          "scrim",
-        ] as const satisfies ReadonlyArray<keyof MaterialYouPalette>;
-        const palette = Object.fromEntries(
-          roles.map((role) => [role, `${hexFromArgb(scheme[role])}ff`]),
-        ) as Record<(typeof roles)[number], string>;
-        const variables = materialYouPaletteToMobileThemeVariables(
-          palette,
-          appearance,
-          getMobileThemeRuntimeVariables("material-you", appearance, "android"),
-        );
-        for (const [rail, floating] of [
-          [false, false],
-          [true, false],
-          [false, true],
-        ] as const) {
-          expectVisibleSelection(androidWorkspaceNavigationColors(variables, rail, floating));
-        }
-      }
-    },
-  );
+  it("draws the PutmanCode tab bar in the Mac app's navy", () => {
+    const variables = getMobileThemeRuntimeVariables("t3-code", "light", "android");
+    expect(androidWorkspaceNavigationColors(variables).containerColor).toBe("#172d49");
+  });
 });

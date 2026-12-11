@@ -1,73 +1,24 @@
-import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
+import { useRoute, type RouteProp } from "@react-navigation/native";
 import { isTasksNavigationUrl, linearBoardUrl } from "@t3tools/shared/linearBoard";
 import * as SecureStore from "expo-secure-store";
 import { useGT } from "gt-react-native";
-import { useEffect, useState } from "react";
-import { Pressable, View } from "react-native";
+import { use, useEffect, useState } from "react";
+import { View } from "react-native";
 import { WebView } from "react-native-webview";
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText, AppTextInput } from "../../components/ui/AppText";
-import { SymbolView, type AppSymbolName } from "../../components/ui/AppSymbol";
 import { Button } from "../../components/ui/Button";
 import { ScreenScrollView } from "../../components/ui/ScreenScrollView";
 import { SettingsScreen } from "../settings/components/SettingsScreen";
-import { openSettings } from "../settings/settings-navigation";
+import { NativeWorkspaceTabActivityContext } from "../../native/v5-workspace-context";
 
 const key = "putmancode.linear-board";
-export function WorkspacePageRail() {
-  const gt = useGT(),
-    nav = useNavigation(),
-    insets = useSafeAreaInsets();
-  const links: {
-    name: AppSymbolName;
-    label: string;
-    onPress: () => void;
-  }[] = [
-    {
-      name: "server.rack",
-      label: gt("Server Status"),
-      onPress: () => openSettings(nav, "SettingsServerStatus"),
-    },
-    {
-      name: "brain",
-      label: gt("Second Brain"),
-      onPress: () => openSettings(nav, "SettingsSecondBrain"),
-    },
-    {
-      name: "ellipsis.bubble",
-      label: gt("Open Lyd"),
-      onPress: () => openSettings(nav, "SettingsLyd"),
-    },
-    {
-      name: "square.split.2x1",
-      label: gt("Tasks"),
-      onPress: () => openSettings(nav, "SettingsLinearBoard"),
-    },
-  ];
-  return (
-    <View
-      accessibilityRole="toolbar"
-      className="w-12 items-center gap-1 border-r border-input-border bg-screen"
-      style={{ paddingTop: insets.top + 6 }}
-    >
-      {links.map((link) => (
-        <Pressable
-          key={link.label}
-          accessibilityRole="button"
-          accessibilityLabel={link.label}
-          onPress={link.onPress}
-          className="size-11 items-center justify-center rounded-xl active:bg-secondary"
-        >
-          <SymbolView name={link.name} size={21} tintColorClassName="accent-foreground" />
-        </Pressable>
-      ))}
-    </View>
-  );
-}
-export function LinearBoardRouteScreen() {
+/** The Tasks tab, and the same page opened from a Linear link. */
+export function LinearBoardRouteScreen(props: { readonly workspace?: boolean }) {
   const gt = useGT();
   const route = useRoute<RouteProp<{ Board: { board?: string } | undefined }, "Board">>();
+  // A hidden iOS tab slot builds only its header; the board's WebView waits until it shows.
+  const headerOnly = use(NativeWorkspaceTabActivityContext)?.headerOnly === true;
   const incoming = linearBoardUrl(route.params?.board ?? "");
   const [board, setBoard] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
@@ -115,6 +66,7 @@ export function LinearBoardRouteScreen() {
   return (
     <SettingsScreen
       title={gt("Tasks")}
+      workspaceRoot={props.workspace}
       actions={
         board && !editing
           ? [
@@ -131,7 +83,7 @@ export function LinearBoardRouteScreen() {
           : undefined
       }
     >
-      {!ready ? (
+      {headerOnly ? null : !ready ? (
         <AppActivityIndicator />
       ) : board && !editing ? (
         <BoardView key={board} url={board} />

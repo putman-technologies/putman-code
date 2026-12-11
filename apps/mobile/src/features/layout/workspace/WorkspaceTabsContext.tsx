@@ -1,18 +1,9 @@
-import { RegistryContext, useAtomSet, useAtomValue } from "@effect/atom-react";
-import { AsyncResult, Atom } from "effect/reactivity";
+import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import { Atom } from "effect/reactivity";
 import { createContext, use, useState, type Dispatch, type ReactNode } from "react";
 
-import { mobilePreferencesAtom, updateMobilePreferencesAtom } from "../../../state/preferences";
-import {
-  isSharedSlotTab,
-  sharedSlotAbsentee,
-  navigationCustomizationAvailable,
-  resolveHiddenNavigationTabs,
-  resolveSelectedNavigationTab,
-} from "./navigation-tab-order";
 import {
   initialWorkspaceTabsState,
-  resolveWorkspaceTabOrder,
   workspaceTabsReducer,
   type WorkspaceSearchTab,
   type WorkspaceTab,
@@ -36,33 +27,14 @@ export function useWorkspaceTabs() {
   return use(WorkspaceTabsContext);
 }
 
-type MobilePreferencesResult = Atom.Type<typeof mobilePreferencesAtom>;
-
-/** Moves the selection off a tab the user has hidden or that no longer exists. */
-function resolveWorkspaceTabsSelection(
-  state: WorkspaceTabsState,
-  preferences: MobilePreferencesResult,
-): WorkspaceTabsState {
-  const saved = AsyncResult.isSuccess(preferences) ? preferences.value : undefined;
-  const order = resolveWorkspaceTabOrder(saved?.navigationTabOrder);
-  const hidden = [
-    ...(navigationCustomizationAvailable()
-      ? resolveHiddenNavigationTabs(saved?.hiddenNavigationTabs)
-      : []),
-    sharedSlotAbsentee(state.selectedTab, saved?.sharedSlotTab),
-  ];
-  const selected = resolveSelectedNavigationTab(order, hidden, state.selectedTab);
-  return selected && selected !== state.selectedTab
-    ? workspaceTabsReducer(state, { type: "select", tab: selected })
-    : state;
-}
-
 // One model per provider. Handlers on frozen screens keep stale closures, so
 // they read the current selection from the registry at call time.
 function createWorkspaceTabsModel(selectedTab?: WorkspaceTab) {
   const stored = Atom.make(initialWorkspaceTabsState(selectedTab));
   const scrollOffsets: Record<WorkspaceSearchTab, number> = {
     threads: 0,
+    brain: 0,
+    tasks: 0,
     pullRequests: 0,
     issues: 0,
     usage: 0,
@@ -70,9 +42,6 @@ function createWorkspaceTabsModel(selectedTab?: WorkspaceTab) {
   };
   return {
     stored,
-    resolved: Atom.make((get) =>
-      resolveWorkspaceTabsSelection(get(stored), get(mobilePreferencesAtom)),
-    ),
     getScrollOffset: (tab: WorkspaceSearchTab) => scrollOffsets[tab],
     recordScrollOffset: (tab: WorkspaceSearchTab, offset: number) => {
       scrollOffsets[tab] = offset;
@@ -87,23 +56,20 @@ export function WorkspaceTabsProvider(props: {
 }) {
   const registry = use(RegistryContext);
   const [model] = useState(() => createWorkspaceTabsModel(props.initialTab));
-  const state = useAtomValue(model.resolved);
-  const savePreferences = useAtomSet(updateMobilePreferencesAtom);
+  const state = useAtomValue(model.stored);
   const dispatch = (action: WorkspaceTabsAction) => {
-    registry.set(model.stored, workspaceTabsReducer(registry.get(model.resolved), action));
-    if (action.type === "select" && isSharedSlotTab(action.tab))
-      savePreferences({ sharedSlotTab: action.tab });
+    registry.set(model.stored, workspaceTabsReducer(registry.get(model.stored), action));
   };
   const context = {
     state,
     dispatch,
-    isTabActive: (tab: WorkspaceTab) => registry.get(model.resolved).selectedTab === tab,
+    isTabActive: (tab: WorkspaceTab) => registry.get(model.stored).selectedTab === tab,
     bottomClearance: 0,
     settingsOpen: props.settingsOpen ?? false,
     getScrollOffset: model.getScrollOffset,
     recordScrollOffset: model.recordScrollOffset,
     cancelSearch: (tab: WorkspaceSearchTab) => {
-      model.recordScrollOffset(tab, registry.get(model.resolved).tabs[tab].searchEntryOffset);
+      model.recordScrollOffset(tab, registry.get(model.stored).tabs[tab].searchEntryOffset);
       dispatch({ type: "cancel", tab });
     },
   };

@@ -6,21 +6,17 @@ import { useControlTheme } from "./useControlTheme";
 
 /** The enclosing radio row owns selection, touch and accessibility. */
 export function RadioIndicator({ selected }: { readonly selected: boolean }) {
-  const { colors, systemColorsActive } = useControlTheme();
+  const { colors } = useControlTheme();
   return (
     <View pointerEvents="none" importantForAccessibility="no-hide-descendants">
       <NativeThemeHost ignoreSafeAreaKeyboardInsets style={{ width: 24, height: 24 }}>
         <RadioButton
           selected={selected}
           modifiers={[size(24, 24)]}
-          colors={
-            systemColorsActive
-              ? {}
-              : {
-                  selectedColor: colors["--color-primary-text"],
-                  unselectedColor: colors["--color-foreground-muted"],
-                }
-          }
+          colors={{
+            selectedColor: colors["--color-primary-text"],
+            unselectedColor: colors["--color-foreground-muted"],
+          }}
         />
       </NativeThemeHost>
     </View>

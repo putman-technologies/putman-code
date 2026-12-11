@@ -69,6 +69,9 @@ class T3WorkspaceNavigationModule : Module() {
     Name("T3WorkspaceNavigation")
     View(T3WorkspaceNavigationView::class) {
       Prop("tabs") { view: T3WorkspaceNavigationView, value: List<String> -> view.tabs = value }
+      Prop("tabLabels") { view: T3WorkspaceNavigationView, value: List<String> ->
+        view.tabLabels = value
+      }
       Prop("selectedTab") { view: T3WorkspaceNavigationView, value: String ->
         view.selectedTab = value
       }
@@ -126,7 +129,9 @@ class T3WorkspaceNavigationView(
   private val onTabSelected by EventDispatcher()
   private val onNewThread by EventDispatcher()
   private val onOverlayChange by EventDispatcher()
-  var tabs by mutableStateOf(listOf("threads", "pullRequests", "issues", "usage", "settings"))
+  var tabs by mutableStateOf(listOf("threads", "brain", "tasks", "pullRequests", "settings"))
+  // Translated by the app, one per tab; the English names below cover a missing entry.
+  var tabLabels by mutableStateOf(emptyList<String>())
   var selectedTab by mutableStateOf("threads")
   var rail by mutableStateOf(false)
   var floating by mutableStateOf(false)
@@ -412,25 +417,30 @@ class T3WorkspaceNavigationView(
     }
   }
 
-  private fun tabTitle(tab: String) = when (tab) {
-    "threads" -> "Chats"
-    "pullRequests" -> "Pulls"
-    "issues" -> "Issues"
-    "usage" -> "Usage"
-    else -> "Settings"
-  }
+  private fun tabTitle(tab: String) =
+    tabLabels.getOrNull(tabs.indexOf(tab))?.takeIf { it.isNotEmpty() }
+      ?: when (tab) {
+        "threads" -> "Chats"
+        "brain" -> "Brain"
+        "tasks" -> "Tasks"
+        "pullRequests" -> "PRs"
+        "issues" -> "Issues"
+        "usage" -> "Usage"
+        else -> "More"
+      }
 
-  private fun expandedTabTitle(tab: String) =
-    if (tab == "pullRequests") "Pull Requests" else tabTitle(tab)
+  private fun expandedTabTitle(tab: String) = tabTitle(tab)
 
   @Composable
   private fun tabIconPainter(tab: String) = painterResource(
     when (tab) {
       "threads" -> R.drawable.t3_chats
+      "brain" -> R.drawable.t3_brain
+      "tasks" -> R.drawable.t3_tasks
       "pullRequests" -> R.drawable.t3_pull_requests
       "issues" -> R.drawable.t3_issues
       "usage" -> R.drawable.t3_usage
-      else -> R.drawable.t3_settings
+      else -> R.drawable.t3_more
     }
   )
 

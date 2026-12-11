@@ -242,50 +242,50 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
     },
   ],
   [
-    "Create\nCreating\nCreated\nT3 threads",
+    "Create\nCreating\nCreated\nPutmanCode threads",
     {
       detail: msg(
-        "{status, select, inProgress {Creating T3 threads} completed {Created T3 threads} failed {Failed to create T3 threads} declined {Declined to create T3 threads} stopped {Stopped creating T3 threads} other {Creating T3 threads}}",
+        "{status, select, inProgress {Creating PutmanCode threads} completed {Created PutmanCode threads} failed {Failed to create PutmanCode threads} declined {Declined to create PutmanCode threads} stopped {Stopped creating PutmanCode threads} other {Creating PutmanCode threads}}",
       ),
     },
   ],
   [
-    "Start\nStarting\nStarted\na T3 thread",
+    "Start\nStarting\nStarted\na PutmanCode thread",
     {
       detail: msg(
-        "{status, select, inProgress {Starting a T3 thread} completed {Started a T3 thread} failed {Failed to start a T3 thread} declined {Declined to start a T3 thread} stopped {Stopped starting a T3 thread} other {Starting a T3 thread}}",
+        "{status, select, inProgress {Starting a PutmanCode thread} completed {Started a PutmanCode thread} failed {Failed to start a PutmanCode thread} declined {Declined to start a PutmanCode thread} stopped {Stopped starting a PutmanCode thread} other {Starting a PutmanCode thread}}",
       ),
     },
   ],
   [
-    "List\nListing\nListed\nT3 threads",
+    "List\nListing\nListed\nPutmanCode threads",
     {
       detail: msg(
-        "{status, select, inProgress {Listing T3 threads} completed {Listed T3 threads} failed {Failed to list T3 threads} declined {Declined to list T3 threads} stopped {Stopped listing T3 threads} other {Listing T3 threads}}",
+        "{status, select, inProgress {Listing PutmanCode threads} completed {Listed PutmanCode threads} failed {Failed to list PutmanCode threads} declined {Declined to list PutmanCode threads} stopped {Stopped listing PutmanCode threads} other {Listing PutmanCode threads}}",
       ),
     },
   ],
   [
-    "Read\nReading\nRead\na T3 thread",
+    "Read\nReading\nRead\na PutmanCode thread",
     {
       detail: msg(
-        "{status, select, inProgress {Reading a T3 thread} completed {Read a T3 thread} failed {Failed to read a T3 thread} declined {Declined to read a T3 thread} stopped {Stopped reading a T3 thread} other {Reading a T3 thread}}",
+        "{status, select, inProgress {Reading a PutmanCode thread} completed {Read a PutmanCode thread} failed {Failed to read a PutmanCode thread} declined {Declined to read a PutmanCode thread} stopped {Stopped reading a PutmanCode thread} other {Reading a PutmanCode thread}}",
       ),
     },
   ],
   [
-    "Send\nSending\nSent\nto a T3 thread",
+    "Send\nSending\nSent\nto a PutmanCode thread",
     {
       detail: msg(
-        "{status, select, inProgress {Sending to a T3 thread} completed {Sent to a T3 thread} failed {Failed to send to a T3 thread} declined {Declined to send to a T3 thread} stopped {Stopped sending to a T3 thread} other {Sending to a T3 thread}}",
+        "{status, select, inProgress {Sending to a PutmanCode thread} completed {Sent to a PutmanCode thread} failed {Failed to send to a PutmanCode thread} declined {Declined to send to a PutmanCode thread} stopped {Stopped sending to a PutmanCode thread} other {Sending to a PutmanCode thread}}",
       ),
     },
   ],
   [
-    "Wait\nWaiting\nWaited\nfor a T3 thread",
+    "Wait\nWaiting\nWaited\nfor a PutmanCode thread",
     {
       detail: msg(
-        "{status, select, inProgress {Waiting for a T3 thread} completed {Waited for a T3 thread} failed {Failed to wait for a T3 thread} declined {Declined to wait for a T3 thread} stopped {Stopped waiting for a T3 thread} other {Waiting for a T3 thread}}",
+        "{status, select, inProgress {Waiting for a PutmanCode thread} completed {Waited for a PutmanCode thread} failed {Failed to wait for a PutmanCode thread} declined {Declined to wait for a PutmanCode thread} stopped {Stopped waiting for a PutmanCode thread} other {Waiting for a PutmanCode thread}}",
       ),
     },
   ],
@@ -306,10 +306,10 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
     },
   ],
   [
-    "Interrupt\nInterrupting\nRequested an interrupt of\na T3 thread",
+    "Interrupt\nInterrupting\nRequested an interrupt of\na PutmanCode thread",
     {
       detail: msg(
-        "{status, select, inProgress {Interrupting a T3 thread} completed {Requested an interrupt of a T3 thread} failed {Failed to interrupt a T3 thread} declined {Declined to interrupt a T3 thread} stopped {Stopped interrupting a T3 thread} other {Interrupting a T3 thread}}",
+        "{status, select, inProgress {Interrupting a PutmanCode thread} completed {Requested an interrupt of a PutmanCode thread} failed {Failed to interrupt a PutmanCode thread} declined {Declined to interrupt a PutmanCode thread} stopped {Stopped interrupting a PutmanCode thread} other {Interrupting a PutmanCode thread}}",
       ),
     },
   ],
@@ -682,10 +682,10 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
     },
   ],
   [
-    "Update\nUpdating\nUpdated\nT3 thread metadata",
+    "Update\nUpdating\nUpdated\nPutmanCode thread metadata",
     {
       detail: msg(
-        "{status, select, inProgress {Updating T3 thread metadata} completed {Updated T3 thread metadata} failed {Failed to update T3 thread metadata} declined {Declined to update T3 thread metadata} stopped {Stopped updating T3 thread metadata} other {Updating T3 thread metadata}}",
+        "{status, select, inProgress {Updating PutmanCode thread metadata} completed {Updated PutmanCode thread metadata} failed {Failed to update PutmanCode thread metadata} declined {Declined to update PutmanCode thread metadata} stopped {Stopped updating PutmanCode thread metadata} other {Updating PutmanCode thread metadata}}",
       ),
     },
   ],

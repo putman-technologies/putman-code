@@ -8,7 +8,6 @@ import { AppBar } from "../../components/ui/AppBar";
 import {
   StackActions,
   useFocusEffect,
-  useIsFocused,
   useNavigation,
   type StaticScreenProps,
 } from "@react-navigation/native";
@@ -20,7 +19,7 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { cn } from "../../lib/cn";
@@ -30,7 +29,7 @@ import { Button } from "../../components/ui/Button";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import { AppText as Text } from "../../components/ui/AppText";
 import { ProjectFavicon } from "../../components/ProjectFavicon";
-import { useProjects, useServerConfigs } from "../../state/entities";
+import { useServerConfigs } from "../../state/entities";
 import { projectEnvironment } from "../../state/projects";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { retargetSavedNewTaskDraft } from "../../state/use-composer-drafts";
@@ -39,7 +38,6 @@ import type { WorkspaceState } from "../../state/workspaceModel";
 import type { MessageResolver } from "../../i18n/messages";
 import { useWorkspaceState } from "../../state/workspace";
 
-import { useIncomingShare } from "../sharing/IncomingShareProvider";
 import { useNewTaskFlow } from "./new-task-flow-provider";
 import {
   filterProjectScopes,
@@ -49,7 +47,6 @@ import {
 import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspaceDetail";
 
 type NewTaskRouteParams = {
-  readonly incomingShareId?: string | string[];
   /** An existing draft whose project is gone; the chosen project takes it over. */
   readonly draftId?: string | string[];
   readonly prompt?: string | string[];
@@ -169,38 +166,15 @@ function NewTaskHeader(props: {
 export function NewTaskRouteScreen({ route }: StaticScreenProps<NewTaskRouteParams | undefined>) {
   const gt = useGT();
   const m = useMessages();
-  const projects = useProjects();
   const [searchText, setSearchText] = useState("");
   const { projectScopes, selectedEnvironmentId, setProject } = useNewTaskFlow();
   const { state: catalogState } = useWorkspaceState();
   const navigation = useNavigation();
   const selectDetail = useSelectWorkspaceDetail();
-  const isFocused = useIsFocused();
   const insets = useSafeAreaInsets();
-  const { getShare, releaseShareReservation } = useIncomingShare();
-  const routeShareId = Array.isArray(route.params?.incomingShareId)
-    ? route.params.incomingShareId[0]
-    : route.params?.incomingShareId;
-  const incomingShare = routeShareId ? getShare(routeShareId) : null;
   const routeDraftId = Array.isArray(route.params?.draftId)
     ? route.params.draftId[0]
     : route.params?.draftId;
-  const incomingShareSubtitle = incomingShare
-    ? incomingShare.attachments.length === 0
-      ? gt("Choose a project for what you shared")
-      : incomingShare.attachments.length === 1
-        ? incomingShare.attachments[0]?.type === "image"
-          ? gt("Choose a project for the image you shared")
-          : gt("Choose a project for the file you shared")
-        : incomingShare.attachments.every((attachment) => attachment.type === "image")
-          ? gt("{count, plural, other {Choose a project for the {count} images you shared}}", {
-              count: incomingShare.attachments.length,
-            })
-          : gt("{count, plural, other {Choose a project for the {count} files you shared}}", {
-              count: incomingShare.attachments.length,
-            })
-    : null;
-  const screenTitle = incomingShare ? gt("Start a task") : gt("Choose project");
   const projectEmptyState = deriveProjectEmptyState(catalogState, m);
   const serverConfigs = useServerConfigs();
   const listScopes = pickableProjectGroups(projectScopes).filter(
@@ -210,14 +184,6 @@ export function NewTaskRouteScreen({ route }: StaticScreenProps<NewTaskRoutePara
       ),
   );
   const visibleScopes = filterProjectScopes(listScopes, searchText);
-  const resumedDestinationKeyRef = useRef<string | null>(null);
-  const reservedDestinationProject = incomingShare?.destination
-    ? (projects.find(
-        (project) =>
-          project.environmentId === incomingShare.destination?.environmentId &&
-          project.id === incomingShare.destination?.projectId,
-      ) ?? null)
-    : null;
   const { connectedEnvironments } = useRemoteConnectionStatus();
   const connectedEnvironmentIds = new Set(
     connectedEnvironments
@@ -227,14 +193,11 @@ export function NewTaskRouteScreen({ route }: StaticScreenProps<NewTaskRoutePara
   const openScratch = useAtomCommand(projectEnvironment.openScratch, {
     reportFailure: false,
   });
-  const scratchOption =
-    reservedDestinationProject === null
-      ? resolveNewTaskScratchOption({
-          environments: connectedEnvironments,
-          serverConfigs,
-          selectedEnvironmentId,
-        })
-      : null;
+  const scratchOption = resolveNewTaskScratchOption({
+    environments: connectedEnvironments,
+    serverConfigs,
+    selectedEnvironmentId,
+  });
   const canStartScratch = scratchOption?.ready === true;
   const pendingScratchRef = useRef<AbortController | null>(null);
   const cancelPendingScratch = useCallback(() => {
@@ -244,20 +207,6 @@ export function NewTaskRouteScreen({ route }: StaticScreenProps<NewTaskRoutePara
   useFocusEffect(useCallback(() => cancelPendingScratch, [cancelPendingScratch]));
 
   async function selectProject(project: EnvironmentProject, signal?: AbortSignal): Promise<void> {
-    if (incomingShare?.destination && !reservedDestinationProject) {
-      try {
-        await releaseShareReservation(incomingShare.id, incomingShare.destination);
-      } catch (error) {
-        if (signal?.aborted) return;
-        Dialog.alert(
-          gt("Could not change project"),
-          errorDisplayMessage(error, m) ??
-            gt("The shared content reservation could not be updated."),
-        );
-        return;
-      }
-      if (signal?.aborted) return;
-    }
     const root = navigation.getState()?.routeNames.includes("NewTaskProject")
       ? navigation
       : navigation.getParent();
@@ -296,7 +245,6 @@ export function NewTaskRouteScreen({ route }: StaticScreenProps<NewTaskRoutePara
           environmentId: String(project.environmentId),
           projectId: String(project.id),
           draftId,
-          incomingShareId: incomingShare?.id,
         },
       },
     });
@@ -330,44 +278,11 @@ export function NewTaskRouteScreen({ route }: StaticScreenProps<NewTaskRoutePara
     if (pendingScratchRef.current === request) pendingScratchRef.current = null;
   }
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- navigates to the incoming share's reserved destination draft once its project loads and the screen is focused
-  useEffect(() => {
-    const destination = incomingShare?.destination;
-    if (!destination) {
-      resumedDestinationKeyRef.current = null;
-      return;
-    }
-    if (!isFocused) {
-      // Reset on return so reserved-draft resume can retry without leaving project rows disabled.
-      resumedDestinationKeyRef.current = null;
-      return;
-    }
-    const destinationKey = `${incomingShare.id}:${destination.environmentId}:${destination.projectId}`;
-    if (resumedDestinationKeyRef.current === destinationKey) {
-      return;
-    }
-    if (!reservedDestinationProject) {
-      return;
-    }
-    resumedDestinationKeyRef.current = destinationKey;
-    selectDetail({
-      name: "Thread",
-      params: {
-        draft: {
-          environmentId: reservedDestinationProject.environmentId,
-          projectId: reservedDestinationProject.id,
-          title: reservedDestinationProject.title,
-          incomingShareId: incomingShare.id,
-        },
-      },
-    });
-  }, [incomingShare, isFocused, reservedDestinationProject, selectDetail]);
-
   return (
     <View collapsable={false} className="flex-1 bg-sheet">
       <NewTaskHeader
-        title={screenTitle}
-        subtitle={incomingShareSubtitle}
+        title={gt("Choose project")}
+        subtitle={null}
         canAddProject={catalogState.hasReadyEnvironment}
         searchText={searchText}
         onSearchTextChange={setSearchText}
@@ -560,7 +475,6 @@ export function NewTaskRouteScreen({ route }: StaticScreenProps<NewTaskRoutePara
                       }
                       subtitleNumberOfLines={1}
                       subtitleEllipsizeMode="middle"
-                      disabled={reservedDestinationProject !== null}
                       onPress={() => chooseProject(selectionTarget)}
                       leading={
                         <ProjectFavicon
@@ -583,7 +497,6 @@ export function NewTaskRouteScreen({ route }: StaticScreenProps<NewTaskRoutePara
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={scope.title}
-                      disabled={reservedDestinationProject !== null}
                       onPress={() => chooseProject(selectionTarget)}
                       className="flex-row items-center gap-3 bg-grouped-card px-4 py-3.5"
                     >

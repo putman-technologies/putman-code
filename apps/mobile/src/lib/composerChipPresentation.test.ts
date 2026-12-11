@@ -63,7 +63,7 @@ function chipSurfaces(theme: MobileThemeVariables) {
   }));
 }
 
-const BUILT_IN_THEMES = MOBILE_THEME_IDS.filter((id) => id !== "material-you").flatMap((id) =>
+const BUILT_IN_THEMES = MOBILE_THEME_IDS.flatMap((id) =>
   (["light", "dark"] as const).map((appearance) => ({
     name: `${id} ${appearance}`,
     theme: getMobileThemeVariables(id, appearance),
@@ -105,7 +105,7 @@ describe("contextChipAccent", () => {
 
   it("keeps an accent that already reads everywhere", () => {
     const theme = getMobileThemeVariables("t3-code", "dark");
-    expect(contextChipAccent("#009f6e", theme, theme["--color-md-body"])).toBe("#009f6e");
+    expect(contextChipAccent("#3ccf8e", theme, theme["--color-md-body"])).toBe("#3ccf8e");
   });
 });
 

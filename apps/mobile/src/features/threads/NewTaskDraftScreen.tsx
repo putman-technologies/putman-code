@@ -19,7 +19,6 @@ import * as Dialog from "../../components/ui/Dialog";
 import { useAtomValue } from "@effect/atom-react";
 import * as Cause from "effect/Cause";
 import { AsyncResult } from "effect/reactivity";
-import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import {
   CommonActions,
@@ -27,7 +26,6 @@ import {
   useIsFocused,
   useNavigation,
   usePreventRemove,
-  useRoute,
 } from "@react-navigation/native";
 import { useEffect, useRef, useState } from "react";
 import { Platform, Pressable, View } from "react-native";
@@ -92,13 +90,9 @@ import {
   resolveNewTaskBranchLabel,
   resolveNewTaskWorkspaceLabel,
 } from "./new-task-context-presentation";
-import { incomingShareImports, useIncomingShare } from "../sharing/IncomingShareProvider";
-import { idleShareFlagAtom, idleShareImportPhaseAtom } from "./incomingShareImport";
-import { newTaskFlowKey } from "./new-task-flow-state";
 import { EnvironmentMachineSymbol } from "../../components/EnvironmentMachineSymbol";
 import { ConnectionStatusDot } from "../connection/ConnectionStatusDot";
 import { appAtomRegistry } from "../../state/atom-registry";
-import { mobilePreferencesAtom } from "../../state/preferences";
 
 import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
 
@@ -161,7 +155,6 @@ export function NewTaskDraftScreen(props: {
     readonly cloning?: boolean;
   };
   readonly draftId?: string;
-  readonly incomingShareId?: string;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -171,9 +164,6 @@ export function NewTaskDraftScreen(props: {
   const navigation = useNavigation();
   const isFocused = useIsFocused();
   const goBack = useWorkspaceBackNavigation();
-  const currentRoute = useRoute();
-  const flowKey = newTaskFlowKey(currentRoute);
-  const { getShare, isLoading: isIncomingShareInboxLoading } = useIncomingShare();
   const { projectScopes, selectedProject, selectedProjectKey, setProject } = flow;
   // selectedProject falls back to the environment's first project; remember only a chosen one.
   useRememberThreadProject(
@@ -280,7 +270,6 @@ export function NewTaskDraftScreen(props: {
   const promptInputRef = useRef<ComposerEditorHandle>(null);
   const loadedBranchesProjectKeyRef = useRef<string | null>(null);
   const [isReturningToProjectPicker, setIsReturningToProjectPicker] = useState(false);
-  const incomingShare = props.incomingShareId ? getShare(props.incomingShareId) : null;
   const requestedInitialProjectAvailable = Boolean(
     props.initialProjectRef?.environmentId &&
     props.initialProjectRef.projectId &&
@@ -300,75 +289,9 @@ export function NewTaskDraftScreen(props: {
   const isProjectPickerReturnActive =
     (isReturningToProjectPicker && !requestedInitialProjectAvailable) ||
     unopenableRouteDraftKind !== null;
-  const isIncomingShareAwaitingServerConfig = Boolean(
-    incomingShare?.attachments.some((attachment) => attachment.type === "file") &&
-    selectedEnvironmentServerConfig === null,
-  );
-  const routeImportedShare = useAtomValue(
-    flowKey !== undefined && props.incomingShareId
-      ? incomingShareImports.importedAtom(flowKey, props.incomingShareId)
-      : idleShareFlagAtom,
-  );
-  const hasImportedIncomingShare = Boolean(
-    props.incomingShareId &&
-    (routeImportedShare ||
-      (flow.draftKey &&
-        getComposerDraftSnapshot(flow.draftKey).importedShareIds?.includes(props.incomingShareId))),
-  );
-  const isIncomingShareUnavailable = Boolean(
-    props.incomingShareId &&
-    !isIncomingShareInboxLoading &&
-    !incomingShare &&
-    !hasImportedIncomingShare,
-  );
-  const shareImportTarget = (() => {
-    if (!props.incomingShareId || flowKey === undefined || !flow.draftKey) return null;
-    if (!selectedProject || !incomingShare || isIncomingShareAwaitingServerConfig) return null;
-    const initialEnvironmentId = props.initialProjectRef?.environmentId;
-    const initialProjectId = props.initialProjectRef?.projectId;
-    if (
-      initialEnvironmentId &&
-      initialProjectId &&
-      (selectedProject.environmentId !== initialEnvironmentId ||
-        selectedProject.id !== initialProjectId)
-    ) {
-      return null;
-    }
-    return {
-      flowKey,
-      routeKey: currentRoute.key,
-      draftKey: flow.draftKey,
-      destination: {
-        environmentId: String(selectedProject.environmentId),
-        projectId: String(selectedProject.id),
-      },
-      shareId: incomingShare.id,
-    };
-  })();
-  const shareImportPhase = useAtomValue(
-    shareImportTarget === null
-      ? idleShareImportPhaseAtom
-      : incomingShareImports.phaseAtom(shareImportTarget),
-  );
-  // Locks on the route, not the target: the target turns null when server config
-  // drops or the project stops matching, while the import keeps writing the draft.
-  const isImportingShare = useAtomValue(
-    flowKey === undefined ? idleShareFlagAtom : incomingShareImports.inFlightAtom(flowKey),
-  );
-  const isIncomingShareTransferPending = Boolean(
-    incomingShare && shareImportPhase !== "cancelled" && !isIncomingShareAwaitingServerConfig,
-  );
-  // A failed import waits in a modal alert, and a cancel finishes its undo even
-  // after the route leaves, so neither holds the route: the cancel can leave as
-  // soon as it is done.
-  const isIncomingShareHoldingRoute =
-    isIncomingShareTransferPending &&
-    shareImportPhase !== "failed" &&
-    shareImportPhase !== "cancelling";
   const contextImports = useAtomValue(composerContextImportsAtom);
   const isImportingContext = flow.draftKey ? contextImports[flow.draftKey] === true : false;
-  const isComposerInteractionLocked =
-    isIncomingShareTransferPending || flow.submitting || isImportingContext;
+  const isComposerInteractionLocked = flow.submitting || isImportingContext;
   const { environments, selectedEnvironmentId, switchEnvironment, switchingToEnvironmentId } = flow;
   const cycleEnvironment = () => {
     if (isComposerInteractionLocked) return true;
@@ -378,13 +301,7 @@ export function NewTaskDraftScreen(props: {
   };
   const cycleEnvironmentCommands = environments.length > 1 ? (["cycleHost"] as const) : [];
   useHardwareKeyboardCommand(cycleEnvironmentCommands, cycleEnvironment);
-  const preventRemove =
-    (isIncomingShareHoldingRoute && !isProjectPickerReturnActive) || flow.submitting;
-  usePreventRemove(preventRemove, () => undefined);
-  const isIncomingShareReady =
-    !props.incomingShareId ||
-    (hasImportedIncomingShare && !incomingShare) ||
-    isIncomingShareUnavailable;
+  usePreventRemove(flow.submitting, () => undefined);
   const appliedInitialProjectKeyRef = useRef<string | null>(null);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- ends the picker return once the project arrives, else replaces the route with the picker next frame
   useEffect(() => {
@@ -397,12 +314,7 @@ export function NewTaskDraftScreen(props: {
     }
     // Wait for usePreventRemove to disable before replacing, or the transfer guard swallows the fallback.
     const frame = requestAnimationFrame(() => {
-      navigation.dispatch(
-        StackActions.replace("NewTaskProject", {
-          incomingShareId: props.incomingShareId,
-          draftId: pickerDraftId,
-        }),
-      );
+      navigation.dispatch(StackActions.replace("NewTaskProject", { draftId: pickerDraftId }));
     });
     return () => cancelAnimationFrame(frame);
   }, [
@@ -410,7 +322,6 @@ export function NewTaskDraftScreen(props: {
     isReturningToProjectPicker,
     navigation,
     pickerDraftId,
-    props.incomingShareId,
     requestedInitialProjectAvailable,
   ]);
 
@@ -474,25 +385,11 @@ export function NewTaskDraftScreen(props: {
       return;
     }
 
-    const preferences = appAtomRegistry.get(mobilePreferencesAtom);
-    const saved = AsyncResult.isSuccess(preferences) ? preferences.value : undefined;
-    const selection = resolveDraftProjectSelection(
-      selectedProjectKey,
-      projects,
-      pickableProjectGroups(projectScopes),
-      {
-        incomingShareId: props.incomingShareId,
-        pickerClosed: initialPickerRef.current === "open" && isFocused,
-        useLastProject: saved?.useLastProjectForNewThreads,
-        lastProject: saved?.lastThreadProject,
-      },
-    );
+    const selection = resolveDraftProjectSelection(selectedProjectKey, projects, {
+      pickerClosed: initialPickerRef.current === "open" && isFocused,
+    });
     if (selection.kind === "preserve") {
       initialPickerRef.current = null;
-      return;
-    }
-    if (selection.kind === "select") {
-      setProject(selection.project);
       return;
     }
     if (selection.kind === "dismiss") {
@@ -509,11 +406,9 @@ export function NewTaskDraftScreen(props: {
   }, [
     goBack,
     isFocused,
-    projectScopes,
     projects,
     flow.draftKey,
     props.initialProjectRef,
-    props.incomingShareId,
     props.draftId,
     navigation,
     selectedProject,
@@ -584,14 +479,7 @@ export function NewTaskDraftScreen(props: {
   async function handleStart(): Promise<import("@t3tools/contracts").MessageId | null> {
     const selectedProject = flow.selectedProject;
     const draftKey = flow.draftKey;
-    if (
-      !selectedProject ||
-      !draftKey ||
-      cloneBlocksStart ||
-      !isIncomingShareReady ||
-      isImportingShare ||
-      isComposerInteractionLocked
-    ) {
+    if (!selectedProject || !draftKey || cloneBlocksStart || isComposerInteractionLocked) {
       return null;
     }
     if (
@@ -722,23 +610,20 @@ export function NewTaskDraftScreen(props: {
   // an empty loading surface here flashes between two already-cached threads.
   if (!selectedProject) return null;
 
-  const setupBlockReason =
-    isIncomingShareReady && !isImportingShare
-      ? cloneBlocksStart
-        ? gt("Wait for the project clone to finish.")
-        : flow.submitting
-          ? gt("Starting the thread…")
-          : flow.workspaceMode === "worktree" && (!flow.selectedBranchName || !flow.isGitRepoKnown)
-            ? gt("Choose a base branch before creating a worktree.")
-            : null
-      : gt("Wait for shared content to finish importing.");
+  const setupBlockReason = cloneBlocksStart
+    ? gt("Wait for the project clone to finish.")
+    : flow.submitting
+      ? gt("Starting the thread…")
+      : flow.workspaceMode === "worktree" && (!flow.selectedBranchName || !flow.isGitRepoKnown)
+        ? gt("Choose a base branch before creating a worktree.")
+        : null;
   const chooseProject = () => {
     if (isComposerInteractionLocked) {
       return;
     }
     promptInputRef.current?.blur();
     void KeyboardController.dismiss({ animated: true });
-    navigation.navigate("NewTaskProject", { incomingShareId: props.incomingShareId });
+    navigation.navigate("NewTaskProject");
   };
   const openContextPicker = (routeName: "NewTaskBranch" | "NewTaskEnvironment") => {
     if (isComposerInteractionLocked) {
@@ -758,11 +643,6 @@ export function NewTaskDraftScreen(props: {
       onChooseEnvironment={() => openContextPicker("NewTaskEnvironment")}
     />
   );
-  const shareUnavailableNotice = isIncomingShareUnavailable ? (
-    <Text textRole="footnote" className="text-center text-foreground-muted">
-      <T>The shared content is no longer in the inbox. You can continue editing this task draft.</T>
-    </Text>
-  ) : null;
   const headingParts = gt("What should we build in {project}?", {
     project: HEADING_PROJECT_SLOT,
   }).split(HEADING_PROJECT_SLOT);
@@ -788,7 +668,6 @@ export function NewTaskDraftScreen(props: {
         />
         {environmentControl}
       </View>
-      {shareUnavailableNotice}
     </View>
   ) : (
     <View className="items-center gap-6 px-6" testID="new-task-hero">
@@ -822,7 +701,6 @@ export function NewTaskDraftScreen(props: {
       </View>
 
       {environmentControl}
-      {shareUnavailableNotice}
     </View>
   );
   // The nested hero scroll view does not receive UIKit's automatic navigation inset in split columns.

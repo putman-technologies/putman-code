@@ -1,12 +1,21 @@
-import { type NavigationTab } from "./navigation-tab-order";
+import type { PageTab } from "./navigation-tab-order";
 import { NativeStackScreenOptions } from "../../../native/StackHeader";
 import { UsageRouteScreen } from "../../usage/UsageRouteScreen";
+import { BrainRouteScreen } from "../../workspace-pages/BrainRouteScreen";
+import { LinearBoardRouteScreen } from "../../workspace-pages/LinearBoard";
 
-export function WorkspaceExtraTab(_props: { tab: Extract<NavigationTab, "usage"> }) {
+/** A tab that is one page: Brain, Tasks or Usage. */
+export function WorkspaceExtraTab(props: { readonly tab: PageTab }) {
   return (
     <>
       <NativeStackScreenOptions options={{ headerSearchBarOptions: undefined }} />
-      <UsageRouteScreen workspace />
+      {props.tab === "brain" ? (
+        <BrainRouteScreen workspace />
+      ) : props.tab === "tasks" ? (
+        <LinearBoardRouteScreen workspace />
+      ) : (
+        <UsageRouteScreen workspace />
+      )}
     </>
   );
 }

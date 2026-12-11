@@ -261,9 +261,4 @@ describe("Settings links", () => {
     expect(names(appearance)).toEqual(["Home", "Settings", "SettingsAppearance"]);
     expect(appearance.routes[1]!.key).toBe(open.routes[1]!.key);
   });
-
-  it("opens the sign-in link as a modal over the workspace", () => {
-    const state = { routes: [{ name: "Home" }, { name: "SettingsAuth" }] };
-    expect(restoreSettingsLinkState(state, "SettingsAppearance")).toBe(state);
-  });
 });

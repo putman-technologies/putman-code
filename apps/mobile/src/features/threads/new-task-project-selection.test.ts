@@ -179,73 +179,22 @@ describe("resolveEnvironmentProjectMatch", () => {
 
 describe("resolveDraftProjectSelection", () => {
   const projects = [makeProject("t3code"), makeProject("t3code-2")];
-  const draft = { incomingShareId: undefined, pickerClosed: false };
+  const draft = { pickerClosed: false };
 
   it("opens the picker instead of auto-selecting the only project", () => {
-    expect(resolveDraftProjectSelection(null, projects, [makeScope(projects)], draft)).toEqual({
-      kind: "pick",
-    });
-  });
-
-  it("selects the only logical project for shared content", () => {
-    expect(
-      resolveDraftProjectSelection(null, projects, [makeScope(projects)], {
-        ...draft,
-        incomingShareId: "share",
-      }),
-    ).toEqual({ kind: "select", project: projects[0] });
+    expect(resolveDraftProjectSelection(null, projects, draft)).toEqual({ kind: "pick" });
   });
 
   it("dismisses the draft when the first picker closes without a choice", () => {
-    expect(
-      resolveDraftProjectSelection(null, projects, [makeScope(projects)], {
-        ...draft,
-        pickerClosed: true,
-      }),
-    ).toEqual({ kind: "dismiss" });
+    expect(resolveDraftProjectSelection(null, projects, { pickerClosed: true })).toEqual({
+      kind: "dismiss",
+    });
   });
 
   it("keeps the draft when the picker closes after a choice", () => {
     expect(
-      resolveDraftProjectSelection("environment:t3code-2", projects, [makeScope(projects)], {
-        ...draft,
-        pickerClosed: true,
-      }),
+      resolveDraftProjectSelection("environment:t3code-2", projects, { pickerClosed: true }),
     ).toEqual({ kind: "preserve" });
-  });
-
-  it("keeps a share draft asking for a project when its picker closes without a choice", () => {
-    const scopes = [makeScope([projects[0]!]), makeScope([projects[1]!])];
-    expect(
-      resolveDraftProjectSelection(null, projects, scopes, {
-        incomingShareId: "share",
-        pickerClosed: true,
-      }),
-    ).toEqual({ kind: "pick" });
-  });
-
-  it("starts a share draft in the last project when Use last project is on", () => {
-    const scopes = [makeScope([projects[0]!]), makeScope([projects[1]!])];
-    const shareDraft = {
-      incomingShareId: "share",
-      pickerClosed: false,
-      useLastProject: undefined,
-      lastProject: { environmentId: "environment", projectId: "t3code-2" },
-    };
-    expect(resolveDraftProjectSelection(null, projects, scopes, shareDraft)).toEqual({
-      kind: "select",
-      project: projects[1],
-    });
-    expect(
-      resolveDraftProjectSelection(null, projects, scopes, {
-        ...shareDraft,
-        useLastProject: false,
-      }),
-    ).toEqual({ kind: "pick" });
-    const archived = [projects[0]!, { ...projects[1]!, archivedAt: "2026-07-02T00:00:00.000Z" }];
-    expect(resolveDraftProjectSelection(null, archived, scopes, shareDraft)).toEqual({
-      kind: "pick",
-    });
   });
 });
 

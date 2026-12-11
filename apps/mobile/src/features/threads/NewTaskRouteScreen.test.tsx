@@ -112,9 +112,6 @@ vi.mock("../../state/use-remote-environment-registry", () => ({
 vi.mock("../../state/workspace", () => ({
   useWorkspaceState: () => ({ state: { hasReadyEnvironment: true } }),
 }));
-vi.mock("../sharing/IncomingShareProvider", () => ({
-  useIncomingShare: () => ({ getShare: () => null, releaseShareReservation: vi.fn() }),
-}));
 vi.mock("../layout/workspace/useSelectWorkspaceDetail", () => ({
   useSelectWorkspaceDetail: () => harness.selectDetail,
 }));

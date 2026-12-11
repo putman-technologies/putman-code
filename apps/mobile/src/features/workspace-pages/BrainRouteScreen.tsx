@@ -21,7 +21,8 @@ import { secondBrainLinks } from "@t3tools/shared/secondBrainLinks";
 import { StackActions, useNavigation } from "@react-navigation/native";
 import * as Cause from "effect/Cause";
 import { useGT, useMessages } from "gt-react-native";
-import { useState } from "react";
+import { use, useState } from "react";
+import { NativeWorkspaceTabActivityContext } from "../../native/v5-workspace-context";
 import { Pressable, View } from "react-native";
 import { AppText, AppTextInput } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
@@ -52,8 +53,11 @@ async function run<W, A, E>(
   return null;
 }
 
-export function BrainRouteScreen() {
+/** The Brain tab, and the same page opened from a link. */
+export function BrainRouteScreen(props: { readonly workspace?: boolean }) {
   const gt = useGT();
+  // A hidden iOS tab slot builds only its header.
+  const headerOnly = use(NativeWorkspaceTabActivityContext)?.headerOnly === true;
   const projects = useProjects().filter((p) => p.secondBrainEnabled && !p.isScratch);
   const { environments } = useEnvironments();
   const [selected, setSelected] = useState("");
@@ -73,64 +77,66 @@ export function BrainRouteScreen() {
       .filter(Boolean)
       .join(" · ");
   return (
-    <SettingsScreen title={gt("Second Brain")}>
-      <ScreenScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="gap-4 p-4">
-        {projects.length === 0 ? (
-          <AppText>
-            {gt(
-              "Turn on “Save this project to Second Brain” in a project's settings. Its chats and attached files are saved here, and you can write linked notes about them.",
-            )}
-          </AppText>
-        ) : (
-          <>
-            <View className="flex-row flex-wrap gap-2">
-              <Button
-                tone={project ? "secondary" : "contrast"}
-                size="compact"
-                label={gt("All projects")}
-                onPress={() => setSelected(ALL)}
-              />
-              {projects.map((p) => (
+    <SettingsScreen title={gt("Second Brain")} workspaceRoot={props.workspace}>
+      {headerOnly ? null : (
+        <ScreenScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="gap-4 p-4">
+          {projects.length === 0 ? (
+            <AppText>
+              {gt(
+                "Turn on “Save this project to Second Brain” in a project's settings. Its chats and attached files are saved here, and you can write linked notes about them.",
+              )}
+            </AppText>
+          ) : (
+            <>
+              <View className="flex-row flex-wrap gap-2">
                 <Button
-                  key={projectKey(p)}
-                  tone={p === project ? "contrast" : "secondary"}
+                  tone={project ? "secondary" : "contrast"}
                   size="compact"
-                  label={label(p)}
-                  onPress={() => {
-                    setOpenNote(null);
+                  label={gt("All projects")}
+                  onPress={() => setSelected(ALL)}
+                />
+                {projects.map((p) => (
+                  <Button
+                    key={projectKey(p)}
+                    tone={p === project ? "contrast" : "secondary"}
+                    size="compact"
+                    label={label(p)}
+                    onPress={() => {
+                      setOpenNote(null);
+                      setSelected(projectKey(p));
+                    }}
+                  />
+                ))}
+              </View>
+              {project && !supportsNotes(project) ? (
+                <>
+                  <AppText className="text-foreground-muted">
+                    {gt(
+                      "Update PutmanCode on this project's server to use notes, the map and search.",
+                    )}
+                  </AppText>
+                  <Entries key={projectKey(project)} project={project} />
+                </>
+              ) : project ? (
+                <ProjectBrain
+                  key={projectKey(project) + openNote}
+                  project={project}
+                  initialNoteId={openNote}
+                />
+              ) : (
+                <SearchAll
+                  projects={projects.filter(supportsNotes)}
+                  label={label}
+                  onOpenNote={(p, noteId) => {
+                    setOpenNote(noteId);
                     setSelected(projectKey(p));
                   }}
                 />
-              ))}
-            </View>
-            {project && !supportsNotes(project) ? (
-              <>
-                <AppText className="text-foreground-muted">
-                  {gt(
-                    "Update PutmanCode on this project's server to use notes, the map and search.",
-                  )}
-                </AppText>
-                <Entries key={projectKey(project)} project={project} />
-              </>
-            ) : project ? (
-              <ProjectBrain
-                key={projectKey(project) + openNote}
-                project={project}
-                initialNoteId={openNote}
-              />
-            ) : (
-              <SearchAll
-                projects={projects.filter(supportsNotes)}
-                label={label}
-                onOpenNote={(p, noteId) => {
-                  setOpenNote(noteId);
-                  setSelected(projectKey(p));
-                }}
-              />
-            )}
-          </>
-        )}
-      </ScreenScrollView>
+              )}
+            </>
+          )}
+        </ScreenScrollView>
+      )}
     </SettingsScreen>
   );
 }
