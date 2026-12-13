@@ -7,7 +7,7 @@ import {
 import * as Effect from "effect/Effect";
 import { Atom } from "effect/reactivity";
 import { mFallback, msg } from "gt-i18n";
-import type { MFunctionType } from "gt-i18n/types";
+import type { M } from "gt-i18n";
 import { secondBrainKey } from "@t3tools/shared/secondBrainLinks";
 
 import {
@@ -77,10 +77,7 @@ const errorMessages = {
 } satisfies Record<SecondBrainErrorReason, string>;
 
 /** The sentence for a Second Brain failure; any other error reads as `unavailable`. */
-export function secondBrainErrorMessage(
-  error: unknown,
-  resolve: MFunctionType = mFallback,
-): string {
+export function secondBrainErrorMessage(error: unknown, resolve: M = mFallback): string {
   const reason =
     typeof error === "object" && error !== null && "reason" in error ? error.reason : undefined;
   return resolve(

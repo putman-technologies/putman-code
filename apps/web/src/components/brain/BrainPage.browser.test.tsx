@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-mock-soup-in-tests -- PutmanCode test written before this rule; port it to an app-flow harness.
 import { render } from "../../../test/render";
 import { RegistryProvider } from "@effect/atom-react";
 import type { SecondBrainGraph, SecondBrainNote } from "@t3tools/contracts";

@@ -73,13 +73,11 @@ export function BrainRouteScreen() {
       .filter(Boolean)
       .join(" · ");
   return (
-    <SettingsScreen title={gt("Second Brain")}>
+    <SettingsScreen title={gt`Second Brain`}>
       <ScreenScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="gap-4 p-4">
         {projects.length === 0 ? (
           <AppText>
-            {gt(
-              "Turn on “Save this project to Second Brain” in a project's settings. Its chats and attached files are saved here, and you can write linked notes about them.",
-            )}
+            {gt`Turn on “Save this project to Second Brain” in a project's settings. Its chats and attached files are saved here, and you can write linked notes about them.`}
           </AppText>
         ) : (
           <>
@@ -87,7 +85,7 @@ export function BrainRouteScreen() {
               <Button
                 tone={project ? "secondary" : "contrast"}
                 size="compact"
-                label={gt("All projects")}
+                label={gt`All projects`}
                 onPress={() => setSelected(ALL)}
               />
               {projects.map((p) => (
@@ -106,9 +104,7 @@ export function BrainRouteScreen() {
             {project && !supportsNotes(project) ? (
               <>
                 <AppText className="text-foreground-muted">
-                  {gt(
-                    "Update PutmanCode on this project's server to use notes, the map and search.",
-                  )}
+                  {gt`Update PutmanCode on this project's server to use notes, the map and search.`}
                 </AppText>
                 <Entries key={projectKey(project)} project={project} />
               </>
@@ -151,13 +147,13 @@ function ProjectBrain({
   );
   const target = { environmentId: project.environmentId, input: { projectId: project.id } };
   const result = useAtomValue(secondBrain.graph(target));
-  if (result._tag === "Initial") return <AppText>{gt("Loading Second Brain…")}</AppText>;
+  if (result._tag === "Initial") return <AppText>{gt`Loading Second Brain…`}</AppText>;
   if (result._tag === "Failure")
     return (
       <>
         <AppText>{secondBrainErrorMessage(Cause.squash(result.cause), m)}</AppText>
         <Button
-          label={gt("Retry")}
+          label={gt`Retry`}
           onPress={() => appAtomRegistry.refresh(secondBrain.graph(target))}
         />
       </>
@@ -189,13 +185,11 @@ function ProjectBrain({
   const tags = graph.nodes.filter((node) => node.kind === "tag");
   const clear = () =>
     Dialog.confirm({
-      title: gt("Clear Second Brain for {project}?", { project: project.title }),
-      message: gt(
-        "This deletes its saved chats, copied files and notes. Chats in the project do not change.",
-      ),
-      confirmText: gt("Clear Second Brain"),
+      title: gt`Clear Second Brain for ${{ project: project.title }}?`,
+      message: gt`This deletes its saved chats, copied files and notes. Chats in the project do not change.`,
+      confirmText: gt`Clear Second Brain`,
       destructive: true,
-      onConfirm: () => void run(secondBrain.clear, target, gt("Could not clear Second Brain"), m),
+      onConfirm: () => void run(secondBrain.clear, target, gt`Could not clear Second Brain`, m),
     });
   return (
     <>
@@ -203,13 +197,13 @@ function ProjectBrain({
         <Button
           size="compact"
           tone={tab === "notes" ? "contrast" : "secondary"}
-          label={gt("Notes")}
+          label={gt`Notes`}
           onPress={() => setTab("notes")}
         />
         <Button
           size="compact"
           tone={tab === "saved" ? "contrast" : "secondary"}
-          label={gt("Saved chats")}
+          label={gt`Saved chats`}
           onPress={() => setTab("saved")}
         />
       </View>
@@ -218,7 +212,7 @@ function ProjectBrain({
           <Button
             tone="primary"
             icon="plus"
-            label={gt("New note")}
+            label={gt`New note`}
             onPress={() => setEditing({ noteId: null, title: "" })}
           />
           {tags.length > 0 ? (
@@ -236,9 +230,7 @@ function ProjectBrain({
           ) : null}
           {notes.length === 0 ? (
             <AppText className="text-foreground-muted">
-              {gt(
-                "No notes yet. Notes link to each other with [[Note title]] and group with #tags.",
-              )}
+              {gt`No notes yet. Notes link to each other with [[Note title]] and group with #tags.`}
             </AppText>
           ) : (
             notes.map((node) => (
@@ -256,7 +248,7 @@ function ProjectBrain({
       ) : (
         <Entries project={project} />
       )}
-      <Button tone="danger" label={gt("Clear Second Brain")} onPress={clear} />
+      <Button tone="danger" label={gt`Clear Second Brain`} onPress={clear} />
     </>
   );
 }
@@ -309,12 +301,12 @@ function NoteLoader({
       input: { projectId: props.projectId, noteId },
     }),
   );
-  if (result._tag === "Initial") return <AppText>{gt("Loading note…")}</AppText>;
+  if (result._tag === "Initial") return <AppText>{gt`Loading note…`}</AppText>;
   if (result._tag === "Failure")
     return (
       <>
         <AppText>{secondBrainErrorMessage(Cause.squash(result.cause), m)}</AppText>
-        <Button label={gt("Back")} onPress={props.onClose} />
+        <Button label={gt`Back`} onPress={props.onClose} />
       </>
     );
   return <NoteForm saved={result.value} {...props} />;
@@ -347,7 +339,7 @@ function NoteForm({
     const stored = await run(
       secondBrain.saveNote,
       { environmentId, input: { projectId, noteId: isNew ? null : saved.noteId, title, body } },
-      gt("Could not save the note"),
+      gt`Could not save the note`,
       m,
     );
     setBusy(false);
@@ -359,15 +351,15 @@ function NoteForm({
   };
   const remove = () =>
     Dialog.confirm({
-      title: gt("Delete “{title}”?", { title: saved.title }),
-      message: gt("Links to it from other notes stay, so you can create it again."),
-      confirmText: gt("Delete note"),
+      title: gt`Delete “${{ title: saved.title }}”?`,
+      message: gt`Links to it from other notes stay, so you can create it again.`,
+      confirmText: gt`Delete note`,
       destructive: true,
       onConfirm: () =>
         void run(
           secondBrain.deleteNote,
           { environmentId, input: { projectId, noteId: saved.noteId } },
-          gt("Could not delete the note"),
+          gt`Could not delete the note`,
           m,
         ).then((deleted) => {
           if (deleted !== null) onClose();
@@ -383,24 +375,24 @@ function NoteForm({
         size="compact"
         tone="text"
         icon="chevron.left"
-        label={gt("All notes")}
+        label={gt`All notes`}
         onPress={onClose}
       />
       {isNew ? (
         <AppText className="text-foreground-muted">
-          {gt("This note does not exist yet. Create it to keep it.")}
+          {gt`This note does not exist yet. Create it to keep it.`}
         </AppText>
       ) : null}
       <AppTextInput
-        accessibilityLabel={gt("Note title")}
-        placeholder={gt("Note title")}
+        accessibilityLabel={gt`Note title`}
+        placeholder={gt`Note title`}
         maxLength={200}
         value={title}
         onChangeText={setTitle}
       />
       <AppTextInput
-        accessibilityLabel={gt("Note text")}
-        placeholder={gt("Write in Markdown. Link notes with [[Note title]] and add #tags.")}
+        accessibilityLabel={gt`Note text`}
+        placeholder={gt`Write in Markdown. Link notes with [[Note title]] and add #tags.`}
         multiline
         textAlignVertical="top"
         className="min-h-64"
@@ -412,21 +404,21 @@ function NoteForm({
           tone="primary"
           loading={busy}
           disabled={!title.trim() || (!isNew && title === saved.title && body === saved.body)}
-          label={isNew ? gt("Create note") : gt("Save")}
+          label={isNew ? gt`Create note` : gt`Save`}
           onPress={() => void save()}
         />
-        {isNew ? null : <Button tone="danger" label={gt("Delete")} onPress={remove} />}
+        {isNew ? null : <Button tone="danger" label={gt`Delete`} onPress={remove} />}
       </View>
       {links.length > 0 ? (
         <View className="gap-2">
-          <AppText className="font-t3-medium">{gt("Links")}</AppText>
+          <AppText className="font-t3-medium">{gt`Links`}</AppText>
           <View className="flex-row flex-wrap gap-2">
             {links.map((link) => {
               const noteNode =
                 link.kind === "note" ? secondBrainNoteNodeId(graph, link.target) : null;
               const chatTitle =
                 graph.nodes.find((node) => node.id === `chat:${link.target}`)?.label ||
-                gt("Untitled chat");
+                gt`Untitled chat`;
               return (
                 <Chip
                   key={`${link.kind}:${link.target}`}
@@ -453,7 +445,7 @@ function NoteForm({
       ) : null}
       {backlinks.length > 0 ? (
         <View className="gap-2">
-          <AppText className="font-t3-medium">{gt("Linked from")}</AppText>
+          <AppText className="font-t3-medium">{gt`Linked from`}</AppText>
           {backlinks.map((node) => (
             <Pressable
               key={node.id}
@@ -463,7 +455,7 @@ function NoteForm({
               }
               className="rounded-2xl bg-grouped-card p-3 active:opacity-70"
             >
-              <AppText numberOfLines={1}>{node.label || gt("Untitled chat")}</AppText>
+              <AppText numberOfLines={1}>{node.label || gt`Untitled chat`}</AppText>
             </Pressable>
           ))}
         </View>
@@ -488,8 +480,8 @@ function SearchAll({
   return (
     <>
       <AppTextInput
-        placeholder={gt("Search all projects")}
-        accessibilityLabel={gt("Search all projects")}
+        placeholder={gt`Search all projects`}
+        accessibilityLabel={gt`Search all projects`}
         returnKeyType="search"
         maxLength={512}
         value={draft}
@@ -509,7 +501,7 @@ function SearchAll({
         ))
       ) : (
         <AppText className="text-foreground-muted">
-          {gt("Search notes and saved chats in every project with Second Brain on.")}
+          {gt`Search notes and saved chats in every project with Second Brain on.`}
         </AppText>
       )}
     </>
@@ -535,7 +527,7 @@ function SearchHits({
   const result = useAtomValue(
     secondBrain.search({ environmentId, input: { query, projectId: null, limit: 40 } }),
   );
-  if (result._tag === "Initial") return <AppText>{gt("Searching…")}</AppText>;
+  if (result._tag === "Initial") return <AppText>{gt`Searching…`}</AppText>;
   if (result._tag === "Failure")
     return <AppText>{secondBrainErrorMessage(Cause.squash(result.cause), m)}</AppText>;
   const hits = result.value.hits.flatMap((hit) => {
@@ -546,7 +538,7 @@ function SearchHits({
   });
   if (hits.length === 0)
     return (
-      <AppText className="text-foreground-muted">{gt("Nothing in Second Brain matches.")}</AppText>
+      <AppText className="text-foreground-muted">{gt`Nothing in Second Brain matches.`}</AppText>
     );
   return hits.map(({ hit, project }) => (
     <Pressable
@@ -563,7 +555,7 @@ function SearchHits({
       className="gap-1 rounded-2xl bg-grouped-card p-3 active:opacity-70"
     >
       <AppText className="font-t3-medium" numberOfLines={1}>
-        {hit.title || gt("Untitled chat")} · {label(project)}
+        {hit.title || gt`Untitled chat`} · {label(project)}
       </AppText>
       <AppText className="text-foreground-muted" numberOfLines={3}>
         {hit.excerpt}
@@ -589,44 +581,42 @@ function Entries({ project }: { project: EnvironmentProject }) {
   }
   const remove = (entry: { kind: string; sourceId: string }) =>
     Dialog.confirm({
-      title: gt("Delete this saved entry?"),
-      message: gt("Its saved file copies are deleted too. The chat itself does not change."),
-      confirmText: gt("Delete saved entry"),
+      title: gt`Delete this saved entry?`,
+      message: gt`Its saved file copies are deleted too. The chat itself does not change.`,
+      confirmText: gt`Delete saved entry`,
       destructive: true,
       onConfirm: () =>
         void run(
           secondBrain.deleteEntry,
           { environmentId: project.environmentId, input: { projectId: project.id, ...entry } },
-          gt("Could not delete the entry"),
+          gt`Could not delete the entry`,
           m,
         ),
     });
   return (
     <>
       <AppTextInput
-        placeholder={gt("Search saved work")}
-        accessibilityLabel={gt("Search saved work")}
+        placeholder={gt`Search saved work`}
+        accessibilityLabel={gt`Search saved work`}
         returnKeyType="search"
         maxLength={512}
         value={draft}
         onChangeText={setDraft}
         onSubmitEditing={search}
       />
-      <Button label={gt("Search")} onPress={search} size="compact" />
+      <Button label={gt`Search`} onPress={search} size="compact" />
       {result._tag === "Initial" ? (
-        <AppText>{gt("Loading saved work…")}</AppText>
+        <AppText>{gt`Loading saved work…`}</AppText>
       ) : result._tag === "Failure" ? (
         <>
-          <AppText>
-            {gt("Could not load saved work. Check the connection and VPS version.")}
-          </AppText>
-          <Button label={gt("Retry")} onPress={() => appAtomRegistry.refresh(atom)} />
+          <AppText>{gt`Could not load saved work. Check the connection and VPS version.`}</AppText>
+          <Button label={gt`Retry`} onPress={() => appAtomRegistry.refresh(atom)} />
         </>
       ) : (
         <>
           {result.value.entries.length === 0 && (
             <AppText>
-              {query ? gt("No saved entries match your search.") : gt("No saved entries yet.")}
+              {query ? gt`No saved entries match your search.` : gt`No saved entries yet.`}
             </AppText>
           )}
           {result.value.entries.map((entry) => (
@@ -636,10 +626,10 @@ function Entries({ project }: { project: EnvironmentProject }) {
             >
               <AppText className="font-t3-medium">
                 {entry.kind === "user"
-                  ? gt("You")
+                  ? gt`You`
                   : entry.kind === "assistant"
-                    ? gt("Assistant")
-                    : gt("Checkpoint")}{" "}
+                    ? gt`Assistant`
+                    : gt`Checkpoint`}{" "}
                 · {new Date(entry.recordedAt).toLocaleString()}
               </AppText>
               <AppText selectable>{entry.excerpt}</AppText>
@@ -648,19 +638,19 @@ function Entries({ project }: { project: EnvironmentProject }) {
                   {file}
                 </AppText>
               ))}
-              {entry.filesPending && <AppText>{gt("Saving files…")}</AppText>}
+              {entry.filesPending && <AppText>{gt`Saving files…`}</AppText>}
               <Button
                 size="compact"
                 tone="text"
-                label={gt("Delete saved entry")}
+                label={gt`Delete saved entry`}
                 onPress={() => remove({ kind: entry.kind, sourceId: entry.sourceId })}
               />
             </View>
           ))}
           <View className="flex-row gap-2">
-            {offset > 0 && <Button label={gt("Previous")} onPress={() => setOffset(offset - 15)} />}
+            {offset > 0 && <Button label={gt`Previous`} onPress={() => setOffset(offset - 15)} />}
             {result.value.hasMore && (
-              <Button label={gt("Next")} onPress={() => setOffset(offset + 15)} />
+              <Button label={gt`Next`} onPress={() => setOffset(offset + 15)} />
             )}
           </View>
         </>

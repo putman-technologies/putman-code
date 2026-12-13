@@ -57,16 +57,16 @@ export function BrainGraph({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewRef = useRef<GraphView | null>(null);
   const open = useEffectEvent((node: SecondBrainGraphNode) => onOpen(node));
-  const untitled = gt("Untitled chat");
+  const untitled = gt`Untitled chat`;
   const label = useEffectEvent((node: SecondBrainGraphNode) =>
     node.kind === "tag" ? "#" + node.label : node.label || untitled,
   );
   const labels: Record<SecondBrainNodeKind, string> = {
-    note: gt("Notes"),
-    chat: gt("Chats"),
-    file: gt("Files"),
-    tag: gt("Tags"),
-    project: gt("Project"),
+    note: gt`Notes`,
+    chat: gt`Chats`,
+    file: gt`Files`,
+    tag: gt`Tags`,
+    project: gt`Project`,
   };
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- owns the canvas, its observers and its frame loop
@@ -89,7 +89,7 @@ export function BrainGraph({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
         <ToggleGroup
-          aria-label={gt("Show on map")}
+          aria-label={gt`Show on map`}
           variant="segmented"
           multiple
           value={KINDS.filter((kind) => !hidden.includes(kind))}
@@ -113,8 +113,8 @@ export function BrainGraph({
           <InputGroupInput
             size="sm"
             type="search"
-            aria-label={gt("Highlight on map")}
-            placeholder={gt("Highlight…")}
+            aria-label={gt`Highlight on map`}
+            placeholder={gt`Highlight…`}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
@@ -122,7 +122,7 @@ export function BrainGraph({
         <Button
           size="icon-sm"
           variant="ghost"
-          aria-label={gt("Fit map to view")}
+          aria-label={gt`Fit map to view`}
           onClick={() => viewRef.current?.fit()}
         >
           <FocusIcon />
@@ -132,14 +132,12 @@ export function BrainGraph({
         <canvas
           ref={canvasRef}
           role="img"
-          aria-label={gt("Map of {count} notes, chats, files and tags", {
-            count: visible.nodes.length,
-          })}
+          aria-label={gt`Map of ${{ count: visible.nodes.length }} notes, chats, files and tags`}
           className="absolute inset-0 size-full touch-none select-none"
         />
         {highlighted !== null && highlighted.size === 0 ? (
           <p className="pointer-events-none absolute start-3 top-3 text-xs text-muted-foreground">
-            {gt("Nothing on the map matches.")}
+            {gt`Nothing on the map matches.`}
           </p>
         ) : null}
       </div>

@@ -37,9 +37,9 @@ function TasksPage() {
   const [draft, setDraft] = useState(board ?? "");
   const [error, setError] = useState("");
   return (
-    <SidebarInset aria-label={gt("Tasks")} className="h-dvh min-w-0 overflow-hidden">
+    <SidebarInset aria-label={gt`Tasks`} className="h-dvh min-w-0 overflow-hidden">
       <WorkspacePageHeader electron className="border-b border-border">
-        <h1 className="mr-auto text-sm font-semibold">{gt("Tasks")}</h1>
+        <h1 className="mr-auto text-sm font-semibold">{gt`Tasks`}</h1>
         {link && (
           <>
             <Button
@@ -47,11 +47,11 @@ function TasksPage() {
               size="sm"
               onClick={() => void window.desktopBridge?.openExternal(link)}
             >
-              {gt("Open in browser")}
+              {gt`Open in browser`}
             </Button>
             {board && (
               <Button variant="outline" size="sm" onClick={() => void navigate({ to: "/tasks" })}>
-                {gt("Back to board")}
+                {gt`Back to board`}
               </Button>
             )}
           </>
@@ -66,7 +66,7 @@ function TasksPage() {
               setEditing(true);
             }}
           >
-            {gt("Change board")}
+            {gt`Change board`}
           </Button>
         )}
       </WorkspacePageHeader>
@@ -79,7 +79,7 @@ function TasksPage() {
             event.preventDefault();
             const url = linearBoardUrl(draft);
             if (!url) {
-              setError(gt("Paste an HTTPS board link from linear.app."));
+              setError(gt`Paste an HTTPS board link from linear.app.`);
               return;
             }
             try {
@@ -87,12 +87,12 @@ function TasksPage() {
               setError("");
               setEditing(false);
             } catch {
-              setError(gt("Could not save the board on this device."));
+              setError(gt`Could not save the board on this device.`);
             }
           }}
         >
           <label className="grid gap-1.5 text-sm font-medium">
-            {gt("Linear board URL")}
+            {gt`Linear board URL`}
             <Input
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
@@ -102,10 +102,10 @@ function TasksPage() {
           </label>
           {error && <p role="alert">{error}</p>}
           <div className="flex gap-2">
-            <Button type="submit">{gt("Save and open")}</Button>
+            <Button type="submit">{gt`Save and open`}</Button>
             {board && (
               <Button type="button" variant="outline" onClick={() => setEditing(false)}>
-                {gt("Cancel")}
+                {gt`Cancel`}
               </Button>
             )}
           </div>
@@ -123,9 +123,9 @@ function BoardView({ url }: { url: string }) {
   if (failed)
     return (
       <div role="alert" className="m-auto grid justify-items-center gap-3">
-        {gt("Could not load the board.")}
+        {gt`Could not load the board.`}
         <Button variant="outline" onClick={() => setFailed(false)}>
-          {gt("Retry")}
+          {gt`Retry`}
         </Button>
       </div>
     );
@@ -145,7 +145,7 @@ function BoardView({ url }: { url: string }) {
           view.removeEventListener("render-process-gone", onCrash);
         };
       }}
-      aria-label={gt("Tasks")}
+      aria-label={gt`Tasks`}
       partition={TASKS_PARTITION}
       src={url}
       // React omits boolean values for Electron webview attributes.

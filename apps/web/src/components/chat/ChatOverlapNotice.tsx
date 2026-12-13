@@ -22,7 +22,7 @@ export function ChatOverlapNotice({
   return (
     <details className="mx-3 my-1 max-h-32 overflow-auto rounded-md border border-warning/40 px-3 py-1 text-xs">
       <summary className="cursor-pointer font-medium">
-        {gt("Overlapping files")} ({matches.length})
+        {gt`Overlapping files`} ({matches.length})
       </summary>
       {matches.map((m) => (
         <div key={m.path} className="my-1 flex flex-wrap gap-2">

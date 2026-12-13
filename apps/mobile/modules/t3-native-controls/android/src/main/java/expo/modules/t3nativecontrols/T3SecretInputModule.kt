@@ -46,7 +46,13 @@ class T3SecretInputModule : Module() {
       }
       Prop("editable") { view: T3SecretInputView, value: Boolean -> view.input.isEnabled = value }
       Prop("revealed") { view: T3SecretInputView, value: Boolean -> view.setRevealed(value) }
+      Prop("returnKey") { view: T3SecretInputView, value: String ->
+        view.input.imeOptions =
+          if (value == "next") EditorInfo.IME_ACTION_NEXT else EditorInfo.IME_ACTION_DONE
+      }
       Events("onChangeText", "onSubmit")
+
+      AsyncFunction("focus") { view: T3SecretInputView -> view.focusInput() }
     }
   }
 }
@@ -69,7 +75,7 @@ class T3SecretInputView(context: Context, appContext: AppContext) : ExpoView(con
     // asks for it explicitly, as the composer and terminal do.
     override fun onTouchEvent(event: MotionEvent): Boolean {
       val handled = super.onTouchEvent(event)
-      if (event.actionMasked == MotionEvent.ACTION_UP && isEnabled) post { showKeyboard() }
+      if (event.actionMasked == MotionEvent.ACTION_UP && isEnabled) post { focusInput() }
       return handled
     }
   }
@@ -104,7 +110,9 @@ class T3SecretInputView(context: Context, appContext: AppContext) : ExpoView(con
     input.addTextChangedListener(
       object : TextWatcher {
         override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+
         override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+
         override fun afterTextChanged(s: Editable?) {
           if (applyingValue) return
           val value = s?.toString() ?: ""
@@ -114,7 +122,12 @@ class T3SecretInputView(context: Context, appContext: AppContext) : ExpoView(con
       }
     )
     input.setOnEditorActionListener { _, actionId, event ->
-      if (actionId == EditorInfo.IME_ACTION_DONE || event?.keyCode == KeyEvent.KEYCODE_ENTER) {
+      // Next is submitted too: JS moves focus to the following field.
+      if (
+        actionId == EditorInfo.IME_ACTION_DONE ||
+        actionId == EditorInfo.IME_ACTION_NEXT ||
+        event?.keyCode == KeyEvent.KEYCODE_ENTER
+      ) {
         // Hardware Enter reports IME_NULL on Android 13 and earlier, and both key down and key up.
         if (event == null || event.action == KeyEvent.ACTION_DOWN) {
           onSubmit(mapOf("value" to input.text.toString()))
@@ -158,7 +171,7 @@ class T3SecretInputView(context: Context, appContext: AppContext) : ExpoView(con
     applyingValue = false
   }
 
-  fun showKeyboard() {
+  fun focusInput() {
     if (!input.isEnabled) return
     input.requestFocus()
     val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager

@@ -60,7 +60,7 @@ export function SecondBrainSetting({
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt("Could not clear Second Brain"),
+          title: gt`Could not clear Second Brain`,
           description: secondBrainErrorMessage(squashAtomCommandFailure(result), m),
         }),
       );
@@ -75,10 +75,8 @@ export function SecondBrainSetting({
   const confirmClear = async () => {
     const confirmed = await ensureLocalApi().dialogs.confirm(
       [
-        gt("Clear Second Brain for {project}?", { project: projectTitle }),
-        gt(
-          "This deletes its saved chats, copied files and notes. Chats in the project do not change.",
-        ),
+        gt`Clear Second Brain for ${{ project: projectTitle }}?`,
+        gt`This deletes its saved chats, copied files and notes. Chats in the project do not change.`,
       ].join("\n"),
       { variant: "destructive" },
     );
@@ -91,7 +89,7 @@ export function SecondBrainSetting({
   return (
     <>
       <SettingsRow
-        title={gt("Save this project to Second Brain")}
+        title={gt`Save this project to Second Brain`}
         description={description}
         control={
           <div className="flex items-center gap-2">
@@ -102,13 +100,13 @@ export function SecondBrainSetting({
                 disabled={busy || !canClear}
                 onClick={() => void confirmClear()}
               >
-                {gt("Clear saved data")}
+                {gt`Clear saved data`}
               </Button>
             ) : null}
             <Switch
               checked={enabled}
               disabled={busy || !editable}
-              aria-label={gt("Save this project to Second Brain")}
+              aria-label={gt`Save this project to Second Brain`}
               onCheckedChange={(checked) => {
                 if (checked || !supportsClear) void onToggle(checked);
                 else setAsking(true);
@@ -121,23 +119,19 @@ export function SecondBrainSetting({
         <AlertDialogPopup>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {gt("Turn off Second Brain for {project}?", { project: projectTitle })}
+              {gt`Turn off Second Brain for ${{ project: projectTitle }}?`}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {gt(
-                "New chats stop being saved. You can keep what is already saved, or delete its saved chats, copied files and notes now.",
-              )}
+              {gt`New chats stop being saved. You can keep what is already saved, or delete its saved chats, copied files and notes now.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogClose render={<Button variant="outline" />}>
-              {gt("Cancel")}
-            </AlertDialogClose>
+            <AlertDialogClose render={<Button variant="outline" />}>{gt`Cancel`}</AlertDialogClose>
             <Button variant="outline" onClick={() => void turnOff(false)}>
-              {gt("Keep saved data")}
+              {gt`Keep saved data`}
             </Button>
             <Button variant="destructive" disabled={!canClear} onClick={() => void turnOff(true)}>
-              {gt("Turn off and clear")}
+              {gt`Turn off and clear`}
             </Button>
           </AlertDialogFooter>
         </AlertDialogPopup>

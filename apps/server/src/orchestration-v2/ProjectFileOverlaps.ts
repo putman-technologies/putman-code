@@ -1,4 +1,4 @@
-// @effect-diagnostics-next-line nodeBuiltinImport:off -- Thread paths can use Windows or POSIX syntax on the same host.
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Thread paths can use Windows or POSIX syntax on the same host.
 import * as NodePath from "node:path";
 import {
   isListedThreadLineage,

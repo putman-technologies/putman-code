@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-mock-soup-in-tests -- PutmanCode test written before this rule; port it to an app-flow harness.
 import type { ComponentProps } from "react";
 import { EnvironmentId, ProjectId } from "@t3tools/contracts";
 import { Atom, AsyncResult } from "effect/reactivity";

@@ -37,15 +37,15 @@ export function BrainSearch({
       <div className="mx-auto grid w-full max-w-3xl gap-5 px-5 py-5">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="me-auto min-w-0 truncate text-sm font-medium">
-            {gt("Results for “{query}”", { query })}
+            {gt`Results for “${{ query }}”`}
           </h2>
           <select
-            aria-label={gt("Search in")}
+            aria-label={gt`Search in`}
             className="h-7 max-w-60 rounded-md border border-input bg-background px-2 text-sm"
             value={only ? filter : "all"}
             onChange={(event) => setFilter(event.target.value)}
           >
-            <option value="all">{gt("All projects")}</option>
+            <option value="all">{gt`All projects`}</option>
             {projects.map((project) => (
               <option key={projectKey(project)} value={projectKey(project)}>
                 {projectLabel(project)}
@@ -93,7 +93,7 @@ function EnvironmentResults({
   if (result._tag === "Initial")
     return (
       <p role="status" className="text-sm text-muted-foreground">
-        {gt("Searching…")}
+        {gt`Searching…`}
       </p>
     );
   if (result._tag === "Failure")
@@ -101,7 +101,7 @@ function EnvironmentResults({
       <div role="alert" className="text-sm">
         {secondBrainErrorMessage(Cause.squash(result.cause), m)}{" "}
         <Button variant="ghost" size="sm" onClick={() => registry.refresh(atom)}>
-          {gt("Retry")}
+          {gt`Retry`}
         </Button>
       </div>
     );
@@ -112,9 +112,7 @@ function EnvironmentResults({
     return project ? [{ hit, project }] : [];
   });
   if (hits.length === 0)
-    return (
-      <p className="text-sm text-muted-foreground">{gt("Nothing in Second Brain matches.")}</p>
-    );
+    return <p className="text-sm text-muted-foreground">{gt`Nothing in Second Brain matches.`}</p>;
   return (
     <ul className="grid gap-1">
       {hits.map(({ hit, project }) => {
@@ -129,7 +127,7 @@ function EnvironmentResults({
               <span className="flex min-w-0 items-center gap-2 text-sm">
                 <Icon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
                 <span className="min-w-0 truncate font-medium">
-                  {hit.title || gt("Untitled chat")}
+                  {hit.title || gt`Untitled chat`}
                 </span>
                 <span className="ms-auto shrink-0 text-xs text-muted-foreground">
                   {projectLabel(project)}
@@ -145,7 +143,7 @@ function EnvironmentResults({
       {result.value.hasMore && limit < 200 ? (
         <li>
           <Button variant="outline" size="sm" onClick={() => setLimit(Math.min(200, limit + PAGE))}>
-            {gt("Show more")}
+            {gt`Show more`}
           </Button>
         </li>
       ) : null}

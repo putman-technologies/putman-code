@@ -3,7 +3,7 @@ import { useEffect } from "react";
 
 import { restoreFocusOnThreadEnter } from "../../lib/terminalFocus";
 
-/** Restores thread focus, landing the caret a frame after composer entry. */
+/** Restores thread focus as soon as the composer mounts. */
 export function useFocusComposerOnThreadOpen(
   threadRef: ScopedThreadRef | null,
   root: HTMLElement | null,
@@ -14,26 +14,21 @@ export function useFocusComposerOnThreadOpen(
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- restores DOM focus on thread entry and after the drawer opens or closes
   useEffect(() => {
     if (!threadRef || !enabled || !root) return;
-    let frame: number | undefined;
-    const leave = restoreFocusOnThreadEnter(threadRef, {
+    return restoreFocusOnThreadEnter(threadRef, {
       root,
       focusComposer: () => {
-        frame = window.requestAnimationFrame(() => {
-          // A click can enter a rename field or open a composer menu before this frame runs.
-          if (
-            document.activeElement?.closest(
-              '[data-sidebar-row] input, [role="combobox"], [data-chat-composer-floating-layer]',
-            )
+        // Keep focus on a sidebar rename input, the draft project picker trigger, the worktree
+        // base picker, or a composer menu the click opened.
+        const active = root.ownerDocument.activeElement;
+        if (
+          active?.closest(
+            '[data-sidebar-row] input, [data-draft-project-trigger], [role="combobox"], [data-chat-composer-floating-layer]',
           )
-            return;
-          focusComposer();
-        });
+        )
+          return;
+        focusComposer();
       },
     });
-    return () => {
-      leave();
-      if (frame !== undefined) window.cancelAnimationFrame(frame);
-    };
   }, [
     threadRef,
     root,

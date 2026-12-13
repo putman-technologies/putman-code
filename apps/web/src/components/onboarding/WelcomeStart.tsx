@@ -62,7 +62,7 @@ export function WelcomeStart({
   }
   return (
     <SidebarInset
-      {...workspaceAreaProps("home", 1, gt("Welcome"))}
+      {...workspaceAreaProps("home", 1, gt`Welcome`)}
       role="main"
       className="h-dvh min-h-0 overflow-hidden"
     >
@@ -72,18 +72,16 @@ export function WelcomeStart({
           <header>
             <PutmanCodeMark className="mb-4 size-11" />
             <h1 className="text-2xl font-semibold tracking-tight">
-              {gt("Welcome to {app}", { app: APP_BASE_NAME })}
+              {gt`Welcome to ${{ app: APP_BASE_NAME }}`}
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              {gt(
-                "Choose where your coding agent will run. Next, connect an agent and pick your projects.",
-              )}
+              {gt`Choose where your coding agent will run. Next, connect an agent and pick your projects.`}
             </p>
           </header>
           <section aria-labelledby="welcome-computer" className="rounded-lg border bg-card p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 id="welcome-computer" className="text-sm font-semibold">
-                {gt("Work environment")}
+                {gt`Work environment`}
               </h2>
               <AddEnvironmentDialog
                 open={adding}
@@ -121,11 +119,11 @@ export function WelcomeStart({
                     <span className="min-w-0 flex-1 break-words">{env.label}</span>
                     <span className="text-xs text-muted-foreground">
                       {connected
-                        ? gt("Connected")
+                        ? gt`Connected`
                         : env.connection.phase === "connecting" ||
                             env.connection.phase === "reconnecting"
-                          ? gt("Connecting…")
-                          : gt("Unavailable")}
+                          ? gt`Connecting…`
+                          : gt`Unavailable`}
                     </span>
                   </label>
                 );
@@ -133,8 +131,8 @@ export function WelcomeStart({
               {environments.length === 0 && (
                 <p className="text-sm text-muted-foreground">
                   {catalogReady
-                    ? gt("Add an environment to connect your first computer.")
-                    : gt("Loading…")}
+                    ? gt`Add an environment to connect your first computer.`
+                    : gt`Loading…`}
                 </p>
               )}
             </fieldset>
@@ -142,12 +140,12 @@ export function WelcomeStart({
           <MicrosoftProfileSection optional />
           {saveError && (
             <p role="alert" className="text-sm text-destructive">
-              {gt("Your settings could not be saved. Try again.")}
+              {gt`Your settings could not be saved. Try again.`}
             </p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Button variant="ghost-muted" disabled={skipping} onClick={() => void skip()}>
-              {gt("Skip setup")}
+              {gt`Skip setup`}
             </Button>
             <Button
               disabled={!ready || skipping}
@@ -155,7 +153,7 @@ export function WelcomeStart({
                 if (selected && ready) onContinue(selected);
               }}
             >
-              {gt("Continue")}
+              {gt`Continue`}
               <ArrowRightIcon aria-hidden className="size-4" />
             </Button>
           </div>

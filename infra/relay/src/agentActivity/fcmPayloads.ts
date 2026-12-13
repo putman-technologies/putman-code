@@ -1,9 +1,27 @@
 import type { RelayAgentActivityAggregateState } from "@t3tools/contracts/relay";
-import {
-  activityPhasePriority,
-  TERMINAL_AGENT_ACTIVITY_DISPLAY_TTL_MS,
-} from "./agentActivityAggregate.ts";
-import { agentActivityExpiresAt } from "./agentActivityPayloads.ts";
+import { compareSemverVersions, parseSemver } from "@t3tools/shared/semver";
+import { sha256 } from "@noble/hashes/sha2";
+import * as Hex from "effect/encoding/Hex";
+import { activityPhasePriority, aggregateExpiresAt } from "./agentActivityAggregate.ts";
+
+const hashRecipient = (value: string): string =>
+  Hex.encode(sha256(new TextEncoder().encode(value)));
+
+/**
+ * Lets the device ignore pushes for an account it no longer has without FCM
+ * seeing the account id. Builds before 2.4.0 only match the raw `user_id`.
+ */
+export function androidRecipientData(userId: string, deviceId: string, appVersion: string | null) {
+  const readsHash =
+    appVersion !== null &&
+    parseSemver(appVersion) !== null &&
+    compareSemverVersions(appVersion, "2.4.0") >= 0;
+  return {
+    device_id: deviceId,
+    user_hash: hashRecipient(`${userId}:${deviceId}`),
+    ...(readsHash ? {} : { user_id: userId }),
+  };
+}
 
 export function androidActivityData(aggregate: RelayAgentActivityAggregateState | null) {
   const rows = [...(aggregate?.activities ?? [])].sort(
@@ -23,14 +41,7 @@ export function androidActivityData(aggregate: RelayAgentActivityAggregateState 
       : failed
         ? "Agent work failed"
         : "Agent work completed";
-  const expiresAt = Math.max(
-    0,
-    ...rows.map((row) =>
-      row.phase === "completed" || row.phase === "failed"
-        ? Date.parse(row.updatedAt) + TERMINAL_AGENT_ACTIVITY_DISPLAY_TTL_MS
-        : agentActivityExpiresAt(row),
-    ),
-  );
+  const expiresAt = aggregate ? aggregateExpiresAt(aggregate) : 0;
   return {
     active: String(activeCount > 0),
     activity_chip: activeCount > 0 ? (attentionCount > 0 ? "Review" : "Active") : "",

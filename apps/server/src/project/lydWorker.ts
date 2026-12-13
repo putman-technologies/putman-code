@@ -42,6 +42,7 @@ export const requestLyd = Effect.fn("Lyd.request")(function* (action: AssistantA
     ).pipe(
       Effect.mapError(
         () =>
+          // oxlint-disable-next-line t3code/require-error-cause -- RPC wire error with no cause field; the message is the user-facing reason.
           new WorkspacePageError({
             message: "Lyd could not install its worker in the VPS user's home.",
           }),
@@ -50,6 +51,7 @@ export const requestLyd = Effect.fn("Lyd.request")(function* (action: AssistantA
   }
   const input = yield* encodeAction(action).pipe(
     Effect.mapError(
+      // oxlint-disable-next-line t3code/require-error-cause -- RPC wire error with no cause field; the message is the user-facing reason.
       () => new WorkspacePageError({ message: "Lyd could not encode this request." }),
     ),
   );
@@ -64,6 +66,7 @@ export const requestLyd = Effect.fn("Lyd.request")(function* (action: AssistantA
     .pipe(
       Effect.mapError(
         () =>
+          // oxlint-disable-next-line t3code/require-error-cause -- RPC wire error with no cause field; the message is the user-facing reason.
           new WorkspacePageError({
             message: "The Lyd worker could not be reached. Check the VPS connection.",
           }),
@@ -80,6 +83,7 @@ export const requestLyd = Effect.fn("Lyd.request")(function* (action: AssistantA
   }
   return yield* decodeState(reply.stdout).pipe(
     Effect.mapError(
+      // oxlint-disable-next-line t3code/require-error-cause -- RPC wire error with no cause field; the message is the user-facing reason.
       () => new WorkspacePageError({ message: "The VPS returned an unreadable Lyd response." }),
     ),
   );

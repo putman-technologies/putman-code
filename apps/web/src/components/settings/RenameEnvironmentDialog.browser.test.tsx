@@ -10,7 +10,7 @@ import {
   ensureClientSettingsHydrated,
   useClientSettings,
 } from "~/hooks/useSettings";
-import { RenameEnvironmentDialog } from "./RenameEnvironmentDialog";
+import { RenameEnvironmentOnDeviceDialog } from "./RenameEnvironmentDialog";
 
 const environmentId = EnvironmentId.make("vps");
 function Row() {
@@ -22,7 +22,7 @@ function Row() {
     <>
       <button onClick={() => setEditing(true)}>{displayName ?? "putman-t3"}</button>
       {editing && (
-        <RenameEnvironmentDialog
+        <RenameEnvironmentOnDeviceDialog
           environmentId={environmentId}
           hostLabel="putman-t3"
           displayName={displayName}

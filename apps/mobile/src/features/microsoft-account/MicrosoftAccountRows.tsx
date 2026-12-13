@@ -27,7 +27,7 @@ export function MicrosoftAccountRows() {
     try {
       await phoneProfileAction(kind);
       setConnected(kind !== "disconnect");
-      if (kind !== "disconnect") setFeedback(gt("Settings synced"));
+      if (kind !== "disconnect") setFeedback(gt`Settings synced`);
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : String(error));
       const status = await phoneAccountStatus().catch(() => null);
@@ -37,17 +37,17 @@ export function MicrosoftAccountRows() {
   }
   return (
     <View>
-      <SettingsSection title={gt("Microsoft 365")}>
+      <SettingsSection title={gt`Microsoft 365`}>
         <SettingsRow
           icon="arrow.clockwise"
-          label={connected ? gt("Sync now") : gt("Sign in with Microsoft 365")}
+          label={connected ? gt`Sync now` : gt`Sign in with Microsoft 365`}
           disabled={busy}
           onPress={() => void act(connected ? "sync" : "begin")}
         />
         {connected && (
           <SettingsRow
             icon="arrow.clockwise"
-            label={gt("Sign out")}
+            label={gt`Sign out`}
             onPress={() => void act("disconnect")}
             disabled={busy}
           />

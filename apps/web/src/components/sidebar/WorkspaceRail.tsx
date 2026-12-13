@@ -31,7 +31,7 @@ export function WorkspaceRail() {
   }
   const links = [
     {
-      label: gt("Projects"),
+      label: gt`Projects`,
       icon: LayersIcon,
       active:
         inProjectThread ||
@@ -41,13 +41,13 @@ export function WorkspaceRail() {
       click: () => follow(() => void home()),
     },
     {
-      label: gt("Second Brain"),
+      label: gt`Second Brain`,
       icon: BrainIcon,
       active: path === "/second-brain",
       click: () => follow(() => void navigate({ to: "/second-brain" })),
     },
     {
-      label: gt("Server Status"),
+      label: gt`Server Status`,
       icon: ServerIcon,
       active: path === "/server-status",
       click: () => follow(() => void navigate({ to: "/server-status" })),
@@ -55,7 +55,7 @@ export function WorkspaceRail() {
     ...(isElectron
       ? [
           {
-            label: gt("Open Lyd"),
+            label: gt`Open Lyd`,
             icon: MessageCircleIcon,
             active: path === "/lyd",
             click: () => follow(() => void navigate({ to: "/lyd" })),
@@ -63,7 +63,7 @@ export function WorkspaceRail() {
         ]
       : []),
     {
-      label: gt("Tasks"),
+      label: gt`Tasks`,
       icon: PanelsTopLeftIcon,
       active: path === "/tasks" || (!isElectron && linearIssues),
       click: () => follow(() => void navigate({ to: "/tasks" })),
@@ -71,7 +71,7 @@ export function WorkspaceRail() {
   ];
   return (
     <nav
-      aria-label={gt("Workspace navigation")}
+      aria-label={gt`Workspace navigation`}
       className="flex w-12 shrink-0 flex-col items-center gap-1.5 border-r border-sidebar-border px-1 pt-2 text-sidebar-foreground"
     >
       {links.map(({ label, icon: Icon, active, click }) => (

@@ -72,7 +72,7 @@ export default function BrainPage() {
     if (
       dirty.current &&
       !(await ensureLocalApi().dialogs.confirm(
-        [gt("Discard unsaved changes?"), gt("Your edits to this note are not saved.")].join("\n"),
+        [gt`Discard unsaved changes?`, gt`Your edits to this note are not saved.`].join("\n"),
         { variant: "destructive" },
       ))
     )
@@ -99,15 +99,8 @@ export default function BrainPage() {
     if (!project) return;
     const confirmed = await ensureLocalApi().dialogs.confirm(
       [
-        gt("Clear Second Brain for {project}?", { project: project.title }),
-        gt(
-          "This deletes its saved chats, copied files and notes on {environment}. Chats in the project do not change.",
-          {
-            environment:
-              environments.find((e) => e.environmentId === project.environmentId)?.label ??
-              gt("this server"),
-          },
-        ),
+        gt`Clear Second Brain for ${{ project: project.title }}?`,
+        gt`This deletes its saved chats, copied files and notes on ${{ environment: environments.find((e) => e.environmentId === project.environmentId)?.label ?? gt`this server` }}. Chats in the project do not change.`,
       ].join("\n"),
       { variant: "destructive" },
     );
@@ -121,7 +114,7 @@ export default function BrainPage() {
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: gt("Could not clear Second Brain"),
+            title: gt`Could not clear Second Brain`,
             description: secondBrainErrorMessage(squashAtomCommandFailure(result), m),
           }),
         );
@@ -132,16 +125,16 @@ export default function BrainPage() {
   };
 
   return (
-    <SidebarInset aria-label={gt("Second Brain")} className="h-dvh min-w-0 overflow-hidden">
+    <SidebarInset aria-label={gt`Second Brain`} className="h-dvh min-w-0 overflow-hidden">
       <WorkspacePageHeader electron={isElectron} className="border-b border-border">
         <BrainIcon className="size-4" />
-        <h1 className="text-sm font-semibold">{gt("Second Brain")}</h1>
+        <h1 className="text-sm font-semibold">{gt`Second Brain`}</h1>
       </WorkspacePageHeader>
       {project ? (
         <>
           <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
             <select
-              aria-label={gt("Project")}
+              aria-label={gt`Project`}
               className="h-7 max-w-60 rounded-md border border-input bg-background px-2 text-sm"
               value={current}
               onChange={(event) => void go({ project: event.target.value, item: null }, view)}
@@ -153,7 +146,7 @@ export default function BrainPage() {
               ))}
             </select>
             <ToggleGroup
-              aria-label={gt("Second Brain view")}
+              aria-label={gt`Second Brain view`}
               variant="segmented"
               value={query ? [] : [view]}
               onValueChange={(next) => {
@@ -161,8 +154,8 @@ export default function BrainPage() {
                   void go({ project: current, item }, next[0]);
               }}
             >
-              <Toggle value="library">{gt("Library")}</Toggle>
-              <Toggle value="map">{gt("Map")}</Toggle>
+              <Toggle value="library">{gt`Library`}</Toggle>
+              <Toggle value="map">{gt`Map`}</Toggle>
             </ToggleGroup>
             <form
               role="search"
@@ -180,8 +173,8 @@ export default function BrainPage() {
                   size="sm"
                   type="search"
                   maxLength={512}
-                  aria-label={gt("Search all projects")}
-                  placeholder={gt("Search all projects")}
+                  aria-label={gt`Search all projects`}
+                  placeholder={gt`Search all projects`}
                   value={draft}
                   onChange={(event) => {
                     setDraft(event.target.value);
@@ -193,7 +186,7 @@ export default function BrainPage() {
             <Button
               size="icon-sm"
               variant="ghost-destructive"
-              aria-label={gt("Clear Second Brain")}
+              aria-label={gt`Clear Second Brain`}
               disabled={!canClear || !supportsNotes(project)}
               onClick={() => void clear()}
             >
@@ -227,15 +220,13 @@ export default function BrainPage() {
         <Empty>
           <EmptyHeader>
             <BrainIcon className="mx-auto mb-2 size-8 text-muted-foreground" aria-hidden />
-            <EmptyTitle>{gt("Second Brain is off for every project")}</EmptyTitle>
+            <EmptyTitle>{gt`Second Brain is off for every project`}</EmptyTitle>
             <EmptyDescription>
-              {gt(
-                "Turn on “Save this project to Second Brain” in a project's settings. Its chats and attached files are saved here, and you can write linked notes and explore them on a map.",
-              )}
+              {gt`Turn on “Save this project to Second Brain” in a project's settings. Its chats and attached files are saved here, and you can write linked notes and explore them on a map.`}
             </EmptyDescription>
             <div className="mt-4 flex justify-center">
               <Button size="sm" onClick={() => void navigate({ to: "/settings/projects" })}>
-                {gt("Open project settings")}
+                {gt`Open project settings`}
               </Button>
             </div>
           </EmptyHeader>
@@ -264,7 +255,7 @@ function ProjectBrain({
     <div className="min-h-0 flex-1 overflow-auto scrollbar-gutter-both">
       <div className="mx-auto grid w-full max-w-3xl gap-5 px-5 py-5">
         <p className="text-sm text-muted-foreground">
-          {gt("Update PutmanCode on this project's server to use notes, the map and search.")}
+          {gt`Update PutmanCode on this project's server to use notes, the map and search.`}
         </p>
         <BrainEntries environmentId={props.project.environmentId} projectId={props.project.id} />
       </div>
@@ -291,7 +282,7 @@ function ProjectBrainGraph({
   if (result._tag === "Initial")
     return (
       <p role="status" className="p-6 text-sm text-muted-foreground">
-        {gt("Loading Second Brain…")}
+        {gt`Loading Second Brain…`}
       </p>
     );
   if (result._tag === "Failure")
@@ -299,7 +290,7 @@ function ProjectBrainGraph({
       <div role="alert" className="p-6 text-sm">
         {secondBrainErrorMessage(Cause.squash(result.cause), m)}{" "}
         <Button variant="ghost" size="sm" onClick={() => registry.refresh(atom)}>
-          {gt("Retry")}
+          {gt`Retry`}
         </Button>
       </div>
     );

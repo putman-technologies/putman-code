@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalFetch:off - Exercise the native callback with a real HTTP browser request and verify the PKCE digest.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-fetch -- Exercise the native callback with a real HTTP browser request and verify the PKCE digest.
 import { expect, it } from "vite-plus/test";
 import * as NodeCrypto from "node:crypto";
 import { microsoftLoopback } from "./MicrosoftLoopback.ts";

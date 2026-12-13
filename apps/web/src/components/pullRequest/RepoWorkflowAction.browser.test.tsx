@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-mock-soup-in-tests -- PutmanCode test written before this rule; port it to an app-flow harness.
 import "~/index.css";
 import { EnvironmentId, ProjectId } from "@t3tools/contracts";
 import { createRef } from "react";

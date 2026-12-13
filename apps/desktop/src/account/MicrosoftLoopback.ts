@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off globalTimers:off - A native login owns a bounded loopback listener.
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-timers -- A native login owns a bounded loopback listener.
 import * as NodeHttp from "node:http";
 import * as NodeCrypto from "node:crypto";
 import type * as NodeNet from "node:net";

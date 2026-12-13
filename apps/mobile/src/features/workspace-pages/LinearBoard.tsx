@@ -26,22 +26,22 @@ export function WorkspacePageRail() {
   }[] = [
     {
       name: "server.rack",
-      label: gt("Server Status"),
+      label: gt`Server Status`,
       onPress: () => openSettings(nav, "SettingsServerStatus"),
     },
     {
       name: "brain",
-      label: gt("Second Brain"),
+      label: gt`Second Brain`,
       onPress: () => openSettings(nav, "SettingsSecondBrain"),
     },
     {
       name: "ellipsis.bubble",
-      label: gt("Open Lyd"),
+      label: gt`Open Lyd`,
       onPress: () => openSettings(nav, "SettingsLyd"),
     },
     {
       name: "square.split.2x1",
-      label: gt("Tasks"),
+      label: gt`Tasks`,
       onPress: () => openSettings(nav, "SettingsLinearBoard"),
     },
   ];
@@ -86,7 +86,7 @@ export function LinearBoardRouteScreen() {
         setEditing(Boolean(incoming));
       })
       .catch(() => {
-        if (current) setError(gt("Could not load the saved board."));
+        if (current) setError(gt`Could not load the saved board.`);
       })
       .finally(() => {
         if (current) setReady(true);
@@ -99,7 +99,7 @@ export function LinearBoardRouteScreen() {
   async function save() {
     const url = linearBoardUrl(draft);
     if (!url) {
-      setError(gt("Paste an HTTPS board link from linear.app."));
+      setError(gt`Paste an HTTPS board link from linear.app.`);
       return;
     }
     try {
@@ -108,18 +108,18 @@ export function LinearBoardRouteScreen() {
       setError("");
       setEditing(false);
     } catch {
-      setError(gt("Could not save the board on this device."));
+      setError(gt`Could not save the board on this device.`);
     }
   }
 
   return (
     <SettingsScreen
-      title={gt("Tasks")}
+      title={gt`Tasks`}
       actions={
         board && !editing
           ? [
               {
-                accessibilityLabel: gt("Change board"),
+                accessibilityLabel: gt`Change board`,
                 icon: "pencil",
                 onPress: () => {
                   setDraft(board);
@@ -137,19 +137,19 @@ export function LinearBoardRouteScreen() {
         <BoardView key={board} url={board} />
       ) : (
         <ScreenScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="gap-4 p-4">
-          <AppText>{gt("Linear board URL")}</AppText>
+          <AppText>{gt`Linear board URL`}</AppText>
           <AppTextInput
             value={draft}
             onChangeText={setDraft}
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="url"
-            accessibilityLabel={gt("Linear board URL")}
+            accessibilityLabel={gt`Linear board URL`}
             placeholder="https://linear.app/…"
           />
           {Boolean(error) && <AppText accessibilityRole="alert">{error}</AppText>}
-          <Button label={gt("Save and open")} onPress={() => void save()} />
-          {board && <Button label={gt("Cancel")} onPress={() => setEditing(false)} />}
+          <Button label={gt`Save and open`} onPress={() => void save()} />
+          {board && <Button label={gt`Cancel`} onPress={() => setEditing(false)} />}
         </ScreenScrollView>
       )}
     </SettingsScreen>
@@ -163,9 +163,9 @@ function BoardView({ url }: { url: string }) {
   if (failed)
     return (
       <View className="flex-1 items-center justify-center gap-4">
-        <AppText accessibilityRole="alert">{gt("Could not load the board.")}</AppText>
+        <AppText accessibilityRole="alert">{gt`Could not load the board.`}</AppText>
         <Button
-          label={gt("Retry")}
+          label={gt`Retry`}
           onPress={() => {
             setUri(url);
             setFailed(false);

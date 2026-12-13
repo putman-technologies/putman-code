@@ -5,6 +5,7 @@ import {
   mergePortableProfile,
   sameProfileValue,
 } from "@t3tools/shared/microsoftProfile";
+import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Option from "effect/Option";
 import { AsyncResult } from "effect/reactivity";
@@ -13,7 +14,7 @@ import * as SecureStore from "expo-secure-store";
 import { File, Paths } from "expo-file-system";
 import { environmentCatalog } from "../../connection/catalog";
 import { appAtomRegistry } from "../../state/atom-registry";
-import { mobilePreferencesAtom, updateMobilePreferencesAtom } from "../../state/preferences";
+import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
 import { MOBILE_THEME_IDS, type MobileThemeId } from "../../lib/mobileTheme";
 
 const key = "putmancode.365.session";
@@ -83,7 +84,8 @@ async function sync(fresh: boolean) {
       ? { themeMode: merged.appearance }
       : {}),
   };
-  if (Object.keys(changes).length) appAtomRegistry.set(updateMobilePreferencesAtom, changes);
+  if (Object.keys(changes).length)
+    Effect.runFork(saveMobilePreferences.run(appAtomRegistry, changes).pipe(Effect.ignore));
   if (!sameProfileValue(prev, merged)) cache().write(JSON.stringify(merged));
 }
 let queue: Promise<unknown> = Promise.resolve();

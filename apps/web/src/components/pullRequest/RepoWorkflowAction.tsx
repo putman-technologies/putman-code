@@ -81,13 +81,13 @@ export function RepoWorkflowAction({
     if (result._tag === "Success") return result.value;
     const message = readableFailure(
       squashAtomCommandFailure(result),
-      gt("Check your GitHub Actions access and try again."),
+      gt`Check your GitHub Actions access and try again.`,
     );
     setError(message);
     if (action.kind === "run")
       toastManager.add({
         type: "error",
-        title: gt("Workflow could not be started"),
+        title: gt`Workflow could not be started`,
         description: message,
       });
   };
@@ -97,15 +97,13 @@ export function RepoWorkflowAction({
     setCatalog(null);
     setValues({});
     setId(config?.id ?? null);
-    setLabel(config?.label ?? gt("Deploy"));
+    setLabel(config?.label ?? gt`Deploy`);
     const reply = await request({ kind: "list" });
     if (reply?.kind !== "list") return;
     setCatalog(reply);
     const workflow = reply.workflows.find((w) => w.id === config?.id);
     if (next === "run" && !workflow)
-      setError(
-        gt("The saved workflow is unavailable. Choose another in Configure workflow button."),
-      );
+      setError(gt`The saved workflow is unavailable. Choose another in Configure workflow button.`);
     if (workflow) setValues(initialInputs(workflow, reply.mergeSha));
   };
   useImperativeHandle(ref, () => ({
@@ -120,9 +118,9 @@ export function RepoWorkflowAction({
     setValues({});
     toastManager.add({
       type: "success",
-      title: gt("Workflow started on {branch}", { branch: result.base }),
+      title: gt`Workflow started on ${{ branch: result.base }}`,
       actionProps: {
-        children: gt("Open workflow"),
+        children: gt`Open workflow`,
         onClick: () => void readLocalApi()?.shell.openExternal(result.url),
       },
     });
@@ -155,7 +153,7 @@ export function RepoWorkflowAction({
         <DialogPopup className="max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {mode === "configure" ? gt("Configure workflow button") : config?.label}
+              {mode === "configure" ? gt`Configure workflow button` : config?.label}
             </DialogTitle>
           </DialogHeader>
           <DialogPanel>
@@ -163,7 +161,7 @@ export function RepoWorkflowAction({
               {mode === "configure" && (
                 <>
                   <label className="grid gap-1 text-sm">
-                    {gt("Button label")}
+                    {gt`Button label`}
                     <Input
                       value={label}
                       maxLength={32}
@@ -171,14 +169,14 @@ export function RepoWorkflowAction({
                     />
                   </label>
                   <div className="grid gap-1 text-sm">
-                    <span>{gt("GitHub workflow")}</span>
+                    <span>{gt`GitHub workflow`}</span>
                     <Select
                       modal={false}
                       value={String(id ?? "")}
                       onValueChange={(v) => setId(Number(v))}
                     >
-                      <SelectTrigger aria-label={gt("GitHub workflow")}>
-                        {selected?.name ?? gt("Choose a workflow")}
+                      <SelectTrigger aria-label={gt`GitHub workflow`}>
+                        {selected?.name ?? gt`Choose a workflow`}
                       </SelectTrigger>
                       <SelectPopup>
                         {catalog?.workflows.map((w) => (
@@ -191,17 +189,15 @@ export function RepoWorkflowAction({
                   </div>
                   {catalog && catalog.workflows.length === 0 && (
                     <p className="text-sm text-muted-foreground">
-                      {gt("This branch has no active workflows with a workflow_dispatch trigger.")}
+                      {gt`This branch has no active workflows with a workflow_dispatch trigger.`}
                     </p>
                   )}
                 </>
               )}
-              {busy && !catalog && <p role="status">{gt("Loading workflows…")}</p>}
+              {busy && !catalog && <p role="status">{gt`Loading workflows…`}</p>}
               {catalog && (
                 <p className="text-sm text-muted-foreground">
-                  {gt("Runs on the latest commit of {branch} after merge.", {
-                    branch: catalog.base,
-                  })}
+                  {gt`Runs on the latest commit of ${{ branch: catalog.base }} after merge.`}
                 </p>
               )}
               {mode === "run" &&
@@ -224,7 +220,7 @@ export function RepoWorkflowAction({
                           onValueChange={(v) => change(String(v ?? ""))}
                         >
                           <SelectTrigger aria-label={f.name}>
-                            {values[f.name] || gt("Choose an option")}
+                            {values[f.name] || gt`Choose an option`}
                           </SelectTrigger>
                           <SelectPopup>
                             {(f.type === "boolean" ? ["true", "false"] : f.options).map((value) => (
@@ -263,7 +259,7 @@ export function RepoWorkflowAction({
                       setMode(null);
                     }}
                   >
-                    {gt("Remove button")}
+                    {gt`Remove button`}
                   </Button>
                 )}
                 <Button
@@ -279,7 +275,7 @@ export function RepoWorkflowAction({
                     }
                   }}
                 >
-                  {gt("Save")}
+                  {gt`Save`}
                 </Button>
               </>
             ) : (
@@ -300,7 +296,7 @@ export function RepoWorkflowAction({
                     );
                 }}
               >
-                {gt("Run workflow")}
+                {gt`Run workflow`}
               </Button>
             )}
           </DialogFooter>

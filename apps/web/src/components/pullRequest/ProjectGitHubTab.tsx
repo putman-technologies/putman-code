@@ -74,7 +74,7 @@ function ChangeSummary({
         {pull.headBranch} → {pull.baseBranch}
       </p>
       <Button size="sm" onClick={() => review(pull, true)}>
-        {gt("Review changes")}
+        {gt`Review changes`}
       </Button>
     </div>
   );
@@ -129,30 +129,30 @@ function ProjectChanges({ scope, status }: { scope: Scope; status: ProjectGitHub
   return (
     <div className="space-y-7">
       <section className="space-y-2">
-        <h2 className="text-lg font-semibold">{gt("Needs your attention")}</h2>
+        <h2 className="text-lg font-semibold">{gt`Needs your attention`}</h2>
         {status.open === null ? (
-          <p role="status">{gt("Pull requests unavailable")}</p>
+          <p role="status">{gt`Pull requests unavailable`}</p>
         ) : blocked.length === 0 ? (
-          <p className="text-muted-foreground">{gt("Nothing needs your attention.")}</p>
+          <p className="text-muted-foreground">{gt`Nothing needs your attention.`}</p>
         ) : (
           <ul className="divide-y rounded-lg border">
             {blocked.map((p) => {
               const failing = p.checksState === "failing";
               const reason = failing
-                ? gt("CI failed")
+                ? gt`CI failed`
                 : p.mergeability === "conflicting"
-                  ? gt("Resolve merge conflicts")
+                  ? gt`Resolve merge conflicts`
                   : p.reviewDecision === "changes-requested"
-                    ? gt("Changes requested")
+                    ? gt`Changes requested`
                     : p.viewerReviewRequested
-                      ? gt("Ready for your review")
+                      ? gt`Ready for your review`
                       : p.reviewDecision === "review-required"
-                        ? gt("Waiting for approval")
+                        ? gt`Waiting for approval`
                         : p.checksState === "pending"
-                          ? gt("CI running")
+                          ? gt`CI running`
                           : p.reviewDecision === "approved"
-                            ? gt("Approved")
-                            : gt("Ready to merge");
+                            ? gt`Approved`
+                            : gt`Ready to merge`;
               const failedUrl = httpsWebUrl(p.url) ? p.url + "/checks" : null;
               return (
                 <li key={p.url} className="flex flex-wrap items-center gap-3 p-3">
@@ -175,7 +175,7 @@ function ProjectChanges({ scope, status }: { scope: Scope; status: ProjectGitHub
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      {gt("Open failed check")}
+                      {gt`Open failed check`}
                     </a>
                   ) : (
                     <Button
@@ -183,9 +183,7 @@ function ProjectChanges({ scope, status }: { scope: Scope; status: ProjectGitHub
                       variant="outline"
                       onClick={() => review(p, p.reviewDecision !== "approved")}
                     >
-                      {p.reviewDecision === "approved"
-                        ? gt("Review and merge")
-                        : gt("Review changes")}
+                      {p.reviewDecision === "approved" ? gt`Review and merge` : gt`Review changes`}
                     </Button>
                   )}
                 </li>
@@ -199,16 +197,16 @@ function ProjectChanges({ scope, status }: { scope: Scope; status: ProjectGitHub
             to="/pull-requests"
             search={{ ...scope, state: "open", involvement: "all" }}
           >
-            {gt("View all pull requests")}
+            {gt`View all pull requests`}
           </Link>
         )}
       </section>
       <section className="space-y-2">
-        <h2 className="text-lg font-semibold">{gt("What changed")}</h2>
+        <h2 className="text-lg font-semibold">{gt`What changed`}</h2>
         {chosen ? (
           <div className="space-y-3 rounded-lg border p-4">
             <select
-              aria-label={gt("Pull request")}
+              aria-label={gt`Pull request`}
               className="w-full rounded border bg-background p-2 text-sm"
               value={chosen.url}
               onChange={(e) => setSelected(e.target.value)}
@@ -223,16 +221,16 @@ function ProjectChanges({ scope, status }: { scope: Scope; status: ProjectGitHub
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">
-            {status.open === null ? gt("Pull requests unavailable") : gt("No open pull requests")}
+            {status.open === null ? gt`Pull requests unavailable` : gt`No open pull requests`}
           </p>
         )}
       </section>
       <section className="space-y-2">
-        <h2 className="text-lg font-semibold">{gt("What’s live?")}</h2>
+        <h2 className="text-lg font-semibold">{gt`What’s live?`}</h2>
         {prod ? (
           <div className="space-y-2 rounded-lg border p-4">
             <div className="font-medium">
-              {gt("Deployed")} ·{" "}
+              {gt`Deployed`} ·{" "}
               <a
                 href={"https://" + prod.host + "/" + prod.repository + "/commit/" + prod.revision}
                 target="_blank"
@@ -247,10 +245,10 @@ function ProjectChanges({ scope, status }: { scope: Scope; status: ProjectGitHub
             </p>
             {last && last !== prod && (
               <p className="text-xs">
-                {gt("Latest deployment attempt")} · {last.state} · {last.revision.slice(0, 12)}
+                {gt`Latest deployment attempt`} · {last.state} · {last.revision.slice(0, 12)}
               </p>
             )}
-            <h3 className="pt-2 text-sm font-medium">{gt("Merged since production")}</h3>
+            <h3 className="pt-2 text-sm font-medium">{gt`Merged since production`}</h3>
             {range ? (
               <>
                 {Array.from(merges, ([n, title]) => (
@@ -276,20 +274,20 @@ function ProjectChanges({ scope, status }: { scope: Scope; status: ProjectGitHub
                   .filter((c) => !c.pulls.length)
                   .map((c) => (
                     <div key={c.sha} className="text-sm">
-                      {gt("Direct commit")} · {c.title} · <code>{c.sha.slice(0, 8)}</code>
+                      {gt`Direct commit`} · {c.title} · <code>{c.sha.slice(0, 8)}</code>
                     </div>
                   ))}
-                {!range.length && <p className="text-sm">{gt("Production is up to date.")}</p>}
+                {!range.length && <p className="text-sm">{gt`Production is up to date.`}</p>}
               </>
             ) : (
-              <p className="text-sm">{gt("The production comparison is unavailable.")}</p>
+              <p className="text-sm">{gt`The production comparison is unavailable.`}</p>
             )}
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">
             {status.production === null
-              ? gt("Deployment status unavailable")
-              : gt("No confirmed production deployment.")}
+              ? gt`Deployment status unavailable`
+              : gt`No confirmed production deployment.`}
           </p>
         )}
       </section>
@@ -319,12 +317,12 @@ export function ProjectGitHubTab(scope: Scope) {
             className="text-sm text-primary hover:underline"
             search={{ ...scope, involvement: "all", state: "open" }}
           >
-            {gt("Pull requests")}
+            {gt`Pull requests`}
           </Link>
           <Button
             size="icon-sm"
             variant="ghost"
-            aria-label={gt("Refresh")}
+            aria-label={gt`Refresh`}
             onClick={() => appAtomRegistry.refresh(query)}
           >
             <RefreshCwIcon />
@@ -337,7 +335,7 @@ export function ProjectGitHubTab(scope: Scope) {
             <ProjectChanges key={JSON.stringify(scope)} scope={scope} status={result.value} />
           ) : (
             <p role="status">
-              {result._tag === "Initial" ? gt("Loading…") : gt("Project status unavailable")}
+              {result._tag === "Initial" ? gt`Loading…` : gt`Project status unavailable`}
             </p>
           )}
         </div>

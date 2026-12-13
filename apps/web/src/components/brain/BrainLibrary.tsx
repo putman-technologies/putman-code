@@ -22,7 +22,7 @@ import {
   type SecondBrainLink,
 } from "@t3tools/shared/secondBrainLinks";
 import { useNavigate } from "@tanstack/react-router";
-import { useGT, useMessages } from "gt-react";
+import { part, plural, useGT, useMessages } from "gt-react";
 import { ExternalLinkIcon, FilePlusIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useContext, useState, type ReactNode } from "react";
 
@@ -137,28 +137,28 @@ export function BrainLibrary(props: LibraryProps) {
   return (
     <div className="flex min-h-0 flex-1 flex-col md:flex-row">
       <nav
-        aria-label={gt("Second Brain contents")}
+        aria-label={gt`Second Brain contents`}
         className="grid max-h-[38dvh] shrink-0 content-start gap-3 overflow-auto border-b border-border p-2 md:max-h-none md:w-64 md:border-e md:border-b-0"
       >
         {section(
-          gt("Notes"),
+          gt`Notes`,
           byKind("note"),
-          gt("No notes yet."),
+          gt`No notes yet.`,
           <Button
             size="icon-xs"
             variant="ghost"
-            aria-label={gt("New note")}
+            aria-label={gt`New note`}
             onClick={() => onSelect({ kind: "new", title: "", body: "" })}
           >
             <PlusIcon />
           </Button>,
         )}
-        {section(gt("Chats"), byKind("chat"), gt("Chats in this project appear here once saved."))}
-        {section(gt("Files"), byKind("file"), gt("Files attached in chats appear here."))}
+        {section(gt`Chats`, byKind("chat"), gt`Chats in this project appear here once saved.`)}
+        {section(gt`Files`, byKind("file"), gt`Files attached in chats appear here.`)}
         {section(
-          gt("Tags"),
+          gt`Tags`,
           byKind("tag").toSorted((a, b) => b.count - a.count),
-          gt("Add #tags to notes to group them."),
+          gt`Add #tags to notes to group them.`,
         )}
       </nav>
       <main className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -217,16 +217,14 @@ function BrainOverview({
     return (
       <Empty>
         <EmptyHeader>
-          <EmptyTitle>{gt("Nothing saved yet")}</EmptyTitle>
+          <EmptyTitle>{gt`Nothing saved yet`}</EmptyTitle>
           <EmptyDescription>
-            {gt(
-              "New chats in this project are saved here as they happen. Write a note to keep what matters, link notes with [[Note title]], and group them with #tags.",
-            )}
+            {gt`New chats in this project are saved here as they happen. Write a note to keep what matters, link notes with [[Note title]], and group them with #tags.`}
           </EmptyDescription>
           <div className="mt-4 flex justify-center">
             <Button size="sm" onClick={newNote}>
               <FilePlusIcon />
-              {gt("Create first note")}
+              {gt`Create first note`}
             </Button>
           </div>
         </EmptyHeader>
@@ -237,32 +235,38 @@ function BrainOverview({
       <div className="mx-auto grid w-full max-w-3xl gap-6 px-5 py-6">
         <div className="flex flex-wrap items-center gap-2">
           <p className="me-auto text-sm text-muted-foreground">
-            {gt(
-              "{notes, plural, one {# note} other {# notes}} · {chats, plural, one {# saved chat} other {# saved chats}}",
+            {gt`${plural(
+              { count: notes.length },
               {
-                notes: notes.length,
-                chats: chats.length,
+                one: part`${{ count: notes.length }} note`,
+                other: part`${{ count: notes.length }} notes`,
               },
-            )}
+            )} · ${plural(
+              { count: chats.length },
+              {
+                one: part`${{ count: chats.length }} saved chat`,
+                other: part`${{ count: chats.length }} saved chats`,
+              },
+            )}`}
           </p>
           <Button size="sm" variant="outline" onClick={onShowMap}>
-            {gt("Open map")}
+            {gt`Open map`}
           </Button>
           <Button size="sm" onClick={newNote}>
             <FilePlusIcon />
-            {gt("New note")}
+            {gt`New note`}
           </Button>
         </div>
         {graph.truncated ? (
           <p className="text-sm text-muted-foreground">
-            {gt("Only the most recent chats and files are listed. Search finds older ones.")}
+            {gt`Only the most recent chats and files are listed. Search finds older ones.`}
           </p>
         ) : null}
         {notes.length > 0 ? (
-          <BrainNodeList title={gt("Recent notes")} nodes={notes.slice(0, 8)} onOpen={open} />
+          <BrainNodeList title={gt`Recent notes`} nodes={notes.slice(0, 8)} onOpen={open} />
         ) : null}
         {chats.length > 0 ? (
-          <BrainNodeList title={gt("Recent chats")} nodes={chats.slice(0, 8)} onOpen={open} />
+          <BrainNodeList title={gt`Recent chats`} nodes={chats.slice(0, 8)} onOpen={open} />
         ) : null}
       </div>
     </div>
@@ -338,47 +342,46 @@ function BrainNodeView({
               }
             >
               <ExternalLinkIcon />
-              {gt("Open chat")}
+              {gt`Open chat`}
             </Button>
           ) : null}
           <Button size="sm" variant="outline" onClick={newNote}>
             <FilePlusIcon />
-            {gt("New note from this")}
+            {gt`New note from this`}
           </Button>
         </header>
         {item.kind === "chat" && node.missing ? (
           <p className="text-sm text-muted-foreground">
-            {gt(
-              "This chat was deleted or is not in this project. Its saved entries stay until you delete them.",
-            )}
+            {gt`This chat was deleted or is not in this project. Its saved entries stay until you delete them.`}
           </p>
         ) : null}
         {item.kind === "file" ? (
           <p className="text-sm text-muted-foreground">
             {node.missing
-              ? gt("No copy of this file is saved. Attach it to a chat in this project to keep it.")
-              : gt(
-                  "{count, plural, one {# saved copy} other {# saved copies}} on this project's server.",
+              ? gt`No copy of this file is saved. Attach it to a chat in this project to keep it.`
+              : gt`${plural(
+                  { count: node.count },
                   {
-                    count: node.count,
+                    one: part`${{ count: node.count }} saved copy`,
+                    other: part`${{ count: node.count }} saved copies`,
                   },
-                )}
+                )} on this project's server.`}
           </p>
         ) : null}
         {referencedBy.length > 0 ? (
           <BrainNodeList
-            title={item.kind === "tag" ? gt("Notes") : gt("Linked from")}
+            title={item.kind === "tag" ? gt`Notes` : gt`Linked from`}
             nodes={referencedBy}
             onOpen={open}
           />
         ) : null}
         {item.kind === "file" && savedWith("source").length > 0 ? (
-          <BrainNodeList title={gt("Saved in")} nodes={savedWith("source")} onOpen={open} />
+          <BrainNodeList title={gt`Saved in`} nodes={savedWith("source")} onOpen={open} />
         ) : null}
         {item.kind === "chat" ? (
           <>
             {savedWith("target").length > 0 ? (
-              <BrainNodeList title={gt("Saved files")} nodes={savedWith("target")} onOpen={open} />
+              <BrainNodeList title={gt`Saved files`} nodes={savedWith("target")} onOpen={open} />
             ) : null}
             <BrainEntries
               environmentId={environmentId}
@@ -415,8 +418,8 @@ export function BrainEntries({
   const remove = async (entry: { kind: string; sourceId: string }) => {
     const confirmed = await ensureLocalApi().dialogs.confirm(
       [
-        gt("Delete this saved entry?"),
-        gt("Its saved file copies are deleted too. The chat itself does not change."),
+        gt`Delete this saved entry?`,
+        gt`Its saved file copies are deleted too. The chat itself does not change.`,
       ].join("\n"),
       { variant: "destructive" },
     );
@@ -426,7 +429,7 @@ export function BrainEntries({
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt("Could not delete the entry"),
+          title: gt`Could not delete the entry`,
           description: secondBrainErrorMessage(squashAtomCommandFailure(outcome), m),
         }),
       );
@@ -434,23 +437,23 @@ export function BrainEntries({
   if (result._tag === "Initial")
     return (
       <p role="status" className="text-sm text-muted-foreground">
-        {gt("Loading saved work…")}
+        {gt`Loading saved work…`}
       </p>
     );
   if (result._tag === "Failure")
     return (
       <div role="alert" className="text-sm">
-        {gt("Could not load saved work. Check the connection and VPS version.")}{" "}
+        {gt`Could not load saved work. Check the connection and VPS version.`}{" "}
         <Button variant="ghost" size="sm" onClick={() => registry.refresh(atom)}>
-          {gt("Retry")}
+          {gt`Retry`}
         </Button>
       </div>
     );
   return (
     <section className="grid gap-4">
-      <h2 className="text-xs font-medium text-muted-foreground">{gt("Saved entries")}</h2>
+      <h2 className="text-xs font-medium text-muted-foreground">{gt`Saved entries`}</h2>
       {result.value.entries.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{gt("No saved entries yet.")}</p>
+        <p className="text-sm text-muted-foreground">{gt`No saved entries yet.`}</p>
       ) : null}
       {result.value.entries.map((entry) => (
         <article
@@ -460,10 +463,10 @@ export function BrainEntries({
           <header className="flex items-center gap-3 text-sm">
             <strong className="me-auto">
               {entry.kind === "user"
-                ? gt("You")
+                ? gt`You`
                 : entry.kind === "assistant"
-                  ? gt("Assistant")
-                  : gt("Checkpoint")}
+                  ? gt`Assistant`
+                  : gt`Checkpoint`}
             </strong>
             <time dateTime={entry.recordedAt} className="text-muted-foreground">
               {new Date(entry.recordedAt).toLocaleString()}
@@ -471,7 +474,7 @@ export function BrainEntries({
             <Button
               size="icon-xs"
               variant="ghost-destructive"
-              aria-label={gt("Delete saved entry")}
+              aria-label={gt`Delete saved entry`}
               onClick={() => void remove({ kind: entry.kind, sourceId: entry.sourceId })}
             >
               <Trash2Icon />
@@ -485,18 +488,18 @@ export function BrainEntries({
               ))}
             </ul>
           ) : null}
-          {entry.filesPending ? <small>{gt("Saving files…")}</small> : null}
+          {entry.filesPending ? <small>{gt`Saving files…`}</small> : null}
         </article>
       ))}
-      <nav aria-label={gt("Saved entries")} className="flex gap-2">
+      <nav aria-label={gt`Saved entries`} className="flex gap-2">
         {offset > 0 ? (
           <Button variant="outline" size="sm" onClick={() => setOffset(Math.max(0, offset - 15))}>
-            {gt("Previous")}
+            {gt`Previous`}
           </Button>
         ) : null}
         {result.value.hasMore ? (
           <Button variant="outline" size="sm" onClick={() => setOffset(offset + 15)}>
-            {gt("Next")}
+            {gt`Next`}
           </Button>
         ) : null}
       </nav>

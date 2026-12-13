@@ -61,7 +61,7 @@ export function BrainNoteLoader({
   if (result._tag === "Initial")
     return (
       <p role="status" className="p-6 text-sm text-muted-foreground">
-        {gt("Loading note…")}
+        {gt`Loading note…`}
       </p>
     );
   if (result._tag === "Failure")
@@ -135,7 +135,7 @@ export function BrainNoteForm({
     });
     setBusy(false);
     if (result._tag === "Failure") {
-      if (!isAtomCommandInterrupted(result)) fail(gt("Could not save the note"), result);
+      if (!isAtomCommandInterrupted(result)) fail(gt`Could not save the note`, result);
       return;
     }
     const stored = result.value;
@@ -154,8 +154,8 @@ export function BrainNoteForm({
     if (isNew) return onDeleted();
     const confirmed = await ensureLocalApi().dialogs.confirm(
       [
-        gt("Delete “{title}”?", { title: base.title }),
-        gt("Links to it from other notes stay, so you can create it again."),
+        gt`Delete “${{ title: base.title }}”?`,
+        gt`Links to it from other notes stay, so you can create it again.`,
       ].join("\n"),
       { variant: "destructive" },
     );
@@ -164,7 +164,7 @@ export function BrainNoteForm({
     const result = await deleteNote({ environmentId, input: { projectId, noteId: saved.noteId } });
     setBusy(false);
     if (result._tag === "Failure") {
-      if (!isAtomCommandInterrupted(result)) fail(gt("Could not delete the note"), result);
+      if (!isAtomCommandInterrupted(result)) fail(gt`Could not delete the note`, result);
       return;
     }
     onDirtyChange(false);
@@ -186,7 +186,7 @@ export function BrainNoteForm({
   const nodesOf = (kind: SecondBrainGraphNode["kind"]) =>
     graph.nodes.filter((node) => node.kind === kind && !node.missing);
   const chatTitle = (threadId: string) =>
-    graph.nodes.find((node) => node.id === `chat:${threadId}`)?.label || gt("Untitled chat");
+    graph.nodes.find((node) => node.id === `chat:${threadId}`)?.label || gt`Untitled chat`;
   const linkLabel = (link: SecondBrainLink, alias: string | null) =>
     alias ??
     (link.kind === "tag"
@@ -214,35 +214,35 @@ export function BrainNoteForm({
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
         <Input
           className="min-w-48 flex-1"
-          aria-label={gt("Note title")}
-          placeholder={gt("Note title")}
+          aria-label={gt`Note title`}
+          placeholder={gt`Note title`}
           maxLength={200}
           readOnly={!canEdit}
           value={title}
           onChange={(event) => edit({ title: event.target.value })}
         />
         <ToggleGroup
-          aria-label={gt("Note view")}
+          aria-label={gt`Note view`}
           variant="segmented"
           value={[mode]}
           onValueChange={(next) => {
             if (next[0] === "write" || next[0] === "preview") setMode(next[0]);
           }}
         >
-          <Toggle value="write">{gt("Write")}</Toggle>
-          <Toggle value="preview">{gt("Preview")}</Toggle>
+          <Toggle value="write">{gt`Write`}</Toggle>
+          <Toggle value="preview">{gt`Preview`}</Toggle>
         </ToggleGroup>
         <Menu>
           <MenuTrigger render={<Button size="sm" variant="outline" disabled={!canEdit} />}>
             <LinkIcon />
-            {gt("Link")}
+            {gt`Link`}
           </MenuTrigger>
           <MenuPopup align="end" className="max-h-80 max-w-72">
             {(
               [
-                ["note", gt("Notes")],
-                ["chat", gt("Chats")],
-                ["file", gt("Files")],
+                ["note", gt`Notes`],
+                ["chat", gt`Chats`],
+                ["file", gt`Files`],
               ] as const
             ).map(([kind, label]) =>
               nodesOf(kind).length === 0 ? null : (
@@ -265,9 +265,7 @@ export function BrainNoteForm({
                           )
                         }
                       >
-                        <span className="min-w-0 truncate">
-                          {node.label || gt("Untitled chat")}
-                        </span>
+                        <span className="min-w-0 truncate">{node.label || gt`Untitled chat`}</span>
                       </MenuItem>
                     ))}
                 </MenuGroup>
@@ -280,12 +278,12 @@ export function BrainNoteForm({
           disabled={busy || !canEdit || !dirty || title.trim() === ""}
           onClick={() => void save()}
         >
-          {isNew ? gt("Create note") : gt("Save")}
+          {isNew ? gt`Create note` : gt`Save`}
         </Button>
         <Button
           size="icon-sm"
           variant="ghost-destructive"
-          aria-label={isNew ? gt("Discard note") : gt("Delete note")}
+          aria-label={isNew ? gt`Discard note` : gt`Delete note`}
           disabled={busy || (!isNew && !canEdit)}
           onClick={() => void remove()}
         >
@@ -296,16 +294,14 @@ export function BrainNoteForm({
         <div className="mx-auto grid w-full max-w-3xl gap-6 px-5 py-5">
           {isNew ? (
             <p className="text-sm text-muted-foreground">
-              {gt("This note does not exist yet. Create it to keep it.")}
+              {gt`This note does not exist yet. Create it to keep it.`}
             </p>
           ) : null}
           {mode === "write" ? (
             <textarea
               ref={textarea}
-              aria-label={gt("Note text")}
-              placeholder={gt(
-                "Write in Markdown. Link notes with [[Note title]], chats and files with Link, and add #tags.",
-              )}
+              aria-label={gt`Note text`}
+              placeholder={gt`Write in Markdown. Link notes with [[Note title]], chats and files with Link, and add #tags.`}
               className="min-h-[50vh] w-full resize-y rounded-lg border border-input bg-background p-3 font-mono text-sm leading-6 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
               readOnly={!canEdit}
               value={body}
@@ -319,10 +315,10 @@ export function BrainNoteForm({
               onOpenLink={onOpenLink}
             />
           ) : (
-            <p className="text-sm text-muted-foreground">{gt("This note is empty.")}</p>
+            <p className="text-sm text-muted-foreground">{gt`This note is empty.`}</p>
           )}
           {backlinks.length > 0 ? (
-            <BrainNodeList title={gt("Linked from")} nodes={backlinks} onOpen={onOpenNode} />
+            <BrainNodeList title={gt`Linked from`} nodes={backlinks} onOpen={onOpenNode} />
           ) : null}
         </div>
       </div>

@@ -57,7 +57,7 @@ function OpeningConversation({ host }: { host: string }) {
       <div className={styles.orbit} aria-hidden="true">
         <LydOrb />
       </div>
-      <h2 className="text-2xl font-medium tracking-tight">{gt("Opening your conversation")}</h2>
+      <h2 className="text-2xl font-medium tracking-tight">{gt`Opening your conversation`}</h2>
       <span className="max-w-full truncate font-mono text-xs text-muted-foreground">{host}</span>
     </div>
   );
@@ -95,10 +95,10 @@ export default function LydPage({ call = request }: { call?: Request }) {
   }
 
   return (
-    <SidebarInset className="h-dvh min-w-0 overflow-hidden" aria-label={gt("Lyd")}>
+    <SidebarInset className="h-dvh min-w-0 overflow-hidden" aria-label={gt`Lyd`}>
       <WorkspacePageHeader electron className="border-b border-border/60">
         <LydOrb small />
-        <h1 className="text-sm font-semibold tracking-tight">{gt("Lyd")}</h1>
+        <h1 className="text-sm font-semibold tracking-tight">{gt`Lyd`}</h1>
       </WorkspacePageHeader>
       <div className={cn(styles.workspace, "flex min-h-0 flex-1 flex-col")}>
         {host ? (
@@ -119,7 +119,7 @@ export default function LydPage({ call = request }: { call?: Request }) {
           <div className="flex min-h-0 flex-1 flex-col items-center justify-center-safe overflow-y-auto scrollbar-gutter-both px-5 py-10">
             <div className="mb-7 flex flex-col items-center gap-4">
               <LydOrb />
-              <h2 className="text-3xl font-medium tracking-tight">{gt("Connect Lyd")}</h2>
+              <h2 className="text-3xl font-medium tracking-tight">{gt`Connect Lyd`}</h2>
             </div>
             <form
               className="grid w-full max-w-sm gap-4 rounded-3xl border border-border bg-card p-6 shadow-sm"
@@ -135,7 +135,7 @@ export default function LydPage({ call = request }: { call?: Request }) {
                 </T>
               </p>
               <label className="grid gap-1 text-sm">
-                {gt("SSH host or alias")}
+                {gt`SSH host or alias`}
                 <Input
                   value={address}
                   list="personal-assistant-hosts"
@@ -150,7 +150,7 @@ export default function LydPage({ call = request }: { call?: Request }) {
                 </datalist>
               </label>
               <Button type="submit" disabled={busy || !isAssistantHost(address.trim())}>
-                {gt("Connect and install worker")}
+                {gt`Connect and install worker`}
               </Button>
               {failure && (
                 <p role="alert" className="text-sm text-destructive">
@@ -198,11 +198,11 @@ function Conversation({
       timeline.current.scrollTop = timeline.current.scrollHeight;
   }, [last]);
   const statusLabels = {
-    queued: gt("Queued"),
-    running: gt("Running"),
-    done: gt("Completed"),
-    needs_input: gt("Needs your answer"),
-    failed: gt("Failed"),
+    queued: gt`Queued`,
+    running: gt`Running`,
+    done: gt`Completed`,
+    needs_input: gt`Needs your answer`,
+    failed: gt`Failed`,
   };
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- read the VPS queue while this conversation is open.
   useEffect(() => {
@@ -272,7 +272,7 @@ function Conversation({
         <ServerIcon aria-hidden="true" className="size-3.5 text-muted-foreground" />
         <span className="mr-auto truncate font-mono text-muted-foreground">{host}</span>
         <Button size="sm" variant="ghost" disabled={busy} onClick={onChangeHost}>
-          {gt("Change server")}
+          {gt`Change server`}
         </Button>
         {state && (
           <Button
@@ -281,7 +281,7 @@ function Conversation({
             aria-expanded={phoneSetup}
             onClick={() => setPhoneSetup(!phoneSetup)}
           >
-            {gt("Android notifications")}
+            {gt`Android notifications`}
           </Button>
         )}
       </div>
@@ -304,22 +304,22 @@ function Conversation({
               <T>Pushover</T>
             </a>
             <a href="https://pushover.net/apps/build" target="_blank" rel="noreferrer">
-              {gt("Create application token")}
+              {gt`Create application token`}
             </a>
           </div>
           <Input
             type="password"
             autoComplete="off"
-            placeholder={gt("Pushover user key")}
-            aria-label={gt("Pushover user key")}
+            placeholder={gt`Pushover user key`}
+            aria-label={gt`Pushover user key`}
             value={keys.userKey}
             onChange={(e) => setKeys({ ...keys, userKey: e.target.value.trim() })}
           />
           <Input
             type="password"
             autoComplete="off"
-            placeholder={gt("Application token")}
-            aria-label={gt("Application token")}
+            placeholder={gt`Application token`}
+            aria-label={gt`Application token`}
             value={keys.token}
             onChange={(e) => setKeys({ ...keys, token: e.target.value.trim() })}
           />
@@ -331,7 +331,7 @@ function Conversation({
                 busy || ![keys.token, keys.userKey].every((key) => /^[a-zA-Z0-9]{30}$/.test(key))
               }
             >
-              {gt("Send test and save")}
+              {gt`Send test and save`}
             </Button>
             {state?.phone && (
               <Button
@@ -341,7 +341,7 @@ function Conversation({
                 disabled={busy}
                 onClick={() => void act({ kind: "forgetPhone" })}
               >
-                {gt("Disconnect phone")}
+                {gt`Disconnect phone`}
               </Button>
             )}
           </div>
@@ -357,13 +357,13 @@ function Conversation({
       )}
       {state && !state.alwaysOn && (
         <p role="status" className="px-5 text-center text-xs text-muted-foreground">
-          {gt("To keep tasks running after SSH logout, enable lingering for this Linux account.")}{" "}
+          {gt`To keep tasks running after SSH logout, enable lingering for this Linux account.`}{" "}
           <code>loginctl enable-linger</code>
         </p>
       )}
       {state && !state.running && (
         <Button variant="outline" disabled={busy} onClick={() => void act({ kind: "connect" })}>
-          {gt("Restart worker")}
+          {gt`Restart worker`}
         </Button>
       )}
       {!state && !pollError && <OpeningConversation host={host} />}
@@ -377,12 +377,12 @@ function Conversation({
                 disabled={busy}
                 onClick={() => setBefore(state.tasks[0]?.seq)}
               >
-                {gt("Older messages")}
+                {gt`Older messages`}
               </Button>
             )}
             {before !== undefined && (
               <Button size="sm" variant="ghost" onClick={() => setBefore(undefined)}>
-                {gt("Latest messages")}
+                {gt`Latest messages`}
               </Button>
             )}
           </div>
@@ -393,25 +393,25 @@ function Conversation({
               followEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
             }}
             className="min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-gutter-both"
-            aria-label={gt("Conversation")}
+            aria-label={gt`Conversation`}
           >
             {state.tasks.length === 0 && before === undefined && (
               <div className="mx-auto flex min-h-full max-w-2xl flex-col items-center justify-center gap-5 px-5 py-8 text-center">
                 <LydOrb />
                 <h2 className="text-3xl font-medium tracking-tight sm:text-5xl">
-                  {gt("What’s on your mind?")}
+                  {gt`What’s on your mind?`}
                 </h2>
                 <div className="mt-1 flex flex-wrap justify-center gap-2">
                   {(
                     [
-                      [gt("Plan my day"), gt("Help me plan my day. Ask me what is on my list.")],
+                      [gt`Plan my day`, gt`Help me plan my day. Ask me what is on my list.`],
                       [
-                        gt("Research a role"),
-                        gt("Help me research a job opportunity. Ask me for the role and company."),
+                        gt`Research a role`,
+                        gt`Help me research a job opportunity. Ask me for the role and company.`,
                       ],
                       [
-                        gt("Review a tracker"),
-                        gt("Help me review my tracker. I’ll paste the rows below."),
+                        gt`Review a tracker`,
+                        gt`Help me review my tracker. I’ll paste the rows below.`,
                       ],
                     ] as const
                   ).map(([label, prompt]) => (
@@ -440,7 +440,7 @@ function Conversation({
                   </p>
                   <div className="mt-2 flex items-center gap-2">
                     <LydOrb small />
-                    <strong className="font-medium">{gt("Lyd")}</strong>
+                    <strong className="font-medium">{gt`Lyd`}</strong>
                     <span className="text-xs text-muted-foreground">
                       {statusLabels[item.status]}
                     </span>
@@ -452,10 +452,10 @@ function Conversation({
                       </ReactMarkdown>
                     </div>
                   )}
-                  {item.delivery === "sent" && <small>{gt("Phone alert sent")}</small>}
+                  {item.delivery === "sent" && <small>{gt`Phone alert sent`}</small>}
                   {(item.delivery === "failed" || item.delivery === "unknown") && (
                     <small role="status">
-                      {gt("Phone alert unconfirmed. Check Android notifications.")}
+                      {gt`Phone alert unconfirmed. Check Android notifications.`}
                     </small>
                   )}
                 </article>
@@ -500,8 +500,8 @@ function Conversation({
                   }}
                   disabled={busy}
                   maxLength={16000}
-                  aria-label={gt("Message")}
-                  placeholder={gt("Message Lyd…")}
+                  aria-label={gt`Message`}
+                  placeholder={gt`Message Lyd…`}
                   onChange={(e) => {
                     setDraft(e.target.value);
                     requestId.current = "";
@@ -517,11 +517,11 @@ function Conversation({
                     onChange={(e) => setNotify(e.target.checked)}
                   />
                   <BellIcon className="size-3.5" aria-hidden="true" />
-                  {gt("Notify me when done")}
+                  {gt`Notify me when done`}
                 </label>
                 <Button
                   type="submit"
-                  aria-label={gt("Send")}
+                  aria-label={gt`Send`}
                   size="icon-sm-pill"
                   disabled={busy || !state.running || !draft.trim()}
                 >

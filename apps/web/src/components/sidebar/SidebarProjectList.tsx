@@ -53,16 +53,16 @@ export function SidebarProjectList(props: SidebarProjectListProps) {
   };
 
   return (
-    <nav aria-label={gt("Projects")} className="mt-2 border-y border-sidebar-border py-2">
+    <nav aria-label={gt`Projects`} className="mt-2 border-y border-sidebar-border py-2">
       <div className="mb-1 flex items-center justify-between gap-2 px-2">
-        <h2 className="text-xs font-semibold text-sidebar-muted-foreground">{gt("Projects")}</h2>
+        <h2 className="text-xs font-semibold text-sidebar-muted-foreground">{gt`Projects`}</h2>
         <button
           type="button"
           aria-pressed={props.selectedKeys.length === 0}
           className="cursor-pointer rounded px-1.5 py-0.5 text-xs text-sidebar-muted-foreground hover:bg-sidebar-row-hover aria-pressed:font-semibold aria-pressed:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           onClick={() => props.onSelect([])}
         >
-          {gt("All projects")}
+          {gt`All projects`}
         </button>
       </div>
       <DndContext
@@ -128,7 +128,7 @@ function SidebarProjectRow({ project, ...props }: SidebarProjectRowProps) {
         </button>
         <span className="opacity-0 group-hover/project:opacity-100 group-focus-within/project:opacity-100 pointer-coarse:opacity-100">
           <SidebarHeaderIconButton
-            label={gt("New thread in {project}", { project: project.displayName })}
+            label={gt`New thread in ${{ project: project.displayName }}`}
             onClick={() => props.onNewThread(project)}
           >
             <SquarePenIcon aria-hidden />

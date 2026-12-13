@@ -49,7 +49,7 @@ export function LydRouteScreen() {
     connected.find((e) => e.environmentId === selected) ??
     (connected.length === 1 && selected === null ? connected[0] : undefined);
   return (
-    <SettingsScreen title={gt("Lyd")}>
+    <SettingsScreen title={gt`Lyd`}>
       <ScreenScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerClassName="gap-4 px-4 pb-8 pt-4"
@@ -58,7 +58,7 @@ export function LydRouteScreen() {
           <View className="size-16 items-center justify-center rounded-full bg-foreground">
             <SymbolView name="ellipsis.bubble" size={32} tintColorClassName="accent-screen" />
           </View>
-          <AppText className="text-3xl font-t3-medium">{gt("Lyd")}</AppText>
+          <AppText className="text-3xl font-t3-medium">{gt`Lyd`}</AppText>
         </View>
         {environment ? (
           <>
@@ -68,7 +68,7 @@ export function LydRouteScreen() {
               <Button
                 size="compact"
                 label={environment.label}
-                accessibilityLabel={gt("Change Lyd server")}
+                accessibilityLabel={gt`Change Lyd server`}
                 onPress={() => setSelected(null)}
               />
             )}
@@ -81,8 +81,8 @@ export function LydRouteScreen() {
           <>
             <AppText>
               {connected.length
-                ? gt("Choose the VPS that hosts your assistant.")
-                : gt("Connect your VPS in Environments to open Lyd.")}
+                ? gt`Choose the VPS that hosts your assistant.`
+                : gt`Connect your VPS in Environments to open Lyd.`}
             </AppText>
             {connected.map((e) => (
               <Button
@@ -137,7 +137,7 @@ function Conversation({ environmentId }: { environmentId: EnvironmentId }) {
           })
           .catch((error: unknown) => {
             if (current && version === readVersion.current)
-              setError(error instanceof Error ? error.message : gt("Could not reach Lyd."));
+              setError(error instanceof Error ? error.message : gt`Could not reach Lyd.`);
           });
       }
       if (current && page.before === undefined) timer = setTimeout(() => void read(), 8000);
@@ -166,7 +166,7 @@ function Conversation({ environmentId }: { environmentId: EnvironmentId }) {
       })
       .catch((error: unknown) => {
         if (alive.current)
-          setError(error instanceof Error ? error.message : gt("Could not reach Lyd."));
+          setError(error instanceof Error ? error.message : gt`Could not reach Lyd.`);
       })
       .finally(() => {
         locked.current = false;
@@ -177,10 +177,8 @@ function Conversation({ environmentId }: { environmentId: EnvironmentId }) {
     return (
       <AppText>
         {denied
-          ? gt(
-              "Create a pairing link with the Personal Lyd assistant permission on your VPS and pair this device to use Lyd.",
-            )
-          : gt("Checking assistant access…")}
+          ? gt`Create a pairing link with the Personal Lyd assistant permission on your VPS and pair this device to use Lyd.`
+          : gt`Checking assistant access…`}
       </AppText>
     );
   return (
@@ -189,43 +187,43 @@ function Conversation({ environmentId }: { environmentId: EnvironmentId }) {
       {!state && !error && (
         <View accessibilityLiveRegion="polite" className="items-center justify-center gap-4 py-12">
           <ActivityIndicator size="large" color="#8279BD" />
-          <AppText className="text-lg font-t3-medium">{gt("Opening your conversation")}</AppText>
+          <AppText className="text-lg font-t3-medium">{gt`Opening your conversation`}</AppText>
         </View>
       )}
       {(state ? !state.running : Boolean(error)) && (
         <Button
           disabled={busy}
-          label={gt("Connect Lyd on this VPS")}
+          label={gt`Connect Lyd on this VPS`}
           onPress={() => void act({ kind: "connect" })}
         />
       )}
       {state?.older && state.tasks[0] && (
         <Button
           disabled={busy}
-          label={gt("Earlier messages")}
+          label={gt`Earlier messages`}
           onPress={() => {
             const first = state.tasks[0];
             if (first) setPage({ before: first.seq });
           }}
         />
       )}
-      {before !== undefined && <Button label={gt("Latest messages")} onPress={() => setPage({})} />}
+      {before !== undefined && <Button label={gt`Latest messages`} onPress={() => setPage({})} />}
       {state?.tasks.map((task) => (
         <View key={task.id} className="gap-3">
           <View className="ml-8 self-end rounded-2xl bg-secondary px-4 py-3">
             <AppText selectable>{task.prompt}</AppText>
           </View>
           <View className="mr-4 gap-1">
-            <AppText className="font-t3-medium">{gt("Lyd")}</AppText>
+            <AppText className="font-t3-medium">{gt`Lyd`}</AppText>
             <AppText selectable>
               {task.answer ||
                 (task.status === "queued"
-                  ? gt("Queued")
+                  ? gt`Queued`
                   : task.status === "running"
-                    ? gt("Working…")
+                    ? gt`Working…`
                     : task.status === "failed"
-                      ? gt("Task failed")
-                      : gt("Waiting for a response"))}
+                      ? gt`Task failed`
+                      : gt`Waiting for a response`)}
             </AppText>
           </View>
         </View>
@@ -233,8 +231,8 @@ function Conversation({ environmentId }: { environmentId: EnvironmentId }) {
       {state?.running && (
         <>
           <AppTextInput
-            accessibilityLabel={gt("Message Lyd")}
-            placeholder={gt("Message Lyd")}
+            accessibilityLabel={gt`Message Lyd`}
+            placeholder={gt`Message Lyd`}
             maxLength={16000}
             multiline
             editable={!busy}
@@ -247,15 +245,15 @@ function Conversation({ environmentId }: { environmentId: EnvironmentId }) {
           {state.phone && (
             <View className="flex-row items-center gap-3">
               <Switch
-                accessibilityLabel={gt("Notify me when done")}
+                accessibilityLabel={gt`Notify me when done`}
                 value={notify}
                 onValueChange={setNotify}
               />
-              <AppText>{gt("Notify me when done")}</AppText>
+              <AppText>{gt`Notify me when done`}</AppText>
             </View>
           )}
           <Button
-            label={gt("Send")}
+            label={gt`Send`}
             tone="contrast"
             disabled={busy || !draft.trim()}
             onPress={() => {
@@ -271,7 +269,7 @@ function Conversation({ environmentId }: { environmentId: EnvironmentId }) {
           />
         </>
       )}
-      {Boolean(error) && <Button label={gt("Refresh")} onPress={() => setPage({ ...page })} />}
+      {Boolean(error) && <Button label={gt`Refresh`} onPress={() => setPage({ ...page })} />}
     </>
   );
 }

@@ -43,18 +43,16 @@ export function MicrosoftProfileSection({ optional = false }: { readonly optiona
   return (
     <section className="grid gap-2 rounded-lg border bg-card p-4">
       <h2 className="text-sm font-semibold">
-        {optional ? gt("Microsoft 365 (optional)") : gt("Microsoft 365")}
+        {optional ? gt`Microsoft 365 (optional)` : gt`Microsoft 365`}
       </h2>
       <p className="text-sm text-muted-foreground">
-        {gt(
-          "Sync preferences and saved server addresses through your PutmanCode folder in OneDrive.",
-        )}
+        {gt`Sync preferences and saved server addresses through your PutmanCode folder in OneDrive.`}
       </p>
       <div className="flex flex-wrap items-center gap-2">
         {signedIn ? (
           <>
             <Button disabled={busy !== null} size="sm" onClick={() => void run("sync")}>
-              {gt("Sync now")}
+              {gt`Sync now`}
             </Button>
             <Button
               size="sm"
@@ -62,26 +60,26 @@ export function MicrosoftProfileSection({ optional = false }: { readonly optiona
               disabled={busy !== null}
               onClick={() => void run("disconnect")}
             >
-              {gt("Sign out")}
+              {gt`Sign out`}
             </Button>
           </>
         ) : (
           <Button size="sm" disabled={busy !== null} onClick={() => void run("connect")}>
-            {gt("Sign in with Microsoft 365")}
+            {gt`Sign in with Microsoft 365`}
           </Button>
         )}
         {busy && (
           <span role="status" className="text-sm">
             {busy === "connect"
-              ? gt("Connecting…")
+              ? gt`Connecting…`
               : busy === "sync"
-                ? gt("Syncing…")
-                : gt("Signing out…")}
+                ? gt`Syncing…`
+                : gt`Signing out…`}
           </span>
         )}
         {synced && (
           <span role="status" className="text-sm">
-            {gt("Settings synced")}
+            {gt`Settings synced`}
           </span>
         )}
       </div>

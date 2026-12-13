@@ -24,7 +24,7 @@ export function useBrainNodeLabel() {
   return (node: SecondBrainGraphNode) =>
     node.kind === "tag"
       ? "#" + node.label
-      : node.label || (node.kind === "chat" ? gt("Untitled chat") : node.ref);
+      : node.label || (node.kind === "chat" ? gt`Untitled chat` : node.ref);
 }
 
 export function BrainNodeButton({

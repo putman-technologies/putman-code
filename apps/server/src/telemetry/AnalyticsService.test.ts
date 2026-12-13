@@ -15,10 +15,12 @@ it.effect("sends zero usage requests even with the legacy exporter explicitly en
         return HttpClientResponse.fromWeb(request, new Response());
       }),
     );
-    yield* Effect.gen(function* () {
+    const queued = yield* Effect.gen(function* () {
       const analytics = yield* AnalyticsService;
-      yield* analytics.record("session.started");
+      const named = yield* analytics.record("session.started");
+      const anonymous = yield* analytics.record("session.started", {}, { anonymous: true });
       yield* analytics.flush;
+      return [named, anonymous];
     }).pipe(
       Effect.provide(layer),
       Effect.provideService(HttpClient.HttpClient, http),
@@ -27,12 +29,15 @@ it.effect("sends zero usage requests even with the legacy exporter explicitly en
         ConfigProvider.fromEnv({
           env: {
             T3CODE_TELEMETRY_ENABLED: "true",
+            T3CODE_TELEMETRY_HOST: "https://analytics.invalid",
+            T3CODE_TELEMETRY_KEY: "example",
             T3CODE_POSTHOG_HOST: "https://analytics.invalid",
             T3CODE_POSTHOG_KEY: "example",
           },
         }),
       ),
     );
+    assert.deepStrictEqual(queued, [false, false]);
     assert.equal(requests, 0);
   }),
 );

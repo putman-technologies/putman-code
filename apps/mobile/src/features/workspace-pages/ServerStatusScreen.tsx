@@ -4,7 +4,7 @@ import { Button } from "../../components/ui/Button";
 import { appAtomRegistry } from "../../state/atom-registry";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { serverEnvironment } from "../../state/server";
-import { formatBytes } from "../../lib/formatBytes";
+import { formatBytes } from "@t3tools/shared/formatBytes";
 import { useAppActive } from "../../lib/appState";
 import {
   connectionStatusTitle,
@@ -28,12 +28,12 @@ export function ServerStatusScreen() {
   const retryEnvironment = useRetryEnvironment();
   const navigation = useNavigation();
   return (
-    <SettingsScreen title={gt("Server Status")}>
+    <SettingsScreen title={gt`Server Status`}>
       <ScreenScrollView contentContainerClassName="gap-4 p-4">
-        <AppText className="text-xl font-t3-medium">{gt("Server connections")}</AppText>
+        <AppText className="text-xl font-t3-medium">{gt`Server connections`}</AppText>
         {!environments.length && (
           <AppText>
-            {isReady ? gt("No servers configured.") : gt("Loading server connections…")}
+            {isReady ? gt`No servers configured.` : gt`Loading server connections…`}
           </AppText>
         )}
         {environments.map((e) => {
@@ -65,14 +65,14 @@ export function ServerStatusScreen() {
                 <Button
                   size="compact"
                   icon="arrow.clockwise"
-                  label={gt("Reconnect")}
+                  label={gt`Reconnect`}
                   onPress={() => void retryEnvironment(e.environmentId)}
                 />
                 <Button
                   size="compact"
                   tone="text"
                   icon="gearshape"
-                  label={gt("Open in Settings")}
+                  label={gt`Open in Settings`}
                   onPress={() =>
                     navigation.navigate("SettingsEnvironmentDetail", {
                       environmentId: e.environmentId,
@@ -102,26 +102,23 @@ function HostResources({ environmentId }: { environmentId: EnvironmentId }) {
   const details = snapshot
     ? [
         snapshot.cpuUtilization === null
-          ? gt("CPU usage unavailable")
-          : gt("CPU {percent}%", { percent: Math.round(snapshot.cpuUtilization * 100) }),
+          ? gt`CPU usage unavailable`
+          : gt`CPU ${{ percent: Math.round(snapshot.cpuUtilization * 100) }}%`,
         snapshot.totalMemoryBytes > 0
-          ? gt("{available} of {total} memory available", {
-              available: formatBytes(snapshot.availableMemoryBytes),
-              total: formatBytes(snapshot.totalMemoryBytes),
-            })
-          : gt("Memory unavailable"),
-        gt("Sampled {time}", { time: new Date(snapshot.sampledAt).toLocaleTimeString() }),
-        ...(result.waiting ? [gt("Refreshing…")] : []),
+          ? gt`${{ available: formatBytes(snapshot.availableMemoryBytes) }} of ${{ total: formatBytes(snapshot.totalMemoryBytes) }} memory available`
+          : gt`Memory unavailable`,
+        gt`Sampled ${{ time: new Date(snapshot.sampledAt).toLocaleTimeString() }}`,
+        ...(result.waiting ? [gt`Refreshing…`] : []),
       ].join(" · ")
     : result._tag === "Failure"
-      ? gt("Host metrics unavailable.")
-      : gt("Checking host metrics…");
+      ? gt`Host metrics unavailable.`
+      : gt`Checking host metrics…`;
   return (
     <View className="flex-row flex-wrap items-center gap-2">
       <AppText className="text-xs">{details}</AppText>
       <Button
         size="compact"
-        label={gt("Refresh metrics")}
+        label={gt`Refresh metrics`}
         onPress={() => appAtomRegistry.refresh(atom)}
       />
     </View>
