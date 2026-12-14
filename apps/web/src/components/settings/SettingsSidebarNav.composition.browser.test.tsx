@@ -210,6 +210,11 @@ it("keeps everyday settings visible and opens an advanced search result directly
   await vi.waitFor(() =>
     expect(screen.router?.state.location.pathname).toBe("/settings/scheduled-tasks"),
   );
+  // A wide layout keeps the query after opening a result; once it is cleared, the nav shows
+  // Advanced opened on the page the result led to.
+  await expect.element(search).toHaveValue("scheduled");
+  await userEvent.keyboard("{Escape}");
+  await expect.element(search).toHaveValue("");
   await expect.element(advanced).toHaveAttribute("aria-expanded", "true");
   await expect.element(scheduled).toHaveAttribute("aria-current", "page");
 });

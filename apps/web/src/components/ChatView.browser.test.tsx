@@ -2,6 +2,7 @@ import { createMemoryHistory } from "@tanstack/react-router";
 import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   ORCHESTRATION_V2_WS_METHODS,
+  ProjectId,
   ThreadId,
   WS_METHODS,
   type OrchestrationV2ThreadLaunchInput,
@@ -1106,7 +1107,11 @@ it.each(["Yes", "No"] as const)(
 );
 
 it("opens the worktree base picker on Send while VPS refs are pending and preserves the draft", async () => {
-  using _environment = installFakeEnvironment([]);
+  // A project of its own, so its Git status and refs are not ones earlier tests left subscribed.
+  const vpsProjectId = ProjectId.make("project-vps");
+  using _environment = installFakeEnvironment([], {
+    extraProjects: [{ id: vpsProjectId, title: "vps" }],
+  });
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
@@ -1116,6 +1121,25 @@ it("opens the worktree base picker on Send while VPS refs are pending and preser
   document.head.append(style);
   using _style = { [Symbol.dispose]: () => style.remove() };
   await page.viewport(1440, 900);
+  // Git status already reports a repository on `main`; only the VPS ref list is slow. While Git
+  // status itself is pending, Send starts the worktree without a base instead (tested above).
+  using _status = answerRpc(WS_METHODS.subscribeVcsStatus, () =>
+    Stream.concat(
+      Stream.make({
+        _tag: "snapshot" as const,
+        local: {
+          isRepo: true,
+          hasPrimaryRemote: true,
+          isDefaultRef: true,
+          refName: "main",
+          hasWorkingTreeChanges: false,
+          workingTree: { files: [], insertions: 0, deletions: 0 },
+        },
+        remote: null,
+      }),
+      Stream.never,
+    ),
+  );
   const refsReady = Promise.withResolvers<void>();
   using _list = answerRpc(WS_METHODS.vcsListRefs, () =>
     Effect.promise(async () => {
@@ -1131,7 +1155,7 @@ it("opens the worktree base picker on Send while VPS refs are pending and preser
   );
   const draftId = DraftId.make("draft-pending-base");
   const drafts = useComposerDraftStore.getState();
-  drafts.setProjectDraftThreadId(scopeProjectRef(ENVIRONMENT_ID, PROJECT_ID), draftId, {
+  drafts.setProjectDraftThreadId(scopeProjectRef(ENVIRONMENT_ID, vpsProjectId), draftId, {
     threadId: ThreadId.make("thread-pending-base"),
     envMode: "worktree",
     environmentSelection: "manual",
@@ -1140,7 +1164,7 @@ it("opens the worktree base picker on Send while VPS refs are pending and preser
   await router.load();
   await using _app = await render(<AppRoot router={router} />, { router: false });
   const editor = page.getByTestId("composer-editor");
-  const trigger = page.getByLabelText("Branch: Select ref", { exact: true }).first();
+  const trigger = page.getByLabelText("Branch: From main", { exact: true }).first();
   const search = page.getByPlaceholder("Search refs...");
   try {
     await expect.element(trigger, { timeout: 5_000 }).toBeEnabled();

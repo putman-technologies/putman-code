@@ -219,7 +219,14 @@ describe("VPS pairing QR", () => {
         capabilities: { repositoryIdentity: true },
       }),
     );
-    using _fetch = stubGlobal("fetch", fetchDescriptor);
+    // The app polls for its own primary environment from import; leave those requests alone so
+    // only the address check reaches the stub.
+    const realFetch = globalThis.fetch;
+    const routedFetch: typeof fetch = (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : String(input), location.href);
+      return url.origin === serverAddress ? fetchDescriptor(input, init) : realFetch(input, init);
+    };
+    using _fetch = stubGlobal("fetch", routedFetch);
     await using screen = await renderRemoteInvitation([]);
     const qr = screen.getByRole("img", { name: /Pairing link/ });
     expect(qr.query()).toBeNull();
