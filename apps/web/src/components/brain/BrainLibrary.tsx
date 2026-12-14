@@ -236,16 +236,16 @@ function BrainOverview({
         <div className="flex flex-wrap items-center gap-2">
           <p className="me-auto text-sm text-muted-foreground">
             {gt`${plural(
-              { count: notes.length },
+              { noteCount: notes.length },
               {
-                one: part`${{ count: notes.length }} note`,
-                other: part`${{ count: notes.length }} notes`,
+                one: part`${{ noteCount: notes.length }} note`,
+                other: part`${{ noteCount: notes.length }} notes`,
               },
             )} · ${plural(
-              { count: chats.length },
+              { chatCount: chats.length },
               {
-                one: part`${{ count: chats.length }} saved chat`,
-                other: part`${{ count: chats.length }} saved chats`,
+                one: part`${{ chatCount: chats.length }} saved chat`,
+                other: part`${{ chatCount: chats.length }} saved chats`,
               },
             )}`}
           </p>
