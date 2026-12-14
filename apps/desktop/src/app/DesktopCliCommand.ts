@@ -20,6 +20,7 @@ import { pathSetup, readUserLoginShell } from "@t3tools/shared/shell";
 import * as DesktopCliShim from "./DesktopCliShim.ts";
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
 import { makeComponentLogger } from "./DesktopObservability.ts";
+import { isSideBySidePreviewVersion } from "../updates/updateChannels.ts";
 
 const { logInfo, logWarning } = makeComponentLogger("desktop-cli-command");
 
@@ -449,6 +450,10 @@ export const make = Effect.gen(function* () {
   const installOnFirstLaunch: DesktopCliCommand["Service"]["installOnFirstLaunch"] = Effect.gen(
     function* () {
       if (!environment.isPackaged || (yield* exists(firstLaunchMarker))) return;
+      // A side-by-side preview never claims the shared `putmancode` command; Settings can still install it.
+      if (isSideBySidePreviewVersion(environment.appVersion)) {
+        return yield* logInfo("left the putmancode command to Settings in a preview build");
+      }
       // Mark first so a failed or removed install is never retried behind the user's back.
       yield* fs.writeFileString(firstLaunchMarker, "");
       if (!freshInstall) {
