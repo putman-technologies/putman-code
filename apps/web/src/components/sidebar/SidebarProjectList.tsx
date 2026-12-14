@@ -116,7 +116,8 @@ function SidebarProjectRow({ project, ...props }: SidebarProjectRowProps) {
             else props.onSelect([project.projectKey]);
           }}
         >
-          <ProjectFavicon project={project} className="size-4 shrink-0" />
+          {/* The list scrolls, so with hundreds of projects only rows on screen load icons. */}
+          <ProjectFavicon project={project} className="size-4 shrink-0" defer />
           <span className="truncate">{project.displayName}</span>
           {props.showEnvironments && (
             <ProjectEnvironmentBadge

@@ -58,6 +58,7 @@ import { useUiStateStore } from "../uiStateStore";
 import type { Project } from "../types";
 import Sidebar from "./Sidebar";
 import { THREAD_JUMP_HINT_SHOW_DELAY_MS } from "./Sidebar.logic";
+import { SidebarProjectList } from "./sidebar/SidebarProjectList";
 import { SortableThreadRow } from "./sidebar/SidebarThreadRow";
 import { SharedTooltipProvider } from "./ui/shared-tooltip";
 import { SidebarProvider } from "./ui/sidebar";
@@ -72,6 +73,7 @@ vi.mock("../state/environments", { spy: true });
 vi.mock("../hooks/useHandleNewThread", { spy: true });
 vi.mock("../hooks/useNowMinute", { spy: true });
 vi.mock("../hooks/useThreadRouteTarget", { spy: true });
+vi.mock("./sidebar/SidebarProjectList", { spy: true });
 vi.mock("./sidebar/SidebarThreadRow", { spy: true });
 vi.mock("../state/session", { spy: true });
 vi.mock("../state/use-orchestration-command", { spy: true });
@@ -376,6 +378,9 @@ describe("sidebar render isolation", () => {
       routeDraftId: null,
       routeThreadRef,
     });
+    // This measures the Projects menu. PutmanCode's always-on project list also renders every
+    // project's name and icon; its icon loading has its own test below.
+    vi.mocked(SidebarProjectList).mockImplementation(() => null);
     vi.mocked(projectFaviconUrlAtom).mockClear();
     stack.defer(() => {
       vi.mocked(useNowMinute).mockReset();
@@ -383,6 +388,7 @@ describe("sidebar render isolation", () => {
       vi.mocked(useQuietThreadShells).mockReset();
       vi.mocked(useThreadRouteTarget).mockReset();
       vi.mocked(useHandleNewThread).mockReset();
+      vi.mocked(SidebarProjectList).mockReset();
     });
 
     await using screen = await render(
@@ -418,7 +424,8 @@ describe("sidebar render isolation", () => {
     expect(rowRenders() - beforeOpen, "opening Projects menu re-rendered thread rows").toBe(0);
 
     const mountedOnOpen = document.querySelectorAll('[data-slot="combobox-item"]');
-    expect(mountedOnOpen[0]?.getAttribute("aria-setsize")).toBe("122");
+    // Add project, All projects, 120 projects, and PutmanCode's settled chats toggle.
+    expect(mountedOnOpen[0]?.getAttribute("aria-setsize")).toBe("123");
     expect(requestedMenuProjectCwds().size).toBeLessThan(mountedOnOpen.length);
 
     // Highlight an early option via keyboard before manually scrolling far away;
@@ -496,6 +503,45 @@ describe("sidebar render isolation", () => {
       ]),
     );
     await expect.element(reopenedSearch).toBeVisible();
+  });
+
+  it("loads icons only for projects on screen in the PutmanCode project list", async () => {
+    using stack = new DisposableStack();
+    // The list scrolls within its own max height.
+    const style = document.createElement("style");
+    style.textContent = appCss;
+    document.head.append(style);
+    stack.defer(() => style.remove());
+    const projects = Array.from({ length: 120 }, (_, index) =>
+      project(`project-${String(index).padStart(3, "0")}`),
+    );
+    vi.mocked(useProjects).mockReturnValue(projects);
+    vi.mocked(useQuietThreadShells).mockReturnValue([]);
+    vi.mocked(projectFaviconUrlAtom).mockClear();
+    stack.defer(() => {
+      vi.mocked(useProjects).mockReset();
+      vi.mocked(useQuietThreadShells).mockReset();
+    });
+    const requestedCwds = () =>
+      new Set(vi.mocked(projectFaviconUrlAtom).mock.calls.map(([target]) => target.cwd));
+
+    await using screen = await render(
+      <SidebarProvider>
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </SidebarProvider>,
+    );
+    const list = screen.getByRole("navigation", { name: "Projects" }).getByRole("list");
+    await expect.element(list.getByText("project-119", { exact: true })).toBeInTheDocument();
+    await vi.waitFor(() => expect(requestedCwds().has("/projects/project-000")).toBe(true));
+    expect(requestedCwds().size).toBeLessThan(30);
+    expect(requestedCwds().has("/projects/project-119")).toBe(false);
+
+    const listElement = list.element() as HTMLElement;
+    await act(() => {
+      listElement.scrollTop = listElement.scrollHeight;
+    });
+    await vi.waitFor(() => expect(requestedCwds().has("/projects/project-119")).toBe(true));
+    expect(requestedCwds().size).toBeLessThan(60);
   });
 
   it("only re-renders affected thread rows when switching threads", async () => {
@@ -760,7 +806,7 @@ describe("sidebar settled pagination", () => {
     await expect.element(row).not.toBeInTheDocument();
     await expect.element(screen.getByText(other.title, { exact: true })).toBeInTheDocument();
 
-    const filter = screen.getByRole("button", { name: "Projects", exact: true });
+    const filter = screen.getByRole("combobox", { name: "Projects", exact: true });
     await filter.click();
     await page.getByRole("option", { name: /Show settled chats/ }).click();
     await expect.element(row).toBeInTheDocument();
@@ -1166,8 +1212,10 @@ describe("sidebar thread card layout", () => {
     });
     await using screen = await render(
       <SidebarProvider>
-        {/* The app sidebar's width, so crowded lines have to fit it. */}
-        <div className="flex w-64 min-w-0 flex-col overflow-hidden">
+        {/* A 16rem thread list, so crowded lines have to fit it. PutmanCode's 3rem workspace
+            rail sits beside the list; at 16rem in all, the rail leaves the most crowded layout
+            ("time hidden") no room for its environment icon, like a 13rem sidebar without it. */}
+        <div className="flex w-[19rem] min-w-0 flex-col overflow-hidden">
           <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
         </div>
       </SidebarProvider>,
