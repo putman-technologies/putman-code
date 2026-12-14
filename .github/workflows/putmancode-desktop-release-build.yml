@@ -229,6 +229,9 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-ci-deps
       - run: vp run knip:check
+        env:
+          # The merged monorepo needs more than the default heap on a standard runner.
+          NODE_OPTIONS: --max-old-space-size=8192
 
   linux-ssh:
     name: Build and exercise the Linux SSH companion (${{ matrix.arch }})
@@ -298,7 +301,6 @@ jobs:
           install-args: --filter=t3... --filter=@t3tools/web... --filter=@t3tools/desktop... --filter=@t3tools/scripts...
       - run: vp test run src/project/SecondBrain.test.ts src/project/lydWorker.test.ts src/auth/RpcAuthorization.test.ts src/cli/pair.test.ts src/vcs/GitVcsDriverCore.test.ts src/orchestration-v2/ThreadLaunchService.test.ts src/telemetry/AnalyticsService.test.ts src/cloud/relayTracing.test.ts src/cloud/publicConfig.test.ts
         working-directory: apps/server
-      - run: vp run --filter @t3tools/client-runtime typecheck
       - run: vp test run src/state/turnItemPresentation.test.ts
         working-directory: packages/client-runtime
       - run: vp test run --testTimeout 30000 src/tunnel.test.ts

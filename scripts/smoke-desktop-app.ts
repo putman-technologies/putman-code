@@ -101,7 +101,11 @@ const serveWebviewRequests = async (endpoint: string, respond: (url: string) => 
       attached.resolve();
     } else if (message.method === "Target.attachedToTarget") {
       const { sessionId, targetInfo, waitingForDebugger } = message.params;
-      if (targetInfo.type === "webview") {
+      // Electron 44 reports a <webview> guest as a "page" target; the app's own window is t3code://.
+      const guest =
+        targetInfo.type === "webview" ||
+        (targetInfo.type === "page" && !targetInfo.url.startsWith("t3code:"));
+      if (guest) {
         send("Fetch.enable", { patterns: [{ urlPattern: "https://*" }] }, sessionId);
       }
       if (waitingForDebugger) send("Runtime.runIfWaitingForDebugger", {}, sessionId);
@@ -247,7 +251,8 @@ try {
         throw new Error("The project row still shows a GitHub badge");
       }
       step = "opening and hiding settled chats through the filter";
-      const filter = page.getByLabel("Filter threads by project", { exact: true });
+      // The projects menu (a combobox named "Projects", or "Projects: <name>" when scoped) holds the toggle.
+      const filter = page.getByRole("combobox", { name: /^Projects(?::|$)/ });
       await filter.click();
       await page.getByRole("option", { name: /Show settled chats/ }).click();
       const settled = page.getByTestId("sidebar-settled-header").getByRole("heading");
