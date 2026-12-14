@@ -2878,7 +2878,17 @@ export function resolvePackageManagerUserAgent(packageManager: string): string {
   return `${trimmed.slice(0, versionSeparator)}/${trimmed.slice(versionSeparator + 1)}`;
 }
 
+/** `<version>-preview.YYYYMMDD.N` builds install beside the released app (see updateChannels.ts). */
+export function isSideBySidePreviewVersion(version: string): boolean {
+  return /-preview\.\d{8}\.\d+$/.test(version);
+}
+
+export function resolveDesktopAppId(version: string): string {
+  return isSideBySidePreviewVersion(version) ? `${DESKTOP_APP_ID}.preview` : DESKTOP_APP_ID;
+}
+
 export function resolveDesktopProductName(version: string): string {
+  if (isSideBySidePreviewVersion(version)) return "PutmanCode Preview";
   return resolveDesktopUpdateChannel(version) === "nightly"
     ? "PutmanCode (Nightly)"
     : (desktopPackageJson.productName ?? "PutmanCode");
@@ -2902,7 +2912,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
 ) {
   const buildConfig: Record<string, unknown> = {
     afterPack: (yield* Path.Path).join(yield* RepoRoot, "scripts/prepare-server-compile-cache.cjs"),
-    appId: DESKTOP_APP_ID,
+    appId: resolveDesktopAppId(version),
     productName: resolveDesktopProductName(version),
     artifactName: "Putman-Code-${version}-${arch}.${ext}",
     electronLanguages: [...DESKTOP_ELECTRON_LANGUAGES],
@@ -2996,26 +3006,33 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
           "PutmanCode transcribes your dictation on this Mac when you choose Apple Speech.",
         // macOS lists an app under Default web browser only when it opens web
         // pages as documents as well as http and https links (see protocols).
-        CFBundleDocumentTypes: [
-          {
-            CFBundleTypeName: "Web page",
-            CFBundleTypeRole: "Viewer",
-            LSHandlerRank: "Alternate",
-            LSItemContentTypes: ["public.html", "public.xhtml"],
-          },
-        ],
+        ...(isSideBySidePreviewVersion(version)
+          ? {}
+          : {
+              CFBundleDocumentTypes: [
+                {
+                  CFBundleTypeName: "Web page",
+                  CFBundleTypeRole: "Viewer",
+                  LSHandlerRank: "Alternate",
+                  LSItemContentTypes: ["public.html", "public.xhtml"],
+                },
+              ],
+            }),
       },
-      protocols: [
-        {
-          name: "PutmanCode",
-          schemes: ["t3code-putman"],
-        },
-        {
-          name: "Web site URL",
-          schemes: ["http", "https"],
-          role: "Viewer",
-        },
-      ],
+      // A side-by-side preview must not take links or the default-browser slot from the released app.
+      protocols: isSideBySidePreviewVersion(version)
+        ? [{ name: "PutmanCode Preview", schemes: ["t3code-putman-preview"] }]
+        : [
+            {
+              name: "PutmanCode",
+              schemes: ["t3code-putman"],
+            },
+            {
+              name: "Web site URL",
+              schemes: ["http", "https"],
+              role: "Viewer",
+            },
+          ],
       ...(signed ? { sign: path.join(repoRoot, "scripts/sign-macos.ts") } : {}),
       ...(macPasskeySigning
         ? {

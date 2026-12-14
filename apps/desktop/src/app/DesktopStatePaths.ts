@@ -14,9 +14,14 @@ export function resolveDesktopBaseDir(input: {
   readonly homeDirectory: string;
   readonly joinPath: JoinPath;
   readonly t3Home: Option.Option<string>;
+  /** Side-by-side preview builds keep their data apart from the released app. */
+  readonly sideBySidePreview?: boolean;
 }): string {
   return Option.getOrElse(normalizeConfiguredBaseDir(input.t3Home), () =>
-    input.joinPath(input.homeDirectory, ".putman-code"),
+    input.joinPath(
+      input.homeDirectory,
+      input.sideBySidePreview ? ".putman-code-preview" : ".putman-code",
+    ),
   );
 }
 

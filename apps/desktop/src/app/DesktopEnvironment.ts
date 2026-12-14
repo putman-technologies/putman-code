@@ -15,7 +15,7 @@ import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 import * as DesktopConfig from "./DesktopConfig.ts";
 import { resolveLinuxDesktopEntryName } from "./DesktopEarlyElectronStartup.ts";
 import { resolveDesktopBaseDir, resolveDesktopStateDir } from "./DesktopStatePaths.ts";
-import { isNightlyDesktopVersion } from "../updates/updateChannels.ts";
+import { isNightlyDesktopVersion, isSideBySidePreviewVersion } from "../updates/updateChannels.ts";
 import type { OtlpProtocol } from "@t3tools/shared/observability";
 
 export interface MakeDesktopEnvironmentInput {
@@ -107,8 +107,9 @@ export function resolveDesktopAppBranding(input: {
   return {
     baseName: APP_BASE_NAME,
     stageLabel,
-    displayName:
-      input.isDevelopment || input.appVersion.includes("-nightly.")
+    displayName: isSideBySidePreviewVersion(input.appVersion)
+      ? `${APP_BASE_NAME} Preview`
+      : input.isDevelopment || input.appVersion.includes("-nightly.")
         ? `${APP_BASE_NAME} (${stageLabel})`
         : APP_BASE_NAME,
   };
@@ -164,6 +165,7 @@ const make = Effect.fn("desktop.environment.make")(function* (
     homeDirectory,
     joinPath: path.join,
     t3Home: config.t3Home,
+    sideBySidePreview: isSideBySidePreviewVersion(input.appVersion),
   });
   const rootDir = path.resolve(input.dirname, "../../..");
   const appRoot = input.isPackaged ? input.appPath : rootDir;

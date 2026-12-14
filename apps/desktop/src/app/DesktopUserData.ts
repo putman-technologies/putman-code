@@ -3,6 +3,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as PlatformError from "effect/PlatformError";
 import * as Schema from "effect/Schema";
+import { isSideBySidePreviewVersion } from "../updates/updateChannels.ts";
 
 export class DesktopUserDataInitializationError extends Schema.TaggedError<DesktopUserDataInitializationError>()(
   "DesktopUserDataInitializationError",
@@ -36,9 +37,13 @@ export const resolveUserDataPath = Effect.fn("desktop.userData.resolveUserDataPa
     readonly appDataDirectory: string;
     readonly isDevelopment: boolean;
     readonly platform: NodeJS.Platform;
+    readonly appVersion?: string;
   }) {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
+    if (input.appVersion !== undefined && isSideBySidePreviewVersion(input.appVersion)) {
+      return path.join(input.appDataDirectory, "PutmanCode Preview");
+    }
     const profile = input.isDevelopment ? "PutmanCode Dev" : "PutmanCode";
     if (input.platform === "darwin") {
       // Earlier PutmanCode builds used a space. Keep their local sign-ins and UI preferences.
