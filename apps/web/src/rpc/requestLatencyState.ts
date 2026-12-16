@@ -1,6 +1,7 @@
 import { WS_METHODS } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
 
+import { reportSlowDesktopRequest } from "../observability/desktopErrorReports";
 import { appAtomRegistry } from "./atomRegistry";
 
 const SLOW_RPC_ACK_THRESHOLD_MS = 15_000;
@@ -89,6 +90,7 @@ export function trackRpcRequestSent(requestId: string, method: string, tag = met
   const timeoutId = setTimeout(() => {
     pendingRpcAckRequests.delete(requestId);
     appendSlowRpcAckRequest(request);
+    reportSlowDesktopRequest(method, thresholdMs);
   }, thresholdMs);
 
   pendingRpcAckRequests.set(requestId, {

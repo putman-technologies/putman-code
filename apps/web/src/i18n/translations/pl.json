@@ -18722,6 +18722,18 @@
     " min. Działające agenty zatrzymują się przy restarcie."
   ],
   "c56b618d212bf018": "Uruchom ponownie i odzyskaj",
+  "43ec505a7d48f841": "Wysyłaj raporty o błędach aplikacji desktopowej",
+  "6c6cd7ed31d9760f": "Raportowanie błędów aplikacji desktopowej",
+  "5181e659750b4511": [
+    "Wysyłaj z tego urządzenia wersję aplikacji, kategorię błędu i nazwy wolnych operacji do własnego systemu śledzenia błędów firmy ",
+    ["company"],
+    "."
+  ],
+  "a309d1ebbe21f67b": "Nie udało się zapisać tego ustawienia na tym urządzeniu.",
+  "527dd1b2a99b6701": "Testuj raportowanie błędów",
+  "79208b3d201879f7": "System śledzenia błędów przyjął raport testowy.",
+  "deaf1c3d343b98f3": "Nie udało się dostarczyć raportu testowego.",
+  "c31850e91393e90f": "Wyślij raport testowy",
   "2f712bd044f73b7d": "Sprawdzanie środowisk…",
   "3da1c6c4ef6f1238": [["failed"], " z ", ["total"], " nie powiodło się"],
   "9687446be04c134d": "Sprawdzenia połączenia powiodły się",

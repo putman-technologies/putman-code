@@ -17337,6 +17337,18 @@
     " min. Os agentes em execução param quando ele reiniciar."
   ],
   "c56b618d212bf018": "Reiniciar e recuperar",
+  "43ec505a7d48f841": "Enviar relatórios de erro do aplicativo desktop",
+  "6c6cd7ed31d9760f": "Relatórios de erro do aplicativo desktop",
+  "5181e659750b4511": [
+    "Envie a versão do aplicativo, a categoria do erro e os nomes das operações lentas deste dispositivo ao rastreador de erros próprio da ",
+    ["company"],
+    "."
+  ],
+  "a309d1ebbe21f67b": "Não foi possível salvar a preferência neste dispositivo.",
+  "527dd1b2a99b6701": "Testar relatórios de erro",
+  "79208b3d201879f7": "O rastreador de erros aceitou o relatório de teste.",
+  "deaf1c3d343b98f3": "Não foi possível entregar o relatório de teste.",
+  "c31850e91393e90f": "Enviar relatório de teste",
   "2f712bd044f73b7d": "Verificando ambientes…",
   "3da1c6c4ef6f1238": [["failed"], " de ", ["total"], " falharam"],
   "9687446be04c134d": "Verificações de conexão aprovadas",

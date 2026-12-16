@@ -58,6 +58,7 @@ import {
 import { SettingsPageContainer, SettingsSection } from "./settingsLayout";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useSettingsScope } from "./SettingsScopeContext";
+import { DesktopErrorReportingSettings } from "./DesktopErrorReportingSettings";
 import { TelemetryExportSettings } from "./TelemetryExportSettings";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
@@ -950,6 +951,7 @@ function DiagnosticsSettingsBody() {
   if (!canReadDiagnostics) {
     return (
       <SettingsPageContainer>
+        <DesktopErrorReportingSettings />
         <p className="text-sm text-muted-foreground">
           {environmentId === null
             ? gt`Connect an environment to see diagnostics.`
@@ -963,6 +965,7 @@ function DiagnosticsSettingsBody() {
 
   return (
     <SettingsPageContainer width="expanded" className="gap-10">
+      <DesktopErrorReportingSettings />
       <ResourceTelemetryDiagnostics environmentId={environmentId} />
 
       <SettingsSection
