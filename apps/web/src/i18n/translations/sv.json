@@ -17210,6 +17210,18 @@
     " min. Agenter som körs stoppas vid omstarten."
   ],
   "c56b618d212bf018": "Starta om och återta",
+  "43ec505a7d48f841": "Skicka felrapporter från skrivbordsappen",
+  "6c6cd7ed31d9760f": "Felrapportering i skrivbordsappen",
+  "5181e659750b4511": [
+    "Skicka appversion, felkategori och namn på långsamma åtgärder från den här enheten till ",
+    ["company"],
+    " egen felspårare."
+  ],
+  "a309d1ebbe21f67b": "Det gick inte att spara inställningen på den här enheten.",
+  "527dd1b2a99b6701": "Testa felrapportering",
+  "79208b3d201879f7": "Felspåraren tog emot testrapporten.",
+  "deaf1c3d343b98f3": "Det gick inte att skicka testrapporten.",
+  "c31850e91393e90f": "Skicka testrapport",
   "2f712bd044f73b7d": "Kontrollerar miljöer…",
   "3da1c6c4ef6f1238": [["failed"], " av ", ["total"], " misslyckades"],
   "9687446be04c134d": "Anslutningskontrollerna lyckades",

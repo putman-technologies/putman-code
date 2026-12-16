@@ -25,6 +25,7 @@ type BoardGuest = HTMLElement & {
 const { values } = NodeUtil.parseArgs({
   options: {
     executable: { type: "string" },
+    "check-error-reports": { type: "boolean", default: false },
     "check-sidebar": { type: "boolean", default: false },
     // An unpackaged app directory for a plain Electron executable, as PR CI runs it.
     app: { type: "string" },
@@ -263,6 +264,22 @@ try {
       step = "opening Microsoft 365 settings in the installed app";
       await footer.getByRole("button", { name: "Settings", exact: true }).click();
       await page.getByRole("button", { name: "Sign in with Microsoft 365", exact: true }).waitFor();
+    }
+    if (values["check-error-reports"]) {
+      step = "checking opt-in error reporting in the installed app";
+      await page.evaluate(() => {
+        window.location.hash = "/settings/diagnostics";
+      });
+      const toggle = page.getByRole("switch", { name: "Send desktop error reports" });
+      await toggle.waitFor();
+      if (await toggle.isChecked()) throw new Error("Error reporting must start disabled");
+      await toggle.click();
+      await page.getByRole("button", { name: "Send test report" }).click();
+      await page
+        .getByText("The error tracker accepted the test report.", { exact: true })
+        .waitFor();
+      await toggle.click();
+      if (await toggle.isChecked()) throw new Error("Could not disable error reporting");
     }
   } catch (error) {
     try {

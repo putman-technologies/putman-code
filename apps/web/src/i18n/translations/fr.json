@@ -17382,6 +17382,18 @@
     " min. Les agents en cours s’arrêtent au redémarrage."
   ],
   "c56b618d212bf018": "Redémarrer et récupérer",
+  "43ec505a7d48f841": "Envoyer les rapports d’erreur de l’application de bureau",
+  "6c6cd7ed31d9760f": "Rapports d’erreur de l’application de bureau",
+  "5181e659750b4511": [
+    "Envoyer la version de l’application, la catégorie d’erreur et le nom des opérations lentes depuis cet appareil vers l’outil de suivi des erreurs hébergé par ",
+    ["company"],
+    "."
+  ],
+  "a309d1ebbe21f67b": "Impossible d’enregistrer ce réglage sur cet appareil.",
+  "527dd1b2a99b6701": "Tester les rapports d’erreur",
+  "79208b3d201879f7": "L’outil de suivi des erreurs a accepté le rapport de test.",
+  "deaf1c3d343b98f3": "Impossible de transmettre le rapport de test.",
+  "c31850e91393e90f": "Envoyer un rapport de test",
   "2f712bd044f73b7d": "Vérification des environnements…",
   "3da1c6c4ef6f1238": [["failed"], " sur ", ["total"], " en échec"],
   "9687446be04c134d": "Vérifications de connexion réussies",
