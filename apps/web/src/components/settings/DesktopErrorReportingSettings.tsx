@@ -20,6 +20,7 @@ export function DesktopErrorReportingSettings() {
   return (
     <SettingsSection title={gt`Desktop error reporting`}>
       <SettingsRow
+        devicePreference
         title={title}
         description={gt`Send the app version, error category, and slow operation names from this device to ${{ company: "Putman Technologies" }}' own error tracker.`}
         status={saveFailed ? gt`Could not save this preference on this device.` : undefined}
@@ -42,6 +43,7 @@ export function DesktopErrorReportingSettings() {
       />
       {enabled && (
         <SettingsRow
+          devicePreference
           title={gt`Test error reporting`}
           status={
             <span role="status">
