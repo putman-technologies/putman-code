@@ -111,7 +111,7 @@ export function SidebarDragBoundary(props: {
 }
 
 export function SidebarSectionHeader(props: {
-  marker: "working-header" | "snoozed-header" | "settled-header";
+  marker: "working-header" | "snoozed-header" | "settled-header" | "factory-header";
   label: string;
   action?: import("react").ReactNode;
   /** A muted trailing count. */
@@ -126,7 +126,9 @@ export function SidebarSectionHeader(props: {
       ? "working"
       : props.marker === "snoozed-header"
         ? "snoozed"
-        : "settled";
+        : props.marker === "factory-header"
+          ? "factory"
+          : "settled";
   return (
     <SortableSidebarMarker
       marker={props.marker}

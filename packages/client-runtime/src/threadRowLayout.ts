@@ -73,10 +73,46 @@ type DefaultStoredLayout = Readonly<Record<SidebarRowLine, ReadonlyArray<string>
   readonly keep?: ReadonlyArray<SidebarRowCollapsibleLine>;
 };
 
-// Stored as "id" or "id:form". Spacers may repeat; every other item appears once.
-// The card as it looked before rows could be arranged, so nobody's sidebar changes until they edit
-// it. Running subagents is new; it only shows while a thread runs some.
-const DEFAULT_STORED_LAYOUT: DefaultStoredLayout = {
+// Stored as "id" or "id:form". Spacers may repeat; every other item appears once. Each style lists
+// every item, so a style saved as a layout reloads the same after items are added to the default.
+
+/** Two lines: the title with its time or status, then the project, machine and badges. */
+const COMPACT_STORED_LAYOUT: DefaultStoredLayout = {
+  top: ["title", "time"],
+  middle: [],
+  bottom: [
+    "projectIcon",
+    "projectName",
+    "environment:wide",
+    "spacer",
+    "terminals",
+    "subagents",
+    "pullRequest",
+    "issues",
+    "agents",
+  ],
+  hidden: ["branch:wide"],
+};
+
+/** One line: the project icon, the title, and its time or status. */
+const DENSE_STORED_LAYOUT: DefaultStoredLayout = {
+  top: ["projectIcon", "title", "time"],
+  middle: [],
+  bottom: [],
+  hidden: [
+    "projectName",
+    "environment:wide",
+    "branch:wide",
+    "terminals",
+    "subagents",
+    "pullRequest",
+    "issues",
+    "agents",
+  ],
+};
+
+/** Three lines: the card as it looked before rows could be arranged. */
+const CLASSIC_STORED_LAYOUT: DefaultStoredLayout = {
   top: ["projectIcon", "projectName", "spacer", "time"],
   middle: ["title"],
   bottom: [
@@ -90,6 +126,32 @@ const DEFAULT_STORED_LAYOUT: DefaultStoredLayout = {
   ],
   hidden: ["branch:wide"],
 };
+
+// A style saves as the layout it arranges; its id is never stored.
+export const SIDEBAR_ROW_STYLES = [
+  {
+    id: "compact",
+    label: msg({ context: "sidebar thread row style with two lines" })`Compact`,
+    layout: COMPACT_STORED_LAYOUT,
+  },
+  {
+    id: "dense",
+    label: msg({ context: "sidebar thread row style with one line" })`Dense`,
+    layout: DENSE_STORED_LAYOUT,
+  },
+  {
+    id: "classic",
+    label: msg({
+      context: "sidebar thread row style with three lines, the original look",
+    })`Classic`,
+    layout: CLASSIC_STORED_LAYOUT,
+  },
+] as const;
+
+export type SidebarRowStyleId = (typeof SIDEBAR_ROW_STYLES)[number]["id"];
+
+/** Compact fits the most threads that still show where each one runs. */
+const DEFAULT_STORED_LAYOUT: DefaultStoredLayout = COMPACT_STORED_LAYOUT;
 
 const ITEM_IDS = new Set<string>(SIDEBAR_ROW_ITEMS.map((item) => item.id));
 
@@ -194,6 +256,27 @@ export function storedSidebarRowLayout(
   defaults: DefaultStoredLayout = DEFAULT_STORED_LAYOUT,
 ): StoredSidebarRowLayout {
   return isDefaultSidebarRowLayout(layout, defaults) ? {} : storedLines(layout);
+}
+
+/** The style whose items sit where this layout's do; row height is a separate choice. */
+export function sidebarRowStyleOf(layout: SidebarRowLayout): SidebarRowStyleId | null {
+  const lines = storedLines(layout);
+  return (
+    SIDEBAR_ROW_STYLES.find((style) => {
+      const expected = storedLines(resolveSidebarRowLayout({}, style.layout));
+      return SIDEBAR_ROW_LINES.every((line) => lines[line].join() === expected[line].join());
+    })?.id ?? null
+  );
+}
+
+/** Arranges the items as a style does, keeping the layout's row height choice. */
+export function applySidebarRowStyle(
+  layout: SidebarRowLayout,
+  id: SidebarRowStyleId,
+): SidebarRowLayout {
+  const style = SIDEBAR_ROW_STYLES.find((candidate) => candidate.id === id);
+  if (!style) return layout;
+  return { ...resolveSidebarRowLayout({}, style.layout), keepLines: layout.keepLines };
 }
 
 export function findSidebarRowToken(layout: SidebarRowLayout, key: string) {

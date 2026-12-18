@@ -506,3 +506,41 @@ it("notifies like the sidebar when the filtered project has not loaded", async (
   );
   expect(TestNotification.sent.map(({ title }) => title)).toEqual(["Thread completed"]);
 });
+
+it("keeps a Factory chat quiet and closes its notification once it is marked", async () => {
+  await using app = setup();
+  app.start();
+  const markedAt = DateTime.makeUnsafe("2026-09-13T07:00:00.000Z");
+  const withMark = (input: Partial<typeof thread>, factory: boolean) => ({
+    status: "live",
+    snapshot: Option.some({
+      threads: [
+        { ...toV2ThreadShell({ ...thread, ...input }), factoryAt: factory ? markedAt : null },
+      ],
+    }),
+  });
+  const titles = () => TestNotification.sent.map(({ title }) => title);
+
+  state.shells.set("one", withMark({}, true));
+  state.shells.set("one", withMark({ hasPendingApprovals: true }, true));
+  state.shells.set(
+    "one",
+    withMark(
+      {
+        latestTurn: { turnId: "turn", state: "completed", completedAt: "2026-09-13T07:05:00.000Z" },
+      },
+      true,
+    ),
+  );
+  expect(titles()).toEqual([]);
+  expect(state.sound).not.toHaveBeenCalled();
+
+  const asking = { hasPendingApprovals: true, pendingRequestId: "request-2" };
+  state.shells.set("one", withMark(asking, false));
+  expect(titles()).toEqual(["Approval needed"]);
+  expect(state.badge).toHaveBeenLastCalledWith(1);
+
+  state.shells.set("one", withMark(asking, true));
+  expect(TestNotification.sent[0]!.close).toHaveBeenCalled();
+  expect(state.badge).toHaveBeenLastCalledWith(0);
+});

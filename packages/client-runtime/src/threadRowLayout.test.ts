@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  applySidebarRowStyle,
+  DEFAULT_SIDEBAR_ROW_LAYOUT,
   insertSidebarRowSpacer,
   MOBILE_DEFAULT_STORED_LAYOUT,
   moveSidebarRowToken,
@@ -8,6 +10,8 @@ import {
   setSidebarRowLineKept,
   setSidebarRowTokenForm,
   SIDEBAR_ROW_ITEMS,
+  SIDEBAR_ROW_STYLES,
+  sidebarRowStyleOf,
   storedSidebarRowLayout,
   withoutSidebarRowItem,
   type SidebarRowLayout,
@@ -34,6 +38,41 @@ describe("stored thread row layouts", () => {
     expect(layout.hidden.map((token) => token.id)).not.toContain("title");
     expect(layout.keepLines).toEqual([]);
     expect(resolveSidebarRowLayout(storedSidebarRowLayout(layout))).toEqual(layout);
+  });
+});
+
+describe("thread row styles", () => {
+  it("starts on Compact, which saves as the default", () => {
+    expect(sidebarRowStyleOf(DEFAULT_SIDEBAR_ROW_LAYOUT)).toBe("compact");
+    expect(ids(DEFAULT_SIDEBAR_ROW_LAYOUT.top)).toEqual(["title", "time"]);
+    expect(
+      storedSidebarRowLayout(applySidebarRowStyle(DEFAULT_SIDEBAR_ROW_LAYOUT, "compact")),
+    ).toEqual({});
+  });
+
+  it.each(SIDEBAR_ROW_STYLES.map((style) => style.id))(
+    "%s places every item and reloads as itself",
+    (id) => {
+      const layout = applySidebarRowStyle(DEFAULT_SIDEBAR_ROW_LAYOUT, id);
+      const placed = LINES.flatMap((line) => layout[line]).filter((token) => token.id !== "spacer");
+      expect(placed).toHaveLength(SIDEBAR_ROW_ITEMS.length - 1);
+      const reloaded = resolveSidebarRowLayout(storedSidebarRowLayout(layout));
+      expect(reloaded).toEqual(layout);
+      expect(sidebarRowStyleOf(reloaded)).toBe(id);
+    },
+  );
+
+  it("keeps the row height choice across styles, and moving an item makes it custom", () => {
+    const kept = setSidebarRowLineKept(
+      setSidebarRowLineKept(DEFAULT_SIDEBAR_ROW_LAYOUT, "middle", true),
+      "bottom",
+      true,
+    );
+    const classic = applySidebarRowStyle(kept, "classic");
+    expect(classic.keepLines).toEqual(["middle", "bottom"]);
+    expect(ids(classic.middle)).toEqual(["title"]);
+    expect(sidebarRowStyleOf(classic)).toBe("classic");
+    expect(sidebarRowStyleOf(moveSidebarRowToken(classic, "branch", "bottom", 0))).toBeNull();
   });
 });
 

@@ -649,6 +649,48 @@ it.effect("mark unread leaves a future snooze untouched", () =>
   }).pipe(Effect.provide(layerTest)),
 );
 
+// PutmanCode: the Factory mark is organization, so it keeps the thread's activity time.
+it.effect("marks and unmarks a Factory chat without counting it as activity", () =>
+  Effect.gen(function* () {
+    const orchestrator = yield* Orchestrator.OrchestratorV2;
+    const projections = yield* ProjectionStore.ProjectionStoreV2;
+    const threadId = ThreadId.make("thread:factory-mark");
+    yield* orchestrator.dispatch({
+      type: "thread.create",
+      commandId: CommandId.make("create-factory"),
+      threadId,
+      projectId: ProjectId.make("project:factory-mark"),
+      title: "Factory",
+      modelSelection,
+      runtimeMode: "full-access",
+      interactionMode: "default",
+      branch: null,
+      worktreePath: null,
+      createdBy: "user",
+      creationSource: "web",
+    });
+    const before = yield* projections.getThreadProjection(threadId);
+    // Marking twice keeps the first mark.
+    for (const [index, enabled] of [true, true, false].entries()) {
+      yield* orchestrator.dispatch({
+        type: "thread.factory.set",
+        commandId: CommandId.make(`factory-${index}`),
+        threadId,
+        enabled,
+      });
+      const updated = yield* projections.getThreadProjection(threadId);
+      assert.equal(updated.thread.factoryAt != null, enabled);
+      assert.equal(
+        DateTime.formatIso(updated.thread.updatedAt),
+        DateTime.formatIso(before.thread.updatedAt),
+      );
+      const shell = yield* projections.getThreadShell(threadId);
+      assert.ok(shell);
+      assert.equal(shell.factoryAt != null, enabled);
+    }
+  }).pipe(Effect.provide(layerTest)),
+);
+
 it.effect(
   "dispatches metadata, queue resume and request controls without hydrating unrelated history",
   () =>

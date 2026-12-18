@@ -164,6 +164,7 @@ import {
   useServerConfigs,
   useQuietThreadShells,
   readEnvironmentThreadGroupsEnabled,
+  readEnvironmentSupportsThreadFactory,
 } from "../state/entities";
 import { environmentPresentations } from "../state/presentation";
 import { primaryServerKeybindingsAtom } from "../state/server";
@@ -413,6 +414,7 @@ const EMPTY_DRAFT_IDS: readonly DraftId[] = [];
 const REVEAL_ROW_CLASS_NAME =
   "flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-left text-sm text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground aria-disabled:cursor-default";
 const SNOOZED_SHELF_EXPANDED_KEY = "t3code:sidebar:snoozed-expanded";
+const FACTORY_SHELF_EXPANDED_KEY = "putmancode:sidebar:factory-expanded";
 const WORKING_SHELF_EXPANDED_KEY = "t3code:sidebar:working-expanded";
 
 const inboxReturns = createInboxReturnTracker();
@@ -520,8 +522,14 @@ function useSidebarThreads(input: {
   const snoozeWakeClock = useSnoozeWakeClock(threads);
   // PutmanCode hides settled chats until asked, each session.
   const [settledShelfExpanded, setSettledShelfExpanded] = useState(false);
+  // Snoozed and Factory chats hide too; the project menu shows them, and the choice is remembered.
   const [snoozedShelfExpanded, setSnoozedShelfExpanded] = useLocalStorage(
     SNOOZED_SHELF_EXPANDED_KEY,
+    false,
+    Schema.Boolean,
+  );
+  const [factoryShelfExpanded, setFactoryShelfExpanded] = useLocalStorage(
+    FACTORY_SHELF_EXPANDED_KEY,
     false,
     Schema.Boolean,
   );
@@ -560,8 +568,14 @@ function useSidebarThreads(input: {
     clockKey: `${nowMinute}:${snoozeWakeClock}:${inboxReturnsVersion}`,
   });
 
-  const { pinnedThreads, activeThreads, workingThreads, snoozedThreads, settledThreads } =
-    partition;
+  const {
+    pinnedThreads,
+    activeThreads,
+    workingThreads,
+    snoozedThreads,
+    settledThreads,
+    factoryThreads,
+  } = partition;
   // Older settled threads load in pages; the shelf lists them only as far as they are loaded.
   const olderSettledShelf = useOlderSettledShelf({
     scopes: resolveOlderSettledScopes({
@@ -585,12 +599,15 @@ function useSidebarThreads(input: {
     unloadedSettledCount: olderSettledShelf.unloadedCount(partition.visibleThreads),
   });
   useOlderSettledShelfGrowth(olderSettledShelf, shelves.listedSettledThreads);
-  const { settledCount, hiddenSettledCount, visibleSnoozedThreads, visibleWorkingThreads } =
-    shelves;
-  // PutmanCode hides settled chats from the everyday sidebar, including the open chat.
+  const { settledCount, hiddenSettledCount, visibleWorkingThreads } = shelves;
+  // PutmanCode hides settled and snoozed chats from the everyday sidebar, including the open chat.
   const renderedSettledThreads = settledShelfExpanded
     ? shelves.renderedSettledThreads
     : EMPTY_THREADS;
+  const visibleSnoozedThreads = snoozedShelfExpanded
+    ? shelves.visibleSnoozedThreads
+    : EMPTY_THREADS;
+  const visibleFactoryThreads = factoryShelfExpanded ? factoryThreads : EMPTY_THREADS;
   const projectFolders =
     folderGroups === null
       ? null
@@ -626,6 +643,7 @@ function useSidebarThreads(input: {
     ...visibleWorkingThreads,
     ...visibleSnoozedThreads,
     ...renderedSettledThreads,
+    ...visibleFactoryThreads,
   ];
   const sectionByThreadKey = new Map<string, SidebarSection>();
   for (const [list, section] of [
@@ -634,6 +652,7 @@ function useSidebarThreads(input: {
     [workingThreads, "working"],
     [snoozedThreads, "snoozed"],
     [settledThreads, "settled"],
+    [factoryThreads, "factory"],
   ] as const) {
     for (const thread of list) sectionByThreadKey.set(threadShellKey(thread), section);
   }
@@ -646,6 +665,7 @@ function useSidebarThreads(input: {
       ...workingThreads,
       ...snoozedThreads,
       ...settledThreads,
+      ...factoryThreads,
     ],
     settledVisibleCount,
     settledCount,
@@ -661,6 +681,8 @@ function useSidebarThreads(input: {
     toggleSettledShelf: () => setSettledShelfExpanded((value) => !value),
     snoozedShelfExpanded,
     toggleSnoozedShelf: () => setSnoozedShelfExpanded((value) => !value),
+    factoryShelfExpanded,
+    toggleFactoryShelf: () => setFactoryShelfExpanded((value) => !value),
     workingShelfExpanded,
     toggleWorkingShelf: () => setWorkingShelfExpanded((value) => !value),
     projectFolders,
@@ -676,6 +698,7 @@ function useSidebarThreads(input: {
       }),
     renderedSettledThreads,
     visibleSnoozedThreads,
+    visibleFactoryThreads,
     visibleWorkingThreads,
     orderedThreadKeys: orderedThreads.map(threadShellKey),
     threadByKey: new Map(orderedThreads.map((thread) => [threadShellKey(thread), thread] as const)),
@@ -721,6 +744,7 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
     snoozeEnvironmentIds: serverConfigs,
     // PutmanCode: settled chats stay hidden while their server reconnects.
     workingShelfEnabled,
+    factoryShelfEnabled: true,
     sortActiveBySend,
     isWorking: inboxObservation.isWorking,
     inboxReturnAt: inboxObservation.returnedAt,
@@ -769,11 +793,17 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
             };
           },
   });
-  const draggableThreadKeys = resolveSidebarReorderableThreadKeys({
+  const reorderableThreadKeys = resolveSidebarReorderableThreadKeys({
     threads: partition.visibleThreads,
     serverConfigs,
     connectedEnvironmentIds: input.connectedEnvironmentIds,
   });
+  // PutmanCode: a Factory chat keeps its mark wherever it lands, so its row does not drag.
+  const factoryKeys = new Set(partition.factoryThreads.map(threadShellKey));
+  const draggableThreadKeys =
+    factoryKeys.size === 0
+      ? reorderableThreadKeys
+      : new Set([...reorderableThreadKeys].filter((key) => !factoryKeys.has(key)));
   return {
     pinnedThreads:
       optimisticDrop?.section !== "pinned" || optimisticDrop.order === null
@@ -795,6 +825,7 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
     workingThreads: partition.workingThreads,
     snoozedThreads: partition.snoozedThreads,
     settledThreads: partition.settledThreads,
+    factoryThreads: partition.factoryThreads,
     visibleThreads: partition.visibleThreads,
     snoozeNow: preciseNow,
     inboxReturnAt: inboxObservation.returnedAt,
@@ -1011,6 +1042,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     reorderPinnedThread,
     reorderActiveThread,
     markThreadUnread,
+    setThreadFactory,
     archiveThread,
     deleteThread,
   } = useThreadActions();
@@ -1403,6 +1435,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     workingThreads,
     snoozedThreads,
     settledThreads,
+    factoryThreads,
     snoozeNow,
     searchableThreads,
     settledVisibleCount,
@@ -1415,6 +1448,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     toggleSettledShelf,
     snoozedShelfExpanded,
     toggleSnoozedShelf,
+    factoryShelfExpanded,
+    toggleFactoryShelf,
     workingShelfExpanded,
     toggleWorkingShelf,
     projectFolders,
@@ -1422,6 +1457,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     toggleProjectFolderShowAll,
     renderedSettledThreads,
     visibleSnoozedThreads,
+    visibleFactoryThreads,
     visibleWorkingThreads,
     orderedThreadKeys: allOrderedThreadKeys,
     threadByKey,
@@ -1459,8 +1495,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         ["pinned", pinnedThreads],
         ["active", projectFolders === null ? activeThreads : []],
         ["working", workingShelfExpanded ? visibleWorkingThreads : []],
-        ["snoozed", snoozedShelfExpanded ? visibleSnoozedThreads : []],
+        ["snoozed", visibleSnoozedThreads],
         ["settled", settledShelfExpanded ? renderedSettledThreads : []],
+        ["factory", visibleFactoryThreads],
       ],
       routeKey: routeRowThreadKey,
       threadKeys: allOrderedThreadKeys,
@@ -1905,6 +1942,21 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       }
     })();
   };
+  const attemptSetFactory = (threadRef: ScopedThreadRef, enabled: boolean) => {
+    void (async () => {
+      const result = await setThreadFactory(threadRef, enabled);
+      if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+        const error = squashAtomCommandFailure(result);
+        toastManager.add(
+          stackedThreadToast({
+            type: "error",
+            title: gt`Failed to update Factory`,
+            description: thrownErrorMessage(error, m) ?? gt`An error occurred.`,
+          }),
+        );
+      }
+    })();
+  };
   const restrictBelowPins: Modifier = (args) =>
     restrictBelowSidebarLabel(args, dragLabelOffsetRef.current);
   const restrictCarriedRows: Modifier = (args) =>
@@ -2303,7 +2355,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     }
     dragCarriedRef.current = carried;
     const firstShelf = list?.querySelector(
-      '[data-testid="sidebar-working-header"], [data-testid="sidebar-snoozed-header"], [data-testid="sidebar-settled-header"]',
+      '[data-testid="sidebar-working-header"], [data-testid="sidebar-snoozed-header"], [data-testid="sidebar-settled-header"], [data-testid="sidebar-factory-header"]',
     );
     const scale = labelHeight / SIDEBAR_DRAG_LABEL_HEIGHT;
     // Match the sorting strategy's measured card height and fallback when the list has only slim rows.
@@ -2413,7 +2465,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const canShowEmptyState =
     !isSearchingThreads &&
     !hasProjectFolders &&
-    pinnedThreads.length + activeThreads.length + workingThreads.length + snoozedThreads.length ===
+    pinnedThreads.length +
+      activeThreads.length +
+      workingThreads.length +
+      visibleSnoozedThreads.length +
+      visibleFactoryThreads.length ===
       0 &&
     (settledCount === 0 || scopedProjectGroups.length > 0 || !settledShelfExpanded);
   const showEmptyState = useComposerDraftStore(
@@ -2466,7 +2522,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       pinnedThreads.length +
         activeThreads.length +
         workingThreads.length +
-        snoozedThreads.length +
+        visibleSnoozedThreads.length +
+        visibleFactoryThreads.length +
         settledCount ===
         0
     ) {
@@ -2483,7 +2540,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       items.push({ kind: "marker", marker: "working-header" });
       items.push(...rowsOf(visibleWorkingThreads, "working"));
     }
-    if (snoozedThreads.length > 0) {
+    if (visibleSnoozedThreads.length > 0) {
       items.push({ kind: "marker", marker: "snoozed-header" });
       items.push(...rowsOf(visibleSnoozedThreads, "snoozed"));
     }
@@ -2491,6 +2548,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const settledRows = rowsOf(renderedSettledThreads, "settled");
     items.push({ kind: "marker", marker: "settled-placeholder" });
     items.push(...settledRows);
+    if (visibleFactoryThreads.length > 0) {
+      items.push({ kind: "marker", marker: "factory-header" });
+      items.push(...rowsOf(visibleFactoryThreads, "factory"));
+    }
     return items;
   })();
   // Preserve the list while streamed updates leave order unchanged to retain row memoization.
@@ -2544,6 +2605,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     workingShelfExpanded,
     snoozedShelfExpanded,
     settledShelfExpanded,
+    factoryShelfExpanded,
     showEmptyState,
   ].join(":");
   const previousShelfLayoutKeyRef = useRef(shelfLayoutKey);
@@ -3321,6 +3383,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               isPinned,
               isSettled,
               isSnoozed,
+              isFactory: thread.factoryAt != null,
               canSnoozeNow: canSnooze(thread, { now: new Date().toISOString() }),
               isRegeneratingTitle,
               isRunning: !threadRuntimeCanArchive(thread.runtime),
@@ -3345,6 +3408,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 snooze: configLoaded,
                 pinning: configLoaded,
                 titleRegeneration: configLoaded,
+                factory: readEnvironmentSupportsThreadFactory(thread.environmentId),
               },
               snoozePresets,
               confirmsDelete: confirmThreadDelete,
@@ -3391,6 +3455,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             return;
           case "unsnooze":
             attemptUnsnooze(threadRef);
+            return;
+          case "factory":
+          case "unfactory":
+            attemptSetFactory(threadRef, clicked.value === "factory");
             return;
           case "pin":
             attemptPin(threadRef);
@@ -3683,10 +3751,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   onToggleProjectScopeKey={toggleProjectScopeKey}
                   onOpenProjectSettings={openProjectSettings}
                   onOpenAddProject={openAddProjectCommandPalette}
+                  snoozedToggle={{
+                    expanded: snoozedShelfExpanded,
+                    count: snoozedThreads.length,
+                    onToggle: toggleSnoozedShelf,
+                  }}
                   settledToggle={{
                     expanded: settledShelfExpanded,
                     count: settledCount,
                     onToggle: toggleSettledShelf,
+                  }}
+                  factoryToggle={{
+                    expanded: factoryShelfExpanded,
+                    count: factoryThreads.length,
+                    onToggle: toggleFactoryShelf,
                   }}
                 />
               }
@@ -3839,7 +3917,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               ) : scopedProjectGroups.length > 0 ? (
                 <>
                   <span>
-                    {settledCount > 0
+                    {settledCount > 0 || snoozedThreads.length > 0 || factoryThreads.length > 0
                       ? scopedProjectGroups.length > 1
                         ? gt`No active threads in these projects`
                         : gt`No active threads in ${{ project: scopedProjectGroups[0]!.displayName }}`
@@ -3855,18 +3933,39 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     <T>Show all projects</T>
                   </button>
                 </>
-              ) : settledCount > 0 ? (
+              ) : settledCount > 0 || snoozedThreads.length > 0 || factoryThreads.length > 0 ? (
                 <>
                   <span>
                     <T>No active threads</T>
                   </span>
-                  <button
-                    type="button"
-                    onClick={toggleSettledShelf}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-sidebar-border px-2.5 py-1 text-2xs font-medium text-sidebar-muted-foreground transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
-                  >
-                    {gt`Show settled chats`}
-                  </button>
+                  {/* The empty state only shows while snoozed and Factory chats are hidden. */}
+                  {snoozedThreads.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={toggleSnoozedShelf}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-sidebar-border px-2.5 py-1 text-2xs font-medium text-sidebar-muted-foreground transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
+                    >
+                      {gt`Show snoozed chats`}
+                    </button>
+                  ) : null}
+                  {settledCount > 0 ? (
+                    <button
+                      type="button"
+                      onClick={toggleSettledShelf}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-sidebar-border px-2.5 py-1 text-2xs font-medium text-sidebar-muted-foreground transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
+                    >
+                      {gt`Show settled chats`}
+                    </button>
+                  ) : null}
+                  {factoryThreads.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={toggleFactoryShelf}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-sidebar-border px-2.5 py-1 text-2xs font-medium text-sidebar-muted-foreground transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
+                    >
+                      {gt`Show factory chats`}
+                    </button>
+                  ) : null}
                 </>
               ) : (
                 <T>No threads yet</T>
@@ -3917,6 +4016,44 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   }
                 >
                   {(() => {
+                    const settledMoreRow =
+                      settledShelfExpanded && hiddenSettledCount > 0 ? (
+                        <li key="settled-more" className="list-none">
+                          <button
+                            type="button"
+                            data-sidebar-row="settled:more"
+                            data-sidebar-parent="shelf:settled"
+                            aria-disabled={olderSettledShelf.loading}
+                            onClick={() => {
+                              if (olderSettledShelf.loading) return;
+                              olderSettledShelf.retry();
+                              // A failed page was already counted when it was first asked for.
+                              if (!olderSettledShelf.failed) showMoreSettled();
+                            }}
+                            className={REVEAL_ROW_CLASS_NAME}
+                          >
+                            {/* Plus means "add", so revealing more uses a chevron. */}
+                            <ChevronDownIcon aria-hidden className="size-4 shrink-0" />
+                            {olderSettledShelf.loading
+                              ? gt`Loading`
+                              : olderSettledShelf.failed
+                                ? gt`Could not load older threads. Retry`
+                                : gt`${plural(
+                                    {
+                                      count: Math.min(
+                                        hiddenSettledCount,
+                                        THREAD_LIST_SETTLED_PAGE_COUNT,
+                                      ),
+                                    },
+                                    {
+                                      one: part`Show ${{ count: Math.min(hiddenSettledCount, THREAD_LIST_SETTLED_PAGE_COUNT) }} more`,
+                                      other: part`Show ${{ count: Math.min(hiddenSettledCount, THREAD_LIST_SETTLED_PAGE_COUNT) }} more`,
+                                    },
+                                  )}`}
+                          </button>
+                        </li>
+                      ) : null;
+                    let settledMoreListed = false;
                     const draggedOutline =
                       dragState === null || isContextDrag
                         ? undefined
@@ -3970,7 +4107,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           navigationParent={
                             outline?.id ??
                             folderRow ??
-                            (section === "working" || section === "snoozed" || section === "settled"
+                            (section === "working" ||
+                            section === "snoozed" ||
+                            section === "settled" ||
+                            section === "factory"
                               ? `shelf:${section}`
                               : undefined)
                           }
@@ -4285,17 +4425,26 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           );
                           break;
                         case "snoozed-header":
+                          // Like Settled, the project menu shows and hides this shelf.
                           items.push(
                             <SidebarSectionHeader
                               key="snoozed-shelf-header"
                               marker="snoozed-header"
-                              className="mt-auto"
                               label={gt({ context: "sidebar section" })`Snoozed`}
                               count={snoozedThreads.length}
-                              toggle={{
-                                expanded: snoozedShelfExpanded,
-                                onToggle: toggleSnoozedShelf,
-                              }}
+                            />,
+                          );
+                          break;
+                        case "factory-header":
+                          if (settledMoreRow) items.push(settledMoreRow);
+                          settledMoreListed = true;
+                          // PutmanCode: AI-handled chats; the project menu shows and hides them.
+                          items.push(
+                            <SidebarSectionHeader
+                              key="factory-shelf-header"
+                              marker="factory-header"
+                              label={gt({ context: "sidebar section" })`Factory`}
+                              count={factoryThreads.length}
                             />,
                           );
                           break;
@@ -4352,44 +4501,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           break;
                       }
                     }
+                    // Older settled chats load right under the settled rows, above Factory.
+                    if (!settledMoreListed && settledMoreRow) items.push(settledMoreRow);
                     return items;
                   })()}
-                  {settledShelfExpanded && hiddenSettledCount > 0 ? (
-                    <li className="list-none">
-                      <button
-                        type="button"
-                        data-sidebar-row="settled:more"
-                        data-sidebar-parent="shelf:settled"
-                        aria-disabled={olderSettledShelf.loading}
-                        onClick={() => {
-                          if (olderSettledShelf.loading) return;
-                          olderSettledShelf.retry();
-                          // A failed page was already counted when it was first asked for.
-                          if (!olderSettledShelf.failed) showMoreSettled();
-                        }}
-                        className={REVEAL_ROW_CLASS_NAME}
-                      >
-                        {/* Plus means "add", so revealing more uses a chevron. */}
-                        <ChevronDownIcon aria-hidden className="size-4 shrink-0" />
-                        {olderSettledShelf.loading
-                          ? gt`Loading`
-                          : olderSettledShelf.failed
-                            ? gt`Could not load older threads. Retry`
-                            : gt`${plural(
-                                {
-                                  count: Math.min(
-                                    hiddenSettledCount,
-                                    THREAD_LIST_SETTLED_PAGE_COUNT,
-                                  ),
-                                },
-                                {
-                                  one: part`Show ${{ count: Math.min(hiddenSettledCount, THREAD_LIST_SETTLED_PAGE_COUNT) }} more`,
-                                  other: part`Show ${{ count: Math.min(hiddenSettledCount, THREAD_LIST_SETTLED_PAGE_COUNT) }} more`,
-                                },
-                              )}`}
-                      </button>
-                    </li>
-                  ) : null}
                 </ul>
               </SidebarSortableContext>
             </DndContext>

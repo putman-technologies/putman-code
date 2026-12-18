@@ -63,12 +63,15 @@ import { updateClientSettings, useClientSettings } from "../../hooks/useSettings
 import { IssueGlyph } from "../issue/issuePresentation";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 import {
+  applySidebarRowStyle,
   DEFAULT_SIDEBAR_ROW_LAYOUT,
   SIDEBAR_ROW_ITEMS,
+  SIDEBAR_ROW_STYLES,
   type SidebarRowItemForm,
   type SidebarRowItemId,
   type SidebarRowLayout,
   type SidebarRowLine,
+  type SidebarRowStyleId,
   type SidebarRowToken,
   findSidebarRowToken,
   insertSidebarRowSpacer,
@@ -78,6 +81,7 @@ import {
   setSidebarRowLineKept,
   setSidebarRowTokenForm,
   sidebarRowItemForms,
+  sidebarRowStyleOf,
   storedSidebarRowLayout,
 } from "../sidebar/sidebarRowLayout";
 import { Button } from "../ui/button";
@@ -92,6 +96,7 @@ import {
   MenuTrigger,
 } from "../ui/menu";
 import { Radio, RadioGroup } from "../ui/radio-group";
+import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import {
   Dialog,
@@ -117,19 +122,30 @@ function useItemLabel() {
     m(SIDEBAR_ROW_ITEMS.find((item) => item.id === id)?.label ?? SIDEBAR_ROW_ITEMS[0].label);
 }
 
+const DEFAULT_STYLE_ID = sidebarRowStyleOf(DEFAULT_SIDEBAR_ROW_LAYOUT);
+
 export function SidebarRowLayoutRow() {
   const gt = useGT();
+  const m = useMessages();
   const searchableSetting = useSearchableSetting();
-  const isDefault = isDefaultSidebarRowLayout(
-    resolveSidebarRowLayout(useClientSettings((settings) => settings.sidebarRowLayout)),
+  const layout = resolveSidebarRowLayout(
+    useClientSettings((settings) => settings.sidebarRowLayout),
   );
+  const isDefault = isDefaultSidebarRowLayout(layout);
+  // Null once items are moved off every style; the editor's changes show as Custom.
+  const styleId = sidebarRowStyleOf(layout);
+  const styleLines: Record<SidebarRowStyleId, string> = {
+    compact: gt({ context: "sidebar thread row style" })`Two lines`,
+    dense: gt({ context: "sidebar thread row style" })`One line`,
+    classic: gt({ context: "sidebar thread row style" })`Three lines`,
+  };
   const reset = () => saveLayout(DEFAULT_SIDEBAR_ROW_LAYOUT);
   const doneRef = useRef<HTMLButtonElement>(null);
   const sensorRef = useRef<SidebarPointerSensor | null>(null);
   return (
     <SettingsRow
       {...searchableSetting("sidebar-row-layout")}
-      description={gt`Choose what sidebar thread cards show, and where.`}
+      description={gt`Choose how many lines each sidebar thread card uses, or customize what it shows.`}
       resetAction={
         isDefault ? null : (
           <SettingResetButton
@@ -139,48 +155,88 @@ export function SidebarRowLayoutRow() {
         )
       }
       control={
-        <Dialog
-          onOpenChange={(open) => {
-            // The editor stays mounted during the exit transition.
-            if (!open) sensorRef.current?.cancel();
-          }}
-        >
-          <DialogTrigger
-            render={<Button type="button" variant="outline" size="sm" className="w-full sm:w-40" />}
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <Select
+            value={styleId ?? "custom"}
+            onValueChange={(value) => {
+              const style = SIDEBAR_ROW_STYLES.find((candidate) => candidate.id === value);
+              if (style) saveLayout(applySidebarRowStyle(layout, style.id));
+            }}
           >
-            <T>Customize</T>
-          </DialogTrigger>
-          <DialogPopup className="max-w-3xl">
-            <DialogHeader>
-              <DialogTitle>
-                <T>Sidebar thread rows</T>
-              </DialogTitle>
-              <DialogDescription>
-                <T>Choose what each thread row shows, and where.</T>
-              </DialogDescription>
-            </DialogHeader>
-            <DialogPanel>
-              <SidebarRowLayoutEditor sensorRef={sensorRef} />
-            </DialogPanel>
-            <DialogFooter variant="bare">
-              <Button
-                type="button"
-                variant="ghost"
-                disabled={isDefault}
-                onClick={() => {
-                  reset();
-                  // Reset disables itself, which would drop focus out of the dialog.
-                  doneRef.current?.focus();
-                }}
-              >
-                <T>Reset</T>
-              </Button>
-              <DialogClose render={<Button ref={doneRef} type="button" />}>
-                <T>Done</T>
-              </DialogClose>
-            </DialogFooter>
-          </DialogPopup>
-        </Dialog>
+            <SelectTrigger
+              size="sm"
+              className="w-full min-w-0 sm:w-32"
+              aria-label={gt`Sidebar thread row style`}
+            >
+              <SelectValue>
+                {styleId === null
+                  ? gt({ context: "a sidebar row layout that matches no style" })`Custom`
+                  : m(SIDEBAR_ROW_STYLES.find((style) => style.id === styleId)!.label)}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectPopup align="end" alignItemWithTrigger={false}>
+              {SIDEBAR_ROW_STYLES.map((style) => (
+                <SelectItem key={style.id} value={style.id}>
+                  <span className="flex items-center gap-3">
+                    <span className="flex-1">
+                      {style.id === DEFAULT_STYLE_ID
+                        ? gt`${{ style: m(style.label) }} (default)`
+                        : m(style.label)}
+                    </span>
+                    <span className="text-muted-foreground text-xs">{styleLines[style.id]}</span>
+                  </span>
+                </SelectItem>
+              ))}
+              {styleId === null ? (
+                <SelectItem value="custom" disabled>
+                  {gt({ context: "a sidebar row layout that matches no style" })`Custom`}
+                </SelectItem>
+              ) : null}
+            </SelectPopup>
+          </Select>
+          <Dialog
+            onOpenChange={(open) => {
+              // The editor stays mounted during the exit transition.
+              if (!open) sensorRef.current?.cancel();
+            }}
+          >
+            <DialogTrigger
+              render={<Button type="button" variant="outline" size="sm" className="shrink-0" />}
+            >
+              <T>Customize</T>
+            </DialogTrigger>
+            <DialogPopup className="max-w-3xl">
+              <DialogHeader>
+                <DialogTitle>
+                  <T>Sidebar thread rows</T>
+                </DialogTitle>
+                <DialogDescription>
+                  <T>Choose what each thread row shows, and where.</T>
+                </DialogDescription>
+              </DialogHeader>
+              <DialogPanel>
+                <SidebarRowLayoutEditor sensorRef={sensorRef} />
+              </DialogPanel>
+              <DialogFooter variant="bare">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={isDefault}
+                  onClick={() => {
+                    reset();
+                    // Reset disables itself, which would drop focus out of the dialog.
+                    doneRef.current?.focus();
+                  }}
+                >
+                  <T>Reset</T>
+                </Button>
+                <DialogClose render={<Button ref={doneRef} type="button" />}>
+                  <T>Done</T>
+                </DialogClose>
+              </DialogFooter>
+            </DialogPopup>
+          </Dialog>
+        </div>
       }
     />
   );

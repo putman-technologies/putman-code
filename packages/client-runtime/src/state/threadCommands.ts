@@ -55,6 +55,7 @@ import {
   revertThreadCheckpoint,
   setThreadInteractionMode,
   setThreadRuntimeMode,
+  setThreadFactory,
   setThreadGroup,
   setThreadToolOverrides,
   pinThread,
@@ -434,6 +435,13 @@ export function createThreadEnvironmentAtoms<R, E>(
     setGroup: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:set-group",
       execute: setThreadGroup,
+      scheduler,
+      concurrency,
+    }),
+    // The server answers with an organization event, which carries no receipt to wait for.
+    setFactory: createEnvironmentCommand(runtime, {
+      label: "environment-data:commands:thread:set-factory",
+      execute: setThreadFactory,
       scheduler,
       concurrency,
     }),

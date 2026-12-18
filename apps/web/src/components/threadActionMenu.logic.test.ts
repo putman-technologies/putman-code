@@ -115,3 +115,26 @@ describe("buildSidebarThreadMenuItems", () => {
     ]);
   });
 });
+
+describe("Factory menu entries", () => {
+  const ids = (items: ReadonlyArray<ContextMenuItem>) => items.map((item) => item.id);
+
+  it("offers Factory only on servers that accept it", () => {
+    expect(ids(buildThreadActionMenuItems(baseState))).not.toContain("factory");
+    const supported = { ...baseState, supports: { ...baseState.supports, factory: true } };
+    expect(ids(buildThreadActionMenuItems(supported))).toContain("factory");
+    expect(ids(buildThreadActionMenuItems({ ...supported, isFactory: true }))).toContain(
+      "unfactory",
+    );
+  });
+
+  it("lists Factory with the sidebar row's status actions", () => {
+    const row = {
+      ...baseState,
+      supports: { ...baseState.supports, factory: true },
+      confirmsDelete: false,
+    };
+    expect(ids(buildSidebarThreadMenuItems(row))).toContain("factory");
+    expect(ids(buildSidebarThreadMenuItems({ ...row, isFactory: true }))).toContain("unfactory");
+  });
+});

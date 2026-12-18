@@ -20,6 +20,8 @@ export type ThreadActionMenuId =
   | "snooze"
   | `snooze:${string}`
   | "unsnooze"
+  | "factory"
+  | "unfactory"
   | GroupMenuId
   | "rename"
   | "regenerate-title"
@@ -119,6 +121,8 @@ export interface ThreadActionMenuState {
   readonly isSettled: boolean;
   readonly autoSettleEnabled: boolean;
   readonly isSnoozed: boolean;
+  /** PutmanCode: the thread is marked as an AI-handled Factory chat. */
+  readonly isFactory?: boolean;
   readonly canSnoozeNow: boolean;
   readonly isRegeneratingTitle: boolean;
   /** Archive rejects attached providers, so disable it while running. */
@@ -131,6 +135,8 @@ export interface ThreadActionMenuState {
     readonly snooze: boolean;
     readonly pinning: boolean;
     readonly titleRegeneration: boolean;
+    /** PutmanCode: the server accepts the Factory mark. */
+    readonly factory?: boolean;
   };
   readonly snoozePresets: ReadonlyArray<SnoozePreset>;
   /** Guest links need their own grant, so the caller checks it instead of `canOperate`. */
@@ -406,6 +412,13 @@ export function buildSidebarThreadMenuItems(
               },
         ]
       : []),
+    ...(state.supports.factory
+      ? [
+          state.isFactory
+            ? { id: "unfactory" as const, label: resolve(msg("Remove from factory")) }
+            : { id: "factory" as const, label: resolve(msg("Mark as factory")) },
+        ]
+      : []),
     ...(state.hasCompletedRun && !state.isRunning
       ? [{ id: "mark-unread" as const, label: resolve(msg("Mark unread")) }]
       : []),
@@ -592,6 +605,17 @@ export function buildThreadActionMenuItems(
                 disabled: !state.canSnoozeNow,
                 children: snoozeChildren(state.snoozePresets, resolve),
               },
+        ]
+      : []),
+    ...(state.supports.factory
+      ? [
+          state.isFactory
+            ? {
+                id: "unfactory" as const,
+                label: resolve(msg("Remove from factory")),
+                icon: "factory",
+              }
+            : { id: "factory" as const, label: resolve(msg("Mark as factory")), icon: "factory" },
         ]
       : []),
     ...(state.grouped !== undefined
