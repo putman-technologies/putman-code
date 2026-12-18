@@ -40,8 +40,10 @@ import { TooltipScrollDismissArea } from "../ui/tooltip";
 import { SidebarHeaderIconButton } from "./SidebarThreadHeader";
 
 const ALL_PROJECTS_SCOPE_VALUE = "all";
-// PutmanCode hides settled chats by default; this row shows or hides them.
+// PutmanCode hides snoozed, settled and Factory chats by default; these rows show or hide them.
+const SNOOZED_TOGGLE_SCOPE_VALUE = "toggle-snoozed";
 const SETTLED_TOGGLE_SCOPE_VALUE = "toggle-settled";
+const FACTORY_TOGGLE_SCOPE_VALUE = "toggle-factory";
 
 const EMPTY_PROJECT_GROUP_MAP: ReadonlyMap<string, SidebarProjectSnapshot> = new Map();
 const EMPTY_STRING_SET: ReadonlySet<string> = new Set();
@@ -66,6 +68,13 @@ function ProjectScopeRowIcon(props: {
   );
 }
 
+/** PutmanCode: a menu row that shows or hides a shelf the sidebar hides by default. */
+export interface SidebarShelfToggle {
+  readonly expanded: boolean;
+  readonly count: number;
+  readonly onToggle: () => void;
+}
+
 export interface SidebarProjectScopeMenuProps {
   readonly scopeGroups: readonly SidebarProjectSnapshot[];
   readonly scopedProjectGroups: readonly SidebarProjectSnapshot[];
@@ -78,12 +87,12 @@ export interface SidebarProjectScopeMenuProps {
   readonly onToggleProjectScopeKey: (key: string) => void;
   readonly onOpenProjectSettings: (projectGroup: SidebarProjectSnapshot) => void;
   readonly onOpenAddProject: () => void;
-  /** PutmanCode: a row that shows or hides settled chats, which the sidebar hides by default. */
-  readonly settledToggle?: {
-    readonly expanded: boolean;
-    readonly count: number;
-    readonly onToggle: () => void;
-  };
+  /** PutmanCode: shows or hides snoozed chats, which the sidebar hides by default. */
+  readonly snoozedToggle?: SidebarShelfToggle;
+  /** PutmanCode: shows or hides settled chats, which the sidebar hides by default. */
+  readonly settledToggle?: SidebarShelfToggle;
+  /** PutmanCode: shows or hides AI-handled Factory chats, which the sidebar hides by default. */
+  readonly factoryToggle?: SidebarShelfToggle;
 }
 
 /**
@@ -102,7 +111,9 @@ export function SidebarProjectScopeMenu({
   onToggleProjectScopeKey,
   onOpenProjectSettings,
   onOpenAddProject,
+  snoozedToggle,
   settledToggle,
+  factoryToggle,
 }: SidebarProjectScopeMenuProps) {
   const gt = useGT();
   const [menuState, dispatchMenu] = useReducer(reduceSidebarProjectScopeMenuState, {
@@ -123,11 +134,46 @@ export function SidebarProjectScopeMenu({
     ADD_PROJECT_SCOPE_ITEM_VALUE,
     ALL_PROJECTS_SCOPE_VALUE,
     ...scopeGroups.map((project) => project.projectKey),
+    ...(snoozedToggle ? [SNOOZED_TOGGLE_SCOPE_VALUE] : []),
     ...(settledToggle ? [SETTLED_TOGGLE_SCOPE_VALUE] : []),
+    ...(factoryToggle ? [FACTORY_TOGGLE_SCOPE_VALUE] : []),
   ];
-  const settledToggleLabel = settledToggle?.expanded
-    ? gt`Hide settled chats`
-    : gt`Show settled chats`;
+  const shelfToggleByKey: ReadonlyMap<string, { label: string; toggle: SidebarShelfToggle }> =
+    new Map([
+      ...(snoozedToggle
+        ? [
+            [
+              SNOOZED_TOGGLE_SCOPE_VALUE,
+              {
+                label: snoozedToggle.expanded ? gt`Hide snoozed chats` : gt`Show snoozed chats`,
+                toggle: snoozedToggle,
+              },
+            ] as const,
+          ]
+        : []),
+      ...(settledToggle
+        ? [
+            [
+              SETTLED_TOGGLE_SCOPE_VALUE,
+              {
+                label: settledToggle.expanded ? gt`Hide settled chats` : gt`Show settled chats`,
+                toggle: settledToggle,
+              },
+            ] as const,
+          ]
+        : []),
+      ...(factoryToggle
+        ? [
+            [
+              FACTORY_TOGGLE_SCOPE_VALUE,
+              {
+                label: factoryToggle.expanded ? gt`Hide factory chats` : gt`Show factory chats`,
+                toggle: factoryToggle,
+              },
+            ] as const,
+          ]
+        : []),
+    ]);
   const projectGroupByScopeKey: ReadonlyMap<string, SidebarProjectSnapshot> = hasPopupContent
     ? new Map(scopeGroups.map((project) => [project.projectKey, project] as const))
     : EMPTY_PROJECT_GROUP_MAP;
@@ -156,8 +202,9 @@ export function SidebarProjectScopeMenu({
           if (key === ALL_PROJECTS_SCOPE_VALUE || key === ADD_PROJECT_SCOPE_ITEM_VALUE) {
             return false;
           }
-          if (key === SETTLED_TOGGLE_SCOPE_VALUE) {
-            return baseFilter.contains(settledToggleLabel.normalize("NFC"), normalizedQuery);
+          const shelfToggle = shelfToggleByKey.get(key);
+          if (shelfToggle) {
+            return baseFilter.contains(shelfToggle.label.normalize("NFC"), normalizedQuery);
           }
           const project = projectGroupByScopeKey.get(key);
           return (
@@ -169,7 +216,8 @@ export function SidebarProjectScopeMenu({
   const labelForKey = (key: string) => {
     if (key === ADD_PROJECT_SCOPE_ITEM_VALUE) return gt`Add project`;
     if (key === ALL_PROJECTS_SCOPE_VALUE) return gt`All projects`;
-    if (key === SETTLED_TOGGLE_SCOPE_VALUE) return settledToggleLabel;
+    const shelfToggle = shelfToggleByKey.get(key);
+    if (shelfToggle) return shelfToggle.label;
     return projectGroupByScopeKey.get(key)?.displayName ?? key;
   };
 
@@ -190,8 +238,9 @@ export function SidebarProjectScopeMenu({
   };
 
   const commitKeySelection = (key: string) => {
-    if (key === SETTLED_TOGGLE_SCOPE_VALUE) {
-      settledToggle?.onToggle();
+    const shelfToggle = shelfToggleByKey.get(key);
+    if (shelfToggle) {
+      shelfToggle.toggle.onToggle();
       return;
     }
     if (key === ADD_PROJECT_SCOPE_ITEM_VALUE) {
@@ -207,7 +256,9 @@ export function SidebarProjectScopeMenu({
   };
 
   const listExtraData = {
+    snoozedToggle,
     settledToggle,
+    factoryToggle,
     projectScopeKeys,
     showProjectEnvironments,
     primaryEnvironmentId,
@@ -249,7 +300,7 @@ export function SidebarProjectScopeMenu({
         if (
           key !== ADD_PROJECT_SCOPE_ITEM_VALUE &&
           key !== ALL_PROJECTS_SCOPE_VALUE &&
-          key !== SETTLED_TOGGLE_SCOPE_VALUE &&
+          !shelfToggleByKey.has(key) &&
           eventDetails.event instanceof MouseEvent &&
           eventDetails.event.shiftKey
         ) {
@@ -383,7 +434,8 @@ export function SidebarProjectScopeMenu({
                 </ComboboxItem>
               );
             }
-            if (key === SETTLED_TOGGLE_SCOPE_VALUE) {
+            const shelfToggle = shelfToggleByKey.get(key);
+            if (shelfToggle) {
               return (
                 <ComboboxItem
                   key={key}
@@ -395,7 +447,7 @@ export function SidebarProjectScopeMenu({
                 >
                   <span className="min-w-0 flex-1 truncate text-sm">{label}</span>
                   <span className="tabular-nums text-muted-foreground">
-                    {settledToggle?.count ?? 0}
+                    {shelfToggle.toggle.count}
                   </span>
                 </ComboboxItem>
               );

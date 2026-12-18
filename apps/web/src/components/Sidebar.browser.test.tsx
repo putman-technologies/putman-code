@@ -424,8 +424,8 @@ describe("sidebar render isolation", () => {
     expect(rowRenders() - beforeOpen, "opening Projects menu re-rendered thread rows").toBe(0);
 
     const mountedOnOpen = document.querySelectorAll('[data-slot="combobox-item"]');
-    // Add project, All projects, 120 projects, and PutmanCode's settled chats toggle.
-    expect(mountedOnOpen[0]?.getAttribute("aria-setsize")).toBe("123");
+    // Add project, All projects, 120 projects, and PutmanCode's snoozed, settled and Factory toggles.
+    expect(mountedOnOpen[0]?.getAttribute("aria-setsize")).toBe("125");
     expect(requestedMenuProjectCwds().size).toBeLessThan(mountedOnOpen.length);
 
     // Highlight an early option via keyboard before manually scrolling far away;
@@ -779,6 +779,133 @@ describe("sidebar thread click", () => {
   });
 });
 
+describe("sidebar snoozed shelf", () => {
+  it("hides snoozed chats until the project menu shows them", async () => {
+    using stack = new DisposableStack();
+    const key = "t3code:sidebar:snoozed-expanded";
+    const previous = window.localStorage.getItem(key);
+    stack.defer(() =>
+      previous === null
+        ? window.localStorage.removeItem(key)
+        : window.localStorage.setItem(key, previous),
+    );
+    window.localStorage.removeItem(key);
+    const activeProject = project("active");
+    const active = threadShell(activeProject.id, 1);
+    const snoozed = {
+      ...threadShell(activeProject.id, 2),
+      snoozedAt: "2026-01-01T00:00:00.000Z",
+      snoozedUntil: "2099-01-01T00:00:00.000Z",
+    };
+    vi.mocked(useProjects).mockReturnValue([activeProject]);
+    vi.mocked(useThreadRouteTarget).mockReturnValue(null);
+    vi.mocked(useQuietThreadShells).mockReturnValue([active, snoozed]);
+    // Snoozing only applies on a loaded server.
+    vi.mocked(useServerConfigs).mockReturnValue(
+      new Map([
+        [
+          snoozed.environmentId,
+          { environment: { environmentId: snoozed.environmentId, capabilities: {} } } as never,
+        ],
+      ]),
+    );
+    await using screen = await render(
+      <SidebarProvider>
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </SidebarProvider>,
+    );
+    const row = screen.getByText(snoozed.title, { exact: true });
+    await expect.element(screen.getByText(active.title, { exact: true })).toBeInTheDocument();
+    await expect.element(row).not.toBeInTheDocument();
+    expect(screen.container.querySelector('[data-testid="sidebar-snoozed-header"]')).toBeNull();
+
+    const filter = screen.getByRole("combobox", { name: "Projects", exact: true });
+    await filter.click();
+    await page.getByRole("option", { name: /Show snoozed chats/ }).click();
+    await expect.element(row).toBeInTheDocument();
+    expect(screen.container.querySelector('[data-testid="sidebar-snoozed-header"]')).not.toBeNull();
+    await filter.click();
+    await page.getByRole("option", { name: /Hide snoozed chats/ }).click();
+    await expect.element(row).not.toBeInTheDocument();
+  });
+});
+
+describe("sidebar factory shelf", () => {
+  it("lists Factory chats only under Factory, below Settled, once the project menu shows them", async () => {
+    using stack = new DisposableStack();
+    const key = "putmancode:sidebar:factory-expanded";
+    const previous = window.localStorage.getItem(key);
+    stack.defer(() =>
+      previous === null
+        ? window.localStorage.removeItem(key)
+        : window.localStorage.setItem(key, previous),
+    );
+    window.localStorage.removeItem(key);
+    const activeProject = project("active");
+    const active = threadShell(activeProject.id, 1);
+    const settled = {
+      ...threadShell(activeProject.id, 2),
+      settledOverride: "settled" as const,
+      settledAt: "2026-01-01T00:00:00.000Z",
+    };
+    // Marked Factory and settled too: Factory wins.
+    const factory = {
+      ...threadShell(activeProject.id, 3),
+      settledOverride: "settled" as const,
+      settledAt: "2026-01-01T00:00:00.000Z",
+      factoryAt: "2026-01-01T00:00:00.000Z",
+    };
+    vi.mocked(useProjects).mockReturnValue([activeProject]);
+    vi.mocked(useThreadRouteTarget).mockReturnValue(null);
+    vi.mocked(useQuietThreadShells).mockReturnValue([active, settled, factory]);
+    // A loaded server config is what gives rows their Settle and Un-settle controls.
+    vi.mocked(useServerConfigs).mockReturnValue(
+      new Map([
+        [
+          factory.environmentId,
+          { environment: { environmentId: factory.environmentId, capabilities: {} } } as never,
+        ],
+      ]),
+    );
+    await using screen = await render(
+      <SidebarProvider>
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </SidebarProvider>,
+    );
+    const factoryRow = screen.getByText(factory.title, { exact: true });
+    const settledRow = screen.getByText(settled.title, { exact: true });
+    await expect.element(screen.getByText(active.title, { exact: true })).toBeInTheDocument();
+    await expect.element(factoryRow).not.toBeInTheDocument();
+
+    const filter = screen.getByRole("combobox", { name: "Projects", exact: true });
+    await filter.click();
+    await page.getByRole("option", { name: /Show settled chats/ }).click();
+    await expect.element(settledRow).toBeInTheDocument();
+    await expect.element(factoryRow).not.toBeInTheDocument();
+
+    await filter.click();
+    await page.getByRole("option", { name: /Show factory chats/ }).click();
+    await expect.element(factoryRow).toBeInTheDocument();
+    const settledHeader = screen.container.querySelector('[data-testid="sidebar-settled-header"]')!;
+    const factoryHeader = screen.container.querySelector('[data-testid="sidebar-factory-header"]')!;
+    expect(
+      settledHeader.compareDocumentPosition(factoryHeader) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      factoryHeader.compareDocumentPosition(factoryRow.element()) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    // The shelf hides that it is settled, but its controls still offer to un-settle it.
+    const factoryCard = factoryRow.element().closest<HTMLElement>("[data-sidebar-row]")!;
+    expect(factoryCard.querySelector('[aria-label="Un-settle thread"]')).not.toBeNull();
+    expect(factoryCard.querySelector('[aria-label="Settle thread"]')).toBeNull();
+
+    await filter.click();
+    await page.getByRole("option", { name: /Hide factory chats/ }).click();
+    await expect.element(factoryRow).not.toBeInTheDocument();
+  });
+});
+
 describe("sidebar settled pagination", () => {
   it("hides the open chat after it settles, including during reconnect", async () => {
     const activeProject = project("active");
@@ -916,13 +1043,14 @@ describe("sidebar thread card layout", () => {
   const RUNNING_TERMINALS = ["term-1"];
   // Heights per thread state, in the order above, including the li's py-0.5.
   it.each([
-    { name: "default", layout: {}, heights: [82, 82, 82, 82, 82] },
+    // The default is the Compact style: the title and its time over the project line.
+    { name: "default", layout: {}, heights: [58, 58, 58, 58, 58] },
     // Heights are measured back at the 16px default, so the card must scale with its contents.
     {
       name: "default, 20px interface font",
       layout: {},
       fontSize: 20,
-      heights: [82, 82, 82, 82, 82],
+      heights: [58, 58, 58, 58, 58],
     },
     {
       name: "everything on one line",
@@ -1091,6 +1219,8 @@ describe("sidebar thread card layout", () => {
         top: ["projectIcon", "title", "environment:wide", "spacer", "time"],
         middle: [],
         bottom: ["branch", "spacer", "pullRequest", "agents"],
+        // Named, or it takes the default's line under the title.
+        hidden: ["projectName"],
       },
       heights: [40, 58, 58, 58, 58],
       environments: 2,

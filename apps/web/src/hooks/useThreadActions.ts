@@ -50,6 +50,7 @@ import {
   readDelegatedUnderParent,
   readEnvironmentServerConfigLoaded,
   readEnvironmentSupportsAutoSettleOptOut,
+  readEnvironmentSupportsThreadFactory,
   readEnvironmentThreadRefs,
   readProject,
   readProjects,
@@ -152,6 +153,22 @@ export class ThreadAutoSettleOptOutUnsupportedError extends Schema.TaggedError<T
     return m(
       msg(
         "This environment's server does not support turning auto-settle off per thread yet. Update the server to use it.",
+      ),
+    );
+  }
+}
+
+export class ThreadFactoryUnsupportedError extends Schema.TaggedError<ThreadFactoryUnsupportedError>()(
+  "ThreadFactoryUnsupportedError",
+  {
+    environmentId: EnvironmentId,
+    threadId: ThreadId,
+  },
+) {
+  override get message(): string {
+    return m(
+      msg(
+        "This environment's server does not support Factory chats yet. Update the server to use it.",
       ),
     );
   }
@@ -328,6 +345,9 @@ export function useThreadActions() {
     reportFailure: false,
   });
   const setThreadAutoSettleMutation = useOrchestrationCommand(threadEnvironment.setAutoSettle, {
+    reportFailure: false,
+  });
+  const setThreadFactoryMutation = useOrchestrationCommand(threadEnvironment.setFactory, {
     reportFailure: false,
   });
   const reorderPinnedThreadMutation = useOrchestrationCommand(threadEnvironment.reorderPin, {
@@ -908,6 +928,24 @@ export function useThreadActions() {
     });
   };
 
+  /** PutmanCode: a Factory chat is AI-handled; it lists under Factory and never notifies. */
+  const setThreadFactory = async (target: ScopedThreadRef, enabled: boolean) => {
+    if (!readEnvironmentSupportsThreadFactory(target.environmentId)) {
+      return AsyncResult.failure(
+        Cause.fail(
+          new ThreadFactoryUnsupportedError({
+            environmentId: target.environmentId,
+            threadId: target.threadId,
+          }),
+        ),
+      );
+    }
+    return setThreadFactoryMutation({
+      environmentId: target.environmentId,
+      input: { threadId: target.threadId, enabled },
+    });
+  };
+
   const sendPin = async (target: ScopedThreadRef, opts: { orderKey?: string | null } = {}) => {
     if (!readEnvironmentServerConfigLoaded(target.environmentId)) {
       return AsyncResult.failure(
@@ -1230,6 +1268,7 @@ export function useThreadActions() {
     reorderActiveThread,
     markThreadUnread,
     setThreadAutoSettle,
+    setThreadFactory,
     turnThreadIntoProject: (target: ScopedThreadRef) =>
       createProjectFromThread({
         environmentId: target.environmentId,

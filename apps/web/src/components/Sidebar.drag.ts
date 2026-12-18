@@ -28,7 +28,8 @@ const isShelfHeader = (item: SidebarListItem | undefined) =>
   item?.kind === "marker" &&
   (item.marker === "working-header" ||
     item.marker === "snoozed-header" ||
-    item.marker === "settled-header");
+    item.marker === "settled-header" ||
+    item.marker === "factory-header");
 
 const endsSection = (item: SidebarListItem) =>
   item.kind === "marker" && (item.marker === "pinned-divider" || isShelfHeader(item));
@@ -214,6 +215,7 @@ export function createSidebarSortingStrategy(input: {
       working: [],
       snoozed: [],
       settled: [],
+      factory: [],
     };
     let cardHeight = input.cardHeight;
     let slimHeight = input.slimHeight;
@@ -315,6 +317,10 @@ export function createSidebarSortingStrategy(input: {
     }
     marker("settled-header");
     section("settled");
+    if (items.some((item) => item.kind === "marker" && item.marker === "factory-header")) {
+      marker("factory-header");
+      projected.push(...groups.factory);
+    }
     const heights = projected.map((item) => {
       const index = indices.get(sidebarListItemId(item));
       const rect = index === undefined ? undefined : rects[index];

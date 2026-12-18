@@ -170,6 +170,18 @@ export function startThreadNotifications(
     }
     if (count !== pending.size) setNotificationBadge(pending.size);
   };
+  // PutmanCode: a chat marked Factory after it notified takes its notification and toasts with it.
+  const closeFactoryPending = (environmentId: EnvironmentId, thread: EnvironmentThreadShell) => {
+    if (thread.factoryAt == null) return;
+    const key = threadKey({ environmentId, threadId: thread.id });
+    closeToasts((candidate) => candidate === key);
+    const tag = threadNotificationTag(environmentId, thread.id);
+    const entry = pending.get(tag);
+    if (entry === undefined) return;
+    entry.notification.close();
+    pending.delete(tag);
+    setNotificationBadge(pending.size);
+  };
   const clearPending = () => {
     for (const { notification } of pending.values()) notification.close();
     pending.clear();
@@ -359,6 +371,7 @@ export function startThreadNotifications(
       next.set(thread.id, state);
       changed.push([prior, state]);
       closeVisitedPending(environmentId, thread);
+      closeFactoryPending(environmentId, thread);
     }
     entry.reconnecting = false;
     entry.previous = next;
@@ -366,7 +379,8 @@ export function startThreadNotifications(
     const now = Date.now();
     for (const [prior, state] of changed) {
       entry.gate.observe(state.thread.id, prior, state, {
-        archived: state.thread.archivedAt !== null,
+        // PutmanCode: an AI-handled Factory chat never notifies, like an archived one.
+        archived: state.thread.archivedAt !== null || state.thread.factoryAt != null,
         quiet:
           state.raw.latestRunStopRequested === true || !inProjectScope(environmentId, state.thread),
         snoozed: isSnoozedForNotification(state.thread, state.completedAt, now),

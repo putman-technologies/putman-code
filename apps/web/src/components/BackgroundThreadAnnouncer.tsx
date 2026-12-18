@@ -54,7 +54,8 @@ export function startBackgroundThreadAnnouncements(
         runId: thread.latestRun?.runId ?? null,
         runStatus: resolveBackgroundThreadRunStatus(thread),
         activeRunId: thread.runtime?.activeRunId ?? null,
-        snoozed: effectiveSnoozed(thread, { now }),
+        // PutmanCode: an AI-handled Factory chat stays as quiet as a snoozed one.
+        snoozed: thread.factoryAt != null || effectiveSnoozed(thread, { now }),
       });
     }
     const next = nextBackgroundThreadAnnouncement(memory, snapshots, openThreadKey);

@@ -22,13 +22,15 @@ import {
   sortActiveThreadsByOrderKey,
   sortPinnedThreadsByOrderKey,
   sortSettledThreads,
+  sortThreads,
   type SettledThreadTimestampInput,
 } from "./threadSort.ts";
 
 export const THREAD_LIST_SETTLED_INITIAL_COUNT = 10;
 export const THREAD_LIST_SETTLED_PAGE_COUNT = 25;
 
-export type ThreadListSection = "pinned" | "active" | "working" | "snoozed" | "settled";
+/** `factory` (PutmanCode) holds AI-handled chats; only lists that opt in separate them. */
+export type ThreadListSection = "pinned" | "active" | "working" | "snoozed" | "settled" | "factory";
 
 export interface EnvironmentLookup {
   readonly has: (environmentId: EnvironmentId) => boolean;
@@ -131,11 +133,14 @@ export function filterVisibleThreadListThreads<T extends VisibleThreadListThread
 }
 
 export function resolveThreadListSection(input: {
+  readonly factory?: boolean | undefined;
   readonly snoozed: boolean;
   readonly settled: boolean;
   readonly pinned: boolean;
   readonly working?: boolean | undefined;
 }): ThreadListSection {
+  // An AI-handled chat stays under Factory whatever else happens to it.
+  if (input.factory) return "factory";
   if (input.snoozed) return "snoozed";
   if (input.settled) return "settled";
   if (input.pinned) return "pinned";
@@ -148,6 +153,7 @@ export type PartitionableThread = Pick<
   | "archivedAt"
   | "createdAt"
   | "environmentId"
+  | "factoryAt"
   | "handoff"
   | "group"
   | "hasActionableProposedPlan"
@@ -189,6 +195,8 @@ export interface PartitionThreadListInput<T extends PartitionableThread> {
   /** Settled threads with queued offline outbox messages stay out of Settled. */
   readonly queuedThreadKeys?: ReadonlySet<string> | undefined;
   readonly workingShelfEnabled?: boolean | undefined;
+  /** PutmanCode: lists AI-handled chats under Factory instead of their usual section. */
+  readonly factoryShelfEnabled?: boolean | undefined;
   /** Boring mode: sort active threads by user's latest message instead of order key. */
   readonly sortActiveBySend?: boolean | undefined;
   readonly isWorking?: ((thread: T) => boolean) | undefined;
@@ -209,6 +217,13 @@ export interface ThreadListPartition<T> {
   readonly workingThreads: readonly T[];
   readonly snoozedThreads: readonly T[];
   readonly settledThreads: readonly T[];
+  /** Empty unless `factoryShelfEnabled`. */
+  readonly factoryThreads: readonly T[];
+  /**
+   * Keys of Factory threads that are also snoozed or settled. The Factory shelf hides that state,
+   * so actions such as Wake and Un-settle read it from here.
+   */
+  readonly parkedFactoryThreadKeys: ReadonlyMap<string, "snoozed" | "settled">;
   readonly searchableThreads: readonly T[];
   readonly nextSnoozeWakeAt: string | null;
 }
@@ -229,20 +244,15 @@ export function partitionThreadList<T extends PartitionableThread>(
   const working: T[] = [];
   const snoozed: T[] = [];
   const settled: T[] = [];
+  const factory: T[] = [];
+  const sections = { pinned, active, working, snoozed, settled, factory };
+  const parkedFactoryThreadKeys = new Map<string, "snoozed" | "settled">();
 
   for (const thread of visibleThreads) {
     const key = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
     const overridden = input.overrideThread?.(thread, key) ?? null;
     if (overridden !== null) {
-      pushToSection(
-        overridden.section,
-        overridden.thread,
-        pinned,
-        active,
-        working,
-        snoozed,
-        settled,
-      );
+      pushToSection(overridden.section, overridden.thread, sections);
       continue;
     }
     const supportsSnooze = input.snoozeEnvironmentIds?.has(thread.environmentId) ?? true;
@@ -253,7 +263,9 @@ export function partitionThreadList<T extends PartitionableThread>(
       thread.settledOverride === "settled" &&
       queuedThreadKeys?.has(key) !== true;
     const isPinned = thread.pinnedAt != null;
+    const isFactory = input.factoryShelfEnabled === true && thread.factoryAt != null;
     const section = resolveThreadListSection({
+      factory: isFactory,
       snoozed: isSnoozed,
       settled: isSettled,
       pinned: isPinned,
@@ -266,7 +278,9 @@ export function partitionThreadList<T extends PartitionableThread>(
         !thread.group &&
         checkWorking(thread),
     });
-    pushToSection(section, thread, pinned, active, working, snoozed, settled);
+    if (section === "factory" && (isSnoozed || isSettled))
+      parkedFactoryThreadKeys.set(key, isSnoozed ? "snoozed" : "settled");
+    pushToSection(section, thread, sections);
   }
 
   placePinnedGroups(pinned, active);
@@ -284,6 +298,7 @@ export function partitionThreadList<T extends PartitionableThread>(
   const snoozedThreads = adjacentGroupMembers(snoozedByWake, true);
   // Settled stays in settled order: the shelf pages by thread, then gathers each page's groups.
   const settledThreads = (input.sortSettled ?? sortSettledThreads)(settled);
+  const factoryThreads = adjacentGroupMembers(sortThreads(factory, "updated_at"), true);
   // Read before grouping: listing groups first can put a later wake on the first row.
   const nextSnoozeWakeAt =
     snoozedByWake.find((thread) => thread.snoozedUntil != null)?.snoozedUntil ?? null;
@@ -295,12 +310,15 @@ export function partitionThreadList<T extends PartitionableThread>(
     workingThreads,
     snoozedThreads,
     settledThreads,
+    factoryThreads,
+    parkedFactoryThreadKeys,
     searchableThreads: [
       ...pinnedThreads,
       ...activeThreads,
       ...workingThreads,
       ...snoozedThreads,
       ...settledThreads,
+      ...factoryThreads,
     ],
     nextSnoozeWakeAt,
   };
@@ -309,29 +327,9 @@ export function partitionThreadList<T extends PartitionableThread>(
 function pushToSection<T>(
   section: ThreadListSection,
   thread: T,
-  pinned: T[],
-  active: T[],
-  working: T[],
-  snoozed: T[],
-  settled: T[],
+  sections: Record<ThreadListSection, T[]>,
 ): void {
-  switch (section) {
-    case "pinned":
-      pinned.push(thread);
-      break;
-    case "active":
-      active.push(thread);
-      break;
-    case "working":
-      working.push(thread);
-      break;
-    case "snoozed":
-      snoozed.push(thread);
-      break;
-    case "settled":
-      settled.push(thread);
-      break;
-  }
+  sections[section].push(thread);
 }
 
 function routeThreadOnly<T extends Pick<EnvironmentThreadShell, "environmentId" | "id">>(
