@@ -670,8 +670,11 @@ it.effect("marks and unmarks a Factory chat without counting it as activity", ()
       creationSource: "web",
     });
     const before = yield* projections.getThreadProjection(threadId);
+    let firstMark: string | null = null;
     // Marking twice keeps the first mark.
     for (const [index, enabled] of [true, true, false].entries()) {
+      // Time passes, so a mark that counted as activity would move updatedAt.
+      yield* TestClock.adjust("1 second");
       yield* orchestrator.dispatch({
         type: "thread.factory.set",
         commandId: CommandId.make(`factory-${index}`),
@@ -680,6 +683,10 @@ it.effect("marks and unmarks a Factory chat without counting it as activity", ()
       });
       const updated = yield* projections.getThreadProjection(threadId);
       assert.equal(updated.thread.factoryAt != null, enabled);
+      if (updated.thread.factoryAt != null) {
+        firstMark ??= DateTime.formatIso(updated.thread.factoryAt);
+        assert.equal(DateTime.formatIso(updated.thread.factoryAt), firstMark);
+      }
       assert.equal(
         DateTime.formatIso(updated.thread.updatedAt),
         DateTime.formatIso(before.thread.updatedAt),

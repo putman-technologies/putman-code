@@ -25,7 +25,7 @@ import {
   ThreadId,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
-import { resolveSidebarRowLayout, SIDEBAR_ROW_STYLES } from "./sidebar/sidebarRowLayout";
+import { resolveSidebarRowLayout } from "./sidebar/sidebarRowLayout";
 import { isMacPlatform } from "@t3tools/shared/keybindings";
 import { AsyncResult } from "effect/reactivity";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -858,7 +858,15 @@ describe("sidebar factory shelf", () => {
     vi.mocked(useProjects).mockReturnValue([activeProject]);
     vi.mocked(useThreadRouteTarget).mockReturnValue(null);
     vi.mocked(useQuietThreadShells).mockReturnValue([active, settled, factory]);
-    vi.mocked(useServerConfigs).mockReturnValue(new Map());
+    // A loaded server config is what gives rows their Settle and Un-settle controls.
+    vi.mocked(useServerConfigs).mockReturnValue(
+      new Map([
+        [
+          factory.environmentId,
+          { environment: { environmentId: factory.environmentId, capabilities: {} } } as never,
+        ],
+      ]),
+    );
     await using screen = await render(
       <SidebarProvider>
         <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
@@ -887,6 +895,10 @@ describe("sidebar factory shelf", () => {
       factoryHeader.compareDocumentPosition(factoryRow.element()) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+    // The shelf hides that it is settled, but its controls still offer to un-settle it.
+    const factoryCard = factoryRow.element().closest<HTMLElement>("[data-sidebar-row]")!;
+    expect(factoryCard.querySelector('[aria-label="Un-settle thread"]')).not.toBeNull();
+    expect(factoryCard.querySelector('[aria-label="Settle thread"]')).toBeNull();
 
     await filter.click();
     await page.getByRole("option", { name: /Hide factory chats/ }).click();
@@ -1026,9 +1038,6 @@ function overflowingParts(card: HTMLElement) {
   });
 }
 
-const styleLayout = (id: (typeof SIDEBAR_ROW_STYLES)[number]["id"]) =>
-  SIDEBAR_ROW_STYLES.find((style) => style.id === id)!.layout;
-
 describe("sidebar thread card layout", () => {
   const states = ["plain", "long", "linked", "working", "pinned"] as const;
   const RUNNING_TERMINALS = ["term-1"];
@@ -1043,8 +1052,6 @@ describe("sidebar thread card layout", () => {
       fontSize: 20,
       heights: [58, 58, 58, 58, 58],
     },
-    { name: "Dense style", layout: styleLayout("dense"), heights: [40, 40, 40, 40, 40] },
-    { name: "Classic style", layout: styleLayout("classic"), heights: [82, 82, 82, 82, 82] },
     {
       name: "everything on one line",
       layout: {

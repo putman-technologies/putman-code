@@ -400,10 +400,11 @@ describe("omitOlderSettledShells", () => {
     });
   });
 
-  it("keeps older rows that are snoozed, live, or above a kept subagent or side chat, and still counts them", () => {
+  it("keeps older rows that are snoozed, Factory, live, or above a kept subagent or side chat, and still counts them", () => {
     const threads = [
       ...newest,
       row("snoozed", 30, { snoozedUntil: DateTime.makeUnsafe(101 * DAY) }),
+      row("factory", 30, { factoryAt: DateTime.makeUnsafe(60 * DAY) }),
       row("woke", 30, { snoozedUntil: DateTime.makeUnsafe(99 * DAY) }),
       row("running", 30, { activityRunStatus: "running" }),
       row("parent", 30),
@@ -431,13 +432,14 @@ describe("omitOlderSettledShells", () => {
     const result = omit(threads);
     expect(result.threads.map((thread) => thread.id).slice(25)).toEqual([
       "snoozed",
+      "factory",
       "running",
       "parent",
       "child",
       "side-chat-parent",
       "side-chat",
     ]);
-    expect(result.olderSettled.counts).toEqual([{ projectId: "project-a", count: 5 }]);
+    expect(result.olderSettled.counts).toEqual([{ projectId: "project-a", count: 6 }]);
   });
 });
 

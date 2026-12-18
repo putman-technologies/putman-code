@@ -332,7 +332,13 @@ export function resolveSidebarDropTarget(
   const moved = [...rest.slice(0, at), ...block, ...rest.slice(at)];
   const section = sectionAtSidebarSlot(moved, at);
   // A Factory chat keeps its mark, so the shelf neither takes nor gives up rows by dragging.
-  if (section === "working" || section === "snoozed" || section === "factory") return null;
+  if (
+    section === "working" ||
+    section === "snoozed" ||
+    section === "factory" ||
+    active.section === "factory"
+  )
+    return null;
   if (active.kind === "group" && (section !== active.section || section === "settled")) return null;
   const pinnedOrder: string[] = [];
   const activeOrder: string[] = [];

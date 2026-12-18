@@ -219,6 +219,11 @@ export interface ThreadListPartition<T> {
   readonly settledThreads: readonly T[];
   /** Empty unless `factoryShelfEnabled`. */
   readonly factoryThreads: readonly T[];
+  /**
+   * Keys of Factory threads that are also snoozed or settled. The Factory shelf hides that state,
+   * so actions such as Wake and Un-settle read it from here.
+   */
+  readonly parkedFactoryThreadKeys: ReadonlyMap<string, "snoozed" | "settled">;
   readonly searchableThreads: readonly T[];
   readonly nextSnoozeWakeAt: string | null;
 }
@@ -241,6 +246,7 @@ export function partitionThreadList<T extends PartitionableThread>(
   const settled: T[] = [];
   const factory: T[] = [];
   const sections = { pinned, active, working, snoozed, settled, factory };
+  const parkedFactoryThreadKeys = new Map<string, "snoozed" | "settled">();
 
   for (const thread of visibleThreads) {
     const key = scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id));
@@ -272,6 +278,8 @@ export function partitionThreadList<T extends PartitionableThread>(
         !thread.group &&
         checkWorking(thread),
     });
+    if (section === "factory" && (isSnoozed || isSettled))
+      parkedFactoryThreadKeys.set(key, isSnoozed ? "snoozed" : "settled");
     pushToSection(section, thread, sections);
   }
 
@@ -303,6 +311,7 @@ export function partitionThreadList<T extends PartitionableThread>(
     snoozedThreads,
     settledThreads,
     factoryThreads,
+    parkedFactoryThreadKeys,
     searchableThreads: [
       ...pinnedThreads,
       ...activeThreads,

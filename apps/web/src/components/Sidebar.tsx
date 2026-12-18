@@ -575,7 +575,10 @@ function useSidebarThreads(input: {
     snoozedThreads,
     settledThreads,
     factoryThreads,
+    parkedFactoryThreadKeys,
   } = partition;
+  const parkedFactoryKeys = (state: "snoozed" | "settled") =>
+    [...parkedFactoryThreadKeys].flatMap(([key, parked]) => (parked === state ? [key] : []));
   // Older settled threads load in pages; the shelf lists them only as far as they are loaded.
   const olderSettledShelf = useOlderSettledShelf({
     scopes: resolveOlderSettledScopes({
@@ -702,8 +705,15 @@ function useSidebarThreads(input: {
     visibleWorkingThreads,
     orderedThreadKeys: orderedThreads.map(threadShellKey),
     threadByKey: new Map(orderedThreads.map((thread) => [threadShellKey(thread), thread] as const)),
-    settledThreadKeys: new Set(settledThreads.map(threadShellKey)),
-    snoozedThreadKeys: new Set(snoozedThreads.map(threadShellKey)),
+    // A Factory chat keeps its snooze or settle, so its actions offer Wake or Un-settle.
+    settledThreadKeys: new Set([
+      ...settledThreads.map(threadShellKey),
+      ...parkedFactoryKeys("settled"),
+    ]),
+    snoozedThreadKeys: new Set([
+      ...snoozedThreads.map(threadShellKey),
+      ...parkedFactoryKeys("snoozed"),
+    ]),
     sectionByThreadKey,
     pinnedKeys: pinnedThreads.map(threadShellKey),
     activeKeys: activeThreads.map(threadShellKey),
@@ -826,6 +836,7 @@ function partitionSidebarThreads(input: SidebarThreadPartitionInput) {
     snoozedThreads: partition.snoozedThreads,
     settledThreads: partition.settledThreads,
     factoryThreads: partition.factoryThreads,
+    parkedFactoryThreadKeys: partition.parkedFactoryThreadKeys,
     visibleThreads: partition.visibleThreads,
     snoozeNow: preciseNow,
     inboxReturnAt: inboxObservation.returnedAt,
@@ -4115,9 +4126,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               : undefined)
                           }
                           variantAction={
-                            section === "snoozed"
+                            section === "snoozed" ||
+                            (section === "factory" && snoozedThreadKeys.has(threadKey))
                               ? "unsnooze"
-                              : section === "settled"
+                              : section === "settled" ||
+                                  (section === "factory" && settledThreadKeys.has(threadKey))
                                 ? "unsettle"
                                 : "settle"
                           }
