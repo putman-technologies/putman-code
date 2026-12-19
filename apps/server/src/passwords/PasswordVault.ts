@@ -30,7 +30,10 @@ const GENERATE_DEFAULT_LENGTH = 32;
 const SECRET_FILE_MAX_BYTES = 10_000;
 
 /** A field read for an agent: its value, which the caller delivers, and what the item holds. */
-export type PasswordReadResult = Pick<PasswordGetResult, "item" | "field" | "fields"> & {
+export type PasswordReadResult = Pick<
+  PasswordGetResult,
+  "item" | "field" | "fields" | "provider"
+> & {
   readonly value: string;
 };
 
@@ -81,44 +84,67 @@ const notConfigured = (reason: string) => new PasswordToolError({ code: "not_con
 const pickOnePassword = (
   providers: ServerSettings["secretProviders"],
   wanted: string | undefined,
-): Effect.Effect<OnePasswordSecretProviderConfig, PasswordToolError> => {
-  const usable = Object.entries(providers).flatMap(([id, entry]) => {
+): Effect.Effect<
+  { readonly id: string; readonly config: OnePasswordSecretProviderConfig },
+  PasswordToolError
+> => {
+  const candidates = Object.entries(providers).flatMap(([id, entry]) => {
     if (entry.kind !== "one_password") return [];
     const config = decodeConfig(entry.config);
     // A token still redacted was never stored here, such as a settings file copied by hand.
-    if (
-      Option.isNone(config) ||
-      (isServiceAccountConfig(config.value) && config.value.serviceAccountToken === SECRET_REDACTED)
-    ) {
-      return [];
-    }
-    return [{ id, label: entry.label, config: config.value }];
+    const usable =
+      Option.isSome(config) &&
+      !(
+        isServiceAccountConfig(config.value) && config.value.serviceAccountToken === SECRET_REDACTED
+      );
+    return [{ id, label: entry.label, config: usable ? config.value : undefined }];
   });
-  if (usable.length === 0) {
+  const usable = candidates.flatMap(({ id, label, config }) =>
+    config === undefined ? [] : [{ id, label, config }],
+  );
+  if (candidates.length === 0) {
     return Effect.fail(
       notConfigured(
         "1Password is not set up on this machine. Ask the user to add it in Settings → Secrets: the 1Password app on a Mac, or a service account token on a server.",
       ),
     );
   }
-  const listed = usable.map((p) => `${p.label} (${p.id})`).join(", ");
+  const listed = usable.map((p) => `${p.label} (${p.id})`).join(", ") || "none usable";
   if (wanted !== undefined) {
-    // Agents pass the name the user sees in Settings as often as the id, in any case.
+    // An exact id names that provider and no other. Otherwise agents pass the name shown in
+    // Settings as often as the id, in any case. A match that is not usable fails rather than
+    // falling through to another provider.
     const fold = (text: string) => text.trim().toLowerCase();
-    const exact = usable.find((candidate) => candidate.id === wanted);
-    const named =
-      exact === undefined
-        ? usable.filter(
+    const exact = candidates.filter((candidate) => candidate.id === wanted);
+    const matches =
+      exact.length > 0
+        ? exact
+        : candidates.filter(
             (candidate) =>
               fold(candidate.id) === fold(wanted) || fold(candidate.label) === fold(wanted),
+          );
+    const [match] = matches;
+    if (matches.length === 1 && match !== undefined) {
+      return match.config === undefined
+        ? Effect.fail(
+            notConfigured(
+              `The 1Password provider "${match.label}" (${match.id}) is not usable on this machine; ask the user to fix it in Settings → Secrets.`,
+            ),
           )
-        : [exact];
-    if (named.length === 1) return Effect.succeed(named[0]!.config);
+        : Effect.succeed({ id: match.id, config: match.config });
+    }
     return Effect.fail(
       notConfigured(
-        named.length === 0
+        matches.length === 0
           ? `No 1Password provider "${wanted}" here. Providers: ${listed}.`
           : `Several 1Password providers are called "${wanted}"; pass the id: ${listed}.`,
+      ),
+    );
+  }
+  if (usable.length === 0) {
+    return Effect.fail(
+      notConfigured(
+        "1Password is set up on this machine but not usable; ask the user to fix it in Settings → Secrets.",
       ),
     );
   }
@@ -129,7 +155,7 @@ const pickOnePassword = (
       ),
     );
   }
-  return Effect.succeed(usable[0]!.config);
+  return Effect.succeed(usable[0]!);
 };
 
 const toToolError = (error: OnePasswordItems.OnePasswordItemError) =>
@@ -165,8 +191,13 @@ const make = Effect.gen(function* () {
     >,
   ) =>
     configFor(provider).pipe(
-      Effect.flatMap((config) =>
-        use(config).pipe(Effect.mapError(toToolError), Effect.provideContext(services)),
+      Effect.flatMap(({ id, config }) =>
+        use(config).pipe(
+          // The id, so a follow-up call reaches this provider even if its name changes.
+          Effect.map((result) => ({ ...result, provider: id })),
+          Effect.mapError(toToolError),
+          Effect.provideContext(services),
+        ),
       ),
     );
 

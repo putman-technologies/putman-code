@@ -9,6 +9,7 @@ import * as Stream from "effect/Stream";
 import { ChildProcessSpawner } from "effect/process";
 
 import * as ServerSettings from "../serverSettings.ts";
+import { SECRET_REDACTED } from "../settingsSecrets.ts";
 import * as PasswordVault from "./PasswordVault.ts";
 
 // The Mac in the report: two app sign-ins, named in Settings unlike their ids.
@@ -20,6 +21,13 @@ const appSignIn = (label: string, account: string) => ({
 const providers = {
   [SecretProviderId.make("1password")]: appSignIn("1Password Personal", "my.1password.com"),
   [SecretProviderId.make("business")]: appSignIn("Business", "relay9operations.1password.com"),
+  // Not usable: its token never reached this machine's secret store.
+  [SecretProviderId.make("work")]: {
+    kind: SecretProviderKind.make("one_password"),
+    label: "Old work",
+    config: { serviceAccountToken: SECRET_REDACTED },
+  },
+  [SecretProviderId.make("team")]: appSignIn("Work", "team.1password.com"),
 };
 
 /** A 1Password with no items that records which account each `op` call used. */
@@ -80,15 +88,31 @@ it.effect("picks a 1Password provider by the name shown in Settings or by id, in
       "my.1password.com",
     ]);
 
-    const unknown = yield* Effect.flip(vault.search({ provider: "Work" }));
-    assert.strictEqual(
-      unknown.reason,
-      'No 1Password provider "Work" here. Providers: 1Password Personal (1password), Business (business).',
-    );
+    // The id it used comes back, for follow-ups that must not depend on a name.
+    assert.strictEqual((yield* vault.search({ provider: "Business" })).provider, "business");
+
+    const listed = "1Password Personal (1password), Business (business), Work (team)";
+    const unknown = yield* Effect.flip(vault.search({ provider: "Nope" }));
+    assert.strictEqual(unknown.reason, `No 1Password provider "Nope" here. Providers: ${listed}.`);
     const unnamed = yield* Effect.flip(vault.search({}));
     assert.strictEqual(
       unnamed.reason,
-      "This machine has 2 1Password providers; pass `provider`: 1Password Personal (1password), Business (business).",
+      `This machine has 3 1Password providers; pass \`provider\`: ${listed}.`,
     );
+
+    // An exact id that is not usable fails, rather than reaching "Work" (team) by name.
+    const calls = accounts.length;
+    const retired = yield* Effect.flip(vault.search({ provider: "work" }));
+    assert.strictEqual(
+      retired.reason,
+      'The 1Password provider "Old work" (work) is not usable on this machine; ask the user to fix it in Settings → Secrets.',
+    );
+    // "Work" is that provider's id in another case and team's name: ask, never pick one.
+    const both = yield* Effect.flip(vault.search({ provider: "Work" }));
+    assert.strictEqual(
+      both.reason,
+      `Several 1Password providers are called "Work"; pass the id: ${listed}.`,
+    );
+    assert.strictEqual(accounts.length, calls, "no refused call ran op");
   }).pipe(Effect.provide(layer));
 });
