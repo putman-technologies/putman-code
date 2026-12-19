@@ -2,11 +2,10 @@ import * as Schema from "effect/Schema";
 
 import { SecretRef, TrimmedNonEmptyString } from "./baseSchemas.ts";
 import { clampedPositiveInt, OrchestratorMcpEnvironmentTarget } from "./orchestratorMcp.ts";
-import { SecretProviderId } from "./secretReference.ts";
 
 const provider = Schema.optional(
-  SecretProviderId.annotate({
-    description: "1Password provider id, if this machine has several.",
+  TrimmedNonEmptyString.check(Schema.isMaxLength(64)).annotate({
+    description: "1Password provider name or id, if this machine has several.",
   }),
 );
 

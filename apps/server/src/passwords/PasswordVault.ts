@@ -6,7 +6,6 @@ import {
   type PasswordSaveCategory,
   type PasswordSaveResult,
   type PasswordSearchResult,
-  type SecretProviderId,
   type ServerSettings,
 } from "@t3tools/contracts";
 import {
@@ -36,7 +35,7 @@ export type PasswordReadResult = Pick<PasswordGetResult, "item" | "field" | "fie
 };
 
 export interface PasswordSaveRequest {
-  readonly provider?: SecretProviderId | undefined;
+  readonly provider?: string | undefined;
   readonly item?: string | undefined;
   readonly vault?: string | undefined;
   readonly title?: string | undefined;
@@ -54,14 +53,14 @@ export class PasswordVault extends Context.Service<
   PasswordVault,
   {
     readonly search: (input: {
-      readonly provider?: SecretProviderId | undefined;
+      readonly provider?: string | undefined;
       readonly query?: string | undefined;
       readonly vault?: string | undefined;
       readonly limit?: number | undefined;
     }) => Effect.Effect<PasswordSearchResult, PasswordToolError>;
     /** The field's value comes back for the caller to deliver; it is never logged here. */
     readonly read: (input: {
-      readonly provider?: SecretProviderId | undefined;
+      readonly provider?: string | undefined;
       readonly item: string;
       readonly vault?: string | undefined;
       readonly field?: string | undefined;
@@ -81,7 +80,7 @@ const notConfigured = (reason: string) => new PasswordToolError({ code: "not_con
 /** The 1Password provider to use: the one named, or the only one this machine has. */
 const pickOnePassword = (
   providers: ServerSettings["secretProviders"],
-  wanted: SecretProviderId | undefined,
+  wanted: string | undefined,
 ): Effect.Effect<OnePasswordSecretProviderConfig, PasswordToolError> => {
   const usable = Object.entries(providers).flatMap(([id, entry]) => {
     if (entry.kind !== "one_password") return [];
@@ -102,22 +101,31 @@ const pickOnePassword = (
       ),
     );
   }
+  const listed = usable.map((p) => `${p.label} (${p.id})`).join(", ");
   if (wanted !== undefined) {
-    const named = usable.find((candidate) => candidate.id === wanted);
-    return named === undefined
-      ? Effect.fail(
-          notConfigured(
-            `No 1Password provider "${wanted}" here. Providers: ${usable.map((p) => p.id).join(", ")}.`,
-          ),
-        )
-      : Effect.succeed(named.config);
+    // Agents pass the name the user sees in Settings as often as the id, in any case.
+    const fold = (text: string) => text.trim().toLowerCase();
+    const exact = usable.find((candidate) => candidate.id === wanted);
+    const named =
+      exact === undefined
+        ? usable.filter(
+            (candidate) =>
+              fold(candidate.id) === fold(wanted) || fold(candidate.label) === fold(wanted),
+          )
+        : [exact];
+    if (named.length === 1) return Effect.succeed(named[0]!.config);
+    return Effect.fail(
+      notConfigured(
+        named.length === 0
+          ? `No 1Password provider "${wanted}" here. Providers: ${listed}.`
+          : `Several 1Password providers are called "${wanted}"; pass the id: ${listed}.`,
+      ),
+    );
   }
   if (usable.length > 1) {
     return Effect.fail(
       notConfigured(
-        `This machine has ${usable.length} 1Password providers; pass \`provider\`: ${usable
-          .map((p) => `${p.id} (${p.label})`)
-          .join(", ")}.`,
+        `This machine has ${usable.length} 1Password providers; pass \`provider\`: ${listed}.`,
       ),
     );
   }
@@ -133,7 +141,7 @@ const make = Effect.gen(function* () {
     ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path
   >();
 
-  const configFor = (provider: SecretProviderId | undefined) =>
+  const configFor = (provider: string | undefined) =>
     serverSettings.getSettings.pipe(
       Effect.mapError(
         (cause) =>
@@ -147,7 +155,7 @@ const make = Effect.gen(function* () {
     );
 
   const withItems = <A>(
-    provider: SecretProviderId | undefined,
+    provider: string | undefined,
     use: (
       config: OnePasswordSecretProviderConfig,
     ) => Effect.Effect<
