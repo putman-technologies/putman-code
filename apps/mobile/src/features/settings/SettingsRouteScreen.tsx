@@ -1,4 +1,3 @@
-import { MicrosoftAccountRows } from "../microsoft-account/MicrosoftAccountRows";
 import {
   NAVIGATION_BAR_CAPACITY,
   overflowNavigationTabs,
@@ -34,6 +33,7 @@ import { filterSettingsSections } from "./settings-search";
 import { openSettings } from "./settings-navigation";
 import { usePaneRole } from "../../components/ui/Pane";
 import { useGT, useMessages } from "gt-react-native";
+import { usePutmanPlusStatus } from "../putmanplus/putmanPlus";
 
 export function SettingsRouteScreen() {
   const list = useSettingsListPlacement();
@@ -167,7 +167,6 @@ function SettingsList(props: { readonly connections: readonly SettingsListRow[] 
         }}
       >
         {searching || destinations.length === 0 ? null : <MoreTiles destinations={destinations} />}
-        {Platform.OS === "android" ? <MicrosoftAccountRows /> : null}
         {sections.length ? (
           sections.map((section, index) => (
             <SettingsSection key={section.title ?? `untitled-${index}`} title={section.title}>
@@ -194,6 +193,7 @@ function useSettingsIndexSections(): (
   const gt = useGT();
   const { selectedTargets, projectGroups, selectedProjectKey } = useSettingsEnvironmentFilter();
   const noServerTargets = selectedTargets.length === 0;
+  const plus = usePutmanPlusStatus();
   const selectedProject = projectGroups.find((group) => group.key === selectedProjectKey);
   const scopedProjectMembers =
     selectedProject?.members
@@ -221,6 +221,12 @@ function useSettingsIndexSections(): (
   return (connections: readonly SettingsListRow[]): SettingsListSection[] => [
     {
       rows: [
+        page(
+          "SettingsPutmanPlus",
+          "person.crop.circle",
+          gt({ context: "product name" })`PutmanPlus`,
+          { value: plus.state === "signedOut" ? gt`Sign in` : plus.email },
+        ),
         page("SettingsOrganization", "gearshape", gt`General`),
         page("SettingsAppearance", "paintbrush", gt`Appearance`),
         page("SettingsThreadRows", "text.alignleft", gt`Thread rows`),

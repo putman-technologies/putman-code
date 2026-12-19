@@ -1,4 +1,4 @@
-import type { MicrosoftProfileAction, MicrosoftProfileResult } from "./microsoftProfile.ts";
+import type { PutmanPlusSessionAction, PutmanPlusSessionResult } from "./putmanPlus.ts";
 import type { AssistantAction, AssistantState } from "./personalAssistant.ts";
 import * as Schema from "effect/Schema";
 import type { DatabaseMigrationProgress } from "./server.ts";
@@ -1195,7 +1195,7 @@ export interface DesktopBridge {
   setClientSettings: (settings: ClientSettings) => Promise<void>;
   getConnectionCatalog: () => Promise<string | null>;
   setConnectionCatalog: (catalog: string, sshTunnelClaim?: string) => Promise<boolean>;
-  microsoftProfile?: (action: MicrosoftProfileAction) => Promise<MicrosoftProfileResult>;
+  putmanPlusSession?: (action: PutmanPlusSessionAction) => Promise<PutmanPlusSessionResult>;
   personalAssistant?: (input: {
     readonly host: string;
     readonly action: AssistantAction;

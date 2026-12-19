@@ -3,6 +3,7 @@ export const SETTINGS_PAGE_TARGETS = [
   "SettingsEnvironments",
   "SettingsThreads",
   "SettingsAbout",
+  "SettingsPutmanPlus",
   "SettingsArchive",
   "SettingsAppearance",
   "SettingsLanguage",

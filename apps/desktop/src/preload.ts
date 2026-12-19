@@ -206,7 +206,8 @@ contextBridge.exposeInMainWorld("desktopBridge", {
       IpcChannels.SET_CONNECTION_CATALOG_CHANNEL,
       sshTunnelClaim === undefined ? catalog : { catalog, sshTunnelClaim },
     ),
-  microsoftProfile: (action) => ipcRenderer.invoke(IpcChannels.MICROSOFT_PROFILE_CHANNEL, action),
+  putmanPlusSession: (action) =>
+    ipcRenderer.invoke(IpcChannels.PUTMAN_PLUS_SESSION_CHANNEL, action),
   personalAssistant: (input) => ipcRenderer.invoke(IpcChannels.PERSONAL_ASSISTANT_CHANNEL, input),
   discoverSshHosts: () => ipcRenderer.invoke(IpcChannels.DISCOVER_SSH_HOSTS_CHANNEL),
   resolveSshHost: (alias) => ipcRenderer.invoke(IpcChannels.RESOLVE_SSH_HOST_CHANNEL, alias),

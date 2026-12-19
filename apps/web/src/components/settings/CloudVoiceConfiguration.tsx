@@ -1,3 +1,4 @@
+import { rememberSyncedSecret } from "../../account/putmanPlus";
 import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import { cloudSpeechDisclosure } from "@t3tools/shared/speechCopy";
 import type { PreparedConnection } from "@t3tools/client-runtime/connection";
@@ -248,6 +249,7 @@ export function CloudVoiceConfiguration({
     try {
       const commit = thenEnable ? pendingCloudAudioChoice(destination()) : null;
       await runEnvironmentSpeech(setCloudSpeechKey(prepared, provider, value));
+      if (typeof value === "string") rememberSyncedSecret(`voice:${provider}`, value);
       refresh();
       commit?.();
       close();
@@ -308,6 +310,8 @@ export function CloudVoiceConfiguration({
               configured={saved === true}
               disabled={busy}
               maxLength={4096}
+              syncId={`voice:${provider}`}
+              onUseSaved={setDraft}
               onChange={(event) => setDraft(event.target.value)}
             />
           )}

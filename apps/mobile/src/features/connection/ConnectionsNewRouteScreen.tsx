@@ -1,5 +1,5 @@
-import { ProfileAddresses } from "../microsoft-account/MicrosoftAccountRows";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { PutmanPlusServerSuggestions } from "../putmanplus/PutmanPlusServerSuggestions";
 import { T, useGT } from "gt-react-native";
 import * as Dialog from "../../components/ui/Dialog";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
@@ -252,7 +252,7 @@ function PairingForm({ routePairingUrl, routeFor, linked }: PairingFormProps) {
                 pairingConnectionError ? "border-danger-foreground" : "border-transparent",
               )}
             >
-              <ProfileAddresses select={handleHostChange} />
+              <PutmanPlusServerSuggestions select={handleHostChange} />
               <PairingInputRow
                 label={gt`Address`}
                 keyboardType="url"

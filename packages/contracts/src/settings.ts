@@ -2490,8 +2490,8 @@ export function requiredScopesForProjectMutation(
 }
 
 /**
- * Runtime form of {@link ClientSettingsPatch}. PutmanCode's Microsoft 365 profile sync picks its
- * portable preferences from these fields (`microsoftProfile.ts`).
+ * Runtime form of {@link ClientSettingsPatch}. PutmanPlus syncs these fields between devices
+ * (`apps/web/src/account/putmanPlus.ts`).
  */
 export const ClientSettingsPatch = Schema.Struct({
   notificationMode: Schema.optionalKey(NotificationMode),

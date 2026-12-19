@@ -102,7 +102,9 @@ vi.mock("../settings/settings-navigation", () => ({
 vi.mock("../layout/workspace/workspace-selection-store", () => ({
   workspaceHasColumns: () => false,
 }));
-vi.mock("../microsoft-account/MicrosoftAccountRows", () => ({ ProfileAddresses: () => null }));
+vi.mock("../putmanplus/PutmanPlusServerSuggestions", () => ({
+  PutmanPlusServerSuggestions: () => null,
+}));
 vi.mock("./devAutoConnect", () => ({
   autoConnectReport: () => ({ connecting: false, error: null }),
   devAutoConnectAttemptAtom: {},

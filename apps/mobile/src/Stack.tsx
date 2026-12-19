@@ -152,6 +152,8 @@ import { UsageRouteScreen } from "./features/usage/UsageRouteScreen";
 import { WorkflowRunRouteScreen } from "./features/workflows/WorkflowRunRouteScreen";
 import { WorkflowStepSheet } from "./features/workflows/WorkflowStepSheet";
 import { SettingsAboutRouteScreen } from "./features/settings/SettingsAboutRouteScreen";
+import { PutmanPlusChatsRouteScreen } from "./features/putmanplus/PutmanPlusChatsRouteScreen";
+import { PutmanPlusRouteScreen } from "./features/putmanplus/PutmanPlusRouteScreen";
 import { SettingsRouteScreen } from "./features/settings/SettingsRouteScreen";
 import { SettingsLabsRouteScreen } from "./features/settings/ThreadSettingsSections";
 import { SettingsEnvironmentFilterProvider } from "./features/settings/settings-environment-filter";
@@ -191,6 +193,8 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   SettingsEnvironmentMaintenance: msg("Maintenance"),
   SettingsThreads: msg("Threads"),
   SettingsAbout: msg("About"),
+  SettingsPutmanPlus: msg({ context: "product name" })`PutmanPlus`,
+  SettingsPutmanPlusChats: msg("Chat backups"),
   SettingsEnvironmentNew: msg("Add Environment"),
   SettingsArchive: msg({ context: "noun, settings page of archived threads" })`Archive`,
   SettingsThreadRows: msg("Thread rows"),
@@ -317,6 +321,16 @@ const SETTINGS_SCREENS = {
   SettingsAbout: createNativeStackScreen({
     screen: SettingsAboutRouteScreen,
     linking: "settings/about",
+    options: settingsPage(),
+  }),
+  SettingsPutmanPlus: createNativeStackScreen({
+    screen: PutmanPlusRouteScreen,
+    linking: "settings/putmanplus",
+    options: settingsPage(),
+  }),
+  SettingsPutmanPlusChats: createNativeStackScreen({
+    screen: PutmanPlusChatsRouteScreen,
+    linking: "settings/putmanplus/chats",
     options: settingsPage(),
   }),
   SettingsEnvironmentNew: createNativeStackScreen({

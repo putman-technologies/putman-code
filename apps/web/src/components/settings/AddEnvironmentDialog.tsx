@@ -1,4 +1,4 @@
-import { readProfileCache } from "../../account/profileSync";
+import { putmanPlusServerSuggestions } from "../../account/putmanPlus";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m } from "~/i18n/messages";
 import { pipe } from "effect/Function";
@@ -510,7 +510,7 @@ export function AddEnvironmentDialog({
   };
   const renderRemoteModeBody = () => (
     <div className="space-y-4">
-      {readProfileCache()?.httpsRoutes.map((url) => (
+      {putmanPlusServerSuggestions().https.map((url) => (
         <Button
           key={url}
           type="button"
@@ -552,7 +552,7 @@ export function AddEnvironmentDialog({
   );
   const renderSshFields = () => (
     <div className="space-y-4">
-      {readProfileCache()?.ssh.map((route) => (
+      {putmanPlusServerSuggestions().ssh.map((route) => (
         <Button
           key={route.alias}
           type="button"

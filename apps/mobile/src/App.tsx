@@ -1,5 +1,5 @@
-import { PhoneProfileSync } from "./features/microsoft-account/PhoneProfileSync";
 import { installPermissionUpdateNotice } from "./features/connection/permissionUpdateNotice";
+import { installPutmanPlus } from "./features/putmanplus/putmanPlus";
 import { installComposerAttachmentUploads } from "./state/composer-attachment-uploads";
 import { installThreadOutboxDelivery } from "./state/threadOutboxDelivery";
 import * as Linking from "expo-linking";
@@ -228,6 +228,7 @@ const appServiceDisposers = [
   installAppUpdateChecks(),
   installPushNotifications(linkToAppPath),
   installShowcaseCapture(rootPathnameFromState),
+  installPutmanPlus(),
 ];
 disposeOnFoundationReplace(typeof module === "undefined" ? undefined : module.hot, () => {
   for (const dispose of appServiceDisposers) dispose();
@@ -306,7 +307,6 @@ function AppContent() {
   return (
     <>
       <SplashScreenCoordinator />
-      {Platform.OS === "android" && <PhoneProfileSync />}
       {Platform.OS === "android" && <AgentAlertChannelName />}
       <GestureHandlerRootView
         className="flex-1"
