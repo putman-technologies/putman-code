@@ -1,26 +1,88 @@
 #!/bin/bash
-# Sign a staged Apple silicon beta on the release Mac, then package the exact signed bytes for Squirrel.
+# Sign a staged Apple silicon beta on the release Mac with Developer ID, have Apple notarize it,
+# then package the exact stapled bytes for Squirrel and a notarized disk image for fresh installs.
 set -euo pipefail
-: "${PUTMANCODE_BETA_SIGNING_ID:?Set the SHA-1 identity of the beta signing certificate in Keychain}"
+: "${PUTMANCODE_MAC_SIGNING_ID:?Set the SHA-1 of the Developer ID Application identity in Keychain}"
+: "${PUTMANCODE_APPLE_TEAM_ID:?Set the Apple Developer Team ID of that identity}"
+: "${PUTMANCODE_NOTARY_PROFILE:?Set the notarytool keychain profile (xcrun notarytool store-credentials)}"
 input=${1:?Pass the GitHub build ZIP}
 output=${2:?Pass the release directory}
 version=${3:?Pass the expected beta version}
-[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ && "$PUTMANCODE_BETA_SIGNING_ID" =~ ^[[:xdigit:]]{40}$ ]]
+fail() {
+  echo "sign-putmancode-beta-mac: $*" >&2
+  exit 1
+}
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]] || fail "'$version' is not a beta version"
+[[ "$PUTMANCODE_MAC_SIGNING_ID" =~ ^[[:xdigit:]]{40}$ ]] || fail "PUTMANCODE_MAC_SIGNING_ID is not a SHA-1"
+[[ "$PUTMANCODE_APPLE_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]] || fail "PUTMANCODE_APPLE_TEAM_ID is not a Team ID"
 root=$(cd "$(dirname "$0")/.." && pwd)
+entitlements="$root/apps/desktop/resources/entitlements.mac.plist"
+[[ -f "$entitlements" ]] || fail "missing $entitlements"
+security find-identity -v -p codesigning |
+  grep -F "$PUTMANCODE_MAC_SIGNING_ID" | grep -F "Developer ID Application:" |
+  grep -F "($PUTMANCODE_APPLE_TEAM_ID)" >/dev/null ||
+  fail "no valid Developer ID Application identity $PUTMANCODE_MAC_SIGNING_ID for team $PUTMANCODE_APPLE_TEAM_ID"
 mkdir -p "$output"
 output=$(cd "$output" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-ditto -x -k "$input" "$work"
-app="$work/PutmanCode.app"
+ditto -x -k "$input" "$work/stage"
+app="$work/stage/PutmanCode.app"
 plist="$app/Contents/Info.plist"
-[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" == "$version" ]]
-[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" == com.putmantechnologies.putmancode ]]
-# Preserve the Electron helpers' entitlements. The default designated requirement binds updates to this certificate.
-codesign --force --deep --preserve-metadata=entitlements,flags --timestamp=none --sign "$PUTMANCODE_BETA_SIGNING_ID" "$app"
-requirement="identifier \"com.putmantechnologies.putmancode\" and certificate leaf = H\"$PUTMANCODE_BETA_SIGNING_ID\""
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" == "$version" ]] || fail "app version is not $version"
+[[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" == com.putmantechnologies.putmancode ]] || fail "app is not com.putmantechnologies.putmancode"
+
+# Every nested binary, inside out, with the hardened runtime and a secure timestamp: notarization
+# refuses anything less.
+node - "$root/scripts/package.json" "$app" "$PUTMANCODE_MAC_SIGNING_ID" "$entitlements" <<'NODE'
+const {createRequire} = require('node:module');
+const {pathToFileURL} = require('node:url');
+const [, , from, app, identity, entitlements] = process.argv;
+import(pathToFileURL(createRequire(from).resolve('@electron/osx-sign')).href)
+  .then(({sign}) => sign({
+    app,
+    identity,
+    platform: 'darwin',
+    type: 'distribution',
+    preAutoEntitlements: false,
+    preEmbedProvisioningProfile: false,
+    batchCodesignCalls: true,
+    optionsForFile: () => ({hardenedRuntime: true, entitlements}),
+  }))
+  .catch((error) => { console.error(error); process.exitCode = 1; });
+NODE
+# Squirrel accepts an update only if it meets the running app's designated requirement, which
+# names the team rather than one certificate, so renewing the certificate keeps updates working.
+requirement="identifier \"com.putmantechnologies.putmancode\" and anchor apple generic and certificate leaf[subject.OU] = \"$PUTMANCODE_APPLE_TEAM_ID\""
 codesign --verify --strict --deep -R="$requirement" "$app"
-codesign -dr- "$app" 2>&1 | grep -Fi "certificate leaf = H\"$PUTMANCODE_BETA_SIGNING_ID\"" >/dev/null
+details=$(codesign -dvv "$app" 2>&1)
+grep -Fx "TeamIdentifier=$PUTMANCODE_APPLE_TEAM_ID" <<<"$details" >/dev/null || fail "app is not signed by team $PUTMANCODE_APPLE_TEAM_ID"
+grep -E '^CodeDirectory .*flags=0x[[:xdigit:]]+\([^)]*runtime' <<<"$details" >/dev/null || fail "app lacks the hardened runtime"
+grep -E '^Timestamp=' <<<"$details" >/dev/null || fail "app lacks a secure timestamp"
+# Compiled code needs the JIT entitlement under the hardened runtime, also when the app runs
+# itself as Node for its server; a wasm module that returns 42 needs executable memory.
+ELECTRON_RUN_AS_NODE=1 "$app/Contents/MacOS/PutmanCode" -e '
+const bytes = new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,127,3,2,1,0,7,7,1,3,102,111,111,0,0,10,6,1,4,0,65,42,11]);
+if (new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports.foo() !== 42) process.exit(1);
+' || fail "the signed app cannot compile code under the hardened runtime"
+
+notarize() {
+  local submission id="" status=""
+  submission=$(xcrun notarytool submit "$1" --keychain-profile "$PUTMANCODE_NOTARY_PROFILE" --wait --timeout 1h --output-format json) || true
+  read -r id status < <(python3 -c 'import json,sys; r=json.loads(sys.argv[1]); print(r.get("id",""), r.get("status",""))' "$submission" 2>/dev/null) || true
+  echo "notarytool: $(basename "$1") ${id:-(no id)} ${status:-(no status)}"
+  if [[ "$status" != Accepted ]]; then
+    if [[ -n "$id" ]]; then xcrun notarytool log "$id" --keychain-profile "$PUTMANCODE_NOTARY_PROFILE" >&2 || true; fi
+    fail "Apple did not accept $(basename "$1"): ${submission:-no answer from notarytool}"
+  fi
+}
+
+ditto -c -k --keepParent "$app" "$work/notarize.zip"
+notarize "$work/notarize.zip"
+xcrun stapler staple "$app"
+xcrun stapler validate "$app"
+spctl --assess --type execute -vv "$app" 2>&1 | grep -F "source=Notarized Developer ID" >/dev/null || fail "Gatekeeper does not accept the app"
+
 zip="$output/Putman-Code-$version-arm64.zip"
 ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"
 # Use the same block map format as electron-builder's other desktop targets.
@@ -45,3 +107,17 @@ manifest=dict(version=sys.argv[2],files=[dict(url=archive.name,sha512=checksum,s
               path=archive.name,sha512=checksum,releaseDate=datetime.now(timezone.utc).isoformat())
 (archive.parent/'beta-mac.yml').write_text(json.dumps(manifest,indent=2)+'\n')
 PY
+
+# A fresh install opens the disk image first, so it is signed, notarized and stapled too.
+mkdir "$work/image"
+ditto "$app" "$work/image/PutmanCode.app"
+ln -s /Applications "$work/image/Applications"
+dmg="$output/PutmanCode-$version-macOS-arm64.dmg"
+rm -f "$dmg"
+hdiutil create -quiet -volname "PutmanCode $version" -srcfolder "$work/image" -format UDZO "$dmg"
+codesign --force --timestamp --sign "$PUTMANCODE_MAC_SIGNING_ID" "$dmg"
+notarize "$dmg"
+xcrun stapler staple "$dmg"
+xcrun stapler validate "$dmg"
+hdiutil verify -quiet "$dmg"
+spctl --assess --type open --context context:primary-signature -vv "$dmg" 2>&1 | grep -F "source=Notarized Developer ID" >/dev/null || fail "Gatekeeper does not accept the disk image"

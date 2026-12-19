@@ -203,7 +203,9 @@ jobs:
           mkdir -p "$folder" "$mount"
           ditto -x -k "$RUNNER_TEMP/package/Putman-Code-$RELEASE_VERSION-arm64.zip" "$folder"
           app="$folder/PutmanCode.app"
-          codesign --force --deep --sign - --timestamp=none "$app"
+          # Launch under the hardened runtime and entitlements the release Mac signs with.
+          codesign --force --deep --sign - --timestamp=none --options runtime \
+            --entitlements apps/desktop/resources/entitlements.mac.plist "$app"
           ln -s /Applications "$folder/Applications"
           image="$RUNNER_TEMP/PutmanCode-$RELEASE_VERSION-macOS-arm64.dmg"
           hdiutil create -quiet -volname "PutmanCode $RELEASE_VERSION" -srcfolder "$folder" -format UDZO "$image"
