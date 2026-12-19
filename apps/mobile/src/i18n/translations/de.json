@@ -5684,6 +5684,26 @@
       }
     ]
   ],
+  "0af739eca34f556b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["1Password ", ["count"], "-mal verwendet"],
+        "other": ["1Password ", ["count"], "-mal verwendet"]
+      }
+    ]
+  ],
+  "ccc56a0abdd13f8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Versucht, 1Password ", ["count"], "-mal zu verwenden"],
+        "other": ["Versucht, 1Password ", ["count"], "-mal zu verwenden"]
+      }
+    ]
+  ],
   "f228a8b0988c3d29": [
     [
       "count",
@@ -9381,6 +9401,48 @@
         "inProgress": "Geplante Aufgabe wird gelöscht",
         "other": "Geplante Aufgabe wird gelöscht",
         "stopped": "Löschen einer geplanten Aufgabe abgebrochen"
+      }
+    ]
+  ],
+  "e3dafa1979c53200": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "1Password durchsucht",
+        "declined": "Durchsuchen von 1Password abgelehnt",
+        "failed": "1Password konnte nicht durchsucht werden",
+        "inProgress": "1Password wird durchsucht",
+        "other": "1Password wird durchsucht",
+        "stopped": "Durchsuchen von 1Password abgebrochen"
+      }
+    ]
+  ],
+  "a371d1f6c51662ce": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Passwort aus 1Password abgerufen",
+        "declined": "Abrufen eines Passworts aus 1Password abgelehnt",
+        "failed": "Passwort konnte nicht aus 1Password abgerufen werden",
+        "inProgress": "Passwort wird aus 1Password abgerufen",
+        "other": "Passwort wird aus 1Password abgerufen",
+        "stopped": "Abrufen eines Passworts aus 1Password abgebrochen"
+      }
+    ]
+  ],
+  "7fb01581adad1f18": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Passwort in 1Password gespeichert",
+        "declined": "Speichern eines Passworts in 1Password abgelehnt",
+        "failed": "Passwort konnte nicht in 1Password gespeichert werden",
+        "inProgress": "Passwort wird in 1Password gespeichert",
+        "other": "Passwort wird in 1Password gespeichert",
+        "stopped": "Speichern eines Passworts in 1Password abgebrochen"
       }
     ]
   ],

@@ -22,6 +22,7 @@ import { kiroClient } from "@t3tools/provider-kiro/client";
 import { museClient } from "@t3tools/provider-muse/client";
 import { openCodeClient } from "@t3tools/provider-opencode/client";
 import { piClient } from "@t3tools/provider-pi/client";
+import { secretProviderDefinitions } from "./secrets/secretProviderDefinitions.ts";
 import {
   readSecretFieldValues,
   SOURCE_CONTROL_HOST_SECRET_FIELDS,
@@ -45,6 +46,11 @@ const textGeneratorSecretFields = secretSettingsFields(TextGeneratorConfig);
 const voiceSecretFields = secretSettingsFields(CloudSpeechCredentials);
 const easDeviceHostSecretFields = secretSettingsFields(EasDeviceHostConfig);
 const simlockDeviceHostSecretFields = secretSettingsFields(SimlockDeviceHostConfig);
+const secretProviderSecretFields = new Map(
+  secretProviderDefinitions.definitions.map(
+    (definition) => [definition.kind as string, definition.secretConfigFields ?? []] as const,
+  ),
+);
 const encode = (value: string) => Buffer.from(value, "utf8").toString("base64url");
 
 export interface SettingsSecret {
@@ -241,8 +247,33 @@ function mapSecretFieldGroups(
       ) as SimlockDeviceHostConfig,
   );
 
+  // A kind's own credentials, such as a 1Password service account token. Other kinds pass as is.
+  const secretProviders = Object.fromEntries(
+    Object.entries(settings.secretProviders).map(([id, provider]) => {
+      const fields = secretProviderSecretFields.get(provider.kind) ?? [];
+      const config = provider.config;
+      if (fields.length === 0 || !Predicate.isObject(config) || Array.isArray(config)) {
+        return [id, provider];
+      }
+      return [
+        id,
+        {
+          ...provider,
+          config: mapFields(
+            config as Record<string, unknown>,
+            fields,
+            (field, serverHost) =>
+              `secret-provider-${encode(id)}-${encode(field)}` +
+              (serverHost === null ? "" : `-${encode(serverHost)}`),
+          ),
+        },
+      ];
+    }),
+  ) as ServerSettings["secretProviders"];
+
   return {
     ...settings,
+    secretProviders,
     cloudSpeechCredentials: mapFields(
       settings.cloudSpeechCredentials,
       voiceSecretFields,

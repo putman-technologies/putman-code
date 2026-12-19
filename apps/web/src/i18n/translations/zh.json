@@ -758,6 +758,8 @@
       }
     ]
   ],
+  "0af739eca34f556b": [["count", "plural", { "other": ["已使用 1Password ", ["count"], " 次"] }]],
+  "ccc56a0abdd13f8f": [["count", "plural", { "other": ["尝试使用 1Password ", ["count"], " 次"] }]],
   "f228a8b0988c3d29": [
     [
       "count",
@@ -4018,6 +4020,48 @@
         "inProgress": "正在删除定时任务",
         "other": "正在删除定时任务",
         "stopped": "已停止删除定时任务"
+      }
+    ]
+  ],
+  "e3dafa1979c53200": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "已搜索 1Password",
+        "declined": "已拒绝搜索 1Password",
+        "failed": "搜索 1Password 失败",
+        "inProgress": "正在搜索 1Password",
+        "other": "正在搜索 1Password",
+        "stopped": "已停止搜索 1Password"
+      }
+    ]
+  ],
+  "a371d1f6c51662ce": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "已从 1Password 获取密码",
+        "declined": "已拒绝从 1Password 获取密码",
+        "failed": "从 1Password 获取密码失败",
+        "inProgress": "正在从 1Password 获取密码",
+        "other": "正在从 1Password 获取密码",
+        "stopped": "已停止从 1Password 获取密码"
+      }
+    ]
+  ],
+  "7fb01581adad1f18": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "已将密码保存到 1Password",
+        "declined": "已拒绝将密码保存到 1Password",
+        "failed": "将密码保存到 1Password 失败",
+        "inProgress": "正在将密码保存到 1Password",
+        "other": "正在将密码保存到 1Password",
+        "stopped": "已停止将密码保存到 1Password"
       }
     ]
   ],
@@ -18426,20 +18470,29 @@
   "baae238d32303934": "未设置",
   "7b421fa00833aeca": "请输入名称。",
   "ee817488b5716bc0": "请输入 1Password 账户。",
+  "2cebd676c29ebcbf": "请粘贴服务账户 token。",
+  "65c83a16230111b3": "服务账户 token 以 ops_ 开头。",
   "75302d75e5939d6a": "已有同名凭据提供方。",
   "96f46fc6fb6f61f4": ["编辑 ", ["label"]],
   "a6163bffd6001d73": "添加 1Password 提供方",
   "bb3d45845cb2f870": "个人",
   "bfea440b9c1f4c9d": "保存更改",
-  "8fce5b783b71ed3f": [
+  "561504733282e8d9": [
     {
       "i": 1,
       "v": "v"
     },
-    " 上的提供方变量可以按名称从中读取值。提供方启动时，会在该服务器上使用 op CLI 读取值。"
+    " 上的密钥和 token 可以按名称从中读取值，那里的聊天也可以查找和保存密码。PutmanCode 会使用该机器上的 op CLI。"
   ],
+  "5d2398b126a442bd": "登录方式",
+  "78ee1ad536684bb7": "1Password 应用",
+  "d04f58866440f776": "在装有 1Password 的 Mac 或 PC 上使用。可访问所有保管库，并可请求 Touch ID 验证。",
+  "57d57bdb07789c6e": "服务账户",
+  "2b7b425596ebd92d": "在服务器上使用。只能访问你共享给它的保管库，无法访问“个人”或“私有”保管库。",
+  "df2d1feea6bdcc51": "服务账户 token",
+  "74da8db8793676b6": "请在 1Password.com 的“开发者 → 服务账户”中创建。PutmanCode 会加密存储，且不会再次显示。",
   "daf8daec701f0863": "账户",
-  "c3d6c8494c7d4b8f": "填写 op account list 显示的账户简称、登录地址（不含 https://）或 ID。",
+  "66cc25c19677a161": "填写 op account list 显示的账户简称、登录地址（不含 https://）或 ID。请在 1Password 应用中开启“设置 → 开发者 → 与 1Password CLI 集成”。",
   "455cb08bf8dff9c6": "值",
   "d80eb0fbe8db13df": [["label"], " 来源"],
   "d9f3b43b0caae8f3": "无法连接服务器",
@@ -18453,7 +18506,8 @@
   "7b4a7b001b62dc5e": ["检查 ", ["label"]],
   "5207923ffaa3ba45": ["语音 · ", ["provider"]],
   "f4c41486b4a774b1": "尚未配置凭据提供方。",
-  "64f4418aeb64d5dc": "添加一个 1Password 账户，然后将它选为提供方变量的来源。",
+  "b46d69c9ddb17c93": "添加 1Password，然后将它选为密钥或 token 的来源，或让聊天查找和保存密码。",
+  "848ebbd3152ac535": [["kind"], " · 服务账户"],
   "89f807b5e63060fe": "切换账户可见性",
   "c65abbd37077ac5b": ["不支持的提供方（", ["kind"], "）"],
   "fd14a55a28151607": [

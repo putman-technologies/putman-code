@@ -884,6 +884,26 @@
       }
     ]
   ],
+  "0af739eca34f556b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["1Password utilisé ", ["count"], " fois"],
+        "other": ["1Password utilisé ", ["count"], " fois"]
+      }
+    ]
+  ],
+  "ccc56a0abdd13f8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentative d’utiliser 1Password ", ["count"], " fois"],
+        "other": ["Tentative d’utiliser 1Password ", ["count"], " fois"]
+      }
+    ]
+  ],
   "f228a8b0988c3d29": [
     [
       "count",
@@ -4590,6 +4610,48 @@
         "inProgress": "Suppression d’une tâche planifiée",
         "other": "Suppression d’une tâche planifiée",
         "stopped": "Arrêt de la suppression d’une tâche planifiée"
+      }
+    ]
+  ],
+  "e3dafa1979c53200": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Recherche dans 1Password effectuée",
+        "declined": "Refus de rechercher dans 1Password",
+        "failed": "Impossible de rechercher dans 1Password",
+        "inProgress": "Recherche dans 1Password",
+        "other": "Recherche dans 1Password",
+        "stopped": "Arrêt de la recherche dans 1Password"
+      }
+    ]
+  ],
+  "a371d1f6c51662ce": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Mot de passe récupéré depuis 1Password",
+        "declined": "Refus de récupérer un mot de passe depuis 1Password",
+        "failed": "Impossible de récupérer un mot de passe depuis 1Password",
+        "inProgress": "Récupération d’un mot de passe depuis 1Password",
+        "other": "Récupération d’un mot de passe depuis 1Password",
+        "stopped": "Arrêt de la récupération d’un mot de passe depuis 1Password"
+      }
+    ]
+  ],
+  "7fb01581adad1f18": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Mot de passe enregistré dans 1Password",
+        "declined": "Refus d’enregistrer un mot de passe dans 1Password",
+        "failed": "Impossible d’enregistrer un mot de passe dans 1Password",
+        "inProgress": "Enregistrement d’un mot de passe dans 1Password",
+        "other": "Enregistrement d’un mot de passe dans 1Password",
+        "stopped": "Arrêt de l’enregistrement d’un mot de passe dans 1Password"
       }
     ]
   ],
@@ -19869,21 +19931,30 @@
   "baae238d32303934": "Non défini",
   "7b421fa00833aeca": "Saisissez un nom.",
   "ee817488b5716bc0": "Saisissez le compte 1Password.",
+  "2cebd676c29ebcbf": "Collez le jeton du compte de service.",
+  "65c83a16230111b3": "Un jeton de compte de service commence par ops_.",
   "75302d75e5939d6a": "Un fournisseur de secrets porte déjà ce nom.",
   "96f46fc6fb6f61f4": ["Modifier ", ["label"]],
   "a6163bffd6001d73": "Ajouter un fournisseur 1Password",
   "bb3d45845cb2f870": "Personnel",
   "bfea440b9c1f4c9d": "Enregistrer les modifications",
-  "8fce5b783b71ed3f": [
-    "Les variables de fournisseur sur ",
+  "561504733282e8d9": [
+    "Les clés et jetons sur ",
     {
       "i": 1,
       "v": "v"
     },
-    " peuvent y lire des valeurs par nom. Les valeurs sont lues avec la CLI op sur ce serveur au démarrage d’un fournisseur."
+    " peuvent y lire des valeurs par nom, et les discussions qui s’y trouvent peuvent rechercher et enregistrer des mots de passe. PutmanCode utilise la CLI op sur cette machine."
   ],
+  "5d2398b126a442bd": "Se connecter avec",
+  "78ee1ad536684bb7": "App 1Password",
+  "d04f58866440f776": "Sur un Mac ou un PC avec 1Password. Voit tous les coffres et peut demander Touch ID.",
+  "57d57bdb07789c6e": "Compte de service",
+  "2b7b425596ebd92d": "Sur un serveur. Ne voit que les coffres que vous avez partagés avec lui, jamais « Personnel » ni « Privé ».",
+  "df2d1feea6bdcc51": "Jeton du compte de service",
+  "74da8db8793676b6": "Créez-en un sur 1Password.com dans Développeur → Comptes de service. PutmanCode le stocke chiffré et ne l’affiche plus jamais.",
   "daf8daec701f0863": "Compte",
-  "c3d6c8494c7d4b8f": "Le raccourci du compte, l’adresse de connexion sans https://, ou l’ID affiché par op account list.",
+  "66cc25c19677a161": "Le raccourci du compte, l’adresse de connexion sans https://, ou l’ID affiché par op account list. Activez Paramètres → Développeur → Intégrer avec 1Password CLI dans l’app 1Password.",
   "455cb08bf8dff9c6": "Valeur",
   "d80eb0fbe8db13df": ["Source de ", ["label"]],
   "d9f3b43b0caae8f3": "Impossible de joindre le serveur",
@@ -19897,7 +19968,8 @@
   "7b4a7b001b62dc5e": ["Vérifier ", ["label"]],
   "5207923ffaa3ba45": ["Voix · ", ["provider"]],
   "f4c41486b4a774b1": "Aucun fournisseur de secrets configuré.",
-  "64f4418aeb64d5dc": "Ajoutez un compte 1Password, puis choisissez-le comme source d’une variable de fournisseur.",
+  "b46d69c9ddb17c93": "Ajoutez 1Password, puis choisissez-le comme source d’une clé ou d’un jeton, ou laissez les discussions rechercher et enregistrer des mots de passe.",
+  "848ebbd3152ac535": [["kind"], " · Compte de service"],
   "89f807b5e63060fe": "Afficher ou masquer le compte",
   "c65abbd37077ac5b": ["Fournisseur non pris en charge (", ["kind"], ")"],
   "fd14a55a28151607": [

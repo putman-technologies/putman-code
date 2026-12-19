@@ -884,6 +884,26 @@
       }
     ]
   ],
+  "0af739eca34f556b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["1Password ", ["count"], "-mal verwendet"],
+        "other": ["1Password ", ["count"], "-mal verwendet"]
+      }
+    ]
+  ],
+  "ccc56a0abdd13f8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Versucht, 1Password ", ["count"], "-mal zu verwenden"],
+        "other": ["Versucht, 1Password ", ["count"], "-mal zu verwenden"]
+      }
+    ]
+  ],
   "f228a8b0988c3d29": [
     [
       "count",
@@ -4626,6 +4646,48 @@
         "inProgress": "Geplante Aufgabe wird gelöscht",
         "other": "Geplante Aufgabe wird gelöscht",
         "stopped": "Löschen einer geplanten Aufgabe abgebrochen"
+      }
+    ]
+  ],
+  "e3dafa1979c53200": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "1Password durchsucht",
+        "declined": "Durchsuchen von 1Password abgelehnt",
+        "failed": "1Password konnte nicht durchsucht werden",
+        "inProgress": "1Password wird durchsucht",
+        "other": "1Password wird durchsucht",
+        "stopped": "Durchsuchen von 1Password abgebrochen"
+      }
+    ]
+  ],
+  "a371d1f6c51662ce": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Passwort aus 1Password abgerufen",
+        "declined": "Abrufen eines Passworts aus 1Password abgelehnt",
+        "failed": "Passwort konnte nicht aus 1Password abgerufen werden",
+        "inProgress": "Passwort wird aus 1Password abgerufen",
+        "other": "Passwort wird aus 1Password abgerufen",
+        "stopped": "Abrufen eines Passworts aus 1Password abgebrochen"
+      }
+    ]
+  ],
+  "7fb01581adad1f18": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Passwort in 1Password gespeichert",
+        "declined": "Speichern eines Passworts in 1Password abgelehnt",
+        "failed": "Passwort konnte nicht in 1Password gespeichert werden",
+        "inProgress": "Passwort wird in 1Password gespeichert",
+        "other": "Passwort wird in 1Password gespeichert",
+        "stopped": "Speichern eines Passworts in 1Password abgebrochen"
       }
     ]
   ],
@@ -19832,21 +19894,30 @@
   "baae238d32303934": "Nicht festgelegt",
   "7b421fa00833aeca": "Gib einen Namen ein.",
   "ee817488b5716bc0": "Gib das 1Password-Konto ein.",
+  "2cebd676c29ebcbf": "Füge das Token des Dienstkontos ein.",
+  "65c83a16230111b3": "Ein Dienstkonto-Token beginnt mit ops_.",
   "75302d75e5939d6a": "Ein Geheimnisanbieter mit diesem Namen existiert bereits.",
   "96f46fc6fb6f61f4": [["label"], " bearbeiten"],
   "a6163bffd6001d73": "1Password-Anbieter hinzufügen",
   "bb3d45845cb2f870": "Persönlich",
   "bfea440b9c1f4c9d": "Änderungen speichern",
-  "8fce5b783b71ed3f": [
-    "Anbietervariablen auf ",
+  "561504733282e8d9": [
+    "Schlüssel und Tokens auf ",
     {
       "i": 1,
       "v": "v"
     },
-    " können Werte daraus per Name lesen. Die Werte werden beim Start eines Anbieters mit der op-CLI auf diesem Server gelesen."
+    " können Werte daraus per Name lesen, und Chats dort können Passwörter nachschlagen und speichern. PutmanCode verwendet die op-CLI auf diesem Rechner."
   ],
+  "5d2398b126a442bd": "Anmelden mit",
+  "78ee1ad536684bb7": "1Password-App",
+  "d04f58866440f776": "Auf einem Mac oder PC mit 1Password. Sieht alle Tresore und kann nach Touch ID fragen.",
+  "57d57bdb07789c6e": "Dienstkonto",
+  "2b7b425596ebd92d": "Auf einem Server. Sieht nur die Tresore, die du mit ihm geteilt hast, nie „Persönlich“ oder „Privat“.",
+  "df2d1feea6bdcc51": "Dienstkonto-Token",
+  "74da8db8793676b6": "Erstelle eines auf 1Password.com unter Entwickler → Dienstkonten. PutmanCode speichert es verschlüsselt und zeigt es nie wieder an.",
   "daf8daec701f0863": "Konto",
-  "c3d6c8494c7d4b8f": "Das Konto-Kürzel, die Anmeldeadresse ohne https:// oder die ID, die op account list anzeigt.",
+  "66cc25c19677a161": "Das Konto-Kürzel, die Anmeldeadresse ohne https:// oder die ID, die op account list anzeigt. Aktiviere in der 1Password-App Einstellungen → Entwickler → Mit 1Password CLI integrieren.",
   "455cb08bf8dff9c6": "Wert",
   "d80eb0fbe8db13df": ["Quelle für ", ["label"]],
   "d9f3b43b0caae8f3": "Server nicht erreichbar",
@@ -19860,7 +19931,8 @@
   "7b4a7b001b62dc5e": [["label"], " prüfen"],
   "5207923ffaa3ba45": ["Spracheingabe · ", ["provider"]],
   "f4c41486b4a774b1": "Keine Geheimnisanbieter konfiguriert.",
-  "64f4418aeb64d5dc": "Füge ein 1Password-Konto hinzu und wähle es dann als Quelle einer Anbietervariable.",
+  "b46d69c9ddb17c93": "Füge 1Password hinzu und wähle es dann als Quelle eines Schlüssels oder Tokens, oder lass Chats Passwörter nachschlagen und speichern.",
+  "848ebbd3152ac535": [["kind"], " · Dienstkonto"],
   "89f807b5e63060fe": "Kontosichtbarkeit umschalten",
   "c65abbd37077ac5b": ["Nicht unterstützter Anbieter (", ["kind"], ")"],
   "fd14a55a28151607": [

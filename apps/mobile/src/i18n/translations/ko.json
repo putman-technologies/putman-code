@@ -5451,6 +5451,10 @@
       }
     ]
   ],
+  "0af739eca34f556b": [["count", "plural", { "other": ["1Password ", ["count"], "번 사용함"] }]],
+  "ccc56a0abdd13f8f": [
+    ["count", "plural", { "other": ["1Password 사용 ", ["count"], "회 시도함"] }]
+  ],
   "f228a8b0988c3d29": [
     [
       "count",
@@ -8753,6 +8757,48 @@
         "inProgress": "예약된 작업 삭제 중",
         "other": "예약된 작업 삭제 중",
         "stopped": "예약된 작업 삭제 중지됨"
+      }
+    ]
+  ],
+  "e3dafa1979c53200": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "1Password 검색 완료",
+        "declined": "1Password 검색 거부됨",
+        "failed": "1Password 검색 실패",
+        "inProgress": "1Password 검색 중",
+        "other": "1Password 검색 중",
+        "stopped": "1Password 검색 중지됨"
+      }
+    ]
+  ],
+  "a371d1f6c51662ce": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "1Password에서 비밀번호 가져오기 완료",
+        "declined": "1Password에서 비밀번호 가져오기 거부됨",
+        "failed": "1Password에서 비밀번호 가져오기 실패",
+        "inProgress": "1Password에서 비밀번호 가져오기 중",
+        "other": "1Password에서 비밀번호 가져오기 중",
+        "stopped": "1Password에서 비밀번호 가져오기 중지됨"
+      }
+    ]
+  ],
+  "7fb01581adad1f18": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "1Password에 비밀번호 저장 완료",
+        "declined": "1Password에 비밀번호 저장 거부됨",
+        "failed": "1Password에 비밀번호 저장 실패",
+        "inProgress": "1Password에 비밀번호 저장 중",
+        "other": "1Password에 비밀번호 저장 중",
+        "stopped": "1Password에 비밀번호 저장 중지됨"
       }
     ]
   ],

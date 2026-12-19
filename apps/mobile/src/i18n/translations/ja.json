@@ -5469,6 +5469,12 @@
       }
     ]
   ],
+  "0af739eca34f556b": [
+    ["count", "plural", { "other": ["1Password を ", ["count"], " 回使用しました"] }]
+  ],
+  "ccc56a0abdd13f8f": [
+    ["count", "plural", { "other": ["1Password を ", ["count"], " 回使用しようとしました"] }]
+  ],
   "f228a8b0988c3d29": [
     [
       "count",
@@ -8839,6 +8845,48 @@
         "inProgress": "スケジュールタスクを削除しています",
         "other": "スケジュールタスクを削除しています",
         "stopped": "スケジュールタスクの削除を中止しました"
+      }
+    ]
+  ],
+  "e3dafa1979c53200": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "1Password を検索しました",
+        "declined": "1Password の検索は拒否されました",
+        "failed": "1Password を検索できませんでした",
+        "inProgress": "1Password を検索しています",
+        "other": "1Password を検索しています",
+        "stopped": "1Password の検索を中止しました"
+      }
+    ]
+  ],
+  "a371d1f6c51662ce": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "1Password からパスワードを取得しました",
+        "declined": "1Password からのパスワードの取得は拒否されました",
+        "failed": "1Password からパスワードを取得できませんでした",
+        "inProgress": "1Password からパスワードを取得しています",
+        "other": "1Password からパスワードを取得しています",
+        "stopped": "1Password からのパスワードの取得を中止しました"
+      }
+    ]
+  ],
+  "7fb01581adad1f18": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "1Password にパスワードを保存しました",
+        "declined": "1Password へのパスワードの保存は拒否されました",
+        "failed": "1Password にパスワードを保存できませんでした",
+        "inProgress": "1Password にパスワードを保存しています",
+        "other": "1Password にパスワードを保存しています",
+        "stopped": "1Password へのパスワードの保存を中止しました"
       }
     ]
   ],

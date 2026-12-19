@@ -5,8 +5,9 @@ import {
   type SecretProviderConfig,
 } from "@t3tools/contracts";
 import {
+  OnePasswordAccount,
   OnePasswordSecretProviderConfig,
-  type OnePasswordAccount,
+  OnePasswordServiceAccountToken,
 } from "@t3tools/secret-provider-onepassword/shared/definition";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
@@ -19,16 +20,27 @@ const decodeSecretProviderId = Schema.decodeOption(SecretProviderId);
 const decodeOnePasswordConfig = Schema.decodeUnknownOption(OnePasswordSecretProviderConfig);
 
 export type ClassifiedSecretProvider =
-  | { readonly kind: "one_password"; readonly account: OnePasswordAccount }
+  | { readonly kind: "one_password"; readonly signIn: "app"; readonly account: OnePasswordAccount }
+  | {
+      readonly kind: "one_password";
+      readonly signIn: "service_account";
+      /** Arrives redacted; sent back as is, it keeps the token the server stores. */
+      readonly storedToken: OnePasswordServiceAccountToken;
+    }
   | { readonly kind: "unsupported" };
 
 /** Unknown kinds and configs that no longer decode are shown read-only; removal stays available. */
 export function classifySecretProvider(provider: SecretProviderConfig): ClassifiedSecretProvider {
   if (provider.kind !== "one_password") return { kind: "unsupported" };
   const decoded = decodeOnePasswordConfig(provider.config);
-  return decoded._tag === "Some"
-    ? { kind: "one_password", account: decoded.value.account }
-    : { kind: "unsupported" };
+  if (decoded._tag === "None") return { kind: "unsupported" };
+  return "account" in decoded.value
+    ? { kind: "one_password", signIn: "app", account: decoded.value.account }
+    : {
+        kind: "one_password",
+        signIn: "service_account",
+        storedToken: decoded.value.serviceAccountToken,
+      };
 }
 
 /** Stable and readable in settings.json, so re-adding a provider under the same name restores its variables. */
@@ -50,17 +62,36 @@ function fallbackSecretProviderId(existingIds: ReadonlySet<string>): SecretProvi
   }
 }
 
+export type OnePasswordSignIn = "app" | "service_account";
+
 export interface SecretProviderDraft {
   readonly name: string;
+  readonly signIn: OnePasswordSignIn;
   readonly account: string;
+  /** A new token; empty keeps `storedToken`. */
+  readonly token: string;
+  readonly storedToken?: string;
 }
+
+export const emptySecretProviderDraft: SecretProviderDraft = {
+  name: "",
+  signIn: "app",
+  account: "",
+  token: "",
+};
 
 export function draftFromSecretProvider(provider: SecretProviderConfig): SecretProviderDraft {
   const classified = classifySecretProvider(provider);
-  return {
-    name: provider.label,
-    account: classified.kind === "one_password" ? classified.account : "",
-  };
+  if (classified.kind !== "one_password")
+    return { ...emptySecretProviderDraft, name: provider.label };
+  return classified.signIn === "app"
+    ? { ...emptySecretProviderDraft, name: provider.label, account: classified.account }
+    : {
+        ...emptySecretProviderDraft,
+        name: provider.label,
+        signIn: "service_account",
+        storedToken: classified.storedToken,
+      };
 }
 
 export type SecretProviderTarget =
@@ -68,7 +99,7 @@ export type SecretProviderTarget =
   | { readonly mode: "edit"; readonly id: SecretProviderId };
 
 export type SecretProviderDraftIssues = {
-  readonly [Field in keyof SecretProviderDraft]?: string;
+  readonly [Field in "name" | "account" | "token"]?: string;
 };
 
 function decodeField<S extends Schema.ConstraintDecoder<unknown>>(
@@ -92,11 +123,25 @@ export function secretProviderFromDraft(
   SecretProviderDraftIssues
 > {
   const label = decodeField(SecretProviderLabel, draft.name, resolve(msg("Enter a name.")));
-  const account = decodeField(
-    OnePasswordSecretProviderConfig.fields.account,
-    draft.account,
-    resolve(msg("Enter the 1Password account.")),
-  );
+  const serviceAccount = draft.signIn === "service_account";
+  const account: Result.Result<OnePasswordAccount | undefined, string> = serviceAccount
+    ? Result.succeed(undefined)
+    : decodeField(OnePasswordAccount, draft.account, resolve(msg("Enter the 1Password account.")));
+  const token: Result.Result<OnePasswordServiceAccountToken | undefined, string> = !serviceAccount
+    ? Result.succeed(undefined)
+    : draft.token.trim() === "" && draft.storedToken !== undefined
+      ? Result.succeed(OnePasswordServiceAccountToken.make(draft.storedToken))
+      : Result.flatMap(
+          decodeField(
+            OnePasswordServiceAccountToken,
+            draft.token,
+            resolve(msg("Paste the service account token.")),
+          ),
+          (value) =>
+            value.startsWith("ops_")
+              ? Result.succeed(value)
+              : Result.fail(resolve(msg("A service account token starts with ops_."))),
+        );
 
   let id: SecretProviderId | null = null;
   let nameIssue: string | undefined;
@@ -113,19 +158,25 @@ export function secretProviderFromDraft(
     id === null ||
     nameIssue !== undefined ||
     Result.isFailure(label) ||
-    Result.isFailure(account)
+    Result.isFailure(account) ||
+    Result.isFailure(token)
   ) {
     return Result.fail({
       ...(nameIssue === undefined ? {} : { name: nameIssue }),
       ...(Result.isFailure(account) ? { account: account.failure } : {}),
+      ...(Result.isFailure(token) ? { token: token.failure } : {}),
     });
   }
+  const config: OnePasswordSecretProviderConfig =
+    token.success !== undefined
+      ? { serviceAccountToken: token.success }
+      : { account: account.success! };
   return Result.succeed({
     id,
     config: {
       kind: SecretProviderKind.make("one_password"),
       label: label.success,
-      config: { account: account.success },
+      config,
     },
   });
 }

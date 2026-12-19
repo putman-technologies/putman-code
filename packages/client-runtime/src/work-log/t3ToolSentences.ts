@@ -581,6 +581,57 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
     },
   ],
   [
+    "Search\nSearching\nSearched\n1Password",
+    {
+      detail: ({ status }: { status: string }) =>
+        msg`${select(
+          { status },
+          {
+            inProgress: "Searching 1Password",
+            completed: "Searched 1Password",
+            failed: "Failed to search 1Password",
+            declined: "Declined to search 1Password",
+            stopped: "Stopped searching 1Password",
+            other: "Searching 1Password",
+          },
+        )}`,
+    },
+  ],
+  [
+    "Get\nGetting\nGot\na password from 1Password",
+    {
+      detail: ({ status }: { status: string }) =>
+        msg`${select(
+          { status },
+          {
+            inProgress: "Getting a password from 1Password",
+            completed: "Got a password from 1Password",
+            failed: "Failed to get a password from 1Password",
+            declined: "Declined to get a password from 1Password",
+            stopped: "Stopped getting a password from 1Password",
+            other: "Getting a password from 1Password",
+          },
+        )}`,
+    },
+  ],
+  [
+    "Save\nSaving\nSaved\na password to 1Password",
+    {
+      detail: ({ status }: { status: string }) =>
+        msg`${select(
+          { status },
+          {
+            inProgress: "Saving a password to 1Password",
+            completed: "Saved a password to 1Password",
+            failed: "Failed to save a password to 1Password",
+            declined: "Declined to save a password to 1Password",
+            stopped: "Stopped saving a password to 1Password",
+            other: "Saving a password to 1Password",
+          },
+        )}`,
+    },
+  ],
+  [
     "Ask for\nAsking for\nAsked for\na secret",
     {
       detail: ({ status }: { status: string }) =>

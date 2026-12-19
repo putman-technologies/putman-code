@@ -5725,6 +5725,26 @@
       }
     ]
   ],
+  "0af739eca34f556b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["1Password utilisé ", ["count"], " fois"],
+        "other": ["1Password utilisé ", ["count"], " fois"]
+      }
+    ]
+  ],
+  "ccc56a0abdd13f8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentative d’utiliser 1Password ", ["count"], " fois"],
+        "other": ["Tentative d’utiliser 1Password ", ["count"], " fois"]
+      }
+    ]
+  ],
   "f228a8b0988c3d29": [
     [
       "count",
@@ -9386,6 +9406,48 @@
         "inProgress": "Suppression d’une tâche planifiée",
         "other": "Suppression d’une tâche planifiée",
         "stopped": "Arrêt de la suppression d’une tâche planifiée"
+      }
+    ]
+  ],
+  "e3dafa1979c53200": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Recherche dans 1Password effectuée",
+        "declined": "Refus de rechercher dans 1Password",
+        "failed": "Impossible de rechercher dans 1Password",
+        "inProgress": "Recherche dans 1Password",
+        "other": "Recherche dans 1Password",
+        "stopped": "Arrêt de la recherche dans 1Password"
+      }
+    ]
+  ],
+  "a371d1f6c51662ce": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Mot de passe récupéré depuis 1Password",
+        "declined": "Refus de récupérer un mot de passe depuis 1Password",
+        "failed": "Impossible de récupérer un mot de passe depuis 1Password",
+        "inProgress": "Récupération d’un mot de passe depuis 1Password",
+        "other": "Récupération d’un mot de passe depuis 1Password",
+        "stopped": "Arrêt de la récupération d’un mot de passe depuis 1Password"
+      }
+    ]
+  ],
+  "7fb01581adad1f18": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Mot de passe enregistré dans 1Password",
+        "declined": "Refus d’enregistrer un mot de passe dans 1Password",
+        "failed": "Impossible d’enregistrer un mot de passe dans 1Password",
+        "inProgress": "Enregistrement d’un mot de passe dans 1Password",
+        "other": "Enregistrement d’un mot de passe dans 1Password",
+        "stopped": "Arrêt de l’enregistrement d’un mot de passe dans 1Password"
       }
     ]
   ],

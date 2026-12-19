@@ -5692,6 +5692,26 @@
       }
     ]
   ],
+  "0af739eca34f556b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Usou o 1Password ", ["count"], " vez"],
+        "other": ["Usou o 1Password ", ["count"], " vezes"]
+      }
+    ]
+  ],
+  "ccc56a0abdd13f8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentou usar o 1Password ", ["count"], " vez"],
+        "other": ["Tentou usar o 1Password ", ["count"], " vezes"]
+      }
+    ]
+  ],
   "f228a8b0988c3d29": [
     [
       "count",
@@ -9335,6 +9355,48 @@
         "inProgress": "Excluindo uma tarefa agendada",
         "other": "Excluindo uma tarefa agendada",
         "stopped": "Parou de excluir uma tarefa agendada"
+      }
+    ]
+  ],
+  "e3dafa1979c53200": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Buscou no 1Password",
+        "declined": "Recusou-se a buscar no 1Password",
+        "failed": "Falha ao buscar no 1Password",
+        "inProgress": "Buscando no 1Password",
+        "other": "Buscando no 1Password",
+        "stopped": "Parou de buscar no 1Password"
+      }
+    ]
+  ],
+  "a371d1f6c51662ce": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Obteve uma senha do 1Password",
+        "declined": "Recusou-se a obter uma senha do 1Password",
+        "failed": "Falha ao obter uma senha do 1Password",
+        "inProgress": "Obtendo uma senha do 1Password",
+        "other": "Obtendo uma senha do 1Password",
+        "stopped": "Parou de obter uma senha do 1Password"
+      }
+    ]
+  ],
+  "7fb01581adad1f18": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Salvou uma senha no 1Password",
+        "declined": "Recusou-se a salvar uma senha no 1Password",
+        "failed": "Falha ao salvar uma senha no 1Password",
+        "inProgress": "Salvando uma senha no 1Password",
+        "other": "Salvando uma senha no 1Password",
+        "stopped": "Parou de salvar uma senha no 1Password"
       }
     ]
   ],

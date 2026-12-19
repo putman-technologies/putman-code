@@ -5598,6 +5598,26 @@
       }
     ]
   ],
+  "0af739eca34f556b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Used 1Password ", ["count"], " time"],
+        "other": ["Used 1Password ", ["count"], " times"]
+      }
+    ]
+  ],
+  "ccc56a0abdd13f8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to use 1Password ", ["count"], " time"],
+        "other": ["Tried to use 1Password ", ["count"], " times"]
+      }
+    ]
+  ],
   "f228a8b0988c3d29": [
     [
       "count",
@@ -9162,6 +9182,48 @@
         "inProgress": "Deleting a scheduled task",
         "other": "Deleting a scheduled task",
         "stopped": "Stopped deleting a scheduled task"
+      }
+    ]
+  ],
+  "e3dafa1979c53200": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Searched 1Password",
+        "declined": "Declined to search 1Password",
+        "failed": "Failed to search 1Password",
+        "inProgress": "Searching 1Password",
+        "other": "Searching 1Password",
+        "stopped": "Stopped searching 1Password"
+      }
+    ]
+  ],
+  "a371d1f6c51662ce": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Got a password from 1Password",
+        "declined": "Declined to get a password from 1Password",
+        "failed": "Failed to get a password from 1Password",
+        "inProgress": "Getting a password from 1Password",
+        "other": "Getting a password from 1Password",
+        "stopped": "Stopped getting a password from 1Password"
+      }
+    ]
+  ],
+  "7fb01581adad1f18": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Saved a password to 1Password",
+        "declined": "Declined to save a password to 1Password",
+        "failed": "Failed to save a password to 1Password",
+        "inProgress": "Saving a password to 1Password",
+        "other": "Saving a password to 1Password",
+        "stopped": "Stopped saving a password to 1Password"
       }
     ]
   ],

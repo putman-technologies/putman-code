@@ -5928,6 +5928,30 @@
       }
     ]
   ],
+  "0af739eca34f556b": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["1Password использован ", ["count"], " раза"],
+        "many": ["1Password использован ", ["count"], " раз"],
+        "one": ["1Password использован ", ["count"], " раз"],
+        "other": ["1Password использован ", ["count"], " раза"]
+      }
+    ]
+  ],
+  "ccc56a0abdd13f8f": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Попытка использовать 1Password: ", ["count"], " раза"],
+        "many": ["Попытка использовать 1Password: ", ["count"], " раз"],
+        "one": ["Попытка использовать 1Password: ", ["count"], " раз"],
+        "other": ["Попытка использовать 1Password: ", ["count"], " раза"]
+      }
+    ]
+  ],
   "f228a8b0988c3d29": [
     [
       "count",
@@ -10128,6 +10152,48 @@
         "inProgress": "Удаление запланированной задачи",
         "other": "Удаление запланированной задачи",
         "stopped": "Остановлено: удаление запланированной задачи"
+      }
+    ]
+  ],
+  "e3dafa1979c53200": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Выполнен поиск в 1Password",
+        "declined": "Отклонено: поиск в 1Password",
+        "failed": "Не удалось выполнить поиск в 1Password",
+        "inProgress": "Поиск в 1Password",
+        "other": "Поиск в 1Password",
+        "stopped": "Остановлено: поиск в 1Password"
+      }
+    ]
+  ],
+  "a371d1f6c51662ce": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Пароль получен из 1Password",
+        "declined": "Отклонено: получение пароля из 1Password",
+        "failed": "Не удалось получить пароль из 1Password",
+        "inProgress": "Получение пароля из 1Password",
+        "other": "Получение пароля из 1Password",
+        "stopped": "Остановлено: получение пароля из 1Password"
+      }
+    ]
+  ],
+  "7fb01581adad1f18": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Пароль сохранён в 1Password",
+        "declined": "Отклонено: сохранение пароля в 1Password",
+        "failed": "Не удалось сохранить пароль в 1Password",
+        "inProgress": "Сохранение пароля в 1Password",
+        "other": "Сохранение пароля в 1Password",
+        "stopped": "Остановлено: сохранение пароля в 1Password"
       }
     ]
   ],

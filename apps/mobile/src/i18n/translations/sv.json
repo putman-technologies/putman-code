@@ -5643,6 +5643,26 @@
       }
     ]
   ],
+  "0af739eca34f556b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Använde 1Password ", ["count"], " gång"],
+        "other": ["Använde 1Password ", ["count"], " gånger"]
+      }
+    ]
+  ],
+  "ccc56a0abdd13f8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Försökte använda 1Password ", ["count"], " gång"],
+        "other": ["Försökte använda 1Password ", ["count"], " gånger"]
+      }
+    ]
+  ],
   "f228a8b0988c3d29": [
     [
       "count",
@@ -9252,6 +9272,48 @@
         "inProgress": "Tar bort en schemalagd uppgift",
         "other": "Tar bort en schemalagd uppgift",
         "stopped": "Slutade ta bort en schemalagd uppgift"
+      }
+    ]
+  ],
+  "e3dafa1979c53200": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Sökte i 1Password",
+        "declined": "Avböjde att söka i 1Password",
+        "failed": "Kunde inte söka i 1Password",
+        "inProgress": "Söker i 1Password",
+        "other": "Söker i 1Password",
+        "stopped": "Slutade söka i 1Password"
+      }
+    ]
+  ],
+  "a371d1f6c51662ce": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Hämtade ett lösenord från 1Password",
+        "declined": "Avböjde att hämta ett lösenord från 1Password",
+        "failed": "Kunde inte hämta ett lösenord från 1Password",
+        "inProgress": "Hämtar ett lösenord från 1Password",
+        "other": "Hämtar ett lösenord från 1Password",
+        "stopped": "Slutade hämta ett lösenord från 1Password"
+      }
+    ]
+  ],
+  "7fb01581adad1f18": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Sparade ett lösenord i 1Password",
+        "declined": "Avböjde att spara ett lösenord i 1Password",
+        "failed": "Kunde inte spara ett lösenord i 1Password",
+        "inProgress": "Sparar ett lösenord i 1Password",
+        "other": "Sparar ett lösenord i 1Password",
+        "stopped": "Slutade spara ett lösenord i 1Password"
       }
     ]
   ],

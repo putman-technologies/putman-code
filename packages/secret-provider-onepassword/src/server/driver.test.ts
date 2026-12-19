@@ -13,7 +13,7 @@ import * as TestClock from "effect/testing/TestClock";
 import { ChildProcessSpawner } from "effect/process";
 import * as NodeFS from "node:fs";
 
-import { OnePasswordAccount } from "../shared/definition.ts";
+import { OnePasswordAccount, OnePasswordServiceAccountToken } from "../shared/definition.ts";
 import { driver } from "./driver.ts";
 
 const encoder = new TextEncoder();
@@ -90,6 +90,20 @@ describe("1Password driver", () => {
           "--no-newline",
           "op://Private/OpenAI/credential",
         ],
+      ]);
+    }).pipe(Effect.provide(op.layer));
+  });
+
+  it.effect("reads as a service account through the environment, never an argument", () => {
+    const op = fakeOp(() => ({ stdout: "sk-live" }));
+    return Effect.gen(function* () {
+      const serviceAccountToken = OnePasswordServiceAccountToken.make("ops_secret");
+      assert.deepStrictEqual(
+        yield* driver.read({ serviceAccountToken }, ["op://Servers/OpenAI/credential"]),
+        ["sk-live"],
+      );
+      assert.deepStrictEqual(op.invocations, [
+        ["--cache=false", "read", "--no-newline", "op://Servers/OpenAI/credential"],
       ]);
     }).pipe(Effect.provide(op.layer));
   });

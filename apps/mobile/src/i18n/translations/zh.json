@@ -5282,6 +5282,8 @@
       }
     ]
   ],
+  "0af739eca34f556b": [["count", "plural", { "other": ["已使用 1Password ", ["count"], " 次"] }]],
+  "ccc56a0abdd13f8f": [["count", "plural", { "other": ["尝试使用 1Password ", ["count"], " 次"] }]],
   "f228a8b0988c3d29": [
     [
       "count",
@@ -8498,6 +8500,48 @@
         "inProgress": "正在删除定时任务",
         "other": "正在删除定时任务",
         "stopped": "已停止删除定时任务"
+      }
+    ]
+  ],
+  "e3dafa1979c53200": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "已搜索 1Password",
+        "declined": "已拒绝搜索 1Password",
+        "failed": "搜索 1Password 失败",
+        "inProgress": "正在搜索 1Password",
+        "other": "正在搜索 1Password",
+        "stopped": "已停止搜索 1Password"
+      }
+    ]
+  ],
+  "a371d1f6c51662ce": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "已从 1Password 获取密码",
+        "declined": "已拒绝从 1Password 获取密码",
+        "failed": "从 1Password 获取密码失败",
+        "inProgress": "正在从 1Password 获取密码",
+        "other": "正在从 1Password 获取密码",
+        "stopped": "已停止从 1Password 获取密码"
+      }
+    ]
+  ],
+  "7fb01581adad1f18": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "已将密码保存到 1Password",
+        "declined": "已拒绝将密码保存到 1Password",
+        "failed": "将密码保存到 1Password 失败",
+        "inProgress": "正在将密码保存到 1Password",
+        "other": "正在将密码保存到 1Password",
+        "stopped": "已停止将密码保存到 1Password"
       }
     ]
   ],

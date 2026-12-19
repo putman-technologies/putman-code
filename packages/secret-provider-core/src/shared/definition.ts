@@ -10,6 +10,11 @@ export interface SecretProviderDefinition<Config = unknown> {
   readonly isReference: (reference: string) => boolean;
   readonly referencePlaceholder: string;
   readonly invalidReferenceMessage: string;
+  /**
+   * Config fields holding a credential, such as a token. The server keeps them in its secret
+   * store, and clients only ever see them redacted.
+   */
+  readonly secretConfigFields?: ReadonlyArray<string>;
 }
 
 export const defineSecretProvider = <Config>(

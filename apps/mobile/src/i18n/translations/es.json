@@ -5702,6 +5702,26 @@
       }
     ]
   ],
+  "0af739eca34f556b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Se usó 1Password ", ["count"], " vez"],
+        "other": ["Se usó 1Password ", ["count"], " veces"]
+      }
+    ]
+  ],
+  "ccc56a0abdd13f8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Intentó usar 1Password ", ["count"], " vez"],
+        "other": ["Intentó usar 1Password ", ["count"], " veces"]
+      }
+    ]
+  ],
   "f228a8b0988c3d29": [
     [
       "count",
@@ -9343,6 +9363,48 @@
         "inProgress": "Eliminando una tarea programada",
         "other": "Eliminando una tarea programada",
         "stopped": "Se dejó de eliminar una tarea programada"
+      }
+    ]
+  ],
+  "e3dafa1979c53200": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Buscó en 1Password",
+        "declined": "Se rechazó buscar en 1Password",
+        "failed": "No se pudo buscar en 1Password",
+        "inProgress": "Buscando en 1Password",
+        "other": "Buscando en 1Password",
+        "stopped": "Se dejó de buscar en 1Password"
+      }
+    ]
+  ],
+  "a371d1f6c51662ce": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Obtuvo una contraseña de 1Password",
+        "declined": "Se rechazó obtener una contraseña de 1Password",
+        "failed": "No se pudo obtener una contraseña de 1Password",
+        "inProgress": "Obteniendo una contraseña de 1Password",
+        "other": "Obteniendo una contraseña de 1Password",
+        "stopped": "Se dejó de obtener una contraseña de 1Password"
+      }
+    ]
+  ],
+  "7fb01581adad1f18": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Guardó una contraseña en 1Password",
+        "declined": "Se rechazó guardar una contraseña en 1Password",
+        "failed": "No se pudo guardar una contraseña en 1Password",
+        "inProgress": "Guardando una contraseña en 1Password",
+        "other": "Guardando una contraseña en 1Password",
+        "stopped": "Se dejó de guardar una contraseña en 1Password"
       }
     ]
   ],

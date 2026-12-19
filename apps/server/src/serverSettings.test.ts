@@ -1232,6 +1232,43 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
     }).pipe(Effect.provide(layerServerSettingsWithSecrets())),
   );
 
+  it.effect(
+    "keeps a 1Password service account token in the secret store, redacted for clients",
+    () =>
+      Effect.gen(function* () {
+        const service = yield* ServerSettingsModule.ServerSettingsService;
+        const config = yield* ServerConfig.ServerConfig;
+        const fs = yield* FileSystem.FileSystem;
+        const token = "ops_service-account-fixture";
+        const server = (serviceAccountToken: string) =>
+          decodeServerSettingsPatch({
+            secretProviders: {
+              server: { kind: "one_password", label: "Server", config: { serviceAccountToken } },
+            },
+          }).pipe(Effect.flatMap(service.updateSettings));
+        const tokenOf = (settings: ServerSettings) =>
+          (
+            settings.secretProviders[SecretProviderId.make("server")]?.config as {
+              serviceAccountToken?: string;
+            }
+          )?.serviceAccountToken;
+
+        const saved = yield* server(token);
+        // The server reads the token itself; the file and clients only see that one is stored.
+        assert.strictEqual(tokenOf(saved), token);
+        assert.notInclude(yield* fs.readFileString(config.settingsPath), token);
+        const client = ServerSettingsModule.redactServerSettingsForClient(saved, {
+          secretReferences: true,
+        });
+        assert.strictEqual(tokenOf(client), SECRET_REDACTED);
+        assert.notInclude(JSON.stringify(client), token);
+
+        // An edit that sends the marker back keeps the stored token; a new one replaces it.
+        assert.strictEqual(tokenOf(yield* server(SECRET_REDACTED)), token);
+        assert.strictEqual(tokenOf(yield* server("ops_replaced")), "ops_replaced");
+      }).pipe(Effect.provide(layerServerSettingsWithSecrets())),
+  );
+
   it.effect("removing a secret provider unsets every field that read from it", () =>
     Effect.gen(function* () {
       const service = yield* ServerSettingsModule.ServerSettingsService;

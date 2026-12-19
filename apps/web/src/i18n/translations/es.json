@@ -879,6 +879,26 @@
       }
     ]
   ],
+  "0af739eca34f556b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Se usó 1Password ", ["count"], " vez"],
+        "other": ["Se usó 1Password ", ["count"], " veces"]
+      }
+    ]
+  ],
+  "ccc56a0abdd13f8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Intentó usar 1Password ", ["count"], " vez"],
+        "other": ["Intentó usar 1Password ", ["count"], " veces"]
+      }
+    ]
+  ],
   "f228a8b0988c3d29": [
     [
       "count",
@@ -4565,6 +4585,48 @@
         "inProgress": "Eliminando una tarea programada",
         "other": "Eliminando una tarea programada",
         "stopped": "Se dejó de eliminar una tarea programada"
+      }
+    ]
+  ],
+  "e3dafa1979c53200": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Buscó en 1Password",
+        "declined": "Se rechazó buscar en 1Password",
+        "failed": "No se pudo buscar en 1Password",
+        "inProgress": "Buscando en 1Password",
+        "other": "Buscando en 1Password",
+        "stopped": "Se dejó de buscar en 1Password"
+      }
+    ]
+  ],
+  "a371d1f6c51662ce": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Obtuvo una contraseña de 1Password",
+        "declined": "Se rechazó obtener una contraseña de 1Password",
+        "failed": "No se pudo obtener una contraseña de 1Password",
+        "inProgress": "Obteniendo una contraseña de 1Password",
+        "other": "Obteniendo una contraseña de 1Password",
+        "stopped": "Se dejó de obtener una contraseña de 1Password"
+      }
+    ]
+  ],
+  "7fb01581adad1f18": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Guardó una contraseña en 1Password",
+        "declined": "Se rechazó guardar una contraseña en 1Password",
+        "failed": "No se pudo guardar una contraseña en 1Password",
+        "inProgress": "Guardando una contraseña en 1Password",
+        "other": "Guardando una contraseña en 1Password",
+        "stopped": "Se dejó de guardar una contraseña en 1Password"
       }
     ]
   ],
@@ -19772,21 +19834,30 @@
   "baae238d32303934": "Sin definir",
   "7b421fa00833aeca": "Introduce un nombre.",
   "ee817488b5716bc0": "Introduce la cuenta de 1Password.",
+  "2cebd676c29ebcbf": "Pega el token de la cuenta de servicio.",
+  "65c83a16230111b3": "Un token de cuenta de servicio empieza por ops_.",
   "75302d75e5939d6a": "Ya existe un proveedor de secretos con este nombre.",
   "96f46fc6fb6f61f4": ["Editar ", ["label"]],
   "a6163bffd6001d73": "Añadir un proveedor de 1Password",
   "bb3d45845cb2f870": "Personal",
   "bfea440b9c1f4c9d": "Guardar cambios",
-  "8fce5b783b71ed3f": [
-    "Las variables de proveedor de ",
+  "561504733282e8d9": [
+    "Las claves y los tokens de ",
     {
       "i": 1,
       "v": "v"
     },
-    " pueden leer valores de él por nombre. Los valores se leen con la CLI op en ese servidor cuando se inicia un proveedor."
+    " pueden leer valores de él por nombre, y los chats de allí pueden buscar y guardar contraseñas. PutmanCode usa la CLI op en esa máquina."
   ],
+  "5d2398b126a442bd": "Iniciar sesión con",
+  "78ee1ad536684bb7": "App de 1Password",
+  "d04f58866440f776": "En un Mac o PC con 1Password. Ve todas las bóvedas y puede pedir Touch ID.",
+  "57d57bdb07789c6e": "Cuenta de servicio",
+  "2b7b425596ebd92d": "En un servidor. Solo ve las bóvedas que compartiste con ella, nunca «Personal» ni «Privado».",
+  "df2d1feea6bdcc51": "Token de la cuenta de servicio",
+  "74da8db8793676b6": "Crea uno en 1Password.com, en Desarrollador → Cuentas de servicio. PutmanCode lo guarda cifrado y no vuelve a mostrarlo.",
   "daf8daec701f0863": "Cuenta",
-  "c3d6c8494c7d4b8f": "La abreviatura de la cuenta, la dirección de inicio de sesión sin https:// o el ID que muestra op account list.",
+  "66cc25c19677a161": "La abreviatura de la cuenta, la dirección de inicio de sesión sin https:// o el ID que muestra op account list. Activa Ajustes → Desarrollador → Integrar con 1Password CLI en la app de 1Password.",
   "455cb08bf8dff9c6": "Valor",
   "d80eb0fbe8db13df": ["Origen de ", ["label"]],
   "d9f3b43b0caae8f3": "No se pudo contactar con el servidor",
@@ -19800,7 +19871,8 @@
   "7b4a7b001b62dc5e": ["Comprobar ", ["label"]],
   "5207923ffaa3ba45": ["Voz · ", ["provider"]],
   "f4c41486b4a774b1": "No hay proveedores de secretos configurados.",
-  "64f4418aeb64d5dc": "Añade una cuenta de 1Password y elígela como origen de una variable de proveedor.",
+  "b46d69c9ddb17c93": "Añade 1Password y elígelo como origen de una clave o un token, o deja que los chats busquen y guarden contraseñas.",
+  "848ebbd3152ac535": [["kind"], " · Cuenta de servicio"],
   "89f807b5e63060fe": "Alternar visibilidad de la cuenta",
   "c65abbd37077ac5b": ["Proveedor no compatible (", ["kind"], ")"],
   "fd14a55a28151607": [
