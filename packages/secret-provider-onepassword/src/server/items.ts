@@ -534,76 +534,71 @@ const createItem = Effect.fn("OnePasswordItems.create")(function* (
       ...(input.generate === undefined ? [] : [recipe(input.generate)]),
     ],
   );
-  const created = yield* decodeItem("the new item")(stdout);
-  return { created, vaults, secretField: template.secretField };
+  return { created: yield* decodeItem("the new item")(stdout), vaults };
 }, Effect.scoped);
 
+/** The item's secret: its password, its API credential, or its first hidden field. */
+const secretFieldOf = (fields: ReadonlyArray<ItemField>) =>
+  fields.find((field) => field.purpose === "PASSWORD") ??
+  fields.find((field) => field.id === "credential") ??
+  fields.find((field) => field.type === "CONCEALED");
+
+/** `op` assignment names escape `\`, `.` and `=` with a backslash. */
+const escapeName = (name: string) => name.replace(/[\\.=]/g, (character) => `\\${character}`);
+
+/** `[<section>.]<field>=<value>` for an existing field, so `op` changes only that field. */
+const assignment = (field: ItemField, value: string) =>
+  `${field.section?.label ? `${escapeName(field.section.label)}.` : ""}${escapeName(fieldLabel(field))}=${value}`;
+
+/**
+ * Changes only the fields asked for, with `op item edit` flags and assignment statements.
+ * A JSON template would replace the whole item: 1Password drops passkeys from templates, so a
+ * notes change could delete a login's passkey, and it would write back fields another writer
+ * changed meanwhile. The cost is that a new secret value is an `op` argument while it runs.
+ */
 const editItem = Effect.fn("OnePasswordItems.edit")(function* (
   config: OnePasswordSecretProviderConfig,
   input: OnePasswordSaveInput & { readonly item: string },
 ) {
   const { listed, vaults } = yield* findItem(config, input);
-  const changesFields =
-    input.secret !== undefined || input.username !== undefined || input.notes !== undefined;
   const args = [listed.id, `--vault=${listed.vault.id}`, "--format=json"];
   if (input.title !== undefined) args.push(`--title=${input.title}`);
   if (input.url !== undefined) args.push(`--url=${input.url}`);
   if (input.generate !== undefined) args.push(recipe(input.generate));
-  let secretField = "password";
-  if (changesFields) {
-    // A template replaces the item, so it starts from the whole item as 1Password has it now.
-    const full = yield* getFullItem(config, listed);
-    const fields = [...(full.fields ?? [])].map(
-      (field) => ({ ...field }) as Record<string, unknown>,
-    );
-    const set = (
-      match: (field: Record<string, unknown>) => boolean,
-      fallback: Record<string, string>,
-      value: string,
-    ) => {
-      const existing = fields.find(match);
-      if (existing !== undefined) existing.value = value;
-      else fields.push({ ...fallback, value });
-    };
+  const assignments: Array<string> = [];
+  if (input.secret !== undefined || input.username !== undefined || input.notes !== undefined) {
+    const fields = (yield* getFullItem(config, listed)).fields ?? [];
+    const set = (existing: ItemField | undefined, created: string, value: string) =>
+      assignments.push(
+        existing === undefined ? `${created}=${value}` : assignment(existing, value),
+      );
     if (input.username !== undefined) {
       set(
-        (field) => field.purpose === "USERNAME" || field.id === "username",
-        { id: "username", type: "STRING", label: "username" },
+        fields.find((field) => field.purpose === "USERNAME" || field.id === "username"),
+        "username[text]",
         input.username,
       );
     }
     if (input.secret !== undefined) {
-      const target =
-        fields.find((field) => field.purpose === "PASSWORD") ??
-        fields.find((field) => field.id === "credential") ??
-        fields.find((field) => field.type === "CONCEALED");
-      secretField = typeof target?.id === "string" ? target.id : "password";
-      set(
-        (field) => field === target,
-        { id: "password", type: "CONCEALED", purpose: "PASSWORD", label: "password" },
-        input.secret,
-      );
+      set(secretFieldOf(fields), "password[password]", input.secret);
     }
     if (input.notes !== undefined) {
       set(
-        (field) => field.purpose === "NOTES",
-        { id: "notesPlain", type: "STRING", purpose: "NOTES", label: "notesPlain" },
+        fields.find((field) => field.purpose === "NOTES"),
+        "notesPlain",
         input.notes,
       );
     }
-    const path = yield* writeTemplate({ ...full, fields }).pipe(templateFailed);
-    args.push(`--template=${path}`);
   }
-  if (args.length === 3) {
+  if (args.length === 3 && assignments.length === 0) {
     return yield* fail(
       "invalid_request",
       "Nothing to change: pass a new secret, `generate`, or a field.",
     );
   }
-  const stdout = yield* run(config, ["item", "edit"], args);
-  const edited = yield* decodeItem("the changed item")(stdout);
-  return { created: edited, vaults, secretField };
-}, Effect.scoped);
+  const stdout = yield* run(config, ["item", "edit"], [...args, ...assignments]);
+  return { created: yield* decodeItem("the changed item")(stdout), vaults };
+});
 
 export interface OnePasswordSaveResult {
   readonly item: OnePasswordItemSummary;
@@ -629,12 +624,10 @@ export const saveItem = Effect.fn("OnePasswordItems.save")(function* (
   if (isNew && (input.title === undefined || input.title.trim() === "")) {
     return yield* fail("invalid_request", "A new item needs a `title`.");
   }
-  const { created, vaults, secretField } = isNew
+  const { created, vaults } = isNew
     ? yield* createItem(config, { ...input, title: input.title! })
     : yield* editItem(config, { ...input, item: input.item! });
-  const field = (created.fields ?? []).find(
-    (candidate) => candidate.id === secretField || candidate.purpose === "PASSWORD",
-  );
+  const field = secretFieldOf(created.fields ?? []);
   return {
     item: summarize(created, vaultNames(vaults)),
     created: isNew,

@@ -1,10 +1,19 @@
 import { NodeHttpServer } from "@effect/platform-node";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { expect, it } from "@effect/vitest";
-import { PasswordGetResult, PasswordSearchResult } from "@t3tools/contracts";
+import {
+  EnvironmentId,
+  PasswordGetResult,
+  PasswordSearchResult,
+  PasswordToolError,
+  ProviderInstanceId,
+  SecretRef,
+  ThreadId,
+} from "@t3tools/contracts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Stream from "effect/Stream";
 
 import * as PasswordVault from "../../../passwords/PasswordVault.ts";
 import * as CommandReceiptStore from "../../../orchestration-v2/CommandReceiptStore.ts";
@@ -24,6 +33,11 @@ import {
   servePeer,
 } from "../../../peer/PeerLinks.testkit.ts";
 import * as McpHttpServer from "../../McpHttpServer.ts";
+import * as McpInvocationContext from "../../McpInvocationContext.ts";
+import * as McpToolAccess from "../../McpToolAccess.ts";
+import { liveThreadsLayer } from "../../McpToolAccess.testkit.ts";
+import * as PasswordsHandlers from "./handlers.ts";
+import { PasswordsToolkit } from "./tools.ts";
 
 const item = {
   id: "i-github",
@@ -136,3 +150,77 @@ it.effect("a link below full access may not use the Mac's passwords, and is told
     }),
   ).pipe(Effect.provide(NodeHttpServer.layerTest)),
 );
+
+it.effect("a failed save keeps a spent secretRef's value under a new ref to retry with", () => {
+  const threadId = ThreadId.make("thread:passwords");
+  const issued: Array<string> = [];
+  return Effect.gen(function* () {
+    const toolkit = yield* PasswordsToolkit;
+    const failed = yield* toolkit
+      .handle("password_save", {
+        title: "Stripe",
+        category: "login",
+        secretRef: SecretRef.make("secret-ref:typed"),
+      })
+      .pipe(Stream.unwrap, Stream.runCollect, Effect.flip);
+    expect(failed.message).toBe(
+      "Pass `vault`: this service account can use Personal, Work. The value is kept as secretRef `secret-ref:kept` for 24 hours: retry with it.",
+    );
+    expect(issued).toEqual(["typed-secret"]);
+  }).pipe(
+    Effect.provide(
+      McpToolAccess.HandlersLayer.layer(PasswordsHandlers.layer).pipe(
+        Layer.provideMerge(
+          Layer.mergeAll(
+            Layer.succeed(McpInvocationContext.McpInvocationContext, {
+              environmentId: EnvironmentId.make("environment:passwords"),
+              requestNamespace: "provider:passwords",
+              thread: {
+                threadId,
+                providerSessionId: "provider:passwords",
+                providerInstanceId: ProviderInstanceId.make("codex"),
+              },
+              client: undefined,
+              capabilities: new Set(["orchestration" as const]),
+              issuedAt: 0,
+            }),
+            liveThreadsLayer,
+            Layer.succeed(
+              PasswordVault.PasswordVault,
+              PasswordVault.PasswordVault.of({
+                search: () => Effect.die("unused"),
+                read: () => Effect.die("unused"),
+                save: () =>
+                  Effect.fail(
+                    new PasswordToolError({
+                      code: "vault_required",
+                      reason: "Pass `vault`: this service account can use Personal, Work.",
+                    }),
+                  ),
+                readSecretFile: () => Effect.die("unused"),
+              }),
+            ),
+            Layer.succeed(
+              SecretRequests.SecretRequests,
+              SecretRequests.SecretRequests.of({
+                answer: () => Effect.die("unused"),
+                savedRef: () => Effect.die("unused"),
+                consume: ({ ref }) =>
+                  ref === "secret-ref:typed"
+                    ? Effect.succeed("typed-secret")
+                    : Effect.die("unexpected secretRef"),
+                saveToFile: () => Effect.die("unused"),
+                issueRef: ({ value }) =>
+                  Effect.sync(() => {
+                    issued.push(value);
+                    return SecretRef.make("secret-ref:kept");
+                  }),
+                savePasted: () => Effect.die("unused"),
+              }),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+});

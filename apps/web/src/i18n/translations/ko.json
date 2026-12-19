@@ -796,9 +796,23 @@
       }
     ]
   ],
-  "0af739eca34f556b": [["count", "plural", { "other": ["1Password ", ["count"], "번 사용함"] }]],
+  "0af739eca34f556b": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["1Password ", ["count"], "번 사용함"]
+      }
+    ]
+  ],
   "ccc56a0abdd13f8f": [
-    ["count", "plural", { "other": ["1Password 사용 ", ["count"], "회 시도함"] }]
+    [
+      "count",
+      "plural",
+      {
+        "other": ["1Password 사용 ", ["count"], "회 시도함"]
+      }
+    ]
   ],
   "f228a8b0988c3d29": [
     [
@@ -5648,6 +5662,9 @@
   "80aef62df7099103": "HTML 페이지 미리 보기",
   "adc1435d48c7bf60": "HTML 페이지 렌더링",
   "badd5d18a9ce67c5": "메시지 보내기",
+  "4216705b54c7d082": "1Password 검색",
+  "976e37941209e547": "1Password에서 비밀번호 가져오기",
+  "d5751edf75cbccc7": "1Password에 비밀번호 저장",
   "0a88f7770070aeed": ["터미널 ", ["number"]],
   "c6fd2848c9e031cd": ["라이선스 항목 ", ["number"], "이(가) 객체가 아닙니다."],
   "2b05c9878fcc5d2a": ["라이선스 항목 ", ["number"], "의 형식이 올바르지 않습니다."],
@@ -18801,7 +18818,7 @@
   "57d57bdb07789c6e": "서비스 계정",
   "2b7b425596ebd92d": "서버에서 사용합니다. 공유한 볼트만 볼 수 있으며, “개인”이나 “비공개” 볼트는 볼 수 없습니다.",
   "df2d1feea6bdcc51": "서비스 계정 토큰",
-  "74da8db8793676b6": "1Password.com의 개발자 → 서비스 계정에서 만드세요. PutmanCode는 이를 암호화해 저장하며 다시 표시하지 않습니다.",
+  "093396bf66707aff": "1Password.com의 개발자 → 서비스 계정에서 만드세요. PutmanCode는 이를 서버에서 소유자만 읽을 수 있는 파일에 보관하며 다시 표시하지 않습니다.",
   "daf8daec701f0863": "계정",
   "66cc25c19677a161": "op account list에 표시되는 계정 약칭, https://를 뺀 로그인 주소 또는 ID입니다. 1Password 앱에서 설정 → 개발자 → 1Password CLI와 통합을 켜세요.",
   "455cb08bf8dff9c6": "값",

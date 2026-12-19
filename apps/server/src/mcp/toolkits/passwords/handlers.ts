@@ -120,21 +120,42 @@ export const layer = McpToolAccess.toLayer(PasswordsToolkit, {
           return yield* invalid("Pass one of generate, secretRef, file or value.");
         }
         const vault = yield* PasswordVault.PasswordVault;
-        let secret = value;
-        if (secretRef !== undefined) {
-          const thread = caller.caller;
-          if (thread === undefined) {
-            return yield* invalid(
-              "A `secretRef` can only be used from the thread that asked for it.",
-            );
-          }
-          secret = yield* (yield* SecretRequests.SecretRequests)
-            .consume({ ref: secretRef, projectId: thread.projectId })
-            .pipe(Effect.mapError((error) => invalid(error.message)));
-        } else if (file !== undefined) {
-          secret = yield* vault.readSecretFile(file);
+        if (secretRef === undefined) {
+          const secret = file === undefined ? value : yield* vault.readSecretFile(file);
+          return yield* vault.save({ ...params, ...(secret === undefined ? {} : { secret }) });
         }
-        return yield* vault.save({ ...params, ...(secret === undefined ? {} : { secret }) });
+        const thread = caller.caller;
+        if (thread === undefined) {
+          return yield* invalid(
+            "A `secretRef` can only be used from the thread that asked for it.",
+          );
+        }
+        const secrets = yield* SecretRequests.SecretRequests;
+        const secret = yield* secrets
+          .consume({ ref: secretRef, projectId: thread.projectId })
+          .pipe(Effect.mapError((error) => invalid(error.message)));
+        // The ref is spent now. If the save fails, keep the value under a new ref so a fixable
+        // mistake (a vault name, say) does not make the user type the secret again.
+        return yield* vault.save({ ...params, secret }).pipe(
+          Effect.catchTags({
+            PasswordToolError: (error) =>
+              secrets
+                .issueRef({ threadId: thread.id, projectId: thread.projectId, value: secret })
+                .pipe(
+                  Effect.matchEffect({
+                    onFailure: () => Effect.fail(error),
+                    onSuccess: (kept) =>
+                      Effect.fail(
+                        new PasswordToolError({
+                          code: error.code,
+                          reason: `${error.reason} The value is kept as secretRef \`${kept}\` for 24 hours: retry with it.`,
+                          cause: error,
+                        }),
+                      ),
+                  }),
+                ),
+          }),
+        );
       }),
     // A ref or file is on this machine; the linked one could not read it.
     (params) =>

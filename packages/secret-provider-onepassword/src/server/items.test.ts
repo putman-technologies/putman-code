@@ -373,7 +373,7 @@ describe("1Password items", () => {
     }).pipe(Effect.provide(op.layer));
   });
 
-  it.effect("changes a password by editing the whole item, or lets 1Password generate it", () => {
+  it.effect("edits only the fields asked for, never through a template that drops passkeys", () => {
     const op = fakeOp(
       opAnswers((args) =>
         args[0] === "item" && args[1] === "edit"
@@ -381,22 +381,88 @@ describe("1Password items", () => {
           : undefined,
       ),
     );
+    const editArgs = () => op.invocations.at(-1)!.args.slice(1);
     return Effect.gen(function* () {
-      yield* saveItem(app, { item: "GitHub", category: "login", secret: "new-pass" });
-      const edit = op.invocations.at(-1)!;
-      assert.isFalse(edit.args.some((arg) => arg.includes("new-pass")));
-      const fields = (edit.template as { fields: Array<{ id: string; value?: string }> }).fields;
-      assert.strictEqual(fields.find((field) => field.id === "password")?.value, "new-pass");
-      assert.strictEqual(fields.find((field) => field.id === "username")?.value, "austin");
+      const saved = yield* saveItem(app, {
+        item: "GitHub",
+        category: "login",
+        secret: "new=pass",
+        notes: "rotated",
+      });
+      assert.strictEqual(saved.reference, "op://Personal/GitHub/password");
+      assert.deepStrictEqual(editArgs(), [
+        "item",
+        "edit",
+        "--account=my.1password.com",
+        "i-github",
+        "--vault=v-personal",
+        "--format=json",
+        "password=new=pass",
+        "notesPlain=rotated",
+      ]);
+      assert.isUndefined(op.invocations.at(-1)!.template);
 
       yield* saveItem(app, {
         item: "i-github",
         category: "login",
         generate: { length: 40, symbols: false },
       });
-      const generated = op.invocations.at(-1)!;
-      assert.isTrue(generated.args.includes("--generate-password=letters,digits,40"));
-      assert.isUndefined(generated.template);
+      assert.deepStrictEqual(editArgs().slice(3), [
+        "i-github",
+        "--vault=v-personal",
+        "--format=json",
+        "--generate-password=letters,digits,40",
+      ]);
+    }).pipe(Effect.provide(op.layer));
+  });
+
+  it.effect("names a field in a section, and returns an API credential's reference", () => {
+    const apiItem = {
+      ...listed[2],
+      fields: [
+        {
+          id: "credential",
+          type: "CONCEALED",
+          label: "credential",
+          value: "sk-old",
+          reference: "op://Work/OpenAI/credential",
+        },
+        {
+          id: "abc",
+          type: "STRING",
+          label: "user.name",
+          section: { id: "s1", label: "Account" },
+          purpose: "USERNAME",
+        },
+      ],
+    };
+    const op = fakeOp(
+      opAnswers((args) =>
+        args[0] === "item" && (args[1] === "get" || args[1] === "edit")
+          ? { stdout: JSON.stringify(apiItem) }
+          : undefined,
+      ),
+    );
+    return Effect.gen(function* () {
+      // A title-only edit still finds the credential to hand back its reference.
+      const renamed = yield* saveItem(serviceAccount, {
+        item: "OpenAI",
+        category: "api_credential",
+        title: "OpenAI prod",
+      });
+      assert.strictEqual(renamed.reference, "op://Work/OpenAI/credential");
+      assert.isFalse(op.invocations.some((invocation) => invocation.args.includes("get")));
+
+      yield* saveItem(serviceAccount, {
+        item: "OpenAI",
+        category: "api_credential",
+        username: "bot",
+        secret: "sk-new",
+      });
+      assert.deepStrictEqual(op.invocations.at(-1)!.args.slice(-2), [
+        "Account.user\\.name=bot",
+        "credential=sk-new",
+      ]);
     }).pipe(Effect.provide(op.layer));
   });
 });

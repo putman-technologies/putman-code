@@ -187,8 +187,8 @@ export function SecretProviderDialog({
                 ) : null}
                 <p className="text-xs text-muted-foreground">
                   <T>
-                    Create one on 1Password.com under Developer → Service Accounts. PutmanCode
-                    stores it encrypted and never shows it again.
+                    Create one on 1Password.com under Developer → Service Accounts. PutmanCode keeps
+                    it in an owner-only file on the server and never shows it again.
                   </T>
                 </p>
               </div>
