@@ -11,6 +11,8 @@ export function useThreadListV2ShelfPreferences() {
     loaded && preferencesResult.value.threadListSnoozedShelfExpanded === true;
   const settledShelfExpanded =
     loaded && preferencesResult.value.threadListSettledShelfExpanded === true;
+  const factoryShelfExpanded =
+    loaded && preferencesResult.value.threadListFactoryShelfExpanded === true;
   const workingShelfEnabled = loaded && preferencesResult.value.workingShelfEnabled !== false;
   const workingShelfExpanded =
     loaded && preferencesResult.value.threadListWorkingShelfExpanded === true;
@@ -32,6 +34,14 @@ export function useThreadListV2ShelfPreferences() {
       }),
     });
   };
+  const toggleFactoryShelf = () => {
+    if (!loaded) return;
+    savePreferences({
+      transform: (current) => ({
+        threadListFactoryShelfExpanded: current.threadListFactoryShelfExpanded !== true,
+      }),
+    });
+  };
   const toggleWorkingShelf = () => {
     if (!loaded) return;
     savePreferences({
@@ -43,10 +53,12 @@ export function useThreadListV2ShelfPreferences() {
 
   return {
     loaded,
+    factoryShelfExpanded,
     settledShelfExpanded,
     snoozedShelfExpanded,
     workingShelfEnabled,
     workingShelfExpanded,
+    toggleFactoryShelf,
     toggleSettledShelf,
     toggleSnoozedShelf,
     toggleWorkingShelf,

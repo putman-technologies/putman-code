@@ -65,6 +65,7 @@ export function useThreadListV2(input: {
   readonly workingShelfExpanded: boolean;
   readonly snoozedShelfExpanded: boolean;
   readonly settledShelfExpanded: boolean;
+  readonly factoryShelfExpanded: boolean;
   readonly selectedThreadKey: string | null;
 }) {
   const { threads, workingShelfEnabled } = input;
@@ -152,6 +153,7 @@ export function useThreadListV2(input: {
         isWorking: inbox.isWorking,
         snoozedShelfExpanded: input.snoozedShelfExpanded,
         settledShelfExpanded: input.settledShelfExpanded,
+        factoryShelfExpanded: input.factoryShelfExpanded,
         selectedThreadKey: input.selectedThreadKey,
         isListedSettled: isListed,
         unloadedSettledCount: unloadedCount(
@@ -184,6 +186,7 @@ export function useThreadListV2(input: {
       inbox.isWorking,
       input.snoozedShelfExpanded,
       input.settledShelfExpanded,
+      input.factoryShelfExpanded,
       input.selectedThreadKey,
       isListed,
       unloadedCount,
@@ -224,6 +227,17 @@ export function useThreadListV2(input: {
         settledCount: layout.settledCount,
         settledShelfExpanded: input.settledShelfExpanded,
         settledShelfHeaderIndex: layout.settledShelfHeaderIndex,
+        factoryCount: layout.factoryCount,
+        factoryShelfExpanded: input.factoryShelfExpanded,
+        factoryShelfHeaderIndex: layout.factoryShelfHeaderIndex,
+        settledShowMore: {
+          hiddenCount: layout.hiddenSettledCount,
+          ...(olderSettledShelf.loading
+            ? { state: "loading" as const }
+            : olderSettledShelf.failed
+              ? { state: "failed" as const }
+              : {}),
+        },
         snoozeLabelNow: `${input.now.slice(0, 16)}:00.000Z`,
         snoozeEnvironmentIds: input.snoozeEnvironmentIds,
         queuedThreadKeys: input.queuedThreadKeys,
@@ -237,6 +251,9 @@ export function useThreadListV2(input: {
       input.workingShelfExpanded,
       input.snoozedShelfExpanded,
       input.settledShelfExpanded,
+      input.factoryShelfExpanded,
+      olderSettledShelf.loading,
+      olderSettledShelf.failed,
       input.now,
       input.snoozeEnvironmentIds,
       input.queuedThreadKeys,

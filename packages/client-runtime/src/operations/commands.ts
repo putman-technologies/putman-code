@@ -605,6 +605,21 @@ export const setThreadAutoSettle = Effect.fn("EnvironmentCommands.setThreadAutoS
   });
 });
 
+export interface SetThreadFactoryInput extends ThreadCommandInput {
+  readonly enabled: boolean;
+}
+/** PutmanCode: marks or unmarks an AI-handled chat, which lists under Factory and stays quiet. */
+export const setThreadFactory = Effect.fn("EnvironmentCommands.setThreadFactory")(function* (
+  input: SetThreadFactoryInput,
+) {
+  return yield* dispatch({
+    type: "thread.factory.set",
+    commandId: yield* allocateCommandId(input),
+    threadId: input.threadId,
+    enabled: input.enabled,
+  });
+});
+
 export const reorderPinnedThread = Effect.fn("EnvironmentCommands.reorderPinnedThread")(function* (
   input: ReorderPinnedThreadInput,
 ) {

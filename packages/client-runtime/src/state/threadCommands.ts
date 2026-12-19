@@ -51,6 +51,7 @@ import {
   reorderPinnedThread,
   reorderActiveThread,
   setThreadAutoSettle,
+  setThreadFactory,
   settleThread,
   snoozeThread,
   startThreadTurn,
@@ -243,6 +244,12 @@ export function createThreadEnvironmentAtoms<R, E>(
     setAutoSettle: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:set-auto-settle",
       execute: setThreadAutoSettle,
+      scheduler,
+      concurrency,
+    }),
+    setFactory: createEnvironmentCommand(runtime, {
+      label: "environment-data:commands:thread:set-factory",
+      execute: setThreadFactory,
       scheduler,
       concurrency,
     }),
@@ -537,6 +544,10 @@ export function createThreadEnvironmentAtoms<R, E>(
     setAutoSettle: optimistic.wrap(commands.setAutoSettle, (thread, input, now) => ({
       ...thread,
       autoSettleDisabledAt: input.enabled ? null : (thread.autoSettleDisabledAt ?? now),
+    })),
+    setFactory: optimistic.wrap(commands.setFactory, (thread, input, now) => ({
+      ...thread,
+      factoryAt: input.enabled ? (thread.factoryAt ?? now) : null,
     })),
     pin: optimistic.wrap(commands.pin, (thread, input, now) => ({
       ...thread,
