@@ -6,7 +6,6 @@ import {
   type PasswordSaveCategory,
   type PasswordSaveResult,
   type PasswordSearchResult,
-  type SecretProviderId,
   type ServerSettings,
 } from "@t3tools/contracts";
 import {
@@ -31,12 +30,15 @@ const GENERATE_DEFAULT_LENGTH = 32;
 const SECRET_FILE_MAX_BYTES = 10_000;
 
 /** A field read for an agent: its value, which the caller delivers, and what the item holds. */
-export type PasswordReadResult = Pick<PasswordGetResult, "item" | "field" | "fields"> & {
+export type PasswordReadResult = Pick<
+  PasswordGetResult,
+  "item" | "field" | "fields" | "provider"
+> & {
   readonly value: string;
 };
 
 export interface PasswordSaveRequest {
-  readonly provider?: SecretProviderId | undefined;
+  readonly provider?: string | undefined;
   readonly item?: string | undefined;
   readonly vault?: string | undefined;
   readonly title?: string | undefined;
@@ -54,14 +56,14 @@ export class PasswordVault extends Context.Service<
   PasswordVault,
   {
     readonly search: (input: {
-      readonly provider?: SecretProviderId | undefined;
+      readonly provider?: string | undefined;
       readonly query?: string | undefined;
       readonly vault?: string | undefined;
       readonly limit?: number | undefined;
     }) => Effect.Effect<PasswordSearchResult, PasswordToolError>;
     /** The field's value comes back for the caller to deliver; it is never logged here. */
     readonly read: (input: {
-      readonly provider?: SecretProviderId | undefined;
+      readonly provider?: string | undefined;
       readonly item: string;
       readonly vault?: string | undefined;
       readonly field?: string | undefined;
@@ -81,47 +83,79 @@ const notConfigured = (reason: string) => new PasswordToolError({ code: "not_con
 /** The 1Password provider to use: the one named, or the only one this machine has. */
 const pickOnePassword = (
   providers: ServerSettings["secretProviders"],
-  wanted: SecretProviderId | undefined,
-): Effect.Effect<OnePasswordSecretProviderConfig, PasswordToolError> => {
-  const usable = Object.entries(providers).flatMap(([id, entry]) => {
+  wanted: string | undefined,
+): Effect.Effect<
+  { readonly id: string; readonly config: OnePasswordSecretProviderConfig },
+  PasswordToolError
+> => {
+  const candidates = Object.entries(providers).flatMap(([id, entry]) => {
     if (entry.kind !== "one_password") return [];
     const config = decodeConfig(entry.config);
     // A token still redacted was never stored here, such as a settings file copied by hand.
-    if (
-      Option.isNone(config) ||
-      (isServiceAccountConfig(config.value) && config.value.serviceAccountToken === SECRET_REDACTED)
-    ) {
-      return [];
-    }
-    return [{ id, label: entry.label, config: config.value }];
+    const usable =
+      Option.isSome(config) &&
+      !(
+        isServiceAccountConfig(config.value) && config.value.serviceAccountToken === SECRET_REDACTED
+      );
+    return [{ id, label: entry.label, config: usable ? config.value : undefined }];
   });
-  if (usable.length === 0) {
+  const usable = candidates.flatMap(({ id, label, config }) =>
+    config === undefined ? [] : [{ id, label, config }],
+  );
+  if (candidates.length === 0) {
     return Effect.fail(
       notConfigured(
         "1Password is not set up on this machine. Ask the user to add it in Settings → Secrets: the 1Password app on a Mac, or a service account token on a server.",
       ),
     );
   }
+  const listed = usable.map((p) => `${p.label} (${p.id})`).join(", ") || "none usable";
   if (wanted !== undefined) {
-    const named = usable.find((candidate) => candidate.id === wanted);
-    return named === undefined
-      ? Effect.fail(
-          notConfigured(
-            `No 1Password provider "${wanted}" here. Providers: ${usable.map((p) => p.id).join(", ")}.`,
-          ),
-        )
-      : Effect.succeed(named.config);
+    // An exact id names that provider and no other. Otherwise agents pass the name shown in
+    // Settings as often as the id, in any case. A match that is not usable fails rather than
+    // falling through to another provider.
+    const fold = (text: string) => text.trim().toLowerCase();
+    const exact = candidates.filter((candidate) => candidate.id === wanted);
+    const matches =
+      exact.length > 0
+        ? exact
+        : candidates.filter(
+            (candidate) =>
+              fold(candidate.id) === fold(wanted) || fold(candidate.label) === fold(wanted),
+          );
+    const [match] = matches;
+    if (matches.length === 1 && match !== undefined) {
+      return match.config === undefined
+        ? Effect.fail(
+            notConfigured(
+              `The 1Password provider "${match.label}" (${match.id}) is not usable on this machine; ask the user to fix it in Settings → Secrets.`,
+            ),
+          )
+        : Effect.succeed({ id: match.id, config: match.config });
+    }
+    return Effect.fail(
+      notConfigured(
+        matches.length === 0
+          ? `No 1Password provider "${wanted}" here. Providers: ${listed}.`
+          : `Several 1Password providers are called "${wanted}"; pass the id: ${listed}.`,
+      ),
+    );
+  }
+  if (usable.length === 0) {
+    return Effect.fail(
+      notConfigured(
+        "1Password is set up on this machine but not usable; ask the user to fix it in Settings → Secrets.",
+      ),
+    );
   }
   if (usable.length > 1) {
     return Effect.fail(
       notConfigured(
-        `This machine has ${usable.length} 1Password providers; pass \`provider\`: ${usable
-          .map((p) => `${p.id} (${p.label})`)
-          .join(", ")}.`,
+        `This machine has ${usable.length} 1Password providers; pass \`provider\`: ${listed}.`,
       ),
     );
   }
-  return Effect.succeed(usable[0]!.config);
+  return Effect.succeed(usable[0]!);
 };
 
 const toToolError = (error: OnePasswordItems.OnePasswordItemError) =>
@@ -133,7 +167,7 @@ const make = Effect.gen(function* () {
     ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path
   >();
 
-  const configFor = (provider: SecretProviderId | undefined) =>
+  const configFor = (provider: string | undefined) =>
     serverSettings.getSettings.pipe(
       Effect.mapError(
         (cause) =>
@@ -147,7 +181,7 @@ const make = Effect.gen(function* () {
     );
 
   const withItems = <A>(
-    provider: SecretProviderId | undefined,
+    provider: string | undefined,
     use: (
       config: OnePasswordSecretProviderConfig,
     ) => Effect.Effect<
@@ -157,8 +191,13 @@ const make = Effect.gen(function* () {
     >,
   ) =>
     configFor(provider).pipe(
-      Effect.flatMap((config) =>
-        use(config).pipe(Effect.mapError(toToolError), Effect.provideContext(services)),
+      Effect.flatMap(({ id, config }) =>
+        use(config).pipe(
+          // The id, so a follow-up call reaches this provider even if its name changes.
+          Effect.map((result) => ({ ...result, provider: id })),
+          Effect.mapError(toToolError),
+          Effect.provideContext(services),
+        ),
       ),
     );
 
