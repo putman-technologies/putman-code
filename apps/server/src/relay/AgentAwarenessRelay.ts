@@ -96,6 +96,8 @@ function shouldPublishAgentAwarenessEvent(
     case "runtime-request.updated":
     case "subagent.updated":
     case "provider-thread.updated":
+    // PutmanCode: the Factory mark arrives as a tags update and mutes the chat right away.
+    case "thread.tags-updated":
       return true;
     // Unsettling must not re-alert a dismissed result.
     case "thread.unsettled":
@@ -107,7 +109,6 @@ function shouldPublishAgentAwarenessEvent(
     case "thread.unpinned":
     case "thread.pin-reordered":
     case "thread.active-reordered":
-    case "thread.tags-updated":
     case "thread.tool-overrides-updated":
     case "thread.visited":
     case "thread.visit-recorded":
@@ -673,8 +674,9 @@ export const make = Effect.gen(function* () {
       // Subagents and side chats have no relay rows to clear; per-event tombstones would needlessly redeliver user aggregates.
       return;
     }
+    // PutmanCode: an AI-handled Factory chat never alerts, like an archived one (as on the desktop).
     const thread =
-      threadShell === null || threadShell.archivedAt !== null
+      threadShell === null || threadShell.archivedAt !== null || threadShell.factoryAt != null
         ? Option.none<AgentAwarenessThread>()
         : Option.some(threadShell);
     const project = Option.isSome(thread)

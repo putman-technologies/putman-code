@@ -391,6 +391,28 @@ describe("AgentAwarenessRelay", () => {
     }),
   );
 
+  it.effect("never sends a Factory chat's states to phones", () =>
+    Effect.gen(function* () {
+      const forwarded: Array<string | null> = [];
+      const { relay, currentShell } = yield* makeTestRelay({
+        linked: false,
+        directPush: DirectPush.DirectPush.of({
+          isActive: Effect.succeed(true),
+          registerDevice: () => Effect.succeed({ pushAvailable: true }),
+          unregisterDevice: () => Effect.succeed({}),
+          sendTest: () => Effect.succeed({ sent: true }),
+          publishThreadState: ({ state }) =>
+            Effect.sync(() => void forwarded.push(state?.phase ?? null)),
+        }),
+      });
+      yield* Ref.set(currentShell, shell({ factoryAt: DateTime.makeUnsafe(NOW) }));
+      yield* relay.publishThread(THREAD_ID);
+      yield* TestClock.adjust("5 seconds");
+      yield* relay.drain;
+      assert.isTrue(forwarded.every((phase) => phase === null));
+    }),
+  );
+
   it.effect("publishes the parent as needing approval while its subagent waits", () =>
     Effect.gen(function* () {
       const shells = yield* Ref.make(
