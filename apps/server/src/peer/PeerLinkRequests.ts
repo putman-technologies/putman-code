@@ -209,7 +209,8 @@ const make = Effect.gen(function* () {
             "Pass either environmentId or url, not both. Pass neither to let the user pick the machine.",
         });
       }
-      // A machine already linked needs no card: the agent can use it now.
+      // A machine already linked needs no card: the agent can use it now. Asking for other
+      // access does: changing it links again, with a pairing code only the card asks for.
       if (input.environmentId !== undefined) {
         const linked = yield* usableLink(input.environmentId).pipe(
           Effect.mapError(
@@ -217,7 +218,10 @@ const make = Effect.gen(function* () {
               new OrchestratorMcpFailure({ code: "orchestration_error", message: error.message }),
           ),
         );
-        if (Option.isSome(linked)) {
+        if (
+          Option.isSome(linked) &&
+          (input.requestedAccess === undefined || input.requestedAccess === linked.value.access)
+        ) {
           if (input.clientRequestId !== undefined) {
             yield* closeAsLinked(
               threadId,

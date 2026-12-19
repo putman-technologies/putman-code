@@ -897,6 +897,83 @@ it.live("naming a machine that is already linked returns the link at once, with 
   ),
 );
 
+it.live(
+  "asking for other access on a linked machine shows a card, and linking again changes it",
+  () =>
+    withBoth((a, b) =>
+      Effect.gen(function* () {
+        yield* seedThread(a);
+        const pairing = yield* b.auth.issuePairingCredential();
+        yield* a.links.link({
+          url: b.url,
+          pairingCode: pairing.credential,
+          access: "approval-required",
+        });
+
+        // The access it already has needs no card.
+        const same = yield* a.call({
+          environmentId: box.environmentId,
+          requestedAccess: "approval-required",
+        });
+        expect(same.structuredContent).toMatchObject({
+          status: "linked",
+          access: "approval-required",
+        });
+        expect(yield* cardOf(a)).toBeUndefined();
+
+        const asked = yield* a.call({
+          environmentId: box.environmentId,
+          requestedAccess: "full-access",
+          clientRequestId: "raise-box",
+        });
+        const card = yield* pendingCard(a);
+        expect(asked.structuredContent).toEqual({ status: "pending", turnItemId: card.id });
+        expect(card).toMatchObject({
+          environmentId: box.environmentId,
+          requestedAccess: "full-access",
+        });
+
+        // A retry while the card is open finds it, rather than the narrower link.
+        const retried = yield* a.call({
+          environmentId: box.environmentId,
+          requestedAccess: "full-access",
+          clientRequestId: "raise-box",
+        });
+        expect(retried.structuredContent).toEqual({ status: "pending", turnItemId: card.id });
+
+        const renewal = yield* b.auth.issuePairingCredential();
+        yield* a.requests.answer({
+          threadId,
+          turnItemId: card.id,
+          answer: {
+            type: "link",
+            environmentId: box.environmentId,
+            label: "Box",
+            urls: [b.url],
+            access: "full-access",
+            pairingCode: renewal.credential,
+          },
+        });
+        expect(Option.getOrUndefined(yield* a.links.get(box.environmentId))?.access).toBe(
+          "full-access",
+        );
+        expect(yield* cardOf(a)).toMatchObject({
+          linkStatus: "linked",
+          linkedAccess: "full-access",
+        });
+        expect((yield* outcomeMessages(a)).messages[0]!.text).toContain("full-access");
+
+        // Once the link has that access, the same retry hears it at once.
+        const after = yield* a.call({
+          environmentId: box.environmentId,
+          requestedAccess: "full-access",
+          clientRequestId: "raise-box",
+        });
+        expect(after.structuredContent).toMatchObject({ status: "linked", access: "full-access" });
+      }),
+    ),
+);
+
 it.live("a link that expired goes through the card, so the user can link it again", () =>
   withBoth((a, b) =>
     Effect.gen(function* () {

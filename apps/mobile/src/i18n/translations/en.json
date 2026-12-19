@@ -12872,6 +12872,7 @@
   "8ecb601325fea12b": ["Open ", ["title"]],
   "d9209e3f3cade31a": ["Reload ", ["title"]],
   "12f0890f800baa7a": "Page unavailable",
+  "744733bf46d7060f": "Change access",
   "481373fbd4042755": "Only a session that manages access here can answer this.",
   "a5df4321e1820773": "Agents here can then launch, message and wait on threads there. It appears under Authorized clients in that machine's Sharing & access, where it can be revoked.",
   "9cab5bd6475291cf": "Check this address",
@@ -12884,13 +12885,19 @@
     },
     " that another machine can reach. Enter its https or Tailscale address."
   ],
-  "b45e9badadee2740": [
+  "c5b72c22b83ddc28": [
     "This environment is already linked to ",
     {
       "i": 1,
       "v": "v"
     },
-    ". The agent can use that link as it is; change its access in Settings → Environments."
+    " with",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " access. Keep it, or pick another access to link it again with that."
   ],
   "e8235ebb43ad7228": "Create a link on a machine: Settings → Sharing & access → Authorized clients → Create link, then paste its code here.",
   "328711cef53afae8": [

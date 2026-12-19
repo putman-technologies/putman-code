@@ -12961,6 +12961,7 @@
   "8ecb601325fea12b": ["Öppna ", ["title"]],
   "d9209e3f3cade31a": ["Läs in ", ["title"], " igen"],
   "12f0890f800baa7a": "Sidan är inte tillgänglig",
+  "744733bf46d7060f": "Ändra åtkomst",
   "481373fbd4042755": "Bara en session som hanterar åtkomst här kan svara på det här.",
   "a5df4321e1820773": "Agenter här kan sedan starta, skicka meddelanden till och vänta på trådar där. Den visas under Auktoriserade klienter i datorns Delning och åtkomst, där den kan återkallas.",
   "9cab5bd6475291cf": "Kontrollera den här adressen",
@@ -12973,13 +12974,18 @@
     },
     " som en annan dator kan nå. Ange dess https- eller Tailscale-adress."
   ],
-  "b45e9badadee2740": [
+  "c5b72c22b83ddc28": [
     "Den här miljön är redan länkad till ",
     {
       "i": 1,
       "v": "v"
     },
-    ". Agenten kan använda den länken som den är; ändra dess åtkomst under Inställningar → Miljöer."
+    " med åtkomsten ”",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "”. Behåll den eller välj en annan åtkomst för att länka om med den."
   ],
   "e8235ebb43ad7228": "Skapa en länk på en dator: Inställningar → Delning och åtkomst → Auktoriserade klienter → Skapa länk, och klistra sedan in koden här.",
   "328711cef53afae8": [

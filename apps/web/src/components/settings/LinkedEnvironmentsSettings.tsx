@@ -318,6 +318,7 @@ export function LinkEnvironmentDialog({
         connected: false,
         connectOnly: false,
         linked: false,
+        linkedAccess: null,
         saved: null,
         urls: route.urls,
       })),

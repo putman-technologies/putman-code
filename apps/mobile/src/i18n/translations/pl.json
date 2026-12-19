@@ -14135,6 +14135,7 @@
   "8ecb601325fea12b": ["Otwórz ", ["title"]],
   "d9209e3f3cade31a": ["Odśwież ", ["title"]],
   "12f0890f800baa7a": "Strona niedostępna",
+  "744733bf46d7060f": "Zmień dostęp",
   "481373fbd4042755": "Tylko sesja zarządzająca dostępem tutaj może na to odpowiedzieć.",
   "a5df4321e1820773": "Agenci w tym środowisku mogą wtedy uruchamiać wątki tam, wysyłać do nich wiadomości i czekać na wynik. Ta aplikacja pojawi się w sekcji Autoryzowani klienci w Udostępnianiu i dostępie tej maszyny, gdzie można odwołać ten dostęp.",
   "9cab5bd6475291cf": "Sprawdź ten adres",
@@ -14147,13 +14148,18 @@
     },
     " takiego, aby inne maszyny mogły się z nią połączyć. Podaj jej adres https lub Tailscale."
   ],
-  "b45e9badadee2740": [
-    "To środowisko jest już połączone z ",
+  "c5b72c22b83ddc28": [
+    "To środowisko jest już powiązane z ",
     {
       "i": 1,
       "v": "v"
     },
-    ". Agent może korzystać z tego połączenia bez zmian; zmień jego dostęp w Ustawienia → Środowiska."
+    " z dostępem „",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "”. Zachowaj go lub wybierz inny dostęp, aby powiązać je ponownie z nim."
   ],
   "e8235ebb43ad7228": "Utwórz połączenie na maszynie: Ustawienia → Udostępnianie i dostęp → Autoryzowani klienci → Utwórz połączenie, a następnie wklej tutaj jego kod.",
   "328711cef53afae8": [

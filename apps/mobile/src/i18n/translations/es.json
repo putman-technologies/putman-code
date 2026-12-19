@@ -13092,6 +13092,7 @@
   "8ecb601325fea12b": ["Abrir ", ["title"]],
   "d9209e3f3cade31a": ["Recargar ", ["title"]],
   "12f0890f800baa7a": "Página no disponible",
+  "744733bf46d7060f": "Cambiar acceso",
   "481373fbd4042755": "Solo una sesión que gestione el acceso aquí puede responder a esto.",
   "a5df4321e1820773": "Así los agentes de aquí podrán iniciar hilos allí, enviarles mensajes y esperarlos. Aparece en Clientes autorizados, en Compartir y acceso de esa máquina, donde se puede revocar.",
   "9cab5bd6475291cf": "Comprobar esta dirección",
@@ -13104,13 +13105,18 @@
     },
     " a la que pueda acceder otra máquina. Introduce su dirección https o de Tailscale."
   ],
-  "b45e9badadee2740": [
+  "c5b72c22b83ddc28": [
     "Este entorno ya está vinculado a ",
     {
       "i": 1,
       "v": "v"
     },
-    ". El agente puede usar ese vínculo tal cual; cambia su acceso en Ajustes → Entornos."
+    " con acceso «",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "». Mantenlo o elige otro acceso para volver a vincularlo con ese."
   ],
   "e8235ebb43ad7228": "Crea un enlace en una máquina: Ajustes → Compartir y acceso → Clientes autorizados → Crear enlace, y pega aquí su código.",
   "328711cef53afae8": [

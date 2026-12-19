@@ -9,11 +9,12 @@ import {
   staleLinkChoices,
   linkPairingNotice,
   linkRequestAnswerInput,
-  linkRequestDefaultAccess,
   linkRequestDisplay,
   linkRequestFailureMessage,
   linkRequestInitialMachine,
   type LinkRequestItem,
+  linkRequestKeepsLink,
+  linkRequestOpeningAccess,
   linkRequestTarget,
   rankMachinesByHint,
 } from "@t3tools/client-runtime/link-request";
@@ -218,7 +219,11 @@ function LinkRequestSheet(props: {
   const machines = useMemo(() => rankMachinesByHint(listed, item.hint), [listed, item.hint]);
   const [choice, setChoice] = useState<string | null>(null);
   const [address, setAddress] = useState(item.url ?? "");
-  const [access, setAccess] = useState<AuthMcpClientAccess>(() => linkRequestDefaultAccess(item));
+  // Kept with the machine it was picked for: another machine opens on its own access.
+  const [pickedAccess, setPickedAccess] = useState<{
+    readonly key: string;
+    readonly access: AuthMcpClientAccess;
+  } | null>(null);
   // Kept with the target it was pasted for, so it never goes to another machine or address.
   const [pasted, setPasted] = useState({ key: "", code: "" });
   // The target the user chose to paste a code for while this app could not create one.
@@ -250,6 +255,14 @@ function LinkRequestSheet(props: {
     target.kind === "address" || (target.kind === "machine" && target.urls.length === 0);
   const machine = machines.find((candidate) => candidate.environmentId === targetId);
   const targetKey = `${targetId ?? target.kind}\n${needsAddress ? address.trim() : ""}`;
+  const accessKey = targetId ?? target.kind;
+  const access =
+    pickedAccess?.key === accessKey ? pickedAccess.access : linkRequestOpeningAccess(item, target);
+  const setAccess = (next: AuthMcpClientAccess) =>
+    setPickedAccess({ key: accessKey, access: next });
+  const currentAccess = target.kind === "machine" ? target.linkedAccess : null;
+  // A linked machine keeps its link at the access it has; any other access links it again.
+  const useExisting = linkRequestKeepsLink(target, access);
   const pairingCode = pasted.key === targetKey ? pasted.code : "";
   const failedHere = targetId !== null && mintFailed.has(targetId);
   const pairingInput = {
@@ -271,7 +284,6 @@ function LinkRequestSheet(props: {
   if (stale.pasteChosen) setManualFor(null);
   const canMint = pairing.kind === "mint";
   const waiting = pairing.kind === "checking" || pairing.kind === "unavailable" ? pairing : null;
-  const useExisting = target.kind === "machine" && target.linked;
   const ready =
     target.kind !== "none" &&
     (useExisting ||
@@ -279,7 +291,7 @@ function LinkRequestSheet(props: {
 
   const prepareAnswer = async () => {
     if (target.kind === "none") return null;
-    if (target.kind === "machine" && target.linked) {
+    if (useExisting && target.kind === "machine") {
       return linkRequestAnswerInput(item, {
         type: "use-existing",
         environmentId: target.environmentId,
@@ -420,16 +432,18 @@ function LinkRequestSheet(props: {
             ) : null}
           </View>
         ) : null}
-        {useExisting ? (
+        {currentAccess !== null ? (
           <Text className="font-sans text-sm leading-5 text-foreground-muted">
             <T>
-              This environment is already linked to <Var>{targetName}</Var>. The agent can use that
-              link as it is; change its access in Settings → Environments.
+              This environment is already linked to <Var>{targetName}</Var> with{" "}
+              <Var>{accessLabel(currentAccess, m)}</Var> access. Keep it, or pick another access to
+              link it again with that.
             </T>
           </Text>
-        ) : target.kind === "none" ? null : (
+        ) : null}
+        {target.kind === "none" ? null : (
           <>
-            {canMint ? null : waiting !== null && machine !== undefined ? (
+            {useExisting ? null : canMint ? null : waiting !== null && machine !== undefined ? (
               <LinkPairingWait
                 machine={machine}
                 pairing={waiting}
@@ -506,7 +520,9 @@ function LinkRequestSheet(props: {
               ? gt`Linking…`
               : useExisting
                 ? gt`Use this link`
-                : gt({ context: "verb, confirms linking the machine" })`Link`
+                : currentAccess !== null
+                  ? gt`Change access`
+                  : gt({ context: "verb, confirms linking the machine" })`Link`
           }
           disabled={busy || !ready}
           onPress={() => void submit()}

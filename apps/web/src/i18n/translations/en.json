@@ -10262,6 +10262,7 @@
   "d2a1bf41151c3ed6": "Paste the code",
   "39b198b273068df8": "Linking…",
   "27c5912abdd81aef": "Use this link",
+  "744733bf46d7060f": "Change access",
   "2e0d5a4cbdfc4afd": "Link",
   "a752a4c8a0a665c4": "Machine",
   "a5d211c810f56b07": "Decline",
@@ -10275,6 +10276,20 @@
       "v": "v"
     },
     " that another machine can reach. Enter its https or Tailscale address."
+  ],
+  "c5b72c22b83ddc28": [
+    "This environment is already linked to ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " with",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " access. Keep it, or pick another access to link it again with that."
   ],
   "7ebb23e6bf9b19e8": "Pairing code",
   "fa895ba7c209a3e5": [
@@ -10293,14 +10308,6 @@
       "v": "v"
     },
     ": Settings → Sharing & access → Authorized clients → Create link, then paste its code here."
-  ],
-  "b45e9badadee2740": [
-    "This environment is already linked to ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ". The agent can use that link as it is; change its access in Settings → Environments."
   ],
   "000b0df227182d39": "Another address…",
   "02a9a9ff42e37247": "a linked environment",

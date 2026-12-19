@@ -13,6 +13,8 @@ import {
   linkPairing,
   linkRequestAnswerInput,
   linkRequestFailureMessage,
+  linkRequestKeepsLink,
+  linkRequestOpeningAccess,
   linkRequestTarget,
   linkRequestTargetName,
   staleLinkChoices,
@@ -160,7 +162,9 @@ describe("linkableMachines", () => {
       linkableMachines({
         environments: [here, vps, mini],
         threadEnvironmentId: here.environmentId,
-        links: [{ environmentId: mini.environmentId, status: "unreachable" }],
+        links: [
+          { environmentId: mini.environmentId, status: "unreachable", access: "full-access" },
+        ],
         connect: new Map(),
       }),
     ).toEqual([
@@ -171,6 +175,7 @@ describe("linkableMachines", () => {
         connected: true,
         connectOnly: false,
         linked: false,
+        linkedAccess: null,
         saved: { enabled: vps.entry.enabled, connection: vps.connection },
         urls: ["https://vps.ts.net", "https://vps.example.com"],
       },
@@ -181,6 +186,7 @@ describe("linkableMachines", () => {
         connected: false,
         connectOnly: false,
         linked: true,
+        linkedAccess: "full-access",
         saved: { enabled: mini.entry.enabled, connection: mini.connection },
         urls: [],
       },
@@ -214,7 +220,13 @@ describe("linkableMachines", () => {
     const listed = linkableMachines({
       environments: [here, vps],
       threadEnvironmentId: here.environmentId,
-      links: [{ environmentId: EnvironmentId.make("environment-old"), status: "reachable" }],
+      links: [
+        {
+          environmentId: EnvironmentId.make("environment-old"),
+          status: "reachable",
+          access: "approval-required",
+        },
+      ],
       connect: new Map([
         // This environment and saved machines are listed once, as saved.
         [here.environmentId, discovered(here.environmentId, "Here")],
@@ -235,10 +247,15 @@ describe("linkableMachines", () => {
       connected: false,
       connectOnly: true,
       linked: false,
+      linkedAccess: null,
       saved: null,
       urls: ["https://environment-mini.t3.example"],
     });
-    expect(listed[2]).toMatchObject({ machine: "server", linked: true });
+    expect(listed[2]).toMatchObject({
+      machine: "server",
+      linked: true,
+      linkedAccess: "approval-required",
+    });
 
     // A Connect record that publishes only a loopback address gives the machine none.
     const local = discovered("environment-local", "Local");
@@ -349,6 +366,7 @@ describe("linkRequestTarget", () => {
     connected: true,
     connectOnly: false,
     linked: false,
+    linkedAccess: null,
     saved: null,
     urls: ["http://10.0.0.2:3773", "https://box.t3connect.example/"],
   } as const;
@@ -376,6 +394,7 @@ describe("linkRequestTarget", () => {
       label: "Box",
       urls: box.urls,
       linked: false,
+      linkedAccess: null,
     });
     expect(linkRequestTarget({ url: "http://box.t3connect.example" }, [box], null)).toEqual({
       kind: "address",
@@ -400,6 +419,29 @@ describe("linkRequestTarget", () => {
     expect(linkRequestTarget({}, [box], box.environmentId)).toMatchObject({ kind: "machine" });
     expect(linkRequestTarget({}, [box], ANOTHER_ADDRESS)).toEqual({ kind: "address" });
     expect(linkRequestTarget({}, [box], null)).toEqual({ kind: "none" });
+  });
+
+  it("opens a linked machine on its own access, and keeps the link only at that access", () => {
+    const linkedBox = { ...box, linked: true, linkedAccess: "approval-required" } as const;
+    const linked = linkRequestTarget({ environmentId: box.environmentId }, [linkedBox], null);
+    expect(linked).toMatchObject({ kind: "machine", linkedAccess: "approval-required" });
+
+    // With nothing suggested, keeping the link as it is comes first.
+    expect(linkRequestOpeningAccess({}, linked)).toBe("approval-required");
+    expect(linkRequestKeepsLink(linked, "approval-required")).toBe(true);
+    // The agent's suggestion opens instead, and links again at that access.
+    expect(linkRequestOpeningAccess({ requestedAccess: "full-access" }, linked)).toBe(
+      "full-access",
+    );
+    expect(linkRequestKeepsLink(linked, "full-access")).toBe(false);
+    expect(linkRequestKeepsLink(linked, "read-only")).toBe(false);
+
+    // A machine without a link, or no machine yet, opens supervised and keeps nothing.
+    const unlinked = linkRequestTarget({ environmentId: box.environmentId }, [box], null);
+    expect(linkRequestOpeningAccess({}, unlinked)).toBe("approval-required");
+    expect(linkRequestKeepsLink(unlinked, "approval-required")).toBe(false);
+    expect(linkRequestOpeningAccess({}, { kind: "none" })).toBe("approval-required");
+    expect(linkRequestKeepsLink({ kind: "address" }, "approval-required")).toBe(false);
   });
 });
 

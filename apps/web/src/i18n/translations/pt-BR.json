@@ -10460,6 +10460,7 @@
   "d2a1bf41151c3ed6": "Cole o código",
   "39b198b273068df8": "Vinculando…",
   "27c5912abdd81aef": "Usar este vínculo",
+  "744733bf46d7060f": "Alterar acesso",
   "2e0d5a4cbdfc4afd": "Vincular",
   "a752a4c8a0a665c4": "Máquina",
   "a5d211c810f56b07": "Recusar",
@@ -10473,6 +10474,19 @@
       "v": "v"
     },
     " que outra máquina consiga acessar. Informe o endereço https ou do Tailscale."
+  ],
+  "c5b72c22b83ddc28": [
+    "Este ambiente já está vinculado a ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " com acesso “",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "”. Mantenha-o ou escolha outro acesso para vinculá-lo de novo com ele."
   ],
   "7ebb23e6bf9b19e8": "Código de pareamento",
   "fa895ba7c209a3e5": [
@@ -10491,14 +10505,6 @@
       "v": "v"
     },
     ": Configurações → Compartilhamento → Clientes autorizados → Criar link e cole o código aqui."
-  ],
-  "b45e9badadee2740": [
-    "Este ambiente já está vinculado a ",
-    {
-      "i": 1,
-      "v": "v"
-    },
-    ". O agente pode usar esse vínculo como está; altere o acesso em Configurações → Ambientes."
   ],
   "000b0df227182d39": "Outro endereço…",
   "02a9a9ff42e37247": "um ambiente vinculado",

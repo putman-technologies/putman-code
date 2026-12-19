@@ -13117,6 +13117,7 @@
   "8ecb601325fea12b": [["title"], " öffnen"],
   "d9209e3f3cade31a": [["title"], " neu laden"],
   "12f0890f800baa7a": "Seite nicht verfügbar",
+  "744733bf46d7060f": "Zugriff ändern",
   "481373fbd4042755": "Nur eine Sitzung, die hier den Zugriff verwaltet, kann darauf antworten.",
   "a5df4321e1820773": "Agenten hier können dort dann Threads starten, ihnen Nachrichten senden und auf sie warten. Sie erscheint unter „Autorisierte Clients“ in „Freigabe & Zugriff“ dieses Rechners und kann dort widerrufen werden.",
   "9cab5bd6475291cf": "Diese Adresse prüfen",
@@ -13129,13 +13130,18 @@
     },
     ", die ein anderer Rechner erreichen kann. Gib die https- oder Tailscale-Adresse ein."
   ],
-  "b45e9badadee2740": [
+  "c5b72c22b83ddc28": [
     "Diese Umgebung ist bereits mit ",
     {
       "i": 1,
       "v": "v"
     },
-    " verknüpft. Der Agent kann diese Verknüpfung so verwenden; ändere den Zugriff unter Einstellungen → Umgebungen."
+    " verknüpft (Zugriff: ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "). Behalte ihn bei oder wähle einen anderen Zugriff, um sie damit neu zu verknüpfen."
   ],
   "e8235ebb43ad7228": "Erstelle auf einem Rechner einen Link: Einstellungen → Freigabe & Zugriff → Autorisierte Clients → Link erstellen, und füge dann seinen Code hier ein.",
   "328711cef53afae8": [

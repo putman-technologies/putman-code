@@ -58,6 +58,27 @@ export const linkRequestDefaultAccess = (
   item: Pick<LinkRequestItem, "requestedAccess">,
 ): AuthMcpClientAccess => item.requestedAccess ?? "approval-required";
 
+/**
+ * The access a request opens with for the machine picked: the agent's suggestion, else the
+ * access its link already has, so keeping that link is the default, else supervised.
+ */
+export const linkRequestOpeningAccess = (
+  item: Pick<LinkRequestItem, "requestedAccess">,
+  target: LinkRequestTarget,
+): AuthMcpClientAccess =>
+  item.requestedAccess ??
+  (target.kind === "machine" ? target.linkedAccess : null) ??
+  "approval-required";
+
+/**
+ * Whether answering with `access` keeps the link the thread's environment already has: only
+ * one with that access. Any other access links again, which takes a new pairing code.
+ */
+export const linkRequestKeepsLink = (
+  target: LinkRequestTarget,
+  access: AuthMcpClientAccess,
+): boolean => target.kind === "machine" && target.linkedAccess === access;
+
 const parsedUrl = (url: string) => {
   try {
     return new URL(url);
@@ -91,6 +112,8 @@ export interface LinkableMachine {
   readonly connectOnly: boolean;
   /** Whether the thread's environment already has a link to it. */
   readonly linked: boolean;
+  /** That link's access, or null without one. */
+  readonly linkedAccess: AuthMcpClientAccess | null;
   /** This client's saved connection to it; null when it has none (T3 Connect only, link-through). */
   readonly saved: {
     readonly enabled: boolean;
@@ -123,12 +146,18 @@ export function linkableMachines(input: {
   >;
   /** Null lists every machine, for a view that is not about one environment. */
   readonly threadEnvironmentId: EnvironmentId | null;
-  readonly links: ReadonlyArray<Pick<PeerLinkSummary, "environmentId" | "status">>;
+  readonly links: ReadonlyArray<Pick<PeerLinkSummary, "environmentId" | "status" | "access">>;
   readonly connect: ReadonlyMap<string, RelayDiscoveredEnvironment>;
 }): ReadonlyArray<LinkableMachine> {
-  const linkedIds = new Set(
-    input.links.flatMap((link) => (link.status === "expired" ? [] : [link.environmentId])),
+  const linkedAccess = new Map<string, AuthMcpClientAccess>(
+    input.links.flatMap((link) =>
+      link.status === "expired" ? [] : [[link.environmentId, link.access] as const],
+    ),
   );
+  const linkOf = (environmentId: EnvironmentId) => ({
+    linked: linkedAccess.has(environmentId),
+    linkedAccess: linkedAccess.get(environmentId) ?? null,
+  });
   const saved = input.environments
     .filter((environment) => environment.environmentId !== input.threadEnvironmentId)
     .map((environment) => {
@@ -146,7 +175,7 @@ export function linkableMachines(input: {
         machine: resolveEnvironmentMachineKind(environment.serverConfig),
         connected: environment.connection.phase === "connected",
         connectOnly: false,
-        linked: linkedIds.has(environment.environmentId),
+        ...linkOf(environment.environmentId),
         saved: { enabled: environment.entry.enabled, connection: environment.connection },
         urls: [
           ...new Set([
@@ -174,7 +203,7 @@ export function linkableMachines(input: {
         ),
         connected: false,
         connectOnly: true,
-        linked: linkedIds.has(environment.environmentId),
+        ...linkOf(environment.environmentId),
         saved: null,
         urls: [environment.endpoint.httpBaseUrl].filter((url) => !isLoopbackUrl(url)),
       };
@@ -249,6 +278,8 @@ export type LinkRequestTarget =
       readonly label: string;
       readonly urls: ReadonlyArray<string>;
       readonly linked: boolean;
+      /** The access of the link it already has, or null without one. */
+      readonly linkedAccess: AuthMcpClientAccess | null;
     }
   | { readonly kind: "address" };
 
@@ -284,6 +315,7 @@ export function linkRequestTarget(
     label: machine?.label ?? linkRequestTargetName(item, resolve),
     urls: machine?.urls ?? [],
     linked: machine?.linked ?? false,
+    linkedAccess: machine?.linkedAccess ?? null,
   };
 }
 

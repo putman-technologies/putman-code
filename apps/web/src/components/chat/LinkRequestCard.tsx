@@ -4,11 +4,12 @@ import {
   ANOTHER_ADDRESS,
   type LinkableMachine,
   linkRequestAnswerInput,
-  linkRequestDefaultAccess,
   linkRequestDisplay,
   linkRequestFailureMessage,
   linkRequestInitialMachine,
   type LinkRequestItem,
+  linkRequestKeepsLink,
+  linkRequestOpeningAccess,
   type LinkPairingInput,
   linkPairing,
   staleLinkChoices,
@@ -201,7 +202,11 @@ function LinkRequestDialog(props: {
   // Null until the user picks; until then the hint's best match is picked.
   const [choice, setChoice] = useState<string | null>(null);
   const [address, setAddress] = useState(item.url ?? "");
-  const [access, setAccess] = useState<AuthMcpClientAccess>(() => linkRequestDefaultAccess(item));
+  // Kept with the machine it was picked for: another machine opens on its own access.
+  const [pickedAccess, setPickedAccess] = useState<{
+    readonly key: string;
+    readonly access: AuthMcpClientAccess;
+  } | null>(null);
   // Kept with the target it was pasted for, so it never goes to another machine or address.
   const [pasted, setPasted] = useState({ key: "", code: "" });
   // The target the user chose to paste a code for while this app could not create one.
@@ -238,6 +243,14 @@ function LinkRequestDialog(props: {
     target.kind === "address" || (target.kind === "machine" && target.urls.length === 0);
   const machine = machines.find((candidate) => candidate.environmentId === targetId);
   const targetKey = `${targetId ?? target.kind}\n${needsAddress ? address.trim() : ""}`;
+  const accessKey = targetId ?? target.kind;
+  const access =
+    pickedAccess?.key === accessKey ? pickedAccess.access : linkRequestOpeningAccess(item, target);
+  const setAccess = (next: AuthMcpClientAccess) =>
+    setPickedAccess({ key: accessKey, access: next });
+  const currentAccess = target.kind === "machine" ? target.linkedAccess : null;
+  // A linked machine keeps its link at the access it has; any other access links it again.
+  const useExisting = linkRequestKeepsLink(target, access);
   const pairingCode = pasted.key === targetKey ? pasted.code : "";
   const failedHere = targetId !== null && mintFailed.has(targetId);
   const pairingInput = {
@@ -261,7 +274,6 @@ function LinkRequestDialog(props: {
   const waiting = pairing.kind === "checking" || pairing.kind === "unavailable" ? pairing : null;
   // An address the agent gave is already filled in; only one the user must type is asked for.
   const asksAddress = needsAddress && item.url === undefined;
-  const useExisting = target.kind === "machine" && target.linked;
   // A named machine with an address it answers at has nothing to choose before access.
   const steps: ReadonlyArray<LinkStep> =
     pickMachine || asksAddress ? ["machine", "access"] : ["access"];
@@ -273,7 +285,7 @@ function LinkRequestDialog(props: {
   const reset = () => {
     setChoice(null);
     setAddress(item.url ?? "");
-    setAccess(linkRequestDefaultAccess(item));
+    setPickedAccess(null);
     setPasted({ key: "", code: "" });
     setManualFor(null);
     setMintFailed(new Set());
@@ -290,7 +302,7 @@ function LinkRequestDialog(props: {
   // Settles to the answer to send, an error to show, or nothing to do.
   const prepareAnswer = async () => {
     if (target.kind === "none") return null;
-    if (target.kind === "machine" && target.linked) {
+    if (useExisting && target.kind === "machine") {
       return linkRequestAnswerInput(item, {
         type: "use-existing",
         environmentId: target.environmentId,
@@ -337,8 +349,10 @@ function LinkRequestDialog(props: {
     }
   };
 
-  // The machine step ends the dialog when the machine is linked here already.
-  const finishesHere = current === "access" || useExisting;
+  // A linked machine still goes on to access, where the user may keep or change it.
+  const finishesHere = current === "access";
+  const changesAccess = currentAccess !== null && !useExisting;
+  const accessPicker = <LinkAccessPicker value={access} onChange={setAccess} disabled={busy} />;
 
   return (
     <Dialog
@@ -355,7 +369,7 @@ function LinkRequestDialog(props: {
           title={pickMachine || unnamed ? gt`Link a machine` : gt`Link ${{ targetName }}`}
           description={gt`Agents here can then launch, message and wait on threads there. Revoke it in that machine's Sharing & access.`}
         >
-          {steps.length > 1 && !useExisting ? (
+          {steps.length > 1 ? (
             <WizardSteps
               steps={[
                 gt({ context: "wizard step title" })`Machine`,
@@ -436,6 +450,19 @@ function LinkRequestDialog(props: {
                 {item.url !== undefined && target.kind === "machine" ? (
                   <p className="truncate text-xs text-muted-foreground">{item.url}</p>
                 ) : null}
+                {currentAccess !== null ? (
+                  <>
+                    <p className="text-xs text-muted-foreground">
+                      <T>
+                        This environment is already linked to <Var>{targetName}</Var> with{" "}
+                        <Var>{messages(accessConfig[currentAccess].label)}</Var> access. Keep it, or
+                        pick another access to link it again with that.
+                      </T>
+                    </p>
+                    {/* Above the pairing code that changing it asks for, so the picker stays put. */}
+                    {accessPicker}
+                  </>
+                ) : null}
                 {useExisting ? null : (
                   <>
                     {needsAddress ? <LinkAddressWarning address={address} /> : null}
@@ -484,19 +511,11 @@ function LinkRequestDialog(props: {
                         </span>
                       </label>
                     )}
-                    <LinkAccessPicker value={access} onChange={setAccess} disabled={busy} />
                   </>
                 )}
+                {currentAccess === null ? accessPicker : null}
               </>
             )}
-            {useExisting ? (
-              <p className="text-xs text-muted-foreground">
-                <T>
-                  This environment is already linked to <Var>{targetName}</Var>. The agent can use
-                  that link as it is; change its access in Settings → Environments.
-                </T>
-              </p>
-            ) : null}
             {error !== null ? (
               <p role="alert" className="text-xs text-destructive">
                 {error}
@@ -529,11 +548,13 @@ function LinkRequestDialog(props: {
           >
             {busy
               ? gt`Linking…`
-              : useExisting
-                ? gt`Use this link`
-                : finishesHere
-                  ? gt({ context: "verb, button that links two machines" })`Link`
-                  : gt`Continue`}
+              : !finishesHere
+                ? gt`Continue`
+                : useExisting
+                  ? gt`Use this link`
+                  : changesAccess
+                    ? gt`Change access`
+                    : gt({ context: "verb, button that links two machines" })`Link`}
           </Button>
         </WizardFooter>
       </WizardPopup>
