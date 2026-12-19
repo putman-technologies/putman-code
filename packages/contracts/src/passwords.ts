@@ -2,11 +2,10 @@ import * as Schema from "effect/Schema";
 
 import { SecretRef, TrimmedNonEmptyString } from "./baseSchemas.ts";
 import { clampedPositiveInt, OrchestratorMcpEnvironmentTarget } from "./orchestratorMcp.ts";
-import { SecretProviderId } from "./secretReference.ts";
 
 const provider = Schema.optional(
-  SecretProviderId.annotate({
-    description: "1Password provider id, if this machine has several.",
+  TrimmedNonEmptyString.check(Schema.isMaxLength(64)).annotate({
+    description: "1Password provider name or id, if this machine has several.",
   }),
 );
 
@@ -61,6 +60,8 @@ export const PasswordSearchResult = Schema.Struct({
   vaults: Schema.Array(PasswordVault),
   /** Which 1Password this machine signs in to: the app (all vaults) or a service account. */
   signIn: Schema.Literals(["app", "service_account"]),
+  /** The provider id used; optional because older environments leave it out. */
+  provider: Schema.optional(Schema.String),
 });
 export type PasswordSearchResult = typeof PasswordSearchResult.Type;
 
@@ -95,6 +96,7 @@ export const PasswordGetResult = Schema.Struct({
    * deliver as asked; it is removed before any agent sees a file or ref result.
    */
   value: Schema.optional(Schema.String),
+  provider: Schema.optional(Schema.String),
 });
 export type PasswordGetResult = typeof PasswordGetResult.Type;
 
@@ -148,6 +150,7 @@ export const PasswordSaveResult = Schema.Struct({
   created: Schema.Boolean,
   /** `op://` reference to the stored secret, for a 1Password secret reference in settings. */
   reference: Schema.optional(Schema.String),
+  provider: Schema.optional(Schema.String),
 });
 export type PasswordSaveResult = typeof PasswordSaveResult.Type;
 
