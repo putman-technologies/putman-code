@@ -597,14 +597,6 @@ it.effect(
         const b = yield* serveB(box);
         const a = yield* makeA(laptop);
         const pairing = yield* b.auth.issuePairingCredential();
-        const linked = yield* a.links.link({
-          url: impostor.url,
-          alternateUrls: [b.url],
-          pairingCode: pairing.credential,
-          access: "auto",
-          expectedEnvironmentId: box.environmentId,
-        });
-        expect(linked).toMatchObject({ environmentId: box.environmentId, urls: [b.url] });
         // A picked machine is never linked at this machine's own loopback.
         const own = yield* a.links
           .link({
@@ -615,6 +607,14 @@ it.effect(
           })
           .pipe(Effect.flip);
         expect(own.message).toContain("is this machine");
+        const linked = yield* a.links.link({
+          url: impostor.url,
+          alternateUrls: [b.url],
+          pairingCode: pairing.credential,
+          access: "auto",
+          expectedEnvironmentId: box.environmentId,
+        });
+        expect(linked).toMatchObject({ environmentId: box.environmentId, urls: [b.url] });
         yield* probe(a);
         expect(yield* linkedSessions(impostor)).toEqual([]);
         expect(yield* Ref.get(impostor.bearers)).toEqual([]);
@@ -634,6 +634,49 @@ it.effect(
         expect(
           yield* a.links.link({ url: b.url, pairingCode: renewal.credential, access: "auto" }),
         ).toMatchObject({ urls: [b.url] });
+      }),
+    ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+);
+
+it.effect(
+  "changing a linked machine's access reaches it at its link's address when the ones offered are plain http",
+  () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const b = yield* serveB(box);
+        const a = yield* makeA(laptop);
+        const first = yield* b.auth.issuePairingCredential();
+        yield* a.links.link({
+          url: b.url,
+          pairingCode: first.credential,
+          access: "approval-required",
+        });
+        // What a client offers for the machine: the LAN and Tailscale IPv4 addresses it reports.
+        const reported = {
+          url: "http://192.168.1.20:3773",
+          alternateUrls: ["http://100.72.216.25:3773"],
+          expectedEnvironmentId: box.environmentId,
+        };
+        const second = yield* b.auth.issuePairingCredential();
+        const changed = yield* a.links.link({
+          ...reported,
+          pairingCode: second.credential,
+          access: "full-access",
+        });
+        expect(changed).toMatchObject({
+          environmentId: box.environmentId,
+          urls: [b.url],
+          access: "full-access",
+        });
+        expect((yield* probe(a)).modes).toBe("full-access/default");
+
+        // Without a link, those addresses alone still never receive a pairing code.
+        const c = yield* makeA(descriptorOf("environment-desk", "Desk"));
+        const third = yield* b.auth.issuePairingCredential();
+        const refused = yield* c.links
+          .link({ ...reported, pairingCode: third.credential, access: "full-access" })
+          .pipe(Effect.flip);
+        expect(refused.message).toContain("plain http");
       }),
     ).pipe(Effect.provide(NodeHttpServer.layerTest)),
 );

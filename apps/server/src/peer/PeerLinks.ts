@@ -527,6 +527,21 @@ const make = Effect.gen(function* () {
     return { primary, peer: yield* probe(primary), origins };
   });
 
+  /**
+   * `urls`, then the addresses the link to `environmentId` was made at, which passed
+   * `peerOrigin` then. A client offers what the machine reports, which may be plain http
+   * this environment refuses. Each must still answer as `environmentId` before signing in.
+   */
+  const withLinkedUrls = Effect.fn("PeerLinks.withLinkedUrls")(function* (
+    urls: ReadonlyArray<string>,
+    environmentId: EnvironmentId,
+  ) {
+    const row = yield* readRow(environmentId);
+    if (Option.isNone(row)) return urls;
+    const linked = yield* decodeUrls(row.value.urls_json).pipe(Effect.catch(failStorage));
+    return [...new Set([...urls, ...linked])];
+  });
+
   const linkWith = Effect.fn("PeerLinks.link")(function* (
     input: PeerLinkCreateInput,
     keepLinked: boolean,
@@ -534,14 +549,14 @@ const make = Effect.gen(function* () {
     if (disabled !== undefined) {
       return yield* new PeerLinkError({ reason: "disabled", message: disabled });
     }
-    const urls = [input.url, ...(input.alternateUrls ?? [])];
+    const given = [input.url, ...(input.alternateUrls ?? [])];
     // The user picked a machine: link through the addresses that answer as
     // it, so one that now answers as another never receives the pairing code.
     const { primary, peer, origins } =
       input.expectedEnvironmentId === undefined
-        ? yield* answeringAt(urls)
+        ? yield* answeringAt(given)
         : yield* answeringAs(
-            urls,
+            yield* withLinkedUrls(given, input.expectedEnvironmentId),
             input.expectedEnvironmentId,
             input.expectedLabel ?? input.expectedEnvironmentId,
           );

@@ -120,10 +120,9 @@ export interface LinkableMachine {
     readonly connection: EnvironmentConnectionPresentation;
   } | null;
   /**
-   * Where the client knows it answers, most preferred first: the addresses it
-   * reports, then its saved routes, then its T3 Connect address. The server
-   * keeps only those that answer as this machine. Empty for a machine reached
-   * only over SSH or loopback, which name this client's device.
+   * Where it answers, most preferred first: its link's addresses, those it reports, its saved
+   * routes, then its T3 Connect address. The server keeps only those that answer as this
+   * machine. Empty for a machine reached only over SSH or loopback (this client's device).
    */
   readonly urls: ReadonlyArray<string>;
 }
@@ -135,10 +134,10 @@ const isLoopbackUrl = (url: string) => {
 };
 
 /**
- * The catalog's machines other than the thread's own, in catalog order, then those only T3
- * Connect knows. `links` are the thread environment's; an expired one no longer counts as
- * linked. `connect` is what relay discovery found, and a server reaches a machine there as a
- * browser does, so its Connect address is usable.
+ * The catalog's machines other than the thread's own, then those only T3 Connect knows.
+ * `links` are the thread environment's: an expired one is no longer linked, but its addresses,
+ * where that environment reached the machine, come before the plain http ones it may report.
+ * `connect` is what relay discovery found; a server reaches a machine there as a browser does.
  */
 export function linkableMachines(input: {
   readonly environments: ReadonlyArray<
@@ -146,7 +145,10 @@ export function linkableMachines(input: {
   >;
   /** Null lists every machine, for a view that is not about one environment. */
   readonly threadEnvironmentId: EnvironmentId | null;
-  readonly links: ReadonlyArray<Pick<PeerLinkSummary, "environmentId" | "status" | "access">>;
+  readonly links: ReadonlyArray<
+    Pick<PeerLinkSummary, "environmentId" | "status" | "access"> &
+      Partial<Pick<PeerLinkSummary, "urls">>
+  >;
   readonly connect: ReadonlyMap<string, RelayDiscoveredEnvironment>;
 }): ReadonlyArray<LinkableMachine> {
   const linkedAccess = new Map<string, AuthMcpClientAccess>(
@@ -158,6 +160,13 @@ export function linkableMachines(input: {
     linked: linkedAccess.has(environmentId),
     linkedAccess: linkedAccess.get(environmentId) ?? null,
   });
+  const linkedUrls = new Map<string, ReadonlyArray<string>>(
+    input.links.map((link) => [link.environmentId, link.urls ?? []] as const),
+  );
+  const addresses = (environmentId: EnvironmentId, known: ReadonlyArray<string>) =>
+    [...new Set([...(linkedUrls.get(environmentId) ?? []), ...known])].filter(
+      (url) => !isLoopbackUrl(url),
+    );
   const saved = input.environments
     .filter((environment) => environment.environmentId !== input.threadEnvironmentId)
     .map((environment) => {
@@ -177,13 +186,11 @@ export function linkableMachines(input: {
         connectOnly: false,
         ...linkOf(environment.environmentId),
         saved: { enabled: environment.entry.enabled, connection: environment.connection },
-        urls: [
-          ...new Set([
-            ...reported,
-            ...routes,
-            ...(connect === undefined ? [] : [connect.httpBaseUrl]),
-          ]),
-        ].filter((url) => !isLoopbackUrl(url)),
+        urls: addresses(environment.environmentId, [
+          ...reported,
+          ...routes,
+          ...(connect === undefined ? [] : [connect.httpBaseUrl]),
+        ]),
       };
     });
   const savedIds = new Set<string>(saved.map((machine) => machine.environmentId));
@@ -205,7 +212,7 @@ export function linkableMachines(input: {
         connectOnly: true,
         ...linkOf(environment.environmentId),
         saved: null,
-        urls: [environment.endpoint.httpBaseUrl].filter((url) => !isLoopbackUrl(url)),
+        urls: addresses(environment.environmentId, [environment.endpoint.httpBaseUrl]),
       };
     });
   return [...saved, ...connectOnly];

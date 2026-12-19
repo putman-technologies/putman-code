@@ -193,6 +193,40 @@ describe("linkableMachines", () => {
     ]);
   });
 
+  it("offers a linked machine at its link's addresses first, so the card knows it there", () => {
+    const here = presentation("environment-here", "Here", { saved: ["http://localhost:3773"] });
+    // A Mac reports plain http to its LAN and Tailscale IPv4 addresses, which a server never
+    // sends a pairing code to; its link was made at its Tailscale name.
+    const mac = presentation("environment-mac", "Mac", {
+      reported: ["http://192.168.1.188:3773", "http://100.72.216.25:3773"],
+    });
+    const linkedAt = "http://mac.tail1234.ts.net:3773";
+    const machines = linkableMachines({
+      environments: [here, mac],
+      threadEnvironmentId: here.environmentId,
+      links: [
+        {
+          environmentId: mac.environmentId,
+          status: "reachable",
+          access: "approval-required",
+          urls: [linkedAt, "http://127.0.0.1:3773"],
+        },
+      ],
+      connect: new Map(),
+    });
+    expect(machines[0]?.urls).toEqual([
+      linkedAt,
+      "http://192.168.1.188:3773",
+      "http://100.72.216.25:3773",
+    ]);
+    // An agent that names the machine by that address gets the machine, not a bare address.
+    expect(linkRequestTarget({ url: linkedAt }, machines, null)).toMatchObject({
+      kind: "machine",
+      environmentId: mac.environmentId,
+      linkedAccess: "approval-required",
+    });
+  });
+
   it("reaches a machine saved only over T3 Connect at its Connect address", () => {
     const here = presentation("environment-here", "Here", { saved: ["http://localhost:3773"] });
     const box = presentation("environment-box", "Box");
