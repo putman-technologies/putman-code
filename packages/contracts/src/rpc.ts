@@ -410,6 +410,15 @@ import {
 } from "./providerUsageLimits.ts";
 import { UsagePricing, UsageReadError, UsageSummary, UsageSummaryInput } from "./usage.ts";
 import {
+  PushDeviceError,
+  RegisterPushDeviceInput,
+  RegisterPushDeviceResult,
+  SendTestPushInput,
+  SendTestPushResult,
+  UnregisterPushDeviceInput,
+  UnregisterPushDeviceResult,
+} from "./push.ts";
+import {
   StorageCleanupReport,
   DatabaseReclaimError,
   DatabaseStorageStatus,
@@ -603,6 +612,9 @@ export const WS_METHODS = {
   serverPrepareTriage: "server.prepareTriage",
   serverSignalProcess: "server.signalProcess",
   serverReportClientActivity: "server.reportClientActivity",
+  serverRegisterPushDevice: "server.registerPushDevice",
+  serverUnregisterPushDevice: "server.unregisterPushDevice",
+  serverSendTestPush: "server.sendTestPush",
   serverGetUsageSummary: "server.getUsageSummary",
   serverRefreshUsageRates: "server.refreshUsageRates",
 
@@ -1136,6 +1148,24 @@ const WsCloudInstallRelayClientRpc = Rpc.make(WS_METHODS.cloudInstallRelayClient
 const WsServerReportClientActivityRpc = Rpc.make(WS_METHODS.serverReportClientActivity, {
   payload: ClientActivityReportInput,
   error: EnvironmentAuthorizationError,
+});
+
+const WsServerRegisterPushDeviceRpc = Rpc.make(WS_METHODS.serverRegisterPushDevice, {
+  payload: RegisterPushDeviceInput,
+  success: RegisterPushDeviceResult,
+  error: Schema.Union([PushDeviceError, EnvironmentAuthorizationError]),
+});
+
+const WsServerUnregisterPushDeviceRpc = Rpc.make(WS_METHODS.serverUnregisterPushDevice, {
+  payload: UnregisterPushDeviceInput,
+  success: UnregisterPushDeviceResult,
+  error: Schema.Union([PushDeviceError, EnvironmentAuthorizationError]),
+});
+
+const WsServerSendTestPushRpc = Rpc.make(WS_METHODS.serverSendTestPush, {
+  payload: SendTestPushInput,
+  success: SendTestPushResult,
+  error: Schema.Union([PushDeviceError, EnvironmentAuthorizationError]),
 });
 
 const PullRequestRpcError = Schema.Union([
@@ -2452,6 +2482,9 @@ export const WsRpcGroup = RpcGroup.make(
   WsScheduledTasksListWebhookDeliveriesRpc,
   WsScheduledTasksGetWebhookDeliveryRpc,
   WsServerReportClientActivityRpc,
+  WsServerRegisterPushDeviceRpc,
+  WsServerUnregisterPushDeviceRpc,
+  WsServerSendTestPushRpc,
   WsCloudGetRelayClientStatusRpc,
   WsCloudInstallRelayClientRpc,
   WsPullRequestsListRpc,

@@ -1,3 +1,8 @@
+// @effect-diagnostics nodeBuiltinImport:off - Expo evaluates this config in Node before any Effect runtime exists.
+import * as NodeFS from "node:fs";
+import * as NodeOS from "node:os";
+import * as NodePath from "node:path";
+
 import type { ExpoConfig } from "expo/config";
 
 import { loadRepoEnv } from "../../scripts/lib/public-config.ts";
@@ -46,6 +51,8 @@ const PUTMANCODE_ASSETS = {
   androidAdaptiveBackgroundImage: "./assets/putman/android-icon-background.png",
   androidSplashIcon: "./assets/putman/android-splash-icon.png",
   androidMonochromeIcon: "./assets/putman/android-icon-monochrome.png",
+  androidNotificationIcon: "./assets/putman/android-notification-icon.png",
+  androidNotificationColor: "#245db8",
 } as const;
 
 const DEVELOPMENT_ASSETS = PUTMANCODE_ASSETS;
@@ -103,6 +110,23 @@ function resolveAppVariant(value: string | undefined): AppVariant {
       throw new Error("APP_VARIANT must be development, preview, or production.");
   }
 }
+
+/**
+ * Firebase's Android config, which phone notifications need. It holds the project's keys, so it is
+ * never committed: a set path, then the build machine's copy, else none and the app builds without
+ * notifications.
+ */
+function resolveGoogleServicesFile(): string | undefined {
+  const candidates = [
+    process.env.PUTMANCODE_GOOGLE_SERVICES_FILE?.trim(),
+    // CI writes the EAS file secret here.
+    process.env.T3CODE_ANDROID_GOOGLE_SERVICES_FILE?.trim(),
+    NodePath.join(NodeOS.homedir(), ".config", "putmancode", "google-services.json"),
+  ];
+  return candidates.find((path) => path !== undefined && path !== "" && NodeFS.existsSync(path));
+}
+
+const googleServicesFile = resolveGoogleServicesFile();
 
 const variant = VARIANT_CONFIG[APP_VARIANT];
 // Copied thread links open the app. app.t3.codes/.well-known lists every variant's identifiers.
@@ -190,9 +214,7 @@ const config: ExpoConfig = {
     icon: variant.assets.appIcon,
     package: variant.androidPackage,
     ...(mobileBuildNumber ? { versionCode: mobileBuildNumber } : {}),
-    ...(repoEnv.T3CODE_ANDROID_GOOGLE_SERVICES_FILE
-      ? { googleServicesFile: repoEnv.T3CODE_ANDROID_GOOGLE_SERVICES_FILE }
-      : {}),
+    ...(googleServicesFile ? { googleServicesFile } : {}),
     adaptiveIcon: {
       backgroundColor: variant.assets.androidAdaptiveBackgroundColor,
       ...(variant.assets.androidAdaptiveBackgroundImage
@@ -245,6 +267,17 @@ const config: ExpoConfig = {
     ],
     "expo-secure-store",
     "expo-sqlite",
+    [
+      "expo-notifications",
+      {
+        icon: variant.assets.androidNotificationIcon,
+        color: variant.assets.androidNotificationColor,
+        // Matches PUSH_ANDROID_CHANNEL_ID in @t3tools/contracts; the app creates it at launch.
+        defaultChannel: "agent-alerts",
+        // Alerts are Android only; iOS keeps its signing without the push entitlement.
+        enableRemoteNotifications: false,
+      },
+    ],
     // Gate Clerk here: withoutIosPersonalTeamCapabilities runs too early to strip its entitlement.
     ["@clerk/expo", { theme: "./clerk-theme.json", appleSignIn: !isIosPersonalTeamBuild }],
     "expo-web-browser",

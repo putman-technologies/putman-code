@@ -150,6 +150,10 @@ export interface Preferences {
   readonly mathRenderingEnabled?: boolean;
   /** Crash reports require a configured receiver and an explicit opt-in. */
   readonly crashReportsEnabled?: boolean;
+  /** Android agent alerts from connected servers. Unset means on. */
+  readonly pushNotificationsEnabled?: boolean;
+  /** Set once the app has shown Android's notification prompt on its own, so it never asks again. */
+  readonly pushPermissionRequested?: boolean;
   readonly collapsedProjectGroups?: readonly string[];
   readonly dismissedDatabaseStorageNotices?: readonly string[];
   /** Hardware-keyboard Return behavior in the composer. */
@@ -236,6 +240,8 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     codeWordBreak?: boolean;
     mathRenderingEnabled?: boolean;
     crashReportsEnabled?: boolean;
+    pushNotificationsEnabled?: boolean;
+    pushPermissionRequested?: boolean;
     collapsedProjectGroups?: readonly string[];
     dismissedDatabaseStorageNotices?: readonly string[];
     composerEnterBehavior?: ComposerEnterBehavior;
@@ -311,6 +317,12 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     preferences.mathRenderingEnabled = parsed.mathRenderingEnabled;
   if (typeof parsed.crashReportsEnabled === "boolean") {
     preferences.crashReportsEnabled = parsed.crashReportsEnabled;
+  }
+  if (typeof parsed.pushNotificationsEnabled === "boolean") {
+    preferences.pushNotificationsEnabled = parsed.pushNotificationsEnabled;
+  }
+  if (typeof parsed.pushPermissionRequested === "boolean") {
+    preferences.pushPermissionRequested = parsed.pushPermissionRequested;
   }
   if (Array.isArray(parsed.collapsedProjectGroups)) {
     preferences.collapsedProjectGroups = parsed.collapsedProjectGroups.filter(

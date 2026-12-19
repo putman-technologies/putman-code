@@ -2,6 +2,7 @@ import { foldSearchQuery, rankSearchItems, scoreSearchTerms } from "@t3tools/sha
 import { msg } from "gt-react-native";
 
 import { m, type MessageResolver } from "../../i18n/messages";
+import { PUSH_SEARCH_TERMS } from "../push-notifications/pushSearchTerms";
 
 import type { SettingsPageTarget } from "./components/settings-page-targets";
 
@@ -79,6 +80,7 @@ const SETTINGS_SEARCH_TERMS = {
     msg("working section", { $context: "settings search keyword" }),
     msg("new threads", { $context: "settings search keyword" }),
     msg("last project", { $context: "settings search keyword" }),
+    ...PUSH_SEARCH_TERMS,
   ],
   SettingsThreads: [
     msg("new threads", { $context: "settings search keyword" }),

@@ -10,15 +10,19 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import {
+  CommonActions,
+  createPathConfigForStaticNavigation,
   createStaticNavigation,
   getActionFromState,
   getStateFromPath,
+  type NavigationAction,
   type NavigationState,
 } from "@react-navigation/native";
 import { pipe } from "effect/Function";
 import { DEFAULT_HOSTED_APP_URL } from "@t3tools/shared/connectAuth";
 
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import { useGT } from "gt-react-native";
 import { ProjectChipIconRasterizer } from "./native/ProjectChipIconImages";
 import { ThreadArrangementHost } from "./features/threads/ThreadArrangementSheet";
 import * as Dialog from "./components/ui/Dialog";
@@ -30,7 +34,12 @@ import {
   installAppearanceRuntime,
   useAppearancePreferences,
 } from "./features/settings/appearance/AppearancePreferencesProvider";
-import { RootStack, rootPathnameFromState } from "./Stack";
+import {
+  installPushNotifications,
+  nameAgentAlertChannel,
+  setPushNotificationPathname,
+} from "./features/push-notifications/pushNotifications";
+import { RootStack, rootPathnameFromState, workspaceLocationFromState } from "./Stack";
 import { I18nProvider } from "./i18n/I18nProvider";
 import { appAtomRegistry } from "./state/atom-registry";
 import { subscribeComposerDraftModelReconciliation } from "./state/use-composer-drafts";
@@ -81,6 +90,7 @@ import { NativeLayoutMetricsProvider } from "./native/native-layout-metrics";
 import {
   attachRootNavigation,
   flushRootNavigationQueue,
+  linkToRootPath,
   rootNavigationRef,
 } from "./lib/rootNavigation";
 import { pruneNewTaskFlowStates } from "./features/threads/new-task-flow-state";
@@ -96,6 +106,11 @@ if (process.env.EXPO_PUBLIC_SHOWCASE === "1") {
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 void hydrateWorkspaceSelections();
+
+const linkingConfig = {
+  initialRouteName: "Home",
+  screens: createPathConfigForStaticNavigation(RootStack, { initialRouteName: "Home" }) ?? {},
+} as const;
 
 function getAppStateFromPath(path: string, options: Parameters<typeof getStateFromPath>[1]) {
   return pipe(
@@ -140,6 +155,17 @@ const appLinking = {
   getStateFromPath: getAppStateFromPath,
 };
 
+function appLinkAction(href: string): NavigationAction {
+  const state = getAppStateFromPath(href, linkingConfig);
+  if (!state) throw new Error(`Failed to parse the href to a navigation state (${href}).`);
+  return appLinking.getActionFromState(state, linkingConfig) ?? CommonActions.reset(state);
+}
+
+/** Opens an in-app path from outside the navigator, as a link to it would. */
+function linkToAppPath(href: string): void {
+  linkToRootPath(href, appLinkAction);
+}
+
 const Navigation = createStaticNavigation(RootStack);
 
 function handleNavigationStateChange(state: NavigationState | undefined): void {
@@ -149,6 +175,7 @@ function handleNavigationStateChange(state: NavigationState | undefined): void {
   if (!state) return;
   // A launch that opens another route has no Home rows for the splash to wait for.
   if (state.routes[state.index]?.name !== "Home") settleLaunchSplashHomeRows();
+  setPushNotificationPathname(workspaceLocationFromState(state).pathname);
   pruneNewTaskFlowStates(state);
   pruneNewTaskBranchCheckouts(state);
 }
@@ -174,6 +201,7 @@ const appServiceDisposers = [
   installThreadOutboxDelivery(),
   installComposerAttachmentUploads(),
   installAppUpdateChecks(),
+  installPushNotifications(linkToAppPath),
   installShowcaseCapture(rootPathnameFromState),
 ];
 disposeOnFoundationReplace(typeof module === "undefined" ? undefined : module.hot, () => {
@@ -230,6 +258,17 @@ export default function App() {
   );
 }
 
+/** Keeps the Android alert channel's name, shown in system settings, in the app language. */
+function AgentAlertChannelName() {
+  const gt = useGT();
+  const name = gt("Agent alerts");
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Android lists the notification channel by this name in system settings, so it follows the app language
+  useEffect(() => {
+    void nameAgentAlertChannel(name);
+  }, [name]);
+  return null;
+}
+
 function AppContent() {
   const { themeAppearance } = useAppearancePreferences();
   const navigationTheme = useMobileNavigationTheme();
@@ -243,6 +282,7 @@ function AppContent() {
     <>
       <SplashScreenCoordinator />
       {Platform.OS === "android" && <PhoneProfileSync />}
+      {Platform.OS === "android" && <AgentAlertChannelName />}
       <GestureHandlerRootView className="flex-1">
         <KeyboardProvider statusBarTranslucent>
           <SafeAreaProvider>
