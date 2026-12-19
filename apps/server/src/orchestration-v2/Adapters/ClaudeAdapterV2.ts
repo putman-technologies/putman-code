@@ -14760,6 +14760,25 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               toolUseID: callbackOptions.toolUseID,
             } satisfies PermissionResult;
           }
+          // PutmanCode: Full access never prompts. Once init confirms bypass, a forward is one of
+          // Claude Code's own safety checks, so allow it. Before that it may be a settings
+          // fallback to default, which still asks, as does the user's own ask rule.
+          const liveQuery = yield* Ref.get(queryContext);
+          if (
+            liveQuery?.receivedInit === true &&
+            liveQuery.permissionMode === "bypassPermissions" &&
+            callbackOptions.matchedAskRule === undefined
+          ) {
+            yield* Effect.logInfo("claude.full-access.safety-check-allowed", {
+              toolName,
+              reason: safetyReason,
+            });
+            return {
+              behavior: "allow",
+              updatedInput: toolInput,
+              toolUseID: callbackOptions.toolUseID,
+            } satisfies PermissionResult;
+          }
 
           const requestKind = providerRequestKindFromClaudeTool(toolName);
           // The user approves the command itself; Claude's title and description only summarize it.

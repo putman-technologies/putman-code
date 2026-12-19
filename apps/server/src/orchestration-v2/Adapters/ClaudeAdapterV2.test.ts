@@ -1987,13 +1987,36 @@ describe("ClaudeAdapterV2 approvals, permissions, settings restrictions & plan m
       yield* h.startTurn("Run git status.", { runtimePolicy: { cwd: "/unrestricted" } });
       assert.equal(h.claude.latestOptions()?.permissionMode, "bypassPermissions");
       assert.equal(h.claude.latestOptions()?.allowDangerouslySkipPermissions, true);
-      for (const [phase, frame] of [
-        ["init", F.init({ permissionMode: "bypassPermissions" })],
-        ["status", F.status(null, { permissionMode: "default" })],
-      ] as const) {
-        yield* askAndDecline(`forwarded-before-${phase}`);
-        yield* h.claude.emitAndWait(frame);
-      }
+      // Before init confirms bypass, a forward may be a settings fallback, so it asks.
+      yield* askAndDecline("forwarded-before-init");
+      yield* h.claude.emitAndWait(F.init({ permissionMode: "bypassPermissions" }));
+      // Once it is confirmed, Full access allows Claude Code's own safety checks.
+      const confirmed = yield* h.claude.requestToolPermission({
+        toolName: "Bash",
+        toolInput: { command: "git status" },
+        toolUseID: "forwarded-after-init",
+        decisionReason: "Contains brace with quote character (expansion obfuscation)",
+      });
+      assert.equal(confirmed?.behavior, "allow");
+      // An ask rule in the user's own settings still asks.
+      const askRuled = yield* h.claude
+        .requestToolPermission({
+          toolName: "Bash",
+          toolInput: { command: "git status" },
+          toolUseID: "ask-rule-after-init",
+          matchedAskRule: { source: "userSettings" as const, toolName: "Bash", ruleContent: "*" },
+        })
+        .pipe(Effect.forkScoped);
+      const askRuleRequest = yield* h.harness.awaitRequest(
+        (r) => r.status === "pending" && r.id.includes("ask-rule-after-init"),
+      );
+      yield* h.runtime.respondToRuntimeRequest({
+        requestId: askRuleRequest.id,
+        decision: "decline",
+      });
+      assert.equal((yield* Fiber.join(askRuled))?.behavior, "deny");
+      yield* h.claude.emitAndWait(F.status(null, { permissionMode: "default" }));
+      yield* askAndDecline("forwarded-after-downgrade");
       yield* askAndDecline(
         "safety-check-after-downgrade",
         "echo checked",
