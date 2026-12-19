@@ -51,7 +51,6 @@ import {
   type RenderFailureProps,
 } from "./components/RenderErrorBoundary";
 import { ArchivedThreadsRouteScreen } from "./features/archive/ArchivedThreadsRouteScreen";
-import { ConnectOnboardingRouteScreen } from "./features/cloud/ConnectOnboardingRouteScreen";
 import { AttachmentFileScreen } from "./features/files/AttachmentFileScreen";
 import { ThreadFilesTreeScreen, ThreadFileScreen } from "./features/files/ThreadFilesRouteScreen";
 import { AdaptiveWorkspaceLayout } from "./features/layout/AdaptiveWorkspaceLayout";
@@ -83,7 +82,6 @@ import {
 } from "./features/threads/ThreadRouteScreen";
 import { McpAppFullscreenScreen } from "./features/threads/McpAppFullscreenScreen";
 import { ConnectionsRouteScreen } from "./features/connection/ConnectionsRouteScreen";
-import { WelcomeRouteScreen } from "./features/connection/WelcomeRouteScreen";
 import { ConnectionsNewRouteScreen } from "./features/connection/ConnectionsNewRouteScreen";
 import { AddProjectDestinationRoute } from "./features/projects/AddProjectDestinationRoute";
 import {
@@ -105,13 +103,10 @@ import {
 import { NewTaskFlowProvider } from "./features/threads/new-task-flow-provider";
 import { newTaskFlowKey } from "./features/threads/new-task-flow-state";
 import { NewTaskRouteScreen } from "./features/threads/NewTaskRouteScreen";
-import { SettingsNavigationRouteScreen } from "./features/settings/SettingsNavigationRouteScreen";
 import { SettingsThreadRowsRouteScreen } from "./features/settings/SettingsThreadRowsRouteScreen";
 import { SettingsAppearanceRouteScreen } from "./features/settings/SettingsAppearanceRouteScreen";
-import { SettingsClientStorageRouteScreen } from "./features/settings/SettingsClientStorageRouteScreen";
 import { SettingsDiagnosticsRouteScreen } from "./features/diagnostics/SettingsDiagnosticsRouteScreen";
 import { SettingsProviderAccountsRouteScreen } from "./features/settings/SettingsProviderAccountsRouteScreen";
-import { SettingsAuthRouteScreen } from "./features/settings/SettingsAuthRouteScreen";
 import { SettingsEnvironmentDetailRouteScreen } from "./features/settings/SettingsEnvironmentDetailRouteScreen";
 import {
   SettingsIssueTrackerRouteScreen,
@@ -137,7 +132,6 @@ import {
   ScheduledTaskThreadPickerRouteScreen,
 } from "./features/settings/ScheduledTaskPickerScreens";
 import { SettingsKeyboardRouteScreen } from "./features/settings/SettingsKeyboardRouteScreen";
-import { SettingsLegalRouteScreen } from "./features/settings/SettingsLegalRouteScreen";
 import {
   SettingsVoiceAdvancedRouteScreen,
   SettingsVoiceRouteScreen,
@@ -158,7 +152,6 @@ import { UsageRouteScreen } from "./features/usage/UsageRouteScreen";
 import { WorkflowRunRouteScreen } from "./features/workflows/WorkflowRunRouteScreen";
 import { WorkflowStepSheet } from "./features/workflows/WorkflowStepSheet";
 import { SettingsAboutRouteScreen } from "./features/settings/SettingsAboutRouteScreen";
-import { SettingsNotificationsRouteScreen } from "./features/settings/SettingsNotificationsRouteScreen";
 import { SettingsRouteScreen } from "./features/settings/SettingsRouteScreen";
 import { SettingsLabsRouteScreen } from "./features/settings/ThreadSettingsSections";
 import { SettingsEnvironmentFilterProvider } from "./features/settings/settings-environment-filter";
@@ -196,12 +189,10 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   SettingsLabs: msg("Labs"),
   SettingsProviderAccounts: msg("Providers"),
   SettingsEnvironmentMaintenance: msg("Maintenance"),
-  SettingsNotifications: msg("Notifications"),
   SettingsThreads: msg("Threads"),
   SettingsAbout: msg("About"),
   SettingsEnvironmentNew: msg("Add Environment"),
   SettingsArchive: msg({ context: "noun, settings page of archived threads" })`Archive`,
-  SettingsNavigation: msg("Navigation tabs"),
   SettingsThreadRows: msg("Thread rows"),
   SettingsAppearance: msg("Appearance"),
   SettingsProjectGrouping: msg("General"),
@@ -217,7 +208,6 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   SettingsScheduledTaskEdit: msg("Edit scheduled task"),
   SettingsScheduledTaskBranch: msg("Base branch"),
   SettingsScheduledTaskThread: msg("Destination"),
-  SettingsClientStorage: msg("Client Storage"),
   SettingsDiagnostics: msg("Diagnostics"),
   SettingsUsageAccount: msg("Account"),
   SettingsOpenSourceLicenses: msg("Open source licenses"),
@@ -235,8 +225,6 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   AddProject: msg("Add project"),
   ThreadFiles: msg("Files"),
   WorkflowRun: msg({ context: "noun, page title for one workflow run" })`Run`,
-  SettingsLegal: msg("Legal"),
-  ConnectOnboarding: msg`Set up ${{ product: "T3 Connect" }}`,
   Connections: msg("Environments"),
   ConnectionsNew: msg("Add Environment"),
 };
@@ -321,11 +309,6 @@ const SETTINGS_SCREENS = {
     linking: "settings/maintenance",
     options: settingsPage(),
   }),
-  SettingsNotifications: createNativeStackScreen({
-    screen: SettingsNotificationsRouteScreen,
-    linking: "settings/notifications",
-    options: settingsPage(),
-  }),
   SettingsThreads: createNativeStackScreen({
     screen: SettingsThreadsRouteScreen,
     linking: "settings/thread-preferences",
@@ -344,11 +327,6 @@ const SETTINGS_SCREENS = {
   SettingsArchive: createNativeStackScreen({
     screen: ArchivedThreadsRouteScreen,
     linking: "settings/archive",
-    options: settingsPage(),
-  }),
-  SettingsNavigation: createNativeStackScreen({
-    screen: SettingsNavigationRouteScreen,
-    linking: "settings/navigation-tabs",
     options: settingsPage(),
   }),
   SettingsThreadRows: createNativeStackScreen({
@@ -434,11 +412,6 @@ const SETTINGS_SCREENS = {
     screen: ScheduledTaskModelPickerRouteScreen,
     options: THREAD_SETTINGS_ROUTE,
   }),
-  SettingsClientStorage: createNativeStackScreen({
-    screen: SettingsClientStorageRouteScreen,
-    linking: "settings/client-storage",
-    options: settingsPage(),
-  }),
   SettingsDiagnostics: createNativeStackScreen({
     screen: SettingsDiagnosticsRouteScreen,
     linking: "settings/diagnostics",
@@ -484,16 +457,6 @@ const SETTINGS_SCREENS = {
     screen: UsageRouteScreen,
     linking: "settings/usage",
     options: settingsPage(),
-  }),
-  SettingsAuth: createNativeStackScreen({
-    screen: SettingsAuthRouteScreen,
-    linking: "settings/auth",
-    options: { headerShown: false, presentation: "modal" },
-  }),
-  SettingsWaitlist: createNativeStackScreen({
-    screen: SettingsAuthRouteScreen,
-    linking: "settings/waitlist",
-    options: { headerShown: false, presentation: "modal" },
   }),
 };
 
@@ -911,28 +874,6 @@ const RootStackConfig = createWorkspaceStackNavigator({
       options: sheetRoute({ detent: 0.55, maxDetent: 0.7, androidFit: true }),
     }),
     ...SETTINGS_SCREENS,
-    SettingsLegal: createNativeStackScreen({
-      screen: SettingsLegalRouteScreen,
-      linking: "settings/legal",
-      options: modalRoute({ header: "solid" }),
-    }),
-    Welcome: createNativeStackScreen({
-      screen: WelcomeRouteScreen,
-      options: {
-        ...immersiveRoute({ fullWidth: true }),
-        animation: "none",
-        statusBarStyle: "light",
-      },
-    }),
-    ConnectOnboarding: createNativeStackScreen({
-      screen: ConnectOnboardingRouteScreen,
-      linking: "connect-onboarding",
-      options: sheetRoute({
-        header: "solid",
-        detent: 0.6,
-        androidMaxDetent: 0.95,
-      }),
-    }),
     Connections: createNativeStackScreen({
       screen: ConnectionsRouteScreen,
       linking: "connections",

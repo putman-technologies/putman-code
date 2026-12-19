@@ -120,32 +120,21 @@ describe("resolveEnvironmentProjectMatch", () => {
 
 describe("resolveDraftProjectSelection", () => {
   const projects = [makeProject("t3code"), makeProject("t3code-2")];
-  const draft = { incomingShareId: undefined, pickerClosed: false };
+  const draft = { pickerClosed: false };
 
-  it("selects the only logical project for shared content", () => {
-    expect(
-      resolveDraftProjectSelection(null, projects, [makeScope(projects)], {
-        ...draft,
-        incomingShareId: "share",
-      }),
-    ).toEqual({ kind: "select", project: projects[0] });
+  it("opens the picker instead of auto-selecting the only project", () => {
+    expect(resolveDraftProjectSelection(null, projects, draft)).toEqual({ kind: "pick" });
   });
 
   it("dismisses the draft when the first picker closes without a choice", () => {
-    expect(
-      resolveDraftProjectSelection(null, projects, [makeScope(projects)], {
-        ...draft,
-        pickerClosed: true,
-      }),
-    ).toEqual({ kind: "dismiss" });
+    expect(resolveDraftProjectSelection(null, projects, { pickerClosed: true })).toEqual({
+      kind: "dismiss",
+    });
   });
 
   it("keeps the draft when the picker closes after a choice", () => {
     expect(
-      resolveDraftProjectSelection("environment:t3code-2", projects, [makeScope(projects)], {
-        ...draft,
-        pickerClosed: true,
-      }),
+      resolveDraftProjectSelection("environment:t3code-2", projects, { pickerClosed: true }),
     ).toEqual({ kind: "preserve" });
   });
 });

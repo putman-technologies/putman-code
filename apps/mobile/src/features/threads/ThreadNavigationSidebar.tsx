@@ -2,12 +2,8 @@ import { createListedThreadGroupsCache } from "@t3tools/client-runtime/state/thr
 import { useGT, useMessages } from "gt-react-native";
 import { useActiveNewTask } from "../../state/active-new-task";
 import { ThreadUndoNotice } from "../home/ThreadUndoNotice";
-import { useAndroidControlSizing } from "../../components/ui/useAndroidControlSizing";
 import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
-import {
-  useAppearancePreferences,
-  useAndroidFloatingTabs,
-} from "../settings/appearance/AppearancePreferencesProvider";
+import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
 import type {
   EnvironmentProject,
   EnvironmentThreadShell,
@@ -27,8 +23,6 @@ import { use, useMemo, useRef, useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { GestureDetector, useNativeGesture } from "react-native-gesture-handler";
 import type { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
-import { FLOATING_TABS } from "../layout/workspace/floating-workspace-tabs";
-import { useWorkspaceTabControls } from "../layout/workspace/WorkspaceTabsContext";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText as Text } from "../../components/ui/AppText";
@@ -88,6 +82,7 @@ import {
   ThreadListV2GroupHeader,
   ThreadListV2PendingRow,
   ThreadListV2Row,
+  ThreadListV2FactoryShelfHeader,
   ThreadListV2SettledShelfHeader,
   ThreadListV2ShowMoreRow,
   ThreadListV2SnoozedShelfHeader,
@@ -117,15 +112,7 @@ import { useThreadSearchHistory } from "../home/useThreadSearchHistory";
 import { NativeWorkspaceTabActivityContext } from "../../native/v5-workspace-context";
 import { useThreadListSelection } from "./ThreadListSelectionBar";
 
-type SidebarListItem =
-  | ThreadListV2ListItem
-  | ThreadListV2ShelfSpacerItem
-  | {
-      readonly type: "v2-show-more";
-      readonly key: string;
-      readonly hiddenCount: number;
-      readonly state?: "loading" | "failed";
-    };
+type SidebarListItem = ThreadListV2ListItem | ThreadListV2ShelfSpacerItem;
 
 interface ThreadNavigationSidebarProps {
   readonly width: number;
@@ -164,14 +151,11 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   const rowLayout = useThreadRowLayout();
   const threadSwipes = useThreadSwipes();
   const messages = useMessages();
-  const floatingTabsEnabled = useAndroidFloatingTabs();
   const { themeVariables: materialTheme } = useAppearancePreferences();
   const drawerColor = materialTheme["--color-drawer"];
 
   const insets = useSafeAreaInsets();
   const barInset = useBarInset();
-  const { fabSize } = useAndroidControlSizing();
-  const workspace = useWorkspaceTabControls();
   const listRef = useRef<LegendListRef>(null);
   const projects = useProjects();
   const tabActive = use(NativeWorkspaceTabActivityContext)?.active ?? true;
@@ -199,6 +183,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     pinThread,
     unpinThread,
     setThreadAutoSettle,
+    setThreadFactory,
     moveThread,
     renameThread,
     regenerateThreadTitle,
@@ -322,6 +307,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     setSettledVisibleCount((count) => count + THREAD_LIST_V2_SETTLED_PAGE_COUNT);
   const {
     loaded: shelfPreferencesLoaded,
+    factoryShelfExpanded,
     settledShelfExpanded,
     snoozedShelfExpanded,
     workingShelfEnabled,
@@ -330,6 +316,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     collapsedProjectFolderKeys,
     toggledGroupKeys,
     toggleThreadGroup,
+    toggleFactoryShelf,
     toggleSettledShelf,
     toggleSnoozedShelf,
     toggleWorkingShelf,
@@ -360,6 +347,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     snoozePresetsByEnvironmentId,
     pinningEnvironmentIds,
     autoSettleOptOutEnvironmentIds,
+    factoryEnvironmentIds,
     pinReorderEnvironmentIds,
     activeReorderEnvironmentIds,
     titleRegenerationEnvironmentIds,
@@ -370,7 +358,6 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   const resolveProviderInstance = useThreadRowProviderInstanceResolver(providersByEnvironmentId);
   const pendingOrder = usePendingThreadOrder();
   const {
-    layout: threadListV2Layout,
     items: threadListV2Items,
     contentOnlyThreadKeys,
     olderSettledShelf,
@@ -399,6 +386,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     projectFolders,
     snoozedShelfExpanded,
     settledShelfExpanded,
+    factoryShelfExpanded,
     selectedThreadKey,
     toggledGroupKeys,
   });
@@ -419,31 +407,12 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
       actions: threadListActions,
       onBeforeEnterSelection: () => openSwipeableRef.current?.close(),
     });
-  const baseListItems: readonly Exclude<SidebarListItem, ThreadListV2ShelfSpacerItem>[] =
-    settledShelfExpanded && threadListV2Layout.hiddenSettledCount > 0
-      ? [
-          ...threadListV2Items,
-          {
-            type: "v2-show-more",
-            key: "v2-show-more",
-            hiddenCount: threadListV2Layout.hiddenSettledCount,
-            ...(olderSettledShelf.loading
-              ? { state: "loading" as const }
-              : olderSettledShelf.failed
-                ? { state: "failed" as const }
-                : {}),
-          },
-        ]
-      : threadListV2Items;
-  const listItems: readonly SidebarListItem[] = insertThreadListShelfSpacer(baseListItems);
+  const listItems: readonly SidebarListItem[] = insertThreadListShelfSpacer(threadListV2Items);
   const iosListPaddingBottom = Math.max(noticeClearance, Math.max(insets.bottom, 16) + 16);
   const androidListPaddingBottom = Math.max(
     // The list ends this inset above the bottom the notice measures from.
     noticeClearance - insets.bottom,
-    floatingTabsEnabled
-      ? (workspace?.bottomClearance ??
-          insets.bottom + FLOATING_TABS.bottom + FLOATING_TABS.edge + fabSize) - insets.bottom
-      : 16,
+    16,
   );
   const shelfAnchor = useThreadListShelfAnchor({
     listRef,
@@ -451,7 +420,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     estimatedItemSize: 64,
     nativeTopInset: Platform.OS === "ios" ? barInset : 0,
     paddingBottom: Platform.OS === "ios" ? iosListPaddingBottom : androidListPaddingBottom,
-    hasShelves: listItems !== baseListItems,
+    hasShelves: listItems !== threadListV2Items,
   });
   const { bindContainer, maintainVisibleContentPosition } = useThreadListScrollAnchor(
     listItems,
@@ -527,6 +496,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     snoozeEnvironmentIds,
     pinningEnvironmentIds,
     autoSettleOptOutEnvironmentIds,
+    factoryEnvironmentIds,
     titleRegenerationEnvironmentIds,
     snoozePresetsByEnvironmentId,
     rowPermissionsByEnvironmentId,
@@ -542,9 +512,6 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     }
     if (isThreadListV2ListItem(previous) && isThreadListV2ListItem(item)) {
       return threadListV2ListItemsAreEqual(previous, item);
-    }
-    if (previous.type === "v2-show-more" && item.type === "v2-show-more") {
-      return previous.hiddenCount === item.hiddenCount && previous.state === item.state;
     }
     return false;
   };
@@ -668,6 +635,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
             snoozePresets={snoozePresetsByEnvironmentId.get(thread.environmentId)}
             pinningSupported={pinningEnvironmentIds.has(thread.environmentId)}
             autoSettleOptOutSupported={autoSettleOptOutEnvironmentIds.has(thread.environmentId)}
+            factorySupported={factoryEnvironmentIds.has(thread.environmentId)}
             reorderSupported={item.reorderSupported}
             canMoveUp={item.canMoveUp}
             canMoveDown={item.canMoveDown}
@@ -677,6 +645,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
             onPinThread={pinThread}
             onUnpinThread={unpinThread}
             onSetThreadAutoSettle={setThreadAutoSettle}
+            onSetThreadFactory={setThreadFactory}
             onMoveThread={moveThread}
             onSwipeableClose={handleSwipeableClose}
             onSwipeableWillOpen={handleSwipeableWillOpen}
@@ -738,6 +707,16 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
             disabled={item.disabled}
             expanded={item.expanded}
             onToggle={toggleSettledShelf}
+            pane="sidebar"
+          />
+        );
+      case "v2-factory-shelf":
+        return (
+          <ThreadListV2FactoryShelfHeader
+            count={item.count}
+            disabled={item.disabled}
+            expanded={item.expanded}
+            onToggle={toggleFactoryShelf}
             pane="sidebar"
           />
         );

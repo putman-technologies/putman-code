@@ -4,9 +4,7 @@ import { installComposerAttachmentUploads } from "./state/composer-attachment-up
 import { installThreadOutboxDelivery } from "./state/threadOutboxDelivery";
 import * as Linking from "expo-linking";
 import * as SplashScreen from "expo-splash-screen";
-import { requireNativeModule } from "expo";
-import { useLocale } from "gt-react-native";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AppState, Platform, StatusBar } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
@@ -24,36 +22,25 @@ import { pipe } from "effect/Function";
 import { DEFAULT_HOSTED_APP_URL } from "@t3tools/shared/connectAuth";
 
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import { useGT } from "gt-react-native";
 import { ProjectChipIconRasterizer } from "./native/ProjectChipIconImages";
 import { ThreadArrangementHost } from "./features/threads/ThreadArrangementSheet";
 import * as Dialog from "./components/ui/Dialog";
-import { useAuth } from "@clerk/expo";
-import { environmentCatalog } from "./connection/catalog";
 import { CloudAuthProvider } from "./features/cloud/CloudAuthProvider";
 import { prepareNativeShowcaseCapture } from "./features/showcase/nativeShowcaseScene";
 import { installShowcaseCapture } from "./features/showcase/ShowcaseCaptureCoordinator";
-import {
-  presentPendingIncomingShare,
-  pruneIncomingShareImports,
-  startIncomingShareInbox,
-} from "./features/sharing/IncomingShareProvider";
-import {
-  installAgentNotificationNavigation,
-  setAgentNotificationPathname,
-} from "./features/agent-awareness/notificationNavigation";
-import {
-  installAppShortcuts,
-  republishAppShortcuts,
-  recordAppShortcutNavigationState,
-} from "./features/shortcuts/appShortcutsRuntime";
 import {
   AppearancePreferencesProvider,
   installAppearanceRuntime,
   useAppearancePreferences,
 } from "./features/settings/appearance/AppearancePreferencesProvider";
+import {
+  installPushNotifications,
+  nameAgentAlertChannel,
+  setPushNotificationPathname,
+} from "./features/push-notifications/pushNotifications";
 import { RootStack, rootPathnameFromState, workspaceLocationFromState } from "./Stack";
 import { I18nProvider } from "./i18n/I18nProvider";
-import { DEFAULT_LOCALE } from "./i18n/locales";
 import { appAtomRegistry } from "./state/atom-registry";
 import { subscribeComposerDraftModelReconciliation } from "./state/use-composer-drafts";
 import { environmentThreadShells, foregroundReturnsAtom, threadEnvironment } from "./state/threads";
@@ -82,9 +69,6 @@ import {
 } from "./lib/foundation-fast-refresh";
 import { useMobileNavigationTheme } from "./lib/useMobileNavigationTheme";
 import { installUiRuntimeMemoryWarningGc } from "./lib/useUiRuntimeMemoryWarningGc";
-import { SubscriptionUsageCoordinator } from "./widgets/SubscriptionUsageCoordinator";
-import { ConnectDeviceApprovalCoordinator } from "./features/connection/ConnectDeviceApprovalCoordinator";
-import { installSubscriptionUsageRefresh } from "./widgets/useSubscriptionUsage";
 import { GlobalVoiceInputControl } from "./features/voice-input/GlobalVoiceInputControl";
 import {
   launchSplashHomeRowsPending,
@@ -110,12 +94,12 @@ import {
   flushRootNavigationQueue,
   linkToRootPath,
   rootNavigationRef,
-  whenRootNavigationReady,
 } from "./lib/rootNavigation";
 import { pruneNewTaskFlowStates } from "./features/threads/new-task-flow-state";
 import { pruneNewTaskBranchCheckouts } from "./features/threads/NewTaskDraftRouteScreen";
 import { installAppUpdateChecks } from "./features/updates/app-updates";
 import { perfProbe } from "./features/development/perf-probe-hooks";
+import { setNavigationBarThemeAppearance } from "./lib/androidNavigationBar";
 
 import "../global.css";
 
@@ -146,6 +130,9 @@ function getAppStateFromPath(path: string, options: Parameters<typeof getStateFr
 const appLinking = {
   prefixes: [
     Linking.createURL("/"),
+    "putmancode://",
+    "putmancode-dev://",
+    "putmancode-preview://",
     "t3code://",
     "t3code-dev://",
     "t3code-preview://",
@@ -186,6 +173,7 @@ function appLinkAction(href: string): NavigationAction {
   return appLinking.getActionFromState(state, linkingConfig) ?? CommonActions.reset(state);
 }
 
+/** Opens an in-app path from outside the navigator, as a link to it would. */
 function linkToAppPath(href: string): void {
   linkToRootPath(href, appLinkAction);
 }
@@ -194,17 +182,14 @@ const Navigation = createStaticNavigation(RootStack);
 
 function handleNavigationStateChange(state: NavigationState | undefined): void {
   recordWorkspaceSelections(state);
-  presentPendingIncomingShare();
   resolvePendingNewTaskPromptLink(state);
   resolvePendingThreadPromptLink(state);
   if (!state) return;
   // A launch that opens another route has no Home rows for the splash to wait for.
   if (state.routes[state.index]?.name !== "Home") settleLaunchSplashHomeRows();
-  setAgentNotificationPathname(workspaceLocationFromState(state).pathname);
-  recordAppShortcutNavigationState(state);
+  setPushNotificationPathname(workspaceLocationFromState(state).pathname);
   pruneNewTaskFlowStates(state);
   pruneNewTaskBranchCheckouts(state);
-  pruneIncomingShareImports(state);
 }
 
 function handleNavigationReady(): void {
@@ -237,14 +222,11 @@ const appServiceDisposers = [
     pendingThreadIdsAtom: threadEnvironment.pendingThreadIdsAtom,
   }),
   installAppearanceRuntime(),
-  installSubscriptionUsageRefresh(),
   installPermissionUpdateNotice(),
   installThreadOutboxDelivery(),
   installComposerAttachmentUploads(),
-  startIncomingShareInbox(),
-  installAgentNotificationNavigation(linkToAppPath),
-  installAppShortcuts(linkToAppPath),
   installAppUpdateChecks(),
+  installPushNotifications(linkToAppPath),
   installShowcaseCapture(rootPathnameFromState),
 ];
 disposeOnFoundationReplace(typeof module === "undefined" ? undefined : module.hot, () => {
@@ -255,36 +237,7 @@ disposeOnFoundationReplace(typeof module === "undefined" ? undefined : module.ho
 // read, or a list that does not lay out, from holding the splash screen.
 const SPLASH_WAIT_MS = 1_500;
 
-function ConnectLaunch() {
-  const { isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
-  const empty = useAtomValue(environmentCatalog.catalogValueAtom, (catalog) =>
-    catalog.isReady ? catalog.entries.size === 0 : undefined,
-  );
-  const pending = !isSignedIn && (empty === undefined || (empty && !isLoaded));
-  const decided = useRef(false);
-
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Choose the first route once, even when account restoration outlasts the native splash.
-  useLayoutEffect(() => {
-    if (decided.current || pending) return;
-    decided.current = true;
-    if (!empty || isSignedIn) return;
-    whenRootNavigationReady(() => {
-      // A notification or link already chose its own destination.
-      const routes = rootNavigationRef.getRootState()?.routes;
-      if (routes?.length === 1 && routes[0]?.name === "Home") {
-        rootNavigationRef.navigate("Welcome");
-      }
-    });
-  }, [pending, empty, isSignedIn]);
-
-  return <SplashScreenCoordinator welcomePending={pending} />;
-}
-
-function SplashScreenCoordinator({
-  welcomePending = false,
-}: {
-  readonly welcomePending?: boolean;
-}) {
+function SplashScreenCoordinator() {
   const { isReady } = useAppearancePreferences();
   const shellCachesRead = useAtomValue(shellCachesReadAtom);
   const homeRowsPending = useLaunchSplashHomeRowsPending();
@@ -307,25 +260,12 @@ function SplashScreenCoordinator({
       homeRowsPending: homeRowsPending || launchSplashHomeRowsPending(),
       waitEnded,
     });
-    if (!canHide || hidden.current || (welcomePending && !waitEnded)) return;
+    if (!canHide || hidden.current) return;
     hidden.current = true;
     settleLaunchSplashHomeRows();
     void SplashScreen.hide();
-  }, [isReady, shellCachesRead, homeRowsPending, waitEnded, welcomePending]);
+  }, [isReady, shellCachesRead, homeRowsPending, waitEnded]);
 
-  return null;
-}
-
-function QuickActionsLanguage() {
-  const locale = useLocale();
-  // Shortcuts published before the catalog loaded are English.
-  const publishedLocale = useRef(DEFAULT_LOCALE);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the launcher keeps quick action titles from the last publish, so a language switch republishes them
-  useEffect(() => {
-    if (Platform.OS !== "android" || publishedLocale.current === locale) return;
-    publishedLocale.current = locale;
-    republishAppShortcuts();
-  }, [locale]);
   return null;
 }
 
@@ -343,25 +283,31 @@ export default function App() {
   );
 }
 
+/** Keeps the Android alert channel's name, shown in system settings, in the app language. */
+function AgentAlertChannelName() {
+  const gt = useGT();
+  const name = gt`Agent alerts`;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Android lists the notification channel by this name in system settings, so it follows the app language
+  useEffect(() => {
+    void nameAgentAlertChannel(name);
+  }, [name]);
+  return null;
+}
+
 function AppContent() {
   const { themeAppearance } = useAppearancePreferences();
   const navigationTheme = useMobileNavigationTheme();
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- matches the Android navigation bar to the app theme, as StatusBar does for the status bar
   useEffect(() => {
-    if (Platform.OS !== "android") return;
-    void requireNativeModule<{ setNavigationBarStyle(light: boolean): Promise<void> }>(
-      "T3NativeControls",
-    ).setNavigationBarStyle(themeAppearance === "light");
+    setNavigationBarThemeAppearance(themeAppearance);
   }, [themeAppearance]);
 
   return (
     <>
-      {hasCloudPublicConfig() ? <ConnectLaunch /> : <SplashScreenCoordinator />}
-      <QuickActionsLanguage />
+      <SplashScreenCoordinator />
       {Platform.OS === "android" && <PhoneProfileSync />}
-      <SubscriptionUsageCoordinator />
-      <ConnectDeviceApprovalCoordinator />
+      {Platform.OS === "android" && <AgentAlertChannelName />}
       <GestureHandlerRootView
         className="flex-1"
         onTouchStartCapture={perfProbe?.touchStart}

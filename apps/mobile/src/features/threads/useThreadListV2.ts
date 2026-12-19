@@ -189,6 +189,7 @@ export function useThreadListV2(input: {
   readonly projectFolders?: ThreadListV2ProjectFolders | null;
   readonly snoozedShelfExpanded: boolean;
   readonly settledShelfExpanded: boolean;
+  readonly factoryShelfExpanded: boolean;
   readonly selectedThreadKey: string | null;
 }) {
   // Rows hold resolved text, so two builds of an unchanged row compare equal; a language switch rebuilds them.
@@ -327,6 +328,7 @@ export function useThreadListV2(input: {
         isWorking: inbox.isWorking,
         snoozedShelfExpanded: input.snoozedShelfExpanded,
         settledShelfExpanded: input.settledShelfExpanded,
+        factoryShelfExpanded: input.factoryShelfExpanded,
         selectedThreadKey: input.selectedThreadKey,
         toggledGroupKeys: input.toggledGroupKeys,
         isListedSettled: isListed,
@@ -363,6 +365,7 @@ export function useThreadListV2(input: {
       inbox.isWorking,
       input.snoozedShelfExpanded,
       input.settledShelfExpanded,
+      input.factoryShelfExpanded,
       input.selectedThreadKey,
       input.toggledGroupKeys,
       isListed,
@@ -414,6 +417,17 @@ export function useThreadListV2(input: {
       settledCount: layout.settledCount,
       settledShelfExpanded: input.settledShelfExpanded,
       settledShelfHeaderIndex: layout.settledShelfHeaderIndex,
+      factoryCount: layout.factoryCount,
+      factoryShelfExpanded: input.factoryShelfExpanded,
+      factoryShelfHeaderIndex: layout.factoryShelfHeaderIndex,
+      settledShowMore: {
+        hiddenCount: layout.hiddenSettledCount,
+        ...(olderSettledShelf.loading
+          ? { state: "loading" as const }
+          : olderSettledShelf.failed
+            ? { state: "failed" as const }
+            : {}),
+      },
       snoozeLabelNow: threadListMinute(input.now),
       snoozeEnvironmentIds: input.snoozeEnvironmentIds,
       pinReorderEnvironmentIds: visibleReorderEnvironmentIds.pinReorderEnvironmentIds,
@@ -431,6 +445,9 @@ export function useThreadListV2(input: {
     input.workingShelfExpanded,
     input.snoozedShelfExpanded,
     input.settledShelfExpanded,
+    input.factoryShelfExpanded,
+    olderSettledShelf.loading,
+    olderSettledShelf.failed,
     input.now,
     input.snoozeEnvironmentIds,
     visibleReorderMask,

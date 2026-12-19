@@ -58,6 +58,13 @@ function environmentSupportsAutoSettleOptOut(
   );
 }
 
+function environmentSupportsThreadFactory(environmentId: EnvironmentThreadShell["environmentId"]) {
+  return (
+    appAtomRegistry.get(environmentServerConfigsAtom).get(environmentId)?.environment.capabilities
+      .threadFactory === true
+  );
+}
+
 type ThreadListAction = "archive" | "unarchive" | "delete" | "settle" | "unsettle";
 
 const ACTION_FAILURES: Record<ThreadListAction, string> = {
@@ -281,6 +288,7 @@ export function useThreadListActions(): {
     thread: EnvironmentThreadShell,
     enabled: boolean,
   ) => Promise<boolean>;
+  readonly setThreadFactory: (thread: EnvironmentThreadShell, enabled: boolean) => Promise<boolean>;
   readonly moveThread: (
     thread: EnvironmentThreadShell,
     direction: ThreadMoveDestination,
@@ -319,6 +327,9 @@ export function useThreadListActions(): {
   const unpinMutation = useAtomCommand(threadEnvironment.unpin, { reportFailure: false });
   const markUnreadMutation = useAtomCommand(threadEnvironment.markUnread, { reportFailure: false });
   const setAutoSettleMutation = useAtomCommand(threadEnvironment.setAutoSettle, {
+    reportFailure: false,
+  });
+  const setFactoryMutation = useAtomCommand(threadEnvironment.setFactory, {
     reportFailure: false,
   });
   const updateThreadMetadata = useAtomCommand(threadEnvironment.updateMetadata, {
@@ -729,6 +740,35 @@ export function useThreadListActions(): {
         error instanceof Error && errorDisplayMessage(error, m) !== null
           ? (errorDisplayMessage(error, m) ?? error.message)
           : m(msg("The auto-settle setting could not be changed.")),
+      );
+      return false;
+    }
+    return true;
+  };
+  const setThreadFactory = async (thread: EnvironmentThreadShell, enabled: boolean) => {
+    if (!environmentSupportsThreadFactory(thread.environmentId)) {
+      Dialog.alert(
+        m(msg("Could not update Factory")),
+        m(
+          msg(
+            "This environment's server does not support Factory chats yet. Update the server to use it.",
+          ),
+        ),
+      );
+      return false;
+    }
+    selectionHaptic();
+    const result = await setFactoryMutation({
+      environmentId: thread.environmentId,
+      input: { threadId: thread.id, enabled },
+    });
+    if (result._tag === "Failure") {
+      const error = Cause.squash(result.cause);
+      Dialog.alert(
+        m(msg("Could not update Factory")),
+        error instanceof Error && errorDisplayMessage(error, m) !== null
+          ? (errorDisplayMessage(error, m) ?? error.message)
+          : m(msg("The chat could not be moved to or from Factory.")),
       );
       return false;
     }
@@ -1756,6 +1796,9 @@ export function useThreadListActions(): {
     ),
     setThreadAutoSettle: useStableCallback((thread: EnvironmentThreadShell, enabled: boolean) =>
       setThreadAutoSettle(liveThread(thread), enabled),
+    ),
+    setThreadFactory: useStableCallback((thread: EnvironmentThreadShell, enabled: boolean) =>
+      setThreadFactory(liveThread(thread), enabled),
     ),
     moveThread: useStableCallback(moveThread),
     renameThread: useStableCallback((thread: EnvironmentThreadShell) =>

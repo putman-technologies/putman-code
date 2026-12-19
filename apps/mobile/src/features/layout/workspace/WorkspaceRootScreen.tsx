@@ -1,7 +1,5 @@
-import { WorkspaceNoTabs } from "./WorkspaceNoTabs";
-import { isSharedSlotTab } from "./navigation-tab-order";
-import { SharedSlotTitle } from "./SharedSlotTitle";
-import { WORKSPACE_TAB_LABELS, useEnabledNavigationTabs } from "./navigation-tabs";
+import { isPageTab } from "./navigation-tab-order";
+import { WORKSPACE_TAB_LABELS } from "./navigation-tabs";
 import { WorkspaceExtraTab } from "./WorkspaceExtraTab";
 import { WorkspaceSettingsList } from "../../settings/SettingsRouteScreen";
 import { WorkspaceSectionToolbar, useSectionHeaderCompose } from "./WorkspaceSectionToolbar";
@@ -62,24 +60,18 @@ function WorkspaceRootTitle(props: {
   const m = useMessages();
   const { state, settingsOpen } = useWorkspaceTabs()!;
   const maxWidth = Math.max(0, props.columnWidth - (use(HeaderItemsWidthContext) ?? 160));
-  const enabled = useEnabledNavigationTabs();
   const tabTitle = settingsOpen
-    ? gt`Settings`
-    : enabled.length
-      ? m(TAB_TITLES[state.selectedTab])
-      : gt({ context: "screen title when every navigation tab is hidden" })`Navigation`;
+    ? gt({ context: "navigation tab, the More page with settings" })`More`
+    : m(TAB_TITLES[state.selectedTab]);
   return (
     <View style={{ width: maxWidth, minHeight: 32, justifyContent: "center" }}>
       <WorkspaceConnectionTitle
         brand={
-          !settingsOpen && isSharedSlotTab(state.selectedTab) ? (
-            <SharedSlotTitle tab={state.selectedTab} />
-          ) : (
-            <CompactBrandTitle
-              accessibilityLabel={gt`${{ product: "PutmanCode" }}, ${{ title: tabTitle }}`}
-              fit
-            />
-          )
+          <CompactBrandTitle
+            accessibilityLabel={gt`${{ product: "PutmanCode" }}, ${{ title: tabTitle }}`}
+            fit
+            title={tabTitle}
+          />
         }
         maxWidth={maxWidth}
         onPress={props.onOpenEnvironments}
@@ -100,7 +92,6 @@ function WorkspaceRootContent() {
   const deviceType = useDeviceType();
   const systemTabBar = useSystemWorkspaceTabBar();
   const compactTabs = useCompactWorkspaceTabs();
-  const enabled = useEnabledNavigationTabs();
   const sidebarTabs = useSidebarWorkspaceTabs();
   const sidebarPicker = sidebarTabs === "picker" || (deviceType === "pad" && layout.usesSplitView);
   const sidebarNavigation =
@@ -125,7 +116,7 @@ function WorkspaceRootContent() {
   );
   const tab = state.tabs[settingsOpen ? "settings" : state.selectedTab];
   const bottomClearance =
-    layout.variant === "medium" && !workspaceUsesColumns(state.selectedTab)
+    layout.variant === "medium" && isPageTab(state.selectedTab)
       ? workspaceDockBottomClearance({ bottomInset: insets.bottom, keyboardHeight })
       : isDuoDevice(deviceType)
         ? // The column's safe area holds the Duo's search toolbar, but not the sidebar's own tab bar.
@@ -155,28 +146,17 @@ function WorkspaceRootContent() {
     <WorkspaceTabsContext value={context}>
       <View className={sidebarPicker ? "flex-1 bg-drawer" : "flex-1 bg-screen"}>
         <NativeStackScreenOptions
-          optionsVersion={[
-            settingsOpen,
-            state.selectedTab,
-            width,
-            sidebarNavigation,
-            enabled.length,
-          ]}
+          optionsVersion={[settingsOpen, state.selectedTab, width, sidebarNavigation]}
           options={{
             title: settingsOpen
-              ? gt`Settings`
-              : enabled.length
-                ? m(TAB_TITLES[state.selectedTab])
-                : gt({ context: "screen title when every navigation tab is hidden" })`Navigation`,
+              ? gt({ context: "navigation tab, the More page with settings" })`More`
+              : m(TAB_TITLES[state.selectedTab]),
             headerShown: true,
             headerTransparent: NATIVE_LIQUID_GLASS_SUPPORTED,
             headerStyle: NATIVE_LIQUID_GLASS_SUPPORTED
               ? { backgroundColor: "transparent" }
               : undefined,
             contentStyle: undefined,
-            ...(enabled.length === 0
-              ? { headerSearchBarOptions: undefined, unstable_headerRightItems: () => [] }
-              : {}),
             unstable_headerLeftItems: () => [],
             // Beside a detail column the tab bar names the tab and the detail header the page,
             // so the sidebar keeps the brand.
@@ -187,31 +167,29 @@ function WorkspaceRootContent() {
           }}
         />
         <SafeAreaInsetsContext value={compactTabs ? { ...insets, bottom: 0 } : insets}>
-          {/* Usage draws its own header, and skips its body itself. */}
-          {headerOnly && (settingsOpen || state.selectedTab !== "usage") ? null : settingsOpen ? (
+          {/* Page tabs draw their own header, and skip their body themselves. */}
+          {headerOnly && (settingsOpen || !isPageTab(state.selectedTab)) ? null : settingsOpen ? (
             <WorkspaceSettingsList />
-          ) : enabled.length === 0 ? (
-            <WorkspaceNoTabs />
           ) : state.selectedTab === "threads" ? (
             <HomeRouteScreen />
           ) : state.selectedTab === "pullRequests" ? (
             <PullRequestsScreen />
           ) : state.selectedTab === "issues" ? (
             <IssuesScreen />
-          ) : (
+          ) : isPageTab(state.selectedTab) ? (
             <WorkspaceExtraTab
               tab={state.selectedTab}
               headerTrailing={state.selectedTab === "usage" ? usageComposeButton : undefined}
             />
-          )}
+          ) : null}
         </SafeAreaInsetsContext>
         {deviceType !== "pad" && deviceType !== "phone" && sidebarPicker ? (
           <WorkspaceTabDock placement="column" />
         ) : null}
-        {enabled.length === 0 && !settingsOpen ? null : settingsOpen ||
-          workspaceUsesColumns(state.selectedTab) ? (
+        {settingsOpen || workspaceUsesColumns(state.selectedTab) ? (
           <WorkspaceToolbar sidebar={sidebarNavigation} onNewTask={startNewTask} />
         ) : (
+          // Usage carries compose in its header.
           <WorkspaceSectionToolbar showCompose={state.selectedTab !== "usage"} />
         )}
       </View>

@@ -1,13 +1,5 @@
-import { WorkspacePageRail } from "../../workspace-pages/LinearBoard";
-import { useAndroidFloatingTabs } from "../../settings/appearance/AppearancePreferencesProvider";
-import { WorkspaceNoTabs } from "./WorkspaceNoTabs";
-import { useEnabledNavigationTabs } from "./navigation-tabs";
-import { NAVIGATION_TAB_ORDER } from "./navigation-tab-order";
-import { workspaceUsesColumns } from "./workspace-tabs-state";
+import { NAVIGATION_TAB_ORDER, isPageTab } from "./navigation-tab-order";
 import { useNavigationState } from "@react-navigation/native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useAndroidControlSizing } from "../../../components/ui/useAndroidControlSizing";
-import { FLOATING_TABS } from "./floating-workspace-tabs";
 import { View } from "react-native";
 import { ScreenContent } from "../../../components/ui/ScreenContent";
 import { PullRequestsScreen } from "../../pull-requests/PullRequestsScreen";
@@ -29,23 +21,15 @@ import { WorkspaceAppBarScope } from "../../../components/ui/WorkspaceAppBar.and
 
 /** The Home route in the sidebar column: the selected tab's list. */
 export function AndroidWorkspaceSidebar() {
-  const floatingTabsEnabled = useAndroidFloatingTabs();
   const controls = useWorkspaceTabControls()!;
   const selectedTab = useWorkspaceTabsSelector((state) => state.selectedTab)!;
-  const enabled = useEnabledNavigationTabs();
-  const insets = useSafeAreaInsets();
-  const { fabSize } = useAndroidControlSizing();
   const { revealPrimarySidebar, startNewTask } = useAdaptiveWorkspaceLayout();
   const selectedPullRequest = useNavigationState(selectedPullRequestKey);
   const selectedIssue = useNavigationState(selectedIssueKey);
-  // Settings and the one-page tabs cover the sidebar.
+  // More and the page tabs cover the sidebar.
   const coveredByPage =
-    (useAndroidWorkspaceRoot()?.settingsOpen ?? false) || !workspaceUsesColumns(selectedTab);
-  const bottomClearance = floatingTabsEnabled
-    ? insets.bottom + FLOATING_TABS.bottom + FLOATING_TABS.edge + fabSize
-    : 16;
-  const context = { ...controls, bottomClearance };
-  if (enabled.length === 0) return <WorkspaceNoTabs />;
+    (useAndroidWorkspaceRoot()?.settingsOpen ?? false) || isPageTab(selectedTab);
+  const context = { ...controls, bottomClearance: 16 };
   return (
     <AndroidHomeFabLayout sidebar disabled={coveredByPage} onStartNewTask={startNewTask}>
       <WorkspaceAppBarScope>
@@ -54,13 +38,8 @@ export function AndroidWorkspaceSidebar() {
           selected={selectedTab}
           renderTab={(tab) =>
             tab === "threads" ? (
-              <View className="flex-1 flex-row">
-                <WorkspacePageRail />
-                <View className="flex-1">
-                  <WorkspaceThreadSidebar railWidth={48} />
-                </View>
-              </View>
-            ) : tab === "usage" || tab === "workflows" ? (
+              <WorkspaceThreadSidebar />
+            ) : isPageTab(tab) ? (
               <View className="flex-1 bg-screen" />
             ) : tab === "issues" ? (
               <WorkspaceTabsContext value={context}>

@@ -1,15 +1,18 @@
 import {
-  NAVIGATION_TAB_LABELS,
+  NAVIGATION_BAR_CAPACITY,
   selectedNavigationTab,
   visibleNavigationTabs,
 } from "./navigation-tab-order";
-import { requireNativeView } from "expo";
+import { useEffect } from "react";
 import { msg, useGT, useMessages } from "gt-react-native";
-import { CommonActions, useNavigation } from "@react-navigation/native";
+import { WORKSPACE_TAB_LABELS } from "./navigation-tabs";
+import { holdDarkNavigationBar } from "../../../lib/androidNavigationBar";
+import { isDarkThemeColor } from "../../../lib/mobileTheme";
+import { requireNativeView } from "expo";
+import { CommonActions, useIsFocused, useNavigation } from "@react-navigation/native";
 import {
   Keyboard,
   processColor,
-  useWindowDimensions,
   View,
   type NativeSyntheticEvent,
   type ViewProps,
@@ -29,13 +32,7 @@ import { useAppearancePreferences } from "../../settings/appearance/AppearancePr
 import { useSoftKeyboardShowing } from "../../keyboard/useSoftKeyboardShowing";
 import { useAdaptiveWorkspaceLayout } from "../adaptive-workspace-context";
 import { useAndroidWorkspaceRoot } from "./AndroidWorkspaceTabsProvider";
-import { useNavigationTabOrder, useHiddenNavigationTabs } from "./navigation-tabs";
 import { useWorkspaceTabs } from "./WorkspaceTabsContext";
-import {
-  FLOATING_TABS,
-  floatingTabsBarWidth,
-  floatingTabsMetrics,
-} from "./floating-workspace-tabs";
 
 // Matches RAIL_WIDTH in the native rail.
 export const ANDROID_WORKSPACE_RAIL_WIDTH = 72;
@@ -68,9 +65,8 @@ interface NativeNavigationProps extends ViewProps {
 }
 
 const TAB_TITLES = {
-  ...NAVIGATION_TAB_LABELS,
-  threads: msg({ context: "navigation tab, list of chat threads" })`Chats`,
-  settings: msg("Settings"),
+  ...WORKSPACE_TAB_LABELS,
+  settings: msg({ context: "navigation tab, the More page with settings" })`More`,
 };
 
 const NativeNavigation = requireNativeView<NativeNavigationProps>("T3WorkspaceNavigation");
@@ -83,18 +79,13 @@ function nativeColor(value: string) {
 export function AndroidWorkspaceNavigation(props: {
   readonly onNewThread: () => void;
   readonly rail?: boolean;
-  readonly floating?: boolean;
-  readonly fillWidth?: boolean;
-  readonly paneWidth?: number;
   readonly onSelect?: () => void;
   /** The rail needs the whole workspace while it widens over the list. */
   readonly onOverlayChange?: (overlay: boolean) => void;
 }) {
-  const workspace = useWorkspaceTabs()!;
   const gt = useGT();
   const m = useMessages();
-  const order = useNavigationTabOrder();
-  const hidden = useHiddenNavigationTabs();
+  const workspace = useWorkspaceTabs()!;
   const root = useAndroidWorkspaceRoot();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
@@ -102,24 +93,22 @@ export function AndroidWorkspaceNavigation(props: {
   const connectionState = useWorkspaceConnectionState();
   const keyboardVisible = useSoftKeyboardShowing();
   const { layout } = useAdaptiveWorkspaceLayout();
-  const { themeAppearance, themeVariables: colors } = useAppearancePreferences();
-  const { scale, fabSize } = useAndroidControlSizing();
-  const window = useWindowDimensions();
+  const { themeVariables: colors } = useAppearancePreferences();
+  const { scale } = useAndroidControlSizing();
   const rail = Boolean(props.rail);
-  const floating = !rail && Boolean(props.floating);
-  const tabs = [...visibleNavigationTabs(order, hidden, rail ? 5 : 4), "settings" as const];
+  const capacity = rail ? NAVIGATION_BAR_CAPACITY + 1 : NAVIGATION_BAR_CAPACITY;
+  const tabs = [...visibleNavigationTabs(capacity), "settings" as const];
   const { containerColor, indicatorColor, selectedColor, unselectedColor } =
-    androidWorkspaceNavigationColors(colors, rail, floating);
+    androidWorkspaceNavigationColors(colors);
   const selectedTab = selectedNavigationTab(
-    order,
     workspace.state.selectedTab,
     root?.settingsOpen ?? false,
-    hidden,
-    rail ? 5 : 4,
+    capacity,
   );
-  // FloatingWorkspaceTabs starts the bar at the left inset, so a cutout narrows the room.
-  const barWidth = floatingTabsBarWidth(props.paneWidth ?? window.width, insets.left);
-  const metrics = floatingTabsMetrics(tabs.length, scale, fabSize, barWidth, props.fillWidth);
+  const focused = useIsFocused();
+  const darkBar = !rail && focused && !keyboardVisible && isDarkThemeColor(containerColor);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps the Android system navigation bar's icons light while this dark tab bar sits behind them
+  useEffect(() => (darkBar ? holdDarkNavigationBar() : undefined), [darkBar]);
   if (!rail && keyboardVisible) return null;
 
   return (
@@ -127,22 +116,18 @@ export function AndroidWorkspaceNavigation(props: {
       style={
         // The rail draws its own surface and pads the system bars; while open it spans the
         // workspace, so the rest of it must stay transparent.
-        rail
-          ? { flex: 1 }
-          : floating
-            ? undefined
-            : { backgroundColor: containerColor, paddingBottom: insets.bottom }
+        rail ? { flex: 1 } : { backgroundColor: containerColor, paddingBottom: insets.bottom }
       }
     >
       <NativeNavigation
         rail={rail}
-        floating={floating}
+        floating={false}
         tabs={tabs}
         tabTitles={Object.fromEntries(tabs.map((tab) => [tab, m(TAB_TITLES[tab])]))}
         expandedTabTitles={{ pullRequests: gt`Pull requests` }}
         newThreadTitle={gt`New thread`}
         selectedTab={selectedTab}
-        dark={themeAppearance === "dark"}
+        dark={isDarkThemeColor(containerColor)}
         textScale={scale}
         newEnabled={connectionState.hasConnections}
         safeAreaTop={toolbar.paddingTop}
@@ -183,40 +168,8 @@ export function AndroidWorkspaceNavigation(props: {
           props.onNewThread();
         }}
         onOverlayChange={(event) => props.onOverlayChange?.(event.nativeEvent.overlay)}
-        style={
-          rail
-            ? { flex: 1 }
-            : floating
-              ? {
-                  width: metrics.pill + 2 * FLOATING_TABS.shadow,
-                  height: metrics.height + 2 * FLOATING_TABS.shadow,
-                }
-              : { height: 80 * Math.max(1, scale) }
-        }
+        style={rail ? { flex: 1 } : { height: 80 * Math.max(1, scale) }}
       />
-    </View>
-  );
-}
-
-export function FloatingWorkspaceTabs(props: {
-  readonly fillWidth?: boolean;
-  readonly onNewThread: () => void;
-  readonly paneWidth?: number;
-  readonly onSelect?: () => void;
-}) {
-  const insets = useSafeAreaInsets();
-  return (
-    <View
-      pointerEvents="box-none"
-      style={{
-        position: "absolute",
-        left: Math.max(insets.left, FLOATING_TABS.edge) - FLOATING_TABS.shadow,
-        right: 0,
-        bottom: insets.bottom + FLOATING_TABS.bottom - FLOATING_TABS.shadow,
-        alignItems: "flex-start",
-      }}
-    >
-      <AndroidWorkspaceNavigation {...props} floating />
     </View>
   );
 }

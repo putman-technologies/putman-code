@@ -4891,7 +4891,7 @@
     ["organization"],
     " n’autorise pas la connexion depuis d’autres appareils."
   ],
-  "9f63780fba436eaf": ["La politique de ", ["organization"], " n’autorise pas T3 Connect."],
+  "7eeedcf537ae25b0": ["La politique de ", ["organization"], " n’autorise pas PutmanCode Connect."],
   "ce3cd163937e0408": ["La politique de ", ["organization"], " n’autorise pas les tâches webhook."],
   "dd55ffa14363ed2b": [
     "La politique de ",
@@ -7542,9 +7542,9 @@
   "01072a167f10eb08": "Compactage…",
   "cd7b04b6cf312a8e": "Compacté automatiquement avant l’expiration du cache",
   "29996e99c60908c9": "Contexte compacté avant l’envoi",
-  "b4dc01021faf4127": "Associez cet environnement à T3 Connect pour obtenir une URL publique.",
-  "c197c95f5ed66584": "Seul cet ordinateur peut appeler cette adresse. Associez T3 Connect pour obtenir une URL publique.",
-  "656bc2938fa43ab7": "Fonctionne partout où l’adresse de cet environnement est joignable, par exemple via Tailscale ou votre propre proxy. Associez T3 Connect pour obtenir une URL publique.",
+  "9aaa4b5c5efc3852": "Associez cet environnement à PutmanCode Connect pour obtenir une URL publique.",
+  "f0a4ab3c5a7cf1a0": "Seul cet ordinateur peut appeler cette adresse. Associez PutmanCode Connect pour obtenir une URL publique.",
+  "53b1650bfb832ed8": "Fonctionne partout où l’adresse de cet environnement est joignable, par exemple via Tailscale ou votre propre proxy. Associez PutmanCode Connect pour obtenir une URL publique.",
   "50bf2c8a1914d74d": "N’est plus enregistré sur ce serveur",
   "ff740b9a85183f7a": "S’exécute dans le cadre d’autres workflows",
   "3a22d6e521b377c5": "Démarré à la main",
@@ -7580,7 +7580,7 @@
   ],
   "f2364cf2e915fb11": "Impossible de créer la preuve d’autorisation WebSocket.",
   "fa218ed09d743bea": "Votre connexion cloud a changé. Reconnectez-vous pour autoriser l’environnement.",
-  "b333695edbedd54d": "En attente du chargement de la connexion T3 Connect.",
+  "7f47f492ebb0842c": "En attente du chargement de la connexion PutmanCode Connect.",
   "84d2e00915e85ac4": "Impossible de créer la preuve d’autorisation de l’environnement.",
   "bb92b468263bf828": "Impossible de charger la clé d’autorisation de l’environnement.",
   "10a08bee0ec77b65": "Délai dépassé lors du renouvellement des identifiants de l’environnement.",
@@ -7595,23 +7595,23 @@
     " pour vous connecter."
   ],
   "061db4286660c980": "Cet appareil est hors ligne",
-  "7ada273df5553bca": "Cet appareil charge encore sa connexion T3 Connect",
+  "579b6a086f18a70b": "Cet appareil charge encore sa connexion PutmanCode Connect",
   "bc1e9f13486ec3a5": [["host"], " attend que quelqu’un approuve cet appareil"],
   "013f35a0fb86d0b5": [["host"], " utilise une ancienne version de PutmanCode"],
   "1264a8595d7f54c0": "L’horloge de cet appareil est décalée",
   "4b3c32488aeb6888": ["La session de cet appareil sur ", ["host"], " a expiré"],
   "4f999b756625e3c9": ["L’accès de cet appareil à ", ["host"], " a été révoqué"],
   "c4a298414ad64cf7": ["PutmanCode sur ", ["host"], " n’a pas reçu la connexion de cet appareil"],
-  "96b19540d3b0d48b": "T3 Connect a rejeté la preuve de connexion de cet appareil",
+  "51587dc4a2ee4c6c": "PutmanCode Connect a rejeté la preuve de connexion de cet appareil",
   "6336ea5230f7ad7e": [
     "PutmanCode sur ",
     ["host"],
     " a rejeté la preuve de connexion de cet appareil"
   ],
-  "7f1fbbeca06af652": [["host"], " n’est pas associé à votre compte T3 Connect"],
-  "a74cb03733de05dd": "T3 Connect a renvoyé une erreur",
+  "b0a6c484cfd04562": [["host"], " n’est pas associé à votre compte PutmanCode Connect"],
+  "6ce069b5f1f7fe00": "PutmanCode Connect a renvoyé une erreur",
   "9cb566bb725d2984": ["Le tunnel de ", ["host"], " est encore en cours de configuration"],
-  "57dea97fc7fb406f": ["T3 Connect n’est pas activé sur ", ["host"]],
+  "1777d3eb00b2cc4f": ["PutmanCode Connect n’est pas activé sur ", ["host"]],
   "ec84381209552a7a": ["Le tunnel de ", ["host"], " est hors ligne"],
   "31ddca16fb2e09dc": ["Le tunnel fonctionne, mais PutmanCode sur ", ["host"], " n’a pas répondu"],
   "aba74ff0a6c82843": ["PutmanCode sur ", ["host"], " a envoyé une réponse inattendue"],
@@ -7620,17 +7620,17 @@
   "89afd6fd3f7e1da0": ["Le tunnel de ", ["host"], " a refusé la connexion"],
   "b55a208cde6310e5": [["host"], " n’a pas répondu à temps"],
   "0e7c41f9168ff3d4": "Cet appareil n’a pas pu préparer la connexion",
-  "232d79ff914c910d": "T3 Connect n’a pas accepté la connexion de cet appareil",
-  "c987a6d0235cc6c4": "Cet appareil ne parvient pas à joindre T3 Connect",
+  "4564e2cb34a37aae": "PutmanCode Connect n’a pas accepté la connexion de cet appareil",
+  "8b605c6f8b124aa2": "Cet appareil ne parvient pas à joindre PutmanCode Connect",
   "8f820ec6dbabefd2": ["Cet appareil ne parvient pas à joindre le tunnel de ", ["host"]],
-  "5ec39810fe974f5c": ["T3 Connect n’a pas pu joindre le tunnel de ", ["host"]],
+  "7e6722aaa82703ed": ["PutmanCode Connect n’a pas pu joindre le tunnel de ", ["host"]],
   "99764ff16fb386f2": ["Cet appareil n’a pas la permission d’accéder à ", ["host"]],
   "11c1b4d4faf7ae96": ["PutmanCode sur ", ["host"], " n’a pas accepté cet appareil"],
   "cc3b83e36d22a936": ["PutmanCode sur ", ["host"], " n’a pas répondu"],
-  "bb54c41bcdcd711b": [
+  "503927586a4a220d": [
     "Sur ",
     ["host"],
-    ", vérifiez Paramètres > Partage et accès ou exécutez `t3 connect status`."
+    ", vérifiez Paramètres > Partage et accès ou exécutez `putmancode connect status`."
   ],
   "9c49ad54ccf137a6": "Connectez cet appareil à Internet. PutmanCode se reconnecte tout seul.",
   "864941144ad816cc": "Patientez un instant. PutmanCode réessaie tout seul.",
@@ -7647,8 +7647,8 @@
     ["host"],
     ", ouvrez Paramètres > Partage et accès et approuvez cet appareil."
   ],
-  "f3e316ff9ac84c8f": [
-    "Ou exécutez `t3 auth connect-device approve ",
+  "c9a3699a197b4807": [
+    "Ou exécutez `putmancode auth connect-device approve ",
     ["code"],
     "` sur ",
     ["host"],
@@ -7660,10 +7660,10 @@
     ["host"],
     ", puis réessayez."
   ],
-  "f121312ffb55e385": [
+  "1d2e5687c909f64a": [
     "La session de cet appareil sur ",
     ["host"],
-    " a expiré. Réessayez, ou déconnectez-vous de T3 Connect puis reconnectez-vous."
+    " a expiré. Réessayez, ou déconnectez-vous de PutmanCode Connect puis reconnectez-vous."
   ],
   "296de0abdaad2844": [
     "La session de cet appareil sur ",
@@ -7686,7 +7686,7 @@
     ["host"],
     "."
   ],
-  "2e7dc4607c528a79": "Réessayez. Si l’échec persiste, déconnectez-vous de T3 Connect puis reconnectez-vous.",
+  "da2a08298886b364": "Réessayez. Si l’échec persiste, déconnectez-vous de PutmanCode Connect puis reconnectez-vous.",
   "16c7db717f07a9cc": [
     "Vérifiez si un proxy inverse devant ",
     ["host"],
@@ -7699,11 +7699,11 @@
     ["host"],
     ", ou appairez cet appareil à nouveau."
   ],
-  "959db46811a67482": "Vérifiez que cet appareil est connecté au même compte T3 Connect que l’hôte.",
-  "08623649139481e8": [
+  "a901c51f01f79554": "Vérifiez que cet appareil est connecté au même compte PutmanCode Connect que l’hôte.",
+  "df3b592ee315caf2": [
     "Sur ",
     ["host"],
-    ", ouvrez Paramètres > Partage et accès et activez T3 Connect."
+    ", ouvrez Paramètres > Partage et accès et activez PutmanCode Connect."
   ],
   "c55575b0bc3afc82": "Patientez une minute. PutmanCode réessaie tout seul.",
   "ec35ee8622b2ea1a": "Patientez quelques minutes. PutmanCode réessaie tout seul.",
@@ -7722,15 +7722,15 @@
     ["host"],
     " de cet appareil puis ajoutez-le à nouveau."
   ],
-  "a300aff809415eee": "Déconnectez-vous de T3 Connect, puis reconnectez-vous.",
+  "17a49dac83ea8d1d": "Déconnectez-vous de PutmanCode Connect, puis reconnectez-vous.",
   "e074b845dd506894": "Vérifiez la connexion Internet de cet appareil.",
-  "886730f4461ac81a": "Un VPN, un pare-feu ou un bloqueur de publicités sur cet appareil peut bloquer T3 Connect.",
+  "36ada7c2c06e1022": "Un VPN, un pare-feu ou un bloqueur de publicités sur cet appareil peut bloquer PutmanCode Connect.",
   "78e71c35396e1200": "Un VPN, un pare-feu ou un filtre DNS sur cet appareil peut bloquer le tunnel.",
   "1a91e028fcc66d25": "Essayez un autre réseau, ou ajoutez une route directe comme une adresse Tailscale.",
-  "cfce15ec99663778": [
+  "e87df319a6ca8abf": [
     "La connexion de cet appareil à ",
     ["host"],
-    " n’accorde pas l’accès requis. Réessayez, ou déconnectez-vous de T3 Connect puis reconnectez-vous."
+    " n’accorde pas l’accès requis. Réessayez, ou déconnectez-vous de PutmanCode Connect puis reconnectez-vous."
   ],
   "be9c037310085460": [
     "La connexion de cet appareil à ",
@@ -7739,10 +7739,10 @@
     ["host"],
     " qui accorde les permissions nécessaires."
   ],
-  "e1e87421edfed8c8": [
+  "60c70b789d6a89d4": [
     "PutmanCode sur ",
     ["host"],
-    " n’a pas accepté la connexion de cet appareil. Réessayez, ou déconnectez-vous de T3 Connect puis reconnectez-vous."
+    " n’a pas accepté la connexion de cet appareil. Réessayez, ou déconnectez-vous de PutmanCode Connect puis reconnectez-vous."
   ],
   "a13e24621d73dee1": [
     "La connexion de cet appareil à ",
@@ -7838,13 +7838,13 @@
   "d6cc08524015978e": "En attente d’approbation",
   "1519e7e4a83d00bb": "Échec de la connexion. Reconnexion...",
   "227ff8ffd1868993": "Ce serveur utilise un ancien environnement d’exécution, sans Lyd ni Second Brain",
-  "107d958cb10392cf": [
-    "PutmanCode ne publie son propre serveur que pour Linux glibc ; les hôtes SSH sous macOS ou Linux musl exécutent donc la version upstream de T3 Code ",
+  "1ea505727d481900": [
+    "PutmanCode ne publie son propre serveur que pour Linux avec glibc ; les hôtes SSH sous macOS ou Linux avec musl exécutent donc le serveur open source upstream ",
     ["version"],
     "."
   ],
-  "b8d7ec92ca7b4958": [
-    "Il exécute la version upstream de T3 Code ",
+  "ac146cfebccc9d3f": [
+    "Il exécute le serveur open source upstream ",
     ["version"],
     " au lieu d’un serveur PutmanCode."
   ],
@@ -7906,7 +7906,7 @@
   "4f334daae8d6f5fd": "Ce navigateur ne peut pas recevoir le flux WebRTC de l’appareil.",
   "f1b60a28c714227b": "Ce navigateur ne peut pas décoder le flux Android (WebCodecs indisponible).",
   "65dacd78e64ee408": "Ce navigateur ne peut pas décoder le flux de cet appareil (WebCodecs indisponible).",
-  "d3136d981487784d": "Votre DNS ou votre pare-feu bloque peut-être T3 Connect. Essayez un autre réseau, comme un autre Wi-Fi ou les données mobiles.",
+  "0514332182988925": "Votre DNS ou votre pare-feu bloque peut-être PutmanCode Connect. Essayez un autre réseau, comme un autre Wi-Fi ou les données mobiles.",
   "6fe2a1d2cdd2b639": "Il est peut-être surchargé, en veille ou hors réseau.",
   "94bf1f38fc8b649e": [["host"], " n’a pas confirmé le message dans les 60 secondes."],
   "43f8b64a91308514": "URL Git",
@@ -7945,9 +7945,9 @@
     ["reason"],
     ")."
   ],
-  "f1d9007e232392b0": "Le relais n’a aucune association active pour cet environnement. S’il a été désinscrit de T3 Connect, associez-le à nouveau sur cette machine.",
-  "8589743dd6d95593": "Le tunnel T3 Connect de l’environnement est encore en cours de configuration.",
-  "7ce2293d65777d54": "Cet environnement est associé uniquement pour publier l’activité des agents ; il ne peut donc pas accepter de connexions. Sur cet ordinateur, ouvrez Paramètres > Partage et accès et activez T3 Connect.",
+  "fa7d02d4fa34c7b2": "Le relais n’a aucune association active pour cet environnement. S’il a été désinscrit de PutmanCode Connect, associez-le à nouveau sur cette machine.",
+  "e72e34812a0e9c84": "Le tunnel PutmanCode Connect de l’environnement est encore en cours de configuration.",
+  "791f0216fe800330": "Cet environnement est associé uniquement pour publier l’activité des agents ; il ne peut donc pas accepter de connexions. Sur cet ordinateur, ouvrez Paramètres > Partage et accès et activez PutmanCode Connect.",
   "0185144978496216": [
     "Le relais a rejeté la demande de connexion à l’environnement (",
     ["reason"],
@@ -7973,10 +7973,10 @@
     ["reason"],
     ")."
   ],
-  "9d908d3bc33e3492": [
+  "7f5b3675733c7313": [
     "Le relais a refusé l’association : ce compte a déjà atteint son maximum de ",
     ["maxTunnels"],
-    " tunnels gérés. Dissociez un environnement, ou associez un compte T3 Chat payant dans les paramètres de votre compte T3 Connect sur le web ou sur desktop. Pro relève la limite par défaut à ",
+    " tunnels gérés. Dissociez un environnement ou associez un abonnement de chat payant dans les paramètres de votre compte PutmanCode Connect, sur le web ou sur ordinateur. Pro relève la limite par défaut à ",
     ["pro"],
     " et Premier à ",
     ["premier"],
@@ -8002,7 +8002,7 @@
   "95690dfe04bff138": ["Le relais a rencontré une erreur interne (", ["reason"], ")."],
   "451052f59781a678": "Le relais a expiré avant de terminer la requête (HTTP 504). Réessayez dans quelques minutes. Si l’échec persiste, copiez l’ID de trace lorsque vous le signalez.",
   "cd1b7f7fe4209f60": ["Le relais a renvoyé un HTTP ", ["status"], " inattendu."],
-  "09041ad754883f30": "Hors ligne depuis un moment, son tunnel T3 Connect a donc été supprimé. Lancez PutmanCode sur cet ordinateur et mettez-le à jour vers la dernière version pour vous reconnecter.",
+  "547b568f1479927c": "Hors ligne depuis un moment, son tunnel PutmanCode Connect a donc été supprimé. Lancez PutmanCode sur cet ordinateur et mettez-le à jour vers la dernière version pour vous reconnecter.",
   "2047a3b7ca77f365": "Impossible de charger la clé de preuve DPoP du relais.",
   "9516251633488486": "Délai dépassé pour l’échange du jeton d’accès DPoP du relais.",
   "1860144bdea16f13": "Délai dépassé pour la liste des environnements du relais.",
@@ -8016,9 +8016,9 @@
   "fb761922741fe1c4": "Délai dépassé pour la désinscription de l’appareil mobile du relais.",
   "3f2f592f75954336": "Délai dépassé pour l’inscription de la Live Activity auprès du relais.",
   "0cf612f686bb2491": "Délai dépassé pour l’instantané d’activité des agents du relais.",
-  "aac81e62cf8cd19b": "Délai dépassé pour la recherche de l’association T3 Chat du relais.",
-  "fd16edb8e14be650": "Délai dépassé pour la demande d’association T3 Chat du relais.",
-  "3757a7e7e6614061": "Délai dépassé pour la dissociation de T3 Chat du relais.",
+  "7bc38f568e832221": "La recherche de l’abonnement de chat sur le relais a expiré.",
+  "84dc07188c282278": "La demande d’association de l’abonnement de chat sur le relais a expiré.",
+  "484c3ce62a684427": "La dissociation de l’abonnement de chat sur le relais a expiré.",
   "ee5ae0984a30bebf": "Le chargement des demandes de machines a expiré.",
   "d9496b9763a7f3b3": "L'ajout de la machine a expiré.",
   "54466884913fc9fd": "Le refus de la machine a expiré.",
@@ -8047,12 +8047,12 @@
   "ec24a20f52d9a3a9": "Impossible d’inscrire la Live Activity auprès du relais :",
   "3b970dd08cd01ad7": "Impossible de lire l’instantané d’activité des agents du relais.",
   "07e22f29bc10acdc": "Impossible de lire l’instantané d’activité des agents du relais :",
-  "63e5559bcec057a3": "Impossible de lire le compte T3 Chat associé.",
-  "023665709a4a8cce": "Impossible de lire le compte T3 Chat associé :",
-  "95d4efeeb910db27": "Impossible de lancer l’association à T3 Chat.",
-  "2a84feba2a5a0f50": "Impossible de lancer l’association à T3 Chat :",
-  "2574c185a04794cc": "Impossible de dissocier le compte T3 Chat.",
-  "9aede2e3f482a399": "Impossible de dissocier le compte T3 Chat :",
+  "267626e84baf25a4": "Impossible de lire l’abonnement de chat associé.",
+  "1667286a5e2b4d67": "Impossible de lire l’abonnement de chat associé :",
+  "8443095381b5dea3": "Impossible de lancer l’association de l’abonnement de chat.",
+  "05950a49248af147": "Impossible de lancer l’association de l’abonnement de chat :",
+  "429607eefba8be5d": "Impossible de dissocier l’abonnement de chat.",
+  "4ce81f0df9efeb8b": "Impossible de dissocier l’abonnement de chat :",
   "3fee85a44fb6e14e": "Impossible de charger les demandes de machines.",
   "56aab9a5adf8bd92": "Impossible de charger les demandes de machines :",
   "64d07c90396d11ae": "Impossible d'ajouter la machine.",
@@ -8062,15 +8062,15 @@
   "732a89aba392f0e2": "Le relais a accordé des portées inattendues au jeton d’accès DPoP.",
   "5f452876d6f22e93": "Impossible de créer la preuve DPoP du jeton du relais.",
   "5ccb5d6ac62fb4c4": "Impossible de créer la preuve DPoP de la requête au relais.",
-  "6901989f53524711": "Impossible d’obtenir le jeton de session T3 Connect.",
-  "33a1468c910c1c59": "Délai dépassé pour l’obtention du jeton de session T3 Connect.",
-  "8d8c6560ae7c6983": "Le jeton de session T3 Connect n’est pas disponible.",
-  "5dcd1920bf4390e5": "Connectez-vous à T3 Connect avant de désinscrire un environnement.",
-  "90eecee7de5a621f": "Connectez-vous à T3 Connect avant d’associer T3 Chat.",
-  "165d0f587b040a74": "Connectez-vous à T3 Connect avant de dissocier T3 Chat.",
-  "92ec6fee3f2afee1": "Connectez-vous à T3 Connect avant d'ajouter ou de refuser une machine.",
-  "4ab74e5b04bcbbdb": "Connectez-vous à T3 Connect avant de charger les données du relais.",
-  "f50c2c167df8c59e": "Impossible de charger les données T3 Connect.",
+  "cdd92246231adf41": "Impossible d’obtenir le jeton de session PutmanCode Connect.",
+  "efb7c1079fd51549": "Délai dépassé pour l’obtention du jeton de session PutmanCode Connect.",
+  "f8ec98391d3ddc8d": "Le jeton de session PutmanCode Connect n’est pas disponible.",
+  "e708851ac5d9bccd": "Connectez-vous à PutmanCode Connect avant de désinscrire un environnement.",
+  "62fd6cecd81ac5e7": "Connectez-vous à PutmanCode Connect avant d’associer un abonnement de chat.",
+  "73020f661726c98e": "Connectez-vous à PutmanCode Connect avant de dissocier un abonnement de chat.",
+  "a18aeea2675317c7": "Connectez-vous à PutmanCode Connect avant d'ajouter ou de refuser une machine.",
+  "b5153b9ff7b51bfb": "Connectez-vous à PutmanCode Connect avant de charger les données du relais.",
+  "6af17f3731c41365": "Impossible de charger les données PutmanCode Connect.",
   "3d04fa76db44a4c8": ["Cette connexion nécessite ", ["scope"], "."],
   "849d98121b8e81c5": [["host"], " n’est pas connecté."],
   "0521142bfed308ba": [
@@ -8125,7 +8125,7 @@
     ]
   ],
   "5906e2d9c2a37c35": ["« ", ["name"], " » dépasse la limite de ", ["size"], " par pièce jointe."],
-  "7a852a806bf97a90": "Impossible de joindre cet environnement via T3 Connect avec ce compte.",
+  "95c14ddff40db617": "Impossible de joindre cet environnement via PutmanCode Connect avec ce compte.",
   "2cab5cc58b8bf952": "Les versions des outils d’appareil n’ont pas été vérifiées.",
   "faf9a54c3da0cfa0": "Hub d’appareils",
   "dd60f32ec278b01d": "Outils de l’agent",
@@ -8144,7 +8144,7 @@
   "805d4132c9755233": "Les versions n’ont pas été vérifiées. Reconnectez l’hôte et vérifiez les versions.",
   "ee8f10f9673d9aa2": "Mise à jour en attente. Les outils requis s’installeront automatiquement à leur prochaine utilisation. L’hôte doit avoir accès au réseau ; une installation plus ancienne n’est pas utilisée en secours.",
   "97ecf466ac79272d": "Les outils requis s’installent automatiquement quand ils sont nécessaires. Vérifier les versions n’installe ni ne lance rien.",
-  "6f99299bcc321604": "Le serveur T3 de cet environnement choisit les versions des outils d’appareil pour lui-même et ses hôtes SSH. Mettez à jour ce serveur pour recevoir des versions plus récentes ; mettre à jour uniquement votre navigateur ou l’app mobile ne met pas à jour un serveur distant.",
+  "b9d0423bdd3ee42a": "Le serveur PutmanCode de cet environnement choisit les versions des outils d’appareil pour lui-même et ses hôtes SSH. Mettez à jour ce serveur pour recevoir des versions plus récentes ; mettre à jour uniquement votre navigateur ou l’app mobile ne met pas à jour un serveur distant.",
   "eb6ece736b73c30b": "Aucun signataire DPoP n’est disponible pour autoriser la requête vers l’environnement.",
   "1cc3606699b32265": "Impossible de créer la preuve d’autorisation de la requête vers l’environnement.",
   "b99d23b1147d1483": "Aucun service d’autorisation du relais n’est disponible pour la requête vers l’environnement.",
@@ -9465,87 +9465,87 @@
       }
     ]
   ],
-  "f07ed192005ff2e7": [
+  "8b92b108a6b6c236": [
     [
       "status",
       "select",
       {
-        "completed": "Fils T3 créés",
-        "declined": "Refus de créer des fils T3",
-        "failed": "Impossible de créer des fils T3",
-        "inProgress": "Création de fils T3",
-        "other": "Création de fils T3",
-        "stopped": "Arrêt de la création de fils T3"
+        "completed": "Fils PutmanCode créés",
+        "declined": "Refus de créer des fils PutmanCode",
+        "failed": "Impossible de créer des fils PutmanCode",
+        "inProgress": "Création de fils PutmanCode",
+        "other": "Création de fils PutmanCode",
+        "stopped": "Arrêt de la création de fils PutmanCode"
       }
     ]
   ],
-  "8cba2374c6af2325": [
+  "1eaec0678fe6a796": [
     [
       "status",
       "select",
       {
-        "completed": "Fil T3 démarré",
-        "declined": "Refus de démarrer un fil T3",
-        "failed": "Impossible de démarrer un fil T3",
-        "inProgress": "Démarrage d’un fil T3",
-        "other": "Démarrage d’un fil T3",
-        "stopped": "Arrêt du démarrage d’un fil T3"
+        "completed": "Fil PutmanCode démarré",
+        "declined": "Refus de démarrer un fil PutmanCode",
+        "failed": "Impossible de démarrer un fil PutmanCode",
+        "inProgress": "Démarrage d’un fil PutmanCode",
+        "other": "Démarrage d’un fil PutmanCode",
+        "stopped": "Arrêt du démarrage d’un fil PutmanCode"
       }
     ]
   ],
-  "7143e444132a8d5a": [
+  "a7c37aeac4f6c76e": [
     [
       "status",
       "select",
       {
-        "completed": "Fils T3 listés",
-        "declined": "Refus de lister les fils T3",
-        "failed": "Impossible de lister les fils T3",
-        "inProgress": "Liste des fils T3",
-        "other": "Liste des fils T3",
-        "stopped": "Arrêt de la liste des fils T3"
+        "completed": "Fils PutmanCode listés",
+        "declined": "Refus de lister les fils PutmanCode",
+        "failed": "Impossible de lister les fils PutmanCode",
+        "inProgress": "Liste des fils PutmanCode",
+        "other": "Liste des fils PutmanCode",
+        "stopped": "Arrêt de la liste des fils PutmanCode"
       }
     ]
   ],
-  "9361a5a94ab1a281": [
+  "cf4628f66473d4c3": [
     [
       "status",
       "select",
       {
-        "completed": "Fil T3 lu",
-        "declined": "Refus de lire un fil T3",
-        "failed": "Impossible de lire un fil T3",
-        "inProgress": "Lecture d’un fil T3",
-        "other": "Lecture d’un fil T3",
-        "stopped": "Arrêt de la lecture d’un fil T3"
+        "completed": "Fil PutmanCode lu",
+        "declined": "Refus de lire un fil PutmanCode",
+        "failed": "Impossible de lire un fil PutmanCode",
+        "inProgress": "Lecture d’un fil PutmanCode",
+        "other": "Lecture d’un fil PutmanCode",
+        "stopped": "Arrêt de la lecture d’un fil PutmanCode"
       }
     ]
   ],
-  "6a0a61799496d235": [
+  "d461ac5be2879ec0": [
     [
       "status",
       "select",
       {
-        "completed": "Envoyé vers un fil T3",
-        "declined": "Refus d’envoyer vers un fil T3",
-        "failed": "Impossible d’envoyer vers un fil T3",
-        "inProgress": "Envoi vers un fil T3",
-        "other": "Envoi vers un fil T3",
-        "stopped": "Arrêt de l’envoi vers un fil T3"
+        "completed": "Envoyé vers un fil PutmanCode",
+        "declined": "Refus d’envoyer vers un fil PutmanCode",
+        "failed": "Impossible d’envoyer vers un fil PutmanCode",
+        "inProgress": "Envoi vers un fil PutmanCode",
+        "other": "Envoi vers un fil PutmanCode",
+        "stopped": "Arrêt de l’envoi vers un fil PutmanCode"
       }
     ]
   ],
-  "3632732db1ce1416": [
+  "f87dfe4670c64b63": [
     [
       "status",
       "select",
       {
-        "completed": "Fil T3 attendu",
-        "declined": "Refus d’attendre un fil T3",
-        "failed": "Impossible d’attendre un fil T3",
-        "inProgress": "Attente d’un fil T3",
-        "other": "Attente d’un fil T3",
-        "stopped": "Arrêt de l’attente d’un fil T3"
+        "completed": "Fil PutmanCode attendu",
+        "declined": "Refus d’attendre un fil PutmanCode",
+        "failed": "Impossible d’attendre un fil PutmanCode",
+        "inProgress": "Attente d’un fil PutmanCode",
+        "other": "Attente d’un fil PutmanCode",
+        "stopped": "Arrêt de l’attente d’un fil PutmanCode"
       }
     ]
   ],
@@ -9577,17 +9577,17 @@
       }
     ]
   ],
-  "0f51af35ebc9e0b0": [
+  "9af864f38baabe94": [
     [
       "status",
       "select",
       {
-        "completed": "Interruption d’un fil T3 demandée",
-        "declined": "Refus d’interrompre un fil T3",
-        "failed": "Impossible d’interrompre un fil T3",
-        "inProgress": "Interruption d’un fil T3",
-        "other": "Interruption d’un fil T3",
-        "stopped": "Arrêt de l’interruption d’un fil T3"
+        "completed": "Interruption d’un fil PutmanCode demandée",
+        "declined": "Refus d’interrompre un fil PutmanCode",
+        "failed": "Impossible d’interrompre un fil PutmanCode",
+        "inProgress": "Interruption d’un fil PutmanCode",
+        "other": "Interruption d’un fil PutmanCode",
+        "stopped": "Arrêt de l’interruption d’un fil PutmanCode"
       }
     ]
   ],
@@ -10263,17 +10263,17 @@
       }
     ]
   ],
-  "8b317df13b514c87": [
+  "80d637a7d9c245db": [
     [
       "status",
       "select",
       {
-        "completed": "Métadonnées du fil T3 mises à jour",
-        "declined": "Refus de mettre à jour les métadonnées d’un fil T3",
-        "failed": "Impossible de mettre à jour les métadonnées d’un fil T3",
-        "inProgress": "Mise à jour des métadonnées d’un fil T3",
-        "other": "Mise à jour des métadonnées d’un fil T3",
-        "stopped": "Arrêt de la mise à jour des métadonnées d’un fil T3"
+        "completed": "Métadonnées du fil PutmanCode mises à jour",
+        "declined": "Refus de mettre à jour les métadonnées d’un fil PutmanCode",
+        "failed": "Impossible de mettre à jour les métadonnées d’un fil PutmanCode",
+        "inProgress": "Mise à jour des métadonnées d’un fil PutmanCode",
+        "other": "Mise à jour des métadonnées d’un fil PutmanCode",
+        "stopped": "Arrêt de la mise à jour des métadonnées d’un fil PutmanCode"
       }
     ]
   ],
@@ -10721,11 +10721,11 @@
   "db5c97ba37b447fc": "Voir le relais",
   "ab1791be94df42b5": "Inspecter la connectivité du relais géré.",
   "c4753af3e09f2b90": "Gérer le relais",
-  "33b60e0f1fb5dd0a": "Modifier les préférences du relais ou dissocier T3 Connect.",
+  "f903a854f76d5bb7": "Modifier les préférences du relais ou dissocier PutmanCode Connect.",
   "2a8950882ff5bc73": "Assistant personnel Lyd",
   "f81909bc66e1518d": "Lire et envoyer des messages Lyd privés sur ce compte et gérer ses notifications.",
   "131302c65dab486f": "Configurer le relais (admin)",
-  "e1b7c11173f4c01a": "Configurer ou remplacer T3 Connect, y compris son émetteur de confiance d’identifiants d’appairage.",
+  "054560cc5c8936dc": "Configurer ou remplacer PutmanCode Connect, y compris son émetteur de confiance d’identifiants d’appairage.",
   "b71c623f6b725126": "Connectez-vous à cet environnement pour voir les autorisations de cette session.",
   "e15223b5e89cdd51": "Cet environnement n’a pas accepté votre session. Reconnectez-vous pour réessayer.",
   "599f8a0035749616": "Impossible de vérifier vos autorisations. Nouvelle tentative automatique.",
@@ -10759,10 +10759,10 @@
   "238038c15fa5ebf3": "Ce lien désigne une pull request que PutmanCode ne peut pas lire.",
   "7e2a2a42f64ae9aa": "Ce lien ne contient aucun prompt.",
   "26cbc636243d2af3": "Ce lien désigne un dépôt que PutmanCode ne peut pas lire.",
-  "f6dd82054d2c8b75": [
+  "57d94766874eaca6": [
     "Une fois l’enregistrement arrêté, ",
     ["environment"],
-    " l’envoie à OpenRouter. OpenRouter choisit qui exécute votre modèle. T3 demande une conservation nulle des données ; votre compte OpenRouter peut autoriser une conservation à des fins de sécurité."
+    " l’envoie à OpenRouter. OpenRouter choisit qui exécute votre modèle. PutmanCode demande une conservation nulle des données ; votre compte OpenRouter peut autoriser une conservation à des fins de sécurité."
   ],
   "3dddfb8a85fbfab9": [
     "Une fois l’enregistrement arrêté, ",
@@ -10807,15 +10807,15 @@
   "40c8e225eed10ca7": "Mettre à jour une tâche planifiée",
   "0e50139ae52e8574": "Supprimer une tâche planifiée",
   "426e688beafeafb5": "Demander un secret",
-  "65c6ae1b8c479bd9": "Créer des fils T3",
-  "0bf893cf81f4d690": "Démarrer un fil T3",
-  "991645bf3b64de7e": "Lister les fils T3",
-  "fd3ad10da61be23e": "Lire un fil T3",
-  "a4ec28193a956093": "Envoyer vers un fil T3",
-  "aff5dac41c1f2c66": "Attendre un fil T3",
+  "0b13b37c6fee9908": "Créer des fils PutmanCode",
+  "17b3544cbe5c53b7": "Démarrer un fil PutmanCode",
+  "c88b45d067a5ae00": "Lister les fils PutmanCode",
+  "7e2fc039f86ad22b": "Lire un fil PutmanCode",
+  "c78bb2213cf0eb4a": "Envoyer vers un fil PutmanCode",
+  "dd2e37a2f6e12f02": "Attendre un fil PutmanCode",
   "6c0f36e93d8e8707": "Arrêter un workflow",
   "ad9eee7524568002": "Mettre à jour les attentes en arrière-plan",
-  "19b48fcc52328f1a": "Interrompre un fil T3",
+  "96a0e695610456c7": "Interrompre un fil PutmanCode",
   "c2df5bdda884d8bc": "Transférer le fil vers un worktree git",
   "d27ed5407327d529": "Récupérer le statut du worktree du fil",
   "fc504215ae399b8d": "Récupérer le statut du navigateur d’aperçu",
@@ -10862,7 +10862,7 @@
   "b8f026420851a65e": "Rechercher dans le contenu des fils",
   "5f92fd5ae0997594": "Lire les transferts de fil",
   "51dba0dc3fafe4af": "Organiser un fil",
-  "aabc7679b1936396": "Mettre à jour les métadonnées d’un fil T3",
+  "27458e9171eba2de": "Mettre à jour les métadonnées d’un fil PutmanCode",
   "bfe15d7f26aa7012": "Lister les branches de l’espace de travail",
   "509b376752a0aaac": "Lister les onglets d’aperçu",
   "289a225a6b746ff3": "Fermer un onglet d’aperçu",
@@ -11005,6 +11005,7 @@
   "83f1507db48c66df": "réinitialisation maintenant",
   "39adbae8d6cc5a6e": ["dans ", ["duration"]],
   "ef8e07afd76da1f0": ["↻ ", ["duration"]],
+  "6a23e2b2e563f467": "Alertes des agents",
   "816a5b426cba009e": "Archives",
   "16da8b4d8924a6a2": "Discussion",
   "e16a5f04ad34bea6": "Modifier la tâche planifiée",
@@ -11675,9 +11676,6 @@
   "a1a79b14515e8dba": "Impossible de charger cette vidéo. Vérifiez la connexion et réessayez.",
   "df9802dc2391f80d": "Impossible d’ouvrir la vidéo",
   "1f38fd1449f594cc": "Cette vidéo n’a pas pu être chargée ou lue. Vérifiez la connexion, ou appuyez longuement sur la vidéo pour enregistrer ou partager l’original.",
-  "25d449961765212f": "Impossible de lire les autorisations de notification.",
-  "e2609c7786505d7f": "Impossible de demander les autorisations de notification.",
-  "6a23e2b2e563f467": "Alertes des agents",
   "8483b7ab8af1d10a": "Options des fils archivés",
   "28c0be74dd5fad3b": "Actualiser les fils archivés",
   "ef5fd3138f95f318": "Impossible de charger toutes les archives",
@@ -11723,13 +11721,6 @@
       "t": "s"
     }
   },
-  "8474a36de9bde05b": "Aide l’équipe PutmanCode à résoudre les problèmes de connexion. Les traces contiennent des durées, des types d’erreur, un identifiant de cette session de l’app et la version de l’app, jamais vos fils, prompts ni votre code. Modifiable dans Réglages > À propos de PutmanCode > Diagnostic.",
-  "53d86c6c1d6bd54c": "Ajoutez-la uniquement si la machine affiche ce code.",
-  "ed5a32eddd489a9d": "En attente de la connexion de la machine",
-  "60886391b6fa0380": "La clé de cette demande ne correspond pas. Refusez-la.",
-  "303f9e0e53a6ce33": ["Actions pour ", ["environment"]],
-  "380ac33a4ff9f22e": "Chargement des environnements",
-  "5db99c0d6e154509": "Les connexions de cet appareil sont gérées dans les Paramètres.",
   "b5875c7ea9458719": [
     [
       "count",
@@ -11761,55 +11752,13 @@
   "df5bf028621064e9": "L’URL du relais n’est pas configurée.",
   "73aa965230811f18": "Impossible de charger l’ID de l’appareil mobile.",
   "aecb67f22b3e24ad": ["Impossible de charger l’ID de l’appareil mobile : ", ["detail"]],
+  "30da3cd3e5597bc9": "À essayer",
   "4bd35765a78a3771": ["Gérer ", ["environment"]],
-  "35d3aee0a3844ea9": ["Retirer ", ["environment"], " de cet appareil"],
-  "6e83fbbb615c4c51": "Appuyez longuement pour retirer de cet appareil",
+  "561f8e3097bf9636": ["Réduire les détails de ", ["environment"]],
+  "e3bd74271920fc48": ["Développer les détails de ", ["environment"]],
   "5ad6230195833b32": ["Désépingler ", ["environment"]],
   "d386d27d93fd803a": ["Épingler ", ["environment"]],
   "607d719bf7cd6933": ["Activer ", ["environment"]],
-  "a35685d9ad9de747": "Chargement des environnements cloud associés.",
-  "91ca3ba7b2f9d6b6": "Aucun autre environnement cloud associé.",
-  "a56569c3d9c425f9": [
-    ["device"],
-    " s’est connecté via ",
-    ["product"],
-    ". Si ce n’était pas vous, supprimez-le dans Paramètres → Accès de PutmanCode sur cet ordinateur."
-  ],
-  "88a556c9ea347732": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " appareil s’est connecté"],
-        "other": [["count"], " appareils se sont connectés"]
-      }
-    ],
-    " via ",
-    ["product"],
-    ". Si ce n’était pas vous, supprimez-les dans Paramètres → Accès de PutmanCode sur cet ordinateur."
-  ],
-  "ca95ee0646d83661": [
-    ["device"],
-    " s’est connecté via ",
-    ["product"],
-    ". Si ce n’était pas vous, supprimez-le dans Paramètres → Accès de PutmanCode sur chaque ordinateur."
-  ],
-  "8c22a7d10ec0eb6f": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " appareil s’est connecté"],
-        "other": [["count"], " appareils se sont connectés"]
-      }
-    ],
-    " via ",
-    ["product"],
-    ". Si ce n’était pas vous, supprimez-les dans Paramètres → Accès de PutmanCode sur chaque ordinateur."
-  ],
-  "30da3cd3e5597bc9": "À essayer",
-  "561f8e3097bf9636": ["Réduire les détails de ", ["environment"]],
-  "e3bd74271920fc48": ["Développer les détails de ", ["environment"]],
   "e5d7d7bfda837f88": "Reconnecter l’environnement",
   "c799e4f42463451c": "Supprimer l’environnement",
   "9eb2dbf6073def42": "Enregistrer",
@@ -11823,7 +11772,6 @@
     ", dans ses Paramètres → Partage et accès ou avec `t3 auth pairing create`, puis saisissez-le ici."
   ],
   "5aecefdf7630f733": "Touchez pour scanner",
-  "230a7de3117292db": "Ou utilisez le relais géré",
   "5883004554464d02": "Fermer les environnements",
   "3f48a92617b7e6ce": "Épinglés",
   "f505b62311ba6476": "Autres environnements",
@@ -11899,7 +11847,6 @@
   "db1e3734340dd332": "Impossible d’enregistrer l’autorisation de routage des pull requests",
   "f7b7925a1f069786": "Réessayez avant de quitter cet écran.",
   "126e9cbfa92cec84": "Choisissez les environnements auxquels vous faites confiance pour partager les données des PR et utiliser l’accès à la gestion de versions des uns et des autres. Activez les deux environnements. Ne s’applique qu’à ce client.",
-  "099277a4acd415fa": "Associez un appareil avec un code QR ou une adresse",
   "98ea6718b81be04d": ["Les autorisations ont changé pour ", ["environment"]],
   "84e3d9146dd3e79f": "Cette connexion utilise encore les anciennes autorisations ; certaines actions peuvent donc ne plus être disponibles. Appairez-la à nouveau avec un nouveau lien qui a les autorisations nécessaires.",
   "c3aeaa45820bf6e8": "Compris",
@@ -12043,6 +11990,9 @@
   "002002033d8524aa": ["« ", ["title"], " » sera supprimé."],
   "1abf6226cbbaa6cb": "Abandonner",
   "12a912f709be37d3": "La tâche en attente n’a pas pu être supprimée.",
+  "035511ffe352d1b1": "Impossible de mettre à jour Factory",
+  "85f739d22efc7f4b": "Le serveur de cet environnement ne prend pas encore en charge les discussions Factory. Mettez à jour le serveur pour les utiliser.",
+  "6442aa8f1ddd37e2": "La discussion n’a pas pu être déplacée vers Factory ou en être retirée.",
   "6a66deb361123960": "Publication du commentaire",
   "75a44bdd14d5f8f2": "Commenter",
   "77a81425efc4d055": "Visibilité du commentaire",
@@ -12581,6 +12531,20 @@
   "f8b4193df470d2e8": "Impossible de mettre à jour les fichiers consultés.",
   "67f3bf55b1e3c2b9": "Impossible de restaurer les brouillons de revue. Rouvrez cet écran pour réessayer.",
   "c0b63ef11f7acaf9": ["Poser une question sur #", ["number"]],
+  "e96d7ad927f6ff0b": "Autorisez les notifications dans les paramètres Android",
+  "d5286a2440982c00": "Votre serveur ne peut pas encore envoyer de notifications",
+  "b447d6cc43e835b5": "Activé",
+  "87cf68dcccff8b61": "Ouvrir les paramètres Android",
+  "caa9a6c08f0483d7": "Envoyer une notification de test",
+  "8961b16cdb24b330": "Notification de test envoyée.",
+  "67aecf0e021e616a": "La notification de test n’a pas été envoyée.",
+  "283d64e35348d0bd": "Vos serveurs alertent ce téléphone quand un agent termine, échoue ou attend votre réponse. Les alertes du chat ouvert restent silencieuses.",
+  "2ceffc0920565703": "Le serveur n’a pas répondu.",
+  "705f919a14246b76": "Cette version de l’app a été compilée sans prise en charge des notifications.",
+  "a4ab2532a7bcea08": "Android n’a fourni aucun jeton de notification.",
+  "1461ffc93e878a2f": "Connectez-vous d’abord à un serveur.",
+  "cb5f51940830d354": "Le serveur ne l’a pas envoyée.",
+  "225944b1950da6d2": "notifications",
   "96596a9c1cf43dcc": "Impossible de lire à voix haute",
   "728880184d08afe6": [["speed"], "×"],
   "e8390228d598643b": "Lecture à voix haute",
@@ -12773,23 +12737,6 @@
   "e53efea34895f488": "Mise à jour prête",
   "e0f68c2e11d6a0a1": "Redémarrage…",
   "18040c4f55f3b533": "Version",
-  "89607fc089432360": ["Vider le cache de ", ["environment"], " ?"],
-  "439396cf73bd66d6": "Cela supprime les fils hors ligne, les métadonnées du serveur et les branches en cache de cet environnement. La connexion enregistrée et les identifiants restent intacts.",
-  "8c213eeb0e2cd68e": "Vider le cache",
-  "2c12a2c23d8a9c52": "Vider tous les caches du client ?",
-  "e1a3b3c72fc2b1b5": "Cela supprime les données hors ligne de chaque environnement. Les connexions, identifiants, données du compte et préférences de l’app restent intacts.",
-  "8edd95f4b3296668": "Vider tous les caches",
-  "e71312b4146fa272": "Caches des environnements",
-  "07c08d8848b6b769": ["Libérer ", ["size"]],
-  "3a006fac1ccf309d": "Vider les caches",
-  "990fbcf67ee6866e": ["Libérer ", ["size"], " de données en cache"],
-  "4a9e45a2d7e44691": "Stockage indisponible",
-  "ee234513269da311": "Redémarrez l’app et réessayez.",
-  "5b5ace0d962333ba": "Inspection des données en cache…",
-  "256409632e6de6bb": "Aucune donnée en cache",
-  "e29224da859cdcd9": "Les enregistrements du cache hors ligne apparaîtront ici après l’utilisation des environnements.",
-  "0f8f21eb6c71c604": "Vider les caches ne supprime jamais les connexions aux environnements, les identifiants, les données du compte ni les préférences d’apparence.",
-  "66c6b478f21bc67a": "Le stockage du client est temporairement indisponible. Réessayez après avoir redémarré l’app.",
   "d1ea933de69c01dd": "Mettre à jour l’environnement ?",
   "c83f1bb3e7755ff6": [
     "Installer ",
@@ -12834,18 +12781,6 @@
     " pendant l’envoi."
   ],
   "06cd6b2977eca575": "S’applique à la zone de saisie quand un clavier physique est connecté.",
-  "594e7e2af13a8e52": "Les téléphones affichent les quatre premières sections activées ; les barres latérales des tablettes Android affichent toutes les sections activées. Les sections restantes apparaissent en haut des Paramètres. Les sections masquées n’apparaissent qu’ici. Paramètres reste toujours en dernier. Enregistré sur cet appareil.",
-  "e4ae57e5f7524e2b": "Choisissez les liens de navigation. Les paramètres restent toujours visibles. Enregistré sur cet appareil.",
-  "36c7621ada1896ee": "Éléments de navigation",
-  "d5042c871aa6729a": "Activée",
-  "6e25510bf3a902c4": ["Afficher ", ["tab"]],
-  "99d18c196f32dd0e": ["Masquer ", ["tab"]],
-  "93e4cb5e21ff0d3c": ["Monter ", ["tab"]],
-  "4f64e3b547e31a00": ["Descendre ", ["tab"]],
-  "2e6a07a7d9171845": ["Les notifications nécessitent ", ["product"], " dans ce build de l’app."],
-  "ef321515d35aa916": "Installez un build plus récent de l’app pour activer les notifications",
-  "a4003c18149ab034": "Les notifications des agents ne sont pas disponibles sur cette plateforme.",
-  "d54834c9ff78cc32": "Impossible de désactiver les mises à jour de l’activité des agents.",
   "5446e5374cd0f737": "Rechercher dans les licences open source",
   "4a80e125de9c47ab": "Effacer la recherche de paquets",
   "3b9f6d1b64931317": "Ouvre le site web du projet",
@@ -12913,7 +12848,11 @@
     },
     " sur la page de connexion."
   ],
-  "b10ae6065e6c2f3f": "Indisponible sur cette plateforme",
+  "f5cf8666aba506e1": "Plus",
+  "4a7e05c94d0a2cde": "Depuis vos outils de suivi",
+  "66af820abbb9dc4c": "Coûts et limites",
+  "f75670800e21a71f": "Assistant personnel",
+  "5778a06b8bb063a2": "Serveurs et état",
   "2c4a1f91841daf05": "Un seul fil, même conversation",
   "f6073c3a3b8a7b7a": "Un seul fil, nouvelle session",
   "767c5d67fe1a1da5": [["label"], ", ", ["value"]],
@@ -13017,6 +12956,7 @@
   "2c1b72057929c0eb": ["Retirer ", ["item"]],
   "9f93cd2411723c4a": "Appuyez longuement sur un fil. Choisissez « Plus » → « Ajouter au groupe » ou, s’il est déjà groupé, « Plus » → « Groupe ». Les forks et les fils lancés par l’agent rejoignent automatiquement le groupe. Les sous-agents restent à part.",
   "3842b7c563d94e76": "Appuyez longuement sur un fil. Dans « Plus » puis « Organiser » si présent, choisissez « Ajouter au groupe » ou « Déplacer vers le groupe ». Les forks et les fils lancés par l’agent rejoignent automatiquement le groupe. Les sous-agents restent à part.",
+  "01fe224de85435ec": "Sur Mac, clone les nouveaux worktrees depuis une copie en cache dans le dossier PutmanCode home au lieu d’écrire chaque fichier. Utilise le checkout Git normal quand ce n’est pas possible. La désactivation supprime le cache.",
   "3af23dddac08ab85": "Les agents signalent aussi spontanément les problèmes qu'ils rencontrent dans PutmanCode.",
   "c8c52fccfab3ed12": "Jours d’inactivité",
   "bd1801b4c1402c9f": "Les valeurs par défaut de clôture automatique diffèrent",
@@ -13072,9 +13012,6 @@
   "fd51ab16d2e59566": "commandes modifications recherches",
   "e80fbd234b8cb902": "journal de travail",
   "3f9292c8eec80d91": "réponses finales uniquement",
-  "6bf89f76f3c14957": "onglets",
-  "7dfe676a6cb0b4da": "réordonner",
-  "de082c52595ec918": "masquer les onglets",
   "b4c6180d93ec8095": "transcrire sur",
   "72040d29ddaad9b9": "cet appareil",
   "9af34f01e4a7048c": "entrée audio",
@@ -13097,41 +13034,6 @@
   "71f9ecae9e2b676f": "co-auteurs",
   "b97458947ebf9019": "cloner dans des dossiers par hôte",
   "1760c55a7a195c2c": "cache de clonage",
-  "e35396ecf826c594": "Impossible d’importer le contenu partagé",
-  "e081de9587c0d7b0": "Le contenu partagé n’a pas pu être enregistré.",
-  "d7bbfa130e6339e5": "Annuler l’import",
-  "839d8b8e4f0ac4ab": "Impossible d’annuler l’import",
-  "801f4cb6cb615722": "Le contenu partagé n’a pas pu être restauré en toute sécurité.",
-  "96b19f9f77cdd2a1": "Relancer l’import",
-  "3e57ed46943fa383": "Relancer l’annulation",
-  "9d9ddc35066f316b": "Le contenu partagé n’est pas pris en charge par la zone de saisie.",
-  "0fc91263aa1e4422": "Le contenu partagé n’est plus disponible.",
-  "d24ff457f6193230": "Le contenu partagé est déjà réservé pour le brouillon d’un autre projet.",
-  "b29f21f87ffc7fd2": "La réservation du contenu partagé a changé avant de pouvoir être libérée.",
-  "a247e53b9889d3d3": [
-    [
-      "count",
-      "plural",
-      {
-        "one": "Seule la première image partagée a été jointe.",
-        "other": ["Seules les ", ["count"], " premières images partagées ont été jointes."]
-      }
-    ]
-  ],
-  "0bcb2ff59a02b896": [
-    [
-      "count",
-      "plural",
-      {
-        "one": "Seul le premier fichier partagé a été joint.",
-        "other": ["Seuls les ", ["count"], " premiers fichiers partagés ont été joints."]
-      }
-    ]
-  ],
-  "826b09a7a6670d64": "Un fichier partagé n’a pas pu être lu.",
-  "349238065faa8a28": ["La taille de « ", ["name"], " » n’a pas pu être déterminée."],
-  "bcf3678c7b69f65d": "Un élément partagé n’était pas une image prise en charge.",
-  "605b0c558dad1c54": ["« ", ["name"], " » n’est pas un type d’image pris en charge."],
   "06714781700eb884": "Affichage de la sortie du terminal.",
   "a2921f05005996dc": "Terminal natif indisponible. Utilisation de la version texte.",
   "44cf6b259a833938": "Ouvrez le terminal pour démarrer un shell.",
@@ -13376,7 +13278,6 @@
   "355c1fda8a1cc178": "Impossible de mettre la tâche en file d’attente",
   "5ed58f4bd714f5b2": "La tâche n’a pas pu être enregistrée dans la boîte d’envoi.",
   "e5a6480346fec1d3": "Choisissez une branche de base avant de créer un worktree.",
-  "b36dbdd5a03a16ad": "Attendez la fin de l’import du contenu partagé.",
   "e6c73e602ae27cbf": "Ouvre le sélecteur de projet",
   "55c1f1fbda09abfe": ["Projet : ", ["project"]],
   "38b8880647a409b9": "Passe à un nouveau worktree",
@@ -13385,7 +13286,6 @@
   "720e66619feea1db": ["Dépôts dans le nouveau worktree : ", ["selection"]],
   "d9c09b63603efb6d": ["Branche de base : ", ["branch"]],
   "cfda2965d282afc2": ["Branche : ", ["branch"]],
-  "64338d507e708bef": "Le contenu partagé n’est plus dans la boîte de réception. Vous pouvez continuer à modifier ce brouillon de tâche.",
   "c5b11890aa7f406f": "Sur quoi travaille-t-on ?",
   "94b99087ba8d4d56": "Chaque dépôt part de sa propre branche par défaut",
   "f684dce99bd1181e": [
@@ -13399,32 +13299,7 @@
   "3a3930717d8d73b4": "Votre brouillon est enregistré sur cet appareil. Connectez-vous à un environnement pour choisir son premier modèle.",
   "8110118e77641eb1": "Ajoutez un environnement avant de créer une tâche.",
   "bcac0eb9a240997a": "Chargement des projets depuis l’environnement enregistré.",
-  "ead55509946ea5e7": "Choisissez un projet pour ce que vous avez partagé",
-  "993aae06fd910ae5": "Choisissez un projet pour l’image que vous avez partagée",
-  "220234895929e582": "Choisissez un projet pour le fichier que vous avez partagé",
-  "2be7f1602b4bb46c": [
-    [
-      "count",
-      "plural",
-      {
-        "one": "Choisissez un projet pour l’image que vous avez partagée",
-        "other": ["Choisissez un projet pour les ", ["count"], " images que vous avez partagées"]
-      }
-    ]
-  ],
-  "02fa63f2f6e7a6ab": [
-    [
-      "count",
-      "plural",
-      {
-        "one": "Choisissez un projet pour le fichier que vous avez partagé",
-        "other": ["Choisissez un projet pour les ", ["count"], " fichiers que vous avez partagés"]
-      }
-    ]
-  ],
-  "1543e498e4ea156e": "Démarrer une tâche",
   "c8167d85aa7c6334": "Impossible de changer de projet",
-  "37f13f7bf80e0cb6": "La réservation du contenu partagé n’a pas pu être mise à jour.",
   "65981672e5826f72": "Les brouillons enregistrés n’ont pas pu être chargés. Réessayez.",
   "cf13d3cec58613fb": "Aucun projet",
   "f2114d3e53c54952": "Démarrer une tâche sans projet",
@@ -13697,24 +13572,6 @@
   "a30f05c0c2a88f23": ["Échec de la connexion à ", ["environmentLabel"]],
   "0e1985c09057bc8d": [["environmentLabel"], " n’est pas connecté"],
   "62ded9fcbceb5b7b": [["name"], " (invité)"],
-  "e89422a28c0fd585": "Le contenu partagé n’est plus dans la boîte de réception.",
-  "b0a1dc7cdfcb3222": "La prise en charge des pièces jointes par le serveur est encore en cours de chargement.",
-  "d8a3d4a23e206230": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [
-          ["count"],
-          " fichier partagé a été ignoré car ce brouillon a atteint la limite de pièces jointes."
-        ],
-        "other": [
-          ["count"],
-          " fichiers partagés ont été ignorés car ce brouillon a atteint la limite de pièces jointes."
-        ]
-      }
-    ]
-  ],
   "3156e97be5954f86": "Worktree actuel",
   "f7f2709e6c390635": "Impossible de changer de machine",
   "432b9348e3be0d06": "Le serveur n’a pas pu préparer le tri.",
@@ -13760,6 +13617,19 @@
   ],
   "212c7a5ff1b4dcb4": "Réduit les fils clos.",
   "09c38219cc596953": "Développe les fils clos.",
+  "9a15eadc6e5343cf": "Factory",
+  "688625e3fba839e3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " fil Factory"],
+        "other": [["count"], " fils Factory"]
+      }
+    ]
+  ],
+  "4618cc5e470e273c": "Réduit les fils Factory.",
+  "cd8ed74df2da2088": "Développe les fils Factory.",
   "e7de49df44a55333": "Abandonner",
   "4eee0e126aaba815": "Ignorer la notification Réveillé",
   "84efc629c189806a": [["project"], ", a besoin de vous"],
@@ -13807,6 +13677,8 @@
     ]
   ],
   "44cce1ae2a0c6181": "Organiser les fils…",
+  "906d4c997b250a72": "Retirer de Factory",
+  "28c0004e12948c3b": "Marquer comme Factory",
   "e94e473de6830d10": "Groupe",
   "f5abe37d221769d7": "Nouveau groupe…",
   "78b96e6088c4cb45": "Retirer du groupe",
@@ -14296,7 +14168,6 @@
   "76391dcdf7e05ad6": "Enregistrement des fichiers…",
   "8a1f9bbe21d7c3c8": "Précédent",
   "5eb8c8980296dbfb": "Suivant",
-  "49c04875bd65e592": "Ouvrir Lyd",
   "fa68e649ba243d2b": "Impossible de charger le tableau enregistré.",
   "9e381e5b5214c269": "Collez un lien HTTPS de tableau provenant de linear.app.",
   "f33865610ca3181d": "Impossible d’enregistrer le tableau sur cet appareil.",
@@ -14331,6 +14202,7 @@
   "dc7fd27ad6e6f09a": "Métriques de l’hôte indisponibles.",
   "d41a43e031755b99": "Vérification des métriques de l’hôte…",
   "781ee5f2045e9884": "Actualiser les métriques",
+  "77c0f975e83753fb": "Tickets",
   "f86e230035fbc5eb": "Filtrer les tickets",
   "34bb3200495d37ad": "Filtrer les pull requests",
   "51e4c77f8ed218f0": [
@@ -14355,17 +14227,12 @@
     ]
   ],
   "627b14be9aa10437": "L’appareil n’a pas pu enregistrer vos vues. Réessayez.",
-  "2e6d340986340a5d": [["list"], ", changer de liste"],
   "90ad2e9842897efe": "Conversations",
   "f90f0350d232b28f": "Filtrer les fils",
   "f1f93588e6aae8ba": "Options de la liste des fils",
-  "ae2a38475f21d31b": "Toutes les sections sont masquées",
-  "2bd5ef6aa4afc5f4": "Affichez une section pour la rajouter à la navigation.",
-  "32dfb3ede9a2a65f": "Modifier les onglets de navigation",
-  "abea4309fea8f0d0": "Navigation",
   "a7d580b66c9dff55": [["product"], ", ", ["title"]],
-  "d818bb7d6e141dec": "Conversations",
-  "266afba0a5935799": "PR",
+  "894c6b03278ab716": "Brain",
+  "b99c805e7c0781bc": "Tâches",
   "d25bb6870d32fe56": [
     "Démarré",
     " ",
@@ -14406,10 +14273,6 @@
   ],
   "02696cd6db3aca1f": "Tous les environnements connectés",
   "a5e29a3587e3625c": [["project"], " · Archivé"],
-  "5b447cf6a1f6c98e": "Fermer le document légal",
-  "911df238f32f635f": "Ouvrir les documents légaux dans un navigateur externe",
-  "e41992e7a0c790d7": ["Impossible de charger le document : ", ["document"]],
-  "7ea577074766295f": "Ouvrir dans le navigateur",
   "84dd53f770598d36": "Utiliser les valeurs par défaut de l’environnement pour ce projet",
   "0c6a492b49c4667c": ["Gérer ", ["provider"]],
   "bd8c6798c25a4b73": ["Fournisseurs de gestion de versions · ", ["environment"]],

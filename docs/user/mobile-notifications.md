@@ -1,20 +1,25 @@
 # Mobile notifications
 
-Get push alerts, Live Activities, and home-screen widgets on iOS and Android when agents finish, fail, or need your approval or input.
+PutmanCode for Android shows a notification when an agent finishes, fails, or needs your approval or input, even when the app is closed. Tap it to open that chat. Factory chats never alert.
 
-## Prerequisites
+Your own PutmanCode server sends these alerts straight to Firebase Cloud Messaging. There's no hosted relay and no account to sign in to.
 
-- Sign in to **T3 Connect** on both your phone and host machine (direct/Tailscale connections alone do not deliver background push notifications).
-- Enable **Publish agent activity** in **Settings → Sharing & access** on the host.
-- Enable **Device Notifications** in **Settings → Notifications** on mobile (Android requires Android 7.0+ and Google Play services).
+## Server setup (once, by the server owner)
 
-## Live updates and widgets
+- Run PutmanCode desktop Beta 19 or later on the server the phone connects to.
+- Create a Firebase project with an Android app for `com.putmantechnologies.putmancode`, and make sure **Firebase Cloud Messaging API (V1)** is enabled.
+- Create a service-account key that can send messages. Save it as `<state dir>/push/fcm-service-account.json` with permissions `600`, or point `PUTMANCODE_FCM_SERVICE_ACCOUNT_FILE` at it. The server reads it again without a restart.
+- The phone app must be built with the same project's `google-services.json`. The build reads it from `PUTMANCODE_GOOGLE_SERVICES_FILE` or `~/.config/putmancode/google-services.json`. Without it the app builds, but it can't receive notifications.
 
-- **Live progress**: Enable **Live Activity Updates** (iOS), **Agent Live Updates** (Android 16+, check **Live Update Settings** if missing), or **Ongoing Agent Activity** (older Android). Finished results stay visible for up to 15 minutes.
-- **Silent live updates (Android 8+)**: Keep **Ongoing agent activity** on and disable **Agent alerts** in Android system notification settings.
-- **iOS widget**: Add the **Agent Activity** widget to your Home Screen or Lock Screen (refreshes when you open T3; marks unfinished work stale after 10 minutes).
+## On the phone
+
+- The app asks for notification permission the first time it connects to a server.
+- **More → General → Notifications** has the on/off switch, a status line for each server, a link to Android settings if you denied permission, and **Send test notification**.
+- The phone registers with every server it connects to and registers again after a reconnect. Turning the switch off unregisters it.
 
 ## Notes
 
-- Ordinary alerts are muted while the mobile app is in the foreground, though viewing a thread on another device does not silence your phone.
-- Force-stopping T3 Code in Android system Settings pauses push delivery until you reopen the app.
+- While the app is open, alerts show as a banner, except for the chat already on screen.
+- iOS doesn't get notifications yet.
+- Force-stopping PutmanCode in Android settings pauses notifications until you open the app again.
+- If you move the server to another machine, copy `<state dir>/push/`. It holds the Firebase key and the list of registered phones.

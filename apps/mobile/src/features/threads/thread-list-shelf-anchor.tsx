@@ -25,7 +25,8 @@ function isShelfHeaderItem(item: { readonly type: string }): boolean {
   return (
     item.type === "v2-working-shelf" ||
     item.type === "v2-snoozed-shelf" ||
-    item.type === "v2-settled-shelf"
+    item.type === "v2-settled-shelf" ||
+    item.type === "v2-factory-shelf"
   );
 }
 

@@ -84,6 +84,7 @@ import {
   ThreadListV2GroupHeader,
   ThreadListV2PendingRow,
   ThreadListV2Row,
+  ThreadListV2FactoryShelfHeader,
   ThreadListV2SettledShelfHeader,
   ThreadListV2ShowMoreRow,
   ThreadListV2SnoozedShelfHeader,
@@ -118,7 +119,6 @@ import {
 import { createSwipeRowActivation } from "./swipe-row-activation";
 import { SwipeableScrollGateProvider, useSwipeableScrollGate } from "./thread-swipe-actions";
 import { FabTopContext, useFabScroll } from "./FabScrollContext";
-import { useAndroidFloatingTabs } from "../settings/appearance/AppearancePreferencesProvider";
 import { holdLaunchSplashForHomeRows, settleLaunchSplashHomeRows } from "./home-launch-splash";
 import {
   useWorkspaceTabControls,
@@ -174,6 +174,10 @@ interface HomeScreenProps {
   readonly onPinThread: (thread: EnvironmentThreadShell) => Promise<boolean>;
   readonly onUnpinThread: (thread: EnvironmentThreadShell) => Promise<boolean>;
   readonly onSetThreadAutoSettle: (
+    thread: EnvironmentThreadShell,
+    enabled: boolean,
+  ) => Promise<boolean>;
+  readonly onSetThreadFactory: (
     thread: EnvironmentThreadShell,
     enabled: boolean,
   ) => Promise<boolean>;
@@ -279,7 +283,6 @@ export function HomeScreen(props: HomeScreenProps) {
   const contentTopInset = useContentTopInset();
   const emptyTopInset = useWorkspaceListEmptyTopInset();
   const fabTop = use(FabTopContext);
-  const floatingTabsEnabled = useAndroidFloatingTabs();
   const screenMetrics = useNativeLayoutMetrics();
   const contentSideInsets = usesNativeWorkspaceColumns
     ? (columnMetrics ?? screenMetrics)?.safeArea
@@ -454,6 +457,7 @@ export function HomeScreen(props: HomeScreenProps) {
   const handleMoveThread = props.onMoveThread;
   const handleUnpinThread = props.onUnpinThread;
   const handleSetThreadAutoSettle = props.onSetThreadAutoSettle;
+  const handleSetThreadFactory = props.onSetThreadFactory;
   const handleRegenerateThreadTitle = props.onRegenerateThreadTitle;
   const handleRenameThread = props.onRenameThread;
   const handleDeleteThread = props.onDeleteThread;
@@ -472,6 +476,7 @@ export function HomeScreen(props: HomeScreenProps) {
     setSettledVisibleCount((count) => count + THREAD_LIST_V2_SETTLED_PAGE_COUNT);
   const {
     loaded: shelfPreferencesLoaded,
+    factoryShelfExpanded,
     settledShelfExpanded,
     snoozedShelfExpanded,
     workingShelfEnabled,
@@ -480,6 +485,7 @@ export function HomeScreen(props: HomeScreenProps) {
     collapsedProjectFolderKeys,
     toggledGroupKeys,
     toggleThreadGroup,
+    toggleFactoryShelf,
     toggleSettledShelf,
     toggleSnoozedShelf,
     toggleWorkingShelf,
@@ -511,6 +517,7 @@ export function HomeScreen(props: HomeScreenProps) {
     snoozePresetsByEnvironmentId,
     pinningEnvironmentIds,
     autoSettleOptOutEnvironmentIds,
+    factoryEnvironmentIds,
     pinReorderEnvironmentIds,
     activeReorderEnvironmentIds,
     titleRegenerationEnvironmentIds,
@@ -550,6 +557,7 @@ export function HomeScreen(props: HomeScreenProps) {
     projectFolders,
     snoozedShelfExpanded,
     settledShelfExpanded,
+    factoryShelfExpanded,
     selectedThreadKey,
     toggledGroupKeys,
   });
@@ -608,11 +616,7 @@ export function HomeScreen(props: HomeScreenProps) {
         (threadListV2Layout.projectFolders?.length ?? 0) > 0));
   const listPaddingBottom = Math.max(
     noticeClearance,
-    Platform.OS === "ios"
-      ? iosBottomClearance
-      : floatingTabsEnabled && workspace
-        ? workspace.bottomClearance
-        : Math.max(insets.bottom, 16, (fabTop ?? 0) + 12),
+    Platform.OS === "ios" ? iosBottomClearance : Math.max(insets.bottom, 16, (fabTop ?? 0) + 12),
   );
   const listMounted = hasAnyThreads && (Platform.OS !== "android" || threadListV2Items.length > 0);
   // Android unmounts the list for an empty search. A remount measures rows afresh, so a pixel
@@ -763,6 +767,27 @@ export function HomeScreen(props: HomeScreenProps) {
         />
       );
     }
+    if (item.type === "v2-show-more") {
+      return (
+        <ThreadListV2ShowMoreRow
+          pane={sidebarSurface ? "sidebar" : "screen"}
+          hiddenCount={item.hiddenCount}
+          {...(item.state === undefined ? {} : { state: item.state })}
+          onPress={() => showMoreOlderSettled(olderSettledShelf, showMoreSettled)}
+        />
+      );
+    }
+    if (item.type === "v2-factory-shelf") {
+      return (
+        <ThreadListV2FactoryShelfHeader
+          count={item.count}
+          disabled={item.disabled}
+          expanded={item.expanded}
+          onToggle={toggleFactoryShelf}
+          pane={sidebarSurface ? "sidebar" : "screen"}
+        />
+      );
+    }
     const thread = item.item.thread;
     const threadKey = scopedThreadKey(thread.environmentId, thread.id);
     const rowPermissions =
@@ -839,7 +864,9 @@ export function HomeScreen(props: HomeScreenProps) {
         snoozePresets={snoozePresetsByEnvironmentId.get(thread.environmentId)}
         pinningSupported={pinningEnvironmentIds.has(thread.environmentId)}
         autoSettleOptOutSupported={autoSettleOptOutEnvironmentIds.has(thread.environmentId)}
-        reorderSupported={item.reorderSupported}
+        factorySupported={factoryEnvironmentIds.has(thread.environmentId)}
+        // Factory rows sit outside the pinned and active order.
+        reorderSupported={item.reorderSupported && thread.factoryAt == null}
         canMoveUp={item.canMoveUp}
         canMoveDown={item.canMoveDown}
         onSnoozeThread={handleSnoozeThread}
@@ -848,6 +875,7 @@ export function HomeScreen(props: HomeScreenProps) {
         onPinThread={handlePinThread}
         onUnpinThread={handleUnpinThread}
         onSetThreadAutoSettle={handleSetThreadAutoSettle}
+        onSetThreadFactory={handleSetThreadFactory}
         onMoveThread={handleMoveThread}
         onSwipeableClose={handleSwipeableClose}
         onSwipeableWillOpen={handleSwipeableWillOpen}
@@ -872,6 +900,7 @@ export function HomeScreen(props: HomeScreenProps) {
     snoozeEnvironmentIds,
     pinningEnvironmentIds,
     autoSettleOptOutEnvironmentIds,
+    factoryEnvironmentIds,
     titleRegenerationEnvironmentIds,
     snoozePresetsByEnvironmentId,
     rowPermissionsByEnvironmentId,
@@ -1083,20 +1112,6 @@ export function HomeScreen(props: HomeScreenProps) {
                 ListHeaderComponent={v2ListHeader}
                 // Lifted above the rows so an iOS filter menu's dismissal morph is not covered.
                 ListHeaderComponentStyle={{ zIndex: 1 }}
-                ListFooterComponent={
-                  settledShelfExpanded && threadListV2Layout.hiddenSettledCount > 0 ? (
-                    <ThreadListV2ShowMoreRow
-                      pane={sidebarSurface ? "sidebar" : "screen"}
-                      hiddenCount={threadListV2Layout.hiddenSettledCount}
-                      {...(olderSettledShelf.loading
-                        ? { state: "loading" as const }
-                        : olderSettledShelf.failed
-                          ? { state: "failed" as const }
-                          : {})}
-                      onPress={() => showMoreOlderSettled(olderSettledShelf, showMoreSettled)}
-                    />
-                  ) : null
-                }
                 ListEmptyComponent={v2ListEmpty}
                 style={{ flex: 1 }}
                 automaticallyAdjustsScrollIndicatorInsets={Platform.OS === "ios"}

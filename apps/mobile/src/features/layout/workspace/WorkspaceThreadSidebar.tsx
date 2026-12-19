@@ -42,7 +42,7 @@ function selectedThreadKey(state: { readonly index: number; readonly routes: rea
 }
 
 /** The thread list in the workspace's sidebar column. */
-export function WorkspaceThreadSidebar({ railWidth = 0 }: { railWidth?: number } = {}) {
+export function WorkspaceThreadSidebar() {
   const navigation = useNavigation();
   const { layout, setPrimarySidebarSearchQuery, revealPrimarySidebar, openWorkspaceTab } =
     useAdaptiveWorkspaceLayout();
@@ -57,7 +57,7 @@ export function WorkspaceThreadSidebar({ railWidth = 0 }: { railWidth?: number }
   const tabActive = use(NativeWorkspaceTabActivityContext)?.active ?? true;
   return (
     <ThreadNavigationSidebar
-      width={Math.max(0, (layout.listPaneWidth ?? 0) - railWidth)}
+      width={Math.max(0, layout.listPaneWidth ?? 0)}
       visible={panes.primarySidebarVisible && tabActive}
       onRequestVisibility={revealPrimarySidebar}
       selectedThreadKey={selectedThread}

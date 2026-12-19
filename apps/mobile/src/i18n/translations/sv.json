@@ -4816,7 +4816,7 @@
     ["organization"],
     " tillåter inte anslutning från andra enheter."
   ],
-  "9f63780fba436eaf": ["Policyn för ", ["organization"], " tillåter inte T3 Connect."],
+  "7eeedcf537ae25b0": ["Policyn för ", ["organization"], " tillåter inte PutmanCode Connect."],
   "ce3cd163937e0408": ["Policyn för ", ["organization"], " tillåter inte webhook-uppgifter."],
   "dd55ffa14363ed2b": [
     "Policyn för ",
@@ -7462,9 +7462,9 @@
   "01072a167f10eb08": "Komprimerar…",
   "cd7b04b6cf312a8e": "Komprimerades automatiskt innan cachen gick ut",
   "29996e99c60908c9": "Kontexten komprimerades före sändning",
-  "b4dc01021faf4127": "Länka den här miljön till T3 Connect för en publik URL.",
-  "c197c95f5ed66584": "Bara den här datorn kan anropa den här adressen. Länka T3 Connect för en publik URL.",
-  "656bc2938fa43ab7": "Fungerar där den här miljöns adress kan nås, till exempel via Tailscale eller din egen proxy. Länka T3 Connect för en publik URL.",
+  "9aaa4b5c5efc3852": "Länka den här miljön till PutmanCode Connect för en publik URL.",
+  "f0a4ab3c5a7cf1a0": "Bara den här datorn kan anropa den här adressen. Länka PutmanCode Connect för en publik URL.",
+  "53b1650bfb832ed8": "Fungerar där den här miljöns adress kan nås, till exempel via Tailscale eller din egen proxy. Länka PutmanCode Connect för en publik URL.",
   "50bf2c8a1914d74d": "Inte längre registrerat på den här servern",
   "ff740b9a85183f7a": "Körs som en del av andra arbetsflöden",
   "3a22d6e521b377c5": "Startas manuellt",
@@ -7500,7 +7500,7 @@
   ],
   "f2364cf2e915fb11": "Kunde inte skapa auktoriseringsbeviset för websocket.",
   "fa218ed09d743bea": "Din molninloggning har ändrats. Logga in igen för att auktorisera miljön.",
-  "b333695edbedd54d": "Väntar på att inloggningen till T3 Connect ska laddas.",
+  "7f47f492ebb0842c": "Väntar på att inloggningen till PutmanCode Connect ska laddas.",
   "84d2e00915e85ac4": "Kunde inte skapa miljöns auktoriseringsbevis.",
   "bb92b468263bf828": "Kunde inte läsa in miljöns auktoriseringsnyckel.",
   "10a08bee0ec77b65": "Tidsgränsen nåddes när miljöns autentiseringsuppgift skulle förnyas.",
@@ -7515,19 +7515,19 @@
     " för att ansluta."
   ],
   "061db4286660c980": "Den här enheten är offline",
-  "7ada273df5553bca": "Den här enheten läser fortfarande in sin T3 Connect-inloggning",
+  "579b6a086f18a70b": "Den här enheten läser fortfarande in sin PutmanCode Connect-inloggning",
   "bc1e9f13486ec3a5": [["host"], " väntar på att någon ska godkänna den här enheten"],
   "013f35a0fb86d0b5": [["host"], " kör en äldre PutmanCode"],
   "1264a8595d7f54c0": "Den här enhetens klocka går fel",
   "4b3c32488aeb6888": ["Den här enhetens session på ", ["host"], " har gått ut"],
   "4f999b756625e3c9": ["Den här enhetens åtkomst till ", ["host"], " har återkallats"],
   "c4a298414ad64cf7": ["PutmanCode på ", ["host"], " tog inte emot den här enhetens inloggning"],
-  "96b19540d3b0d48b": "T3 Connect avvisade den här enhetens inloggningsbevis",
+  "51587dc4a2ee4c6c": "PutmanCode Connect avvisade den här enhetens inloggningsbevis",
   "6336ea5230f7ad7e": ["PutmanCode på ", ["host"], " avvisade den här enhetens inloggningsbevis"],
-  "7f1fbbeca06af652": [["host"], " är inte länkad till ditt T3 Connect-konto"],
-  "a74cb03733de05dd": "T3 Connect returnerade ett fel",
+  "b0a6c484cfd04562": [["host"], " är inte länkad till ditt PutmanCode Connect-konto"],
+  "6ce069b5f1f7fe00": "PutmanCode Connect returnerade ett fel",
   "9cb566bb725d2984": ["Tunneln för ", ["host"], " håller fortfarande på att konfigureras"],
-  "57dea97fc7fb406f": ["T3 Connect är inte aktiverat för ", ["host"]],
+  "1777d3eb00b2cc4f": ["PutmanCode Connect är inte aktiverat för ", ["host"]],
   "ec84381209552a7a": ["Tunneln för ", ["host"], " är offline"],
   "31ddca16fb2e09dc": ["Tunneln fungerar, men PutmanCode på ", ["host"], " svarade inte"],
   "aba74ff0a6c82843": ["PutmanCode på ", ["host"], " skickade ett oväntat svar"],
@@ -7536,17 +7536,17 @@
   "89afd6fd3f7e1da0": ["Tunneln för ", ["host"], " nekade anslutningen"],
   "b55a208cde6310e5": [["host"], " svarade inte i tid"],
   "0e7c41f9168ff3d4": "Den här enheten kunde inte förbereda anslutningen",
-  "232d79ff914c910d": "T3 Connect godtog inte den här enhetens inloggning",
-  "c987a6d0235cc6c4": "Den här enheten når inte T3 Connect",
+  "4564e2cb34a37aae": "PutmanCode Connect godtog inte den här enhetens inloggning",
+  "8b605c6f8b124aa2": "Den här enheten når inte PutmanCode Connect",
   "8f820ec6dbabefd2": ["Den här enheten når inte tunneln för ", ["host"]],
-  "5ec39810fe974f5c": ["T3 Connect kunde inte nå tunneln för ", ["host"]],
+  "7e6722aaa82703ed": ["PutmanCode Connect kunde inte nå tunneln för ", ["host"]],
   "99764ff16fb386f2": ["Den här enheten har inte behörighet att komma åt ", ["host"]],
   "11c1b4d4faf7ae96": ["PutmanCode på ", ["host"], " godtog inte den här enheten"],
   "cc3b83e36d22a936": ["PutmanCode på ", ["host"], " svarade inte"],
-  "bb54c41bcdcd711b": [
-    "Öppna Inställningar > Delning och åtkomst på ",
+  "503927586a4a220d": [
+    "Kontrollera Inställningar > Delning och åtkomst på ",
     ["host"],
-    " eller kör `t3 connect status`."
+    " eller kör `putmancode connect status`."
   ],
   "9c49ad54ccf137a6": "Anslut den här enheten till internet. PutmanCode återansluter av sig själv.",
   "864941144ad816cc": "Vänta en stund. PutmanCode försöker igen av sig själv.",
@@ -7563,8 +7563,8 @@
     ["host"],
     " och godkänn den här enheten."
   ],
-  "f3e316ff9ac84c8f": [
-    "Eller kör `t3 auth connect-device approve ",
+  "c9a3699a197b4807": [
+    "Eller kör `putmancode auth connect-device approve ",
     ["code"],
     "` på ",
     ["host"],
@@ -7576,10 +7576,10 @@
     ["host"],
     " och försök sedan igen."
   ],
-  "f121312ffb55e385": [
+  "1d2e5687c909f64a": [
     "Den här enhetens session på ",
     ["host"],
-    " har gått ut. Försök igen, eller logga ut från T3 Connect och logga in igen."
+    " har gått ut. Försök igen, eller logga ut från PutmanCode Connect och logga in igen."
   ],
   "296de0abdaad2844": [
     "Den här enhetens session på ",
@@ -7602,7 +7602,7 @@
     ["host"],
     "."
   ],
-  "2e7dc4607c528a79": "Försök igen. Om det fortsätter att misslyckas, logga ut från T3 Connect och logga in igen.",
+  "da2a08298886b364": "Försök igen. Om det fortsätter att misslyckas, logga ut från PutmanCode Connect och logga in igen.",
   "16c7db717f07a9cc": [
     "Kontrollera om en omvänd proxy framför ",
     ["host"],
@@ -7615,11 +7615,11 @@
     ["host"],
     ", eller parkoppla den här enheten igen."
   ],
-  "959db46811a67482": "Kontrollera att den här enheten är inloggad på samma T3 Connect-konto som värden.",
-  "08623649139481e8": [
+  "a901c51f01f79554": "Kontrollera att den här enheten är inloggad på samma PutmanCode Connect-konto som värden.",
+  "df3b592ee315caf2": [
     "Öppna Inställningar > Delning och åtkomst på ",
     ["host"],
-    " och aktivera T3 Connect."
+    " och aktivera PutmanCode Connect."
   ],
   "c55575b0bc3afc82": "Vänta en minut. PutmanCode försöker igen av sig själv.",
   "ec35ee8622b2ea1a": "Vänta några minuter. PutmanCode försöker igen av sig själv.",
@@ -7638,15 +7638,15 @@
     ["host"],
     " från den här enheten och lägg till den igen."
   ],
-  "a300aff809415eee": "Logga ut från T3 Connect och logga in igen.",
+  "17a49dac83ea8d1d": "Logga ut från PutmanCode Connect och logga in igen.",
   "e074b845dd506894": "Kontrollera den här enhetens internetanslutning.",
-  "886730f4461ac81a": "Ett VPN, en brandvägg eller en annonsblockerare på den här enheten kan blockera T3 Connect.",
+  "36ada7c2c06e1022": "Ett VPN, en brandvägg eller en annonsblockerare på den här enheten kan blockera PutmanCode Connect.",
   "78e71c35396e1200": "Ett VPN, en brandvägg eller ett DNS-filter på den här enheten kan blockera tunneln.",
   "1a91e028fcc66d25": "Prova ett annat nätverk eller lägg till en direkt rutt, till exempel en Tailscale-adress.",
-  "cfce15ec99663778": [
+  "e87df319a6ca8abf": [
     "Den här enhetens inloggning till ",
     ["host"],
-    " ger inte den åtkomst som krävs. Försök igen, eller logga ut från T3 Connect och logga in igen."
+    " ger inte den åtkomst som krävs. Försök igen, eller logga ut från PutmanCode Connect och logga in igen."
   ],
   "be9c037310085460": [
     "Den här enhetens inloggning till ",
@@ -7655,10 +7655,10 @@
     ["host"],
     " som ger de behörigheter som behövs."
   ],
-  "e1e87421edfed8c8": [
+  "60c70b789d6a89d4": [
     "PutmanCode på ",
     ["host"],
-    " godtog inte den här enhetens inloggning. Försök igen, eller logga ut från T3 Connect och logga in igen."
+    " godtog inte den här enhetens inloggning. Försök igen, eller logga ut från PutmanCode Connect och logga in igen."
   ],
   "a13e24621d73dee1": [
     "Den här enhetens inloggning till ",
@@ -7754,15 +7754,15 @@
   "d6cc08524015978e": "Väntar på godkännande",
   "1519e7e4a83d00bb": "Det gick inte att ansluta. Återansluter...",
   "227ff8ffd1868993": "Den här servern kör en äldre körmiljö utan Lyd och Second Brain",
-  "107d958cb10392cf": [
-    "PutmanCode publicerar sin egen server bara för glibc-Linux, så SSH-värdar med macOS eller musl-Linux kör T3 Code ",
+  "1ea505727d481900": [
+    "PutmanCode publicerar sin egen server bara för Linux med glibc, så SSH-värdar med macOS eller Linux med musl kör upstream-servern med öppen källkod ",
     ["version"],
-    " från upstream."
+    "."
   ],
-  "b8d7ec92ca7b4958": [
-    "Den kör T3 Code ",
+  "ac146cfebccc9d3f": [
+    "Den kör upstream-servern med öppen källkod ",
     ["version"],
-    " från upstream i stället för en PutmanCode-server."
+    " i stället för en PutmanCode-server."
   ],
   "279a88b41264b2ee": "Inställningar för routning av pull requests är inte tillgängliga i den här klienten.",
   "6321741d2a855181": "Den här miljön har ingen sparad anslutningsslutpunkt.",
@@ -7810,7 +7810,7 @@
   "4f334daae8d6f5fd": "Den här webbläsaren kan inte ta emot enhetens WebRTC-ström.",
   "f1b60a28c714227b": "Den här webbläsaren kan inte avkoda Android-strömmen (WebCodecs är inte tillgängligt).",
   "65dacd78e64ee408": "Den här webbläsaren kan inte avkoda enhetens ström (WebCodecs är inte tillgängligt).",
-  "d3136d981487784d": "Din DNS eller brandvägg kanske blockerar T3 Connect. Prova ett annat nätverk, till exempel ett annat wifi eller mobildata.",
+  "0514332182988925": "Din DNS eller brandvägg kanske blockerar PutmanCode Connect. Prova ett annat nätverk, till exempel ett annat wifi eller mobildata.",
   "6fe2a1d2cdd2b639": "Den kan vara överbelastad, i viloläge eller utanför nätverket.",
   "94bf1f38fc8b649e": [["host"], " bekräftade inte meddelandet inom 60 sekunder."],
   "43f8b64a91308514": "Git-URL",
@@ -7845,9 +7845,9 @@
   "c0f95819f7b40c4a": "Reläet avvisade den autentiserade begäran.",
   "d97bd3895f42af39": "Reläet avvisade ett utgånget bevis för miljölänken.",
   "ef1c3cc4ca798ef0": ["Reläet avvisade beviset för miljölänken (", ["reason"], ")."],
-  "f1d9007e232392b0": "Reläet har ingen aktiv länk för den här miljön. Om den avregistrerades från T3 Connect, länka den igen på den datorn.",
-  "8589743dd6d95593": "Miljöns T3 Connect-tunnel håller fortfarande på att konfigureras.",
-  "7ce2293d65777d54": "Den här miljön är bara länkad för att publicera agentaktivitet, så den kan inte ta emot anslutningar. Öppna Inställningar > Delning och åtkomst på den datorn och aktivera T3 Connect.",
+  "fa7d02d4fa34c7b2": "Reläet har ingen aktiv länk för den här miljön. Om den avregistrerades från PutmanCode Connect, länka den igen på den datorn.",
+  "e72e34812a0e9c84": "Miljöns PutmanCode Connect-tunnel håller fortfarande på att konfigureras.",
+  "791f0216fe800330": "Den här miljön är bara länkad för att publicera agentaktivitet, så den kan inte ta emot anslutningar. Öppna Inställningar > Delning och åtkomst på den datorn och aktivera PutmanCode Connect.",
   "0185144978496216": ["Reläet avvisade miljöns anslutningsbegäran (", ["reason"], ")."],
   "7862e9408c2e2094": "Reläet avvisade miljöns anslutningsbegäran.",
   "a7ae4d73f8f95762": ["Reläet kunde inte nå miljöns slutpunkt (", ["reason"], ")."],
@@ -7861,10 +7861,10 @@
     "."
   ],
   "0eb6b4d6d8d550e8": ["Reläet kan inte etablera den hanterade slutpunkten (", ["reason"], ")."],
-  "9d908d3bc33e3492": [
+  "7f5b3675733c7313": [
     "Reläet nekade länken: kontot har redan sitt maximala antal på ",
     ["maxTunnels"],
-    " hanterade tunnlar. Ta bort länken till en miljö, eller länka ett betalt T3 Chat-konto i kontoinställningarna för T3 Connect på webben eller i skrivbordsappen. Pro höjer standardgränsen till ",
+    " hanterade tunnlar. Ta bort länken till en miljö eller länka en betald chattprenumeration i kontoinställningarna för PutmanCode Connect på webben eller i skrivbordsappen. Pro höjer standardgränsen till ",
     ["pro"],
     " och Premier till ",
     ["premier"],
@@ -7890,7 +7890,7 @@
   "95690dfe04bff138": ["Reläet råkade ut för ett internt fel (", ["reason"], ")."],
   "451052f59781a678": "Reläet fick timeout innan begäran var klar (HTTP 504). Försök igen om några minuter. Om det fortsätter att misslyckas, kopiera spårnings-ID:t när du rapporterar det.",
   "cd1b7f7fe4209f60": ["Reläet returnerade en oväntad HTTP ", ["status"], "."],
-  "09041ad754883f30": "Har varit offline ett tag, så dess T3 Connect-tunnel togs bort. Starta PutmanCode på den datorn och uppdatera till den senaste versionen för att återansluta.",
+  "547b568f1479927c": "Har varit offline ett tag, så dess PutmanCode Connect-tunnel togs bort. Starta PutmanCode på den datorn och uppdatera till den senaste versionen för att återansluta.",
   "2047a3b7ca77f365": "Kunde inte läsa in reläets DPoP-bevisnyckel.",
   "9516251633488486": "Tidsgränsen nåddes vid utbyte av reläets DPoP-åtkomsttoken.",
   "1860144bdea16f13": "Tidsgränsen nåddes vid listning av reläets miljöer.",
@@ -7904,9 +7904,9 @@
   "fb761922741fe1c4": "Tidsgränsen nåddes vid avregistrering av mobil enhet hos reläet.",
   "3f2f592f75954336": "Tidsgränsen nåddes vid registrering av liveaktivitet hos reläet.",
   "0cf612f686bb2491": "Tidsgränsen nåddes för reläets ögonblicksbild av agentaktivitet.",
-  "aac81e62cf8cd19b": "Tidsgränsen nåddes vid uppslag av T3 Chat-länk hos reläet.",
-  "fd16edb8e14be650": "Tidsgränsen nåddes för begäran om T3 Chat-länk hos reläet.",
-  "3757a7e7e6614061": "Tidsgränsen nåddes vid borttagning av T3 Chat-länk hos reläet.",
+  "7bc38f568e832221": "Relays sökning efter chattprenumerationen tog för lång tid.",
+  "84dc07188c282278": "Relays begäran om att länka chattprenumerationen tog för lång tid.",
+  "484c3ce62a684427": "Relays bortkoppling av chattprenumerationen tog för lång tid.",
   "ee5ae0984a30bebf": "Tidsgränsen nåddes när datorbegäranden lästes in.",
   "d9496b9763a7f3b3": "Tidsgränsen nåddes när datorn lades till.",
   "54466884913fc9fd": "Tidsgränsen nåddes när datorn avvisades.",
@@ -7935,12 +7935,12 @@
   "ec24a20f52d9a3a9": "Kunde inte registrera liveaktivitet hos reläet:",
   "3b970dd08cd01ad7": "Kunde inte läsa reläets ögonblicksbild av agentaktivitet.",
   "07e22f29bc10acdc": "Kunde inte läsa reläets ögonblicksbild av agentaktivitet:",
-  "63e5559bcec057a3": "Kunde inte läsa länkat T3 Chat-konto.",
-  "023665709a4a8cce": "Kunde inte läsa länkat T3 Chat-konto:",
-  "95d4efeeb910db27": "Kunde inte starta länkning av T3 Chat.",
-  "2a84feba2a5a0f50": "Kunde inte starta länkning av T3 Chat:",
-  "2574c185a04794cc": "Kunde inte ta bort länken till T3 Chat-kontot.",
-  "9aede2e3f482a399": "Kunde inte ta bort länken till T3 Chat-kontot:",
+  "267626e84baf25a4": "Det gick inte att läsa den länkade chattprenumerationen.",
+  "1667286a5e2b4d67": "Det gick inte att läsa den länkade chattprenumerationen:",
+  "8443095381b5dea3": "Det gick inte att börja länka chattprenumerationen.",
+  "05950a49248af147": "Det gick inte att börja länka chattprenumerationen:",
+  "429607eefba8be5d": "Det gick inte att koppla bort chattprenumerationen.",
+  "4ce81f0df9efeb8b": "Det gick inte att koppla bort chattprenumerationen:",
   "3fee85a44fb6e14e": "Det gick inte att läsa in datorbegäranden.",
   "56aab9a5adf8bd92": "Det gick inte att läsa in datorbegäranden:",
   "64d07c90396d11ae": "Det gick inte att lägga till datorn.",
@@ -7950,15 +7950,15 @@
   "732a89aba392f0e2": "Reläet beviljade oväntade omfång för DPoP-åtkomsttoken.",
   "5f452876d6f22e93": "Kunde inte skapa DPoP-bevis för relätoken.",
   "5ccb5d6ac62fb4c4": "Kunde inte skapa DPoP-bevis för relä-begäran.",
-  "6901989f53524711": "Kunde inte hämta sessionstoken för T3 Connect.",
-  "33a1468c910c1c59": "Tidsgränsen nåddes när sessionstoken för T3 Connect skulle hämtas.",
-  "8d8c6560ae7c6983": "Sessionstoken för T3 Connect är inte tillgänglig.",
-  "5dcd1920bf4390e5": "Logga in på T3 Connect innan du avregistrerar en miljö.",
-  "90eecee7de5a621f": "Logga in på T3 Connect innan du länkar T3 Chat.",
-  "165d0f587b040a74": "Logga in på T3 Connect innan du tar bort länken till T3 Chat.",
-  "92ec6fee3f2afee1": "Logga in på T3 Connect innan du lägger till eller avvisar en dator.",
-  "4ab74e5b04bcbbdb": "Logga in på T3 Connect innan du läser in reläets data.",
-  "f50c2c167df8c59e": "Kunde inte läsa in data från T3 Connect.",
+  "cdd92246231adf41": "Kunde inte hämta sessionstoken för PutmanCode Connect.",
+  "efb7c1079fd51549": "Tidsgränsen nåddes när sessionstoken för PutmanCode Connect skulle hämtas.",
+  "f8ec98391d3ddc8d": "Sessionstoken för PutmanCode Connect är inte tillgänglig.",
+  "e708851ac5d9bccd": "Logga in på PutmanCode Connect innan du avregistrerar en miljö.",
+  "62fd6cecd81ac5e7": "Logga in på PutmanCode Connect innan du länkar en chattprenumeration.",
+  "73020f661726c98e": "Logga in på PutmanCode Connect innan du kopplar bort en chattprenumeration.",
+  "a18aeea2675317c7": "Logga in på PutmanCode Connect innan du lägger till eller avvisar en dator.",
+  "b5153b9ff7b51bfb": "Logga in på PutmanCode Connect innan du läser in reläets data.",
+  "6af17f3731c41365": "Kunde inte läsa in data från PutmanCode Connect.",
   "3d04fa76db44a4c8": ["Den här anslutningen kräver ", ["scope"], "."],
   "849d98121b8e81c5": [["host"], " är inte ansluten."],
   "0521142bfed308ba": [
@@ -8003,7 +8003,7 @@
     ]
   ],
   "5906e2d9c2a37c35": ["”", ["name"], "” överskrider gränsen på ", ["size"], " för bilagor."],
-  "7a852a806bf97a90": "Kunde inte nå den miljön via T3 Connect med det här kontot.",
+  "95c14ddff40db617": "Kunde inte nå den miljön via PutmanCode Connect med det här kontot.",
   "2cab5cc58b8bf952": "Versionerna av enhetsverktygen har inte kontrollerats.",
   "faf9a54c3da0cfa0": "Enhetshubb",
   "dd60f32ec278b01d": "Agentverktyg",
@@ -8022,7 +8022,7 @@
   "805d4132c9755233": "Versionerna har inte kontrollerats. Återanslut värden och kontrollera versionerna.",
   "ee8f10f9673d9aa2": "Uppdatering väntar. Nödvändiga verktyg installeras automatiskt nästa gång de används. Värden behöver nätverksåtkomst; en äldre installation används inte som reserv.",
   "97ecf466ac79272d": "Nödvändiga verktyg installeras automatiskt när de behövs. Att kontrollera versioner installerar eller startar ingenting.",
-  "6f99299bcc321604": "Den här miljöns T3-server väljer versioner av enhetsverktygen för sig själv och sina SSH-värdar. Uppdatera den servern för att få nyare verktygsversioner; att bara uppdatera webbläsaren eller mobilappen uppdaterar inte en fjärrserver.",
+  "b9d0423bdd3ee42a": "Den här miljöns PutmanCode-server väljer versioner av enhetsverktygen för sig själv och sina SSH-värdar. Uppdatera den servern för att få nyare verktygsversioner; att bara uppdatera webbläsaren eller mobilappen uppdaterar inte en fjärrserver.",
   "eb6ece736b73c30b": "Ingen DPoP-signerare finns för att auktorisera miljöbegäran.",
   "1cc3606699b32265": "Kunde inte skapa auktoriseringsbeviset för miljöbegäran.",
   "b99d23b1147d1483": "Ingen auktoriseringstjänst för reläet finns för miljöbegäran.",
@@ -9331,87 +9331,87 @@
       }
     ]
   ],
-  "f07ed192005ff2e7": [
+  "8b92b108a6b6c236": [
     [
       "status",
       "select",
       {
-        "completed": "Skapade T3-trådar",
-        "declined": "Avböjde att skapa T3-trådar",
-        "failed": "Kunde inte skapa T3-trådar",
-        "inProgress": "Skapar T3-trådar",
-        "other": "Skapar T3-trådar",
-        "stopped": "Slutade skapa T3-trådar"
+        "completed": "Skapade PutmanCode-trådar",
+        "declined": "Avböjde att skapa PutmanCode-trådar",
+        "failed": "Kunde inte skapa PutmanCode-trådar",
+        "inProgress": "Skapar PutmanCode-trådar",
+        "other": "Skapar PutmanCode-trådar",
+        "stopped": "Slutade skapa PutmanCode-trådar"
       }
     ]
   ],
-  "8cba2374c6af2325": [
+  "1eaec0678fe6a796": [
     [
       "status",
       "select",
       {
-        "completed": "Startade en T3-tråd",
-        "declined": "Avböjde att starta en T3-tråd",
-        "failed": "Kunde inte starta en T3-tråd",
-        "inProgress": "Startar en T3-tråd",
-        "other": "Startar en T3-tråd",
-        "stopped": "Slutade starta en T3-tråd"
+        "completed": "Startade en PutmanCode-tråd",
+        "declined": "Avböjde att starta en PutmanCode-tråd",
+        "failed": "Kunde inte starta en PutmanCode-tråd",
+        "inProgress": "Startar en PutmanCode-tråd",
+        "other": "Startar en PutmanCode-tråd",
+        "stopped": "Slutade starta en PutmanCode-tråd"
       }
     ]
   ],
-  "7143e444132a8d5a": [
+  "a7c37aeac4f6c76e": [
     [
       "status",
       "select",
       {
-        "completed": "Listade T3-trådar",
-        "declined": "Avböjde att lista T3-trådar",
-        "failed": "Kunde inte lista T3-trådar",
-        "inProgress": "Listar T3-trådar",
-        "other": "Listar T3-trådar",
-        "stopped": "Slutade lista T3-trådar"
+        "completed": "Listade PutmanCode-trådar",
+        "declined": "Avböjde att lista PutmanCode-trådar",
+        "failed": "Kunde inte lista PutmanCode-trådar",
+        "inProgress": "Listar PutmanCode-trådar",
+        "other": "Listar PutmanCode-trådar",
+        "stopped": "Slutade lista PutmanCode-trådar"
       }
     ]
   ],
-  "9361a5a94ab1a281": [
+  "cf4628f66473d4c3": [
     [
       "status",
       "select",
       {
-        "completed": "Läste en T3-tråd",
-        "declined": "Avböjde att läsa en T3-tråd",
-        "failed": "Kunde inte läsa en T3-tråd",
-        "inProgress": "Läser en T3-tråd",
-        "other": "Läser en T3-tråd",
-        "stopped": "Slutade läsa en T3-tråd"
+        "completed": "Läste en PutmanCode-tråd",
+        "declined": "Avböjde att läsa en PutmanCode-tråd",
+        "failed": "Kunde inte läsa en PutmanCode-tråd",
+        "inProgress": "Läser en PutmanCode-tråd",
+        "other": "Läser en PutmanCode-tråd",
+        "stopped": "Slutade läsa en PutmanCode-tråd"
       }
     ]
   ],
-  "6a0a61799496d235": [
+  "d461ac5be2879ec0": [
     [
       "status",
       "select",
       {
-        "completed": "Skickade till en T3-tråd",
-        "declined": "Avböjde att skicka till en T3-tråd",
-        "failed": "Kunde inte skicka till en T3-tråd",
-        "inProgress": "Skickar till en T3-tråd",
-        "other": "Skickar till en T3-tråd",
-        "stopped": "Slutade skicka till en T3-tråd"
+        "completed": "Skickade till en PutmanCode-tråd",
+        "declined": "Avböjde att skicka till en PutmanCode-tråd",
+        "failed": "Kunde inte skicka till en PutmanCode-tråd",
+        "inProgress": "Skickar till en PutmanCode-tråd",
+        "other": "Skickar till en PutmanCode-tråd",
+        "stopped": "Slutade skicka till en PutmanCode-tråd"
       }
     ]
   ],
-  "3632732db1ce1416": [
+  "f87dfe4670c64b63": [
     [
       "status",
       "select",
       {
-        "completed": "Väntade på en T3-tråd",
-        "declined": "Avböjde att vänta på en T3-tråd",
-        "failed": "Kunde inte vänta på en T3-tråd",
-        "inProgress": "Väntar på en T3-tråd",
-        "other": "Väntar på en T3-tråd",
-        "stopped": "Slutade vänta på en T3-tråd"
+        "completed": "Väntade på en PutmanCode-tråd",
+        "declined": "Avböjde att vänta på en PutmanCode-tråd",
+        "failed": "Kunde inte vänta på en PutmanCode-tråd",
+        "inProgress": "Väntar på en PutmanCode-tråd",
+        "other": "Väntar på en PutmanCode-tråd",
+        "stopped": "Slutade vänta på en PutmanCode-tråd"
       }
     ]
   ],
@@ -9443,17 +9443,17 @@
       }
     ]
   ],
-  "0f51af35ebc9e0b0": [
+  "9af864f38baabe94": [
     [
       "status",
       "select",
       {
-        "completed": "Begärde avbrott av en T3-tråd",
-        "declined": "Avböjde att avbryta en T3-tråd",
-        "failed": "Kunde inte avbryta en T3-tråd",
-        "inProgress": "Avbryter en T3-tråd",
-        "other": "Avbryter en T3-tråd",
-        "stopped": "Slutade försöka avbryta en T3-tråd"
+        "completed": "Begärde avbrott av en PutmanCode-tråd",
+        "declined": "Avböjde att avbryta en PutmanCode-tråd",
+        "failed": "Kunde inte avbryta en PutmanCode-tråd",
+        "inProgress": "Avbryter en PutmanCode-tråd",
+        "other": "Avbryter en PutmanCode-tråd",
+        "stopped": "Slutade försöka avbryta en PutmanCode-tråd"
       }
     ]
   ],
@@ -10129,17 +10129,17 @@
       }
     ]
   ],
-  "8b317df13b514c87": [
+  "80d637a7d9c245db": [
     [
       "status",
       "select",
       {
-        "completed": "Uppdaterade T3-trådens metadata",
-        "declined": "Avböjde att uppdatera T3-trådens metadata",
-        "failed": "Kunde inte uppdatera T3-trådens metadata",
-        "inProgress": "Uppdaterar T3-trådens metadata",
-        "other": "Uppdaterar T3-trådens metadata",
-        "stopped": "Slutade uppdatera T3-trådens metadata"
+        "completed": "Uppdaterade PutmanCode-trådens metadata",
+        "declined": "Avböjde att uppdatera PutmanCode-trådens metadata",
+        "failed": "Kunde inte uppdatera PutmanCode-trådens metadata",
+        "inProgress": "Uppdaterar PutmanCode-trådens metadata",
+        "other": "Uppdaterar PutmanCode-trådens metadata",
+        "stopped": "Slutade uppdatera PutmanCode-trådens metadata"
       }
     ]
   ],
@@ -10587,11 +10587,11 @@
   "db5c97ba37b447fc": "Visa relä",
   "ab1791be94df42b5": "Granska anslutningen för det hanterade reläet.",
   "c4753af3e09f2b90": "Hantera relä",
-  "33b60e0f1fb5dd0a": "Ändra reläinställningar eller koppla från T3 Connect.",
+  "f903a854f76d5bb7": "Ändra reläinställningar eller koppla från PutmanCode Connect.",
   "2a8950882ff5bc73": "Personlig Lyd-assistent",
   "f81909bc66e1518d": "Läsa och skicka privata Lyd-meddelanden på det här kontot och hantera dess aviseringar.",
   "131302c65dab486f": "Konfigurera relä (admin)",
-  "e1b7c11173f4c01a": "Konfigurera eller ersätt T3 Connect, inklusive dess betrodda utfärdare av parkopplingsuppgifter.",
+  "054560cc5c8936dc": "Konfigurera eller ersätt PutmanCode Connect, inklusive dess betrodda utfärdare av parkopplingsuppgifter.",
   "b71c623f6b725126": "Anslut till den här miljön för att se den här sessionens behörigheter.",
   "e15223b5e89cdd51": "Den här miljön godtog inte din session. Anslut igen för att försöka på nytt.",
   "599f8a0035749616": "Kunde inte verifiera dina behörigheter. Försöker igen automatiskt.",
@@ -10625,10 +10625,10 @@
   "238038c15fa5ebf3": "Den här länken pekar på en pull request som PutmanCode inte kan läsa.",
   "7e2a2a42f64ae9aa": "Den här länken har ingen prompt.",
   "26cbc636243d2af3": "Den här länken pekar på ett repo som PutmanCode inte kan läsa.",
-  "f6dd82054d2c8b75": [
+  "57d94766874eaca6": [
     "När du stoppar skickar ",
     ["environment"],
-    " inspelningen till OpenRouter. OpenRouter väljer vem som kör din modell. T3 begär att ingen data sparas; ditt OpenRouter-konto kan tillåta lagring av säkerhetsskäl."
+    " inspelningen till OpenRouter. OpenRouter väljer vem som kör din modell. PutmanCode begär att ingen data sparas; ditt OpenRouter-konto kan tillåta lagring av säkerhetsskäl."
   ],
   "3dddfb8a85fbfab9": [
     "När du stoppar skickar ",
@@ -10673,15 +10673,15 @@
   "40c8e225eed10ca7": "Uppdatera en schemalagd uppgift",
   "0e50139ae52e8574": "Ta bort en schemalagd uppgift",
   "426e688beafeafb5": "Be om en hemlighet",
-  "65c6ae1b8c479bd9": "Skapa T3-trådar",
-  "0bf893cf81f4d690": "Starta en T3-tråd",
-  "991645bf3b64de7e": "Lista T3-trådar",
-  "fd3ad10da61be23e": "Läs en T3-tråd",
-  "a4ec28193a956093": "Skicka till en T3-tråd",
-  "aff5dac41c1f2c66": "Vänta på en T3-tråd",
+  "0b13b37c6fee9908": "Skapa PutmanCode-trådar",
+  "17b3544cbe5c53b7": "Starta en PutmanCode-tråd",
+  "c88b45d067a5ae00": "Lista PutmanCode-trådar",
+  "7e2fc039f86ad22b": "Läs en PutmanCode-tråd",
+  "c78bb2213cf0eb4a": "Skicka till en PutmanCode-tråd",
+  "dd2e37a2f6e12f02": "Vänta på en PutmanCode-tråd",
   "6c0f36e93d8e8707": "Stoppa ett arbetsflöde",
   "ad9eee7524568002": "Uppdatera bakgrundsväntan",
-  "19b48fcc52328f1a": "Avbryt en T3-tråd",
+  "96a0e695610456c7": "Avbryt en PutmanCode-tråd",
   "c2df5bdda884d8bc": "Lämna över tråden till en git-worktree",
   "d27ed5407327d529": "Hämta trådens worktree-status",
   "fc504215ae399b8d": "Hämta förhandsvisningswebbläsarens status",
@@ -10728,7 +10728,7 @@
   "b8f026420851a65e": "Sök i trådinnehåll",
   "5f92fd5ae0997594": "Läs trådöverföringar",
   "51dba0dc3fafe4af": "Organisera en tråd",
-  "aabc7679b1936396": "Uppdatera T3-trådens metadata",
+  "27458e9171eba2de": "Uppdatera PutmanCode-trådens metadata",
   "bfe15d7f26aa7012": "Lista arbetsytans grenar",
   "509b376752a0aaac": "Lista förhandsvisningsflikar",
   "289a225a6b746ff3": "Stäng en förhandsvisningsflik",
@@ -10863,6 +10863,7 @@
   "83f1507db48c66df": "återställs nu",
   "39adbae8d6cc5a6e": ["om ", ["duration"]],
   "ef8e07afd76da1f0": ["↻ ", ["duration"]],
+  "6a23e2b2e563f467": "Agentaviseringar",
   "816a5b426cba009e": "Arkiv",
   "16da8b4d8924a6a2": "Chatt",
   "e16a5f04ad34bea6": "Redigera schemalagd uppgift",
@@ -11521,9 +11522,6 @@
   "a1a79b14515e8dba": "Kunde inte läsa in videon. Kontrollera anslutningen och försök igen.",
   "df9802dc2391f80d": "Kunde inte öppna videon",
   "1f38fd1449f594cc": "Videon kunde inte läsas in eller spelas upp. Kontrollera anslutningen, eller tryck och håll på videon för att spara eller dela originalet.",
-  "25d449961765212f": "Kunde inte läsa aviseringsbehörigheter.",
-  "e2609c7786505d7f": "Kunde inte begära aviseringsbehörigheter.",
-  "6a23e2b2e563f467": "Agentaviseringar",
   "8483b7ab8af1d10a": "Alternativ för arkiverade trådar",
   "28c0be74dd5fad3b": "Uppdatera arkiverade trådar",
   "ef5fd3138f95f318": "Kunde inte läsa in alla arkiv",
@@ -11569,13 +11567,6 @@
       "t": "s"
     }
   },
-  "8474a36de9bde05b": "Hjälper PutmanCode-teamet att åtgärda anslutningsproblem. Spårningar innehåller tider, feltyper, ett ID för den här appsessionen och appversionen, aldrig dina trådar, prompter eller din kod. Du kan ändra det under Inställningar > Om PutmanCode > Diagnostik.",
-  "53d86c6c1d6bd54c": "Lägg bara till den om datorn visar den här koden.",
-  "ed5a32eddd489a9d": "Väntar på att datorn ansluter",
-  "60886391b6fa0380": "Nyckeln i begäran matchar inte. Avvisa den.",
-  "303f9e0e53a6ce33": ["Åtgärder för ", ["environment"]],
-  "380ac33a4ff9f22e": "Läser in miljöer",
-  "5db99c0d6e154509": "Anslutningar på den här enheten hanteras i Inställningar.",
   "b5875c7ea9458719": [
     [
       "count",
@@ -11603,55 +11594,13 @@
   "df5bf028621064e9": "Reläets URL är inte konfigurerad.",
   "73aa965230811f18": "Kunde inte läsa in den mobila enhetens id.",
   "aecb67f22b3e24ad": ["Kunde inte läsa in den mobila enhetens id: ", ["detail"]],
+  "30da3cd3e5597bc9": "Vad du kan prova",
   "4bd35765a78a3771": ["Hantera ", ["environment"]],
-  "35d3aee0a3844ea9": ["Ta bort ", ["environment"], " från den här enheten"],
-  "6e83fbbb615c4c51": "Tryck länge för att ta bort från den här enheten",
+  "561f8e3097bf9636": ["Fäll ihop detaljer för ", ["environment"]],
+  "e3bd74271920fc48": ["Fäll ut detaljer för ", ["environment"]],
   "5ad6230195833b32": ["Lossa ", ["environment"]],
   "d386d27d93fd803a": ["Fäst ", ["environment"]],
   "607d719bf7cd6933": ["Aktivera ", ["environment"]],
-  "a35685d9ad9de747": "Läser in länkade molnmiljöer.",
-  "91ca3ba7b2f9d6b6": "Inga ytterligare länkade molnmiljöer.",
-  "a56569c3d9c425f9": [
-    ["device"],
-    " anslöt via ",
-    ["product"],
-    ". Om det inte var du, ta bort den under Inställningar → Åtkomst i PutmanCode på den datorn."
-  ],
-  "88a556c9ea347732": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " enhet"],
-        "other": [["count"], " enheter"]
-      }
-    ],
-    " anslöt via ",
-    ["product"],
-    ". Om det inte var du, ta bort dem under Inställningar → Åtkomst i PutmanCode på den datorn."
-  ],
-  "ca95ee0646d83661": [
-    ["device"],
-    " anslöt via ",
-    ["product"],
-    ". Om det inte var du, ta bort den under Inställningar → Åtkomst i PutmanCode på varje dator."
-  ],
-  "8c22a7d10ec0eb6f": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " enhet"],
-        "other": [["count"], " enheter"]
-      }
-    ],
-    " anslöt via ",
-    ["product"],
-    ". Om det inte var du, ta bort dem under Inställningar → Åtkomst i PutmanCode på varje dator."
-  ],
-  "30da3cd3e5597bc9": "Vad du kan prova",
-  "561f8e3097bf9636": ["Fäll ihop detaljer för ", ["environment"]],
-  "e3bd74271920fc48": ["Fäll ut detaljer för ", ["environment"]],
   "e5d7d7bfda837f88": "Återanslut miljön",
   "c799e4f42463451c": "Ta bort miljön",
   "9eb2dbf6073def42": "Spara",
@@ -11665,7 +11614,6 @@
     ", i dess Inställningar → Delning och åtkomst eller med `t3 auth pairing create`, och ange den här."
   ],
   "5aecefdf7630f733": "Tryck för att skanna",
-  "230a7de3117292db": "Eller använd det hanterade reläet",
   "5883004554464d02": "Stäng miljöer",
   "3f48a92617b7e6ce": "Fästa",
   "f505b62311ba6476": "Andra miljöer",
@@ -11742,7 +11690,6 @@
   "db1e3734340dd332": "Kunde inte spara behörigheten för routning av pull requests",
   "f7b7925a1f069786": "Försök igen innan du lämnar den här skärmen.",
   "126e9cbfa92cec84": "Välj miljöer du litar på för att dela PR-data och använda varandras åtkomst till versionshantering. Aktivera båda miljöerna. Gäller bara den här klienten.",
-  "099277a4acd415fa": "Parkoppla med QR-kod eller adress",
   "98ea6718b81be04d": ["Behörigheterna har ändrats för ", ["environment"]],
   "84e3d9146dd3e79f": "Den här anslutningen använder fortfarande de gamla behörigheterna, så vissa åtgärder kanske inte längre är tillgängliga. Parkoppla igen med en ny länk med de behörigheter du behöver.",
   "c3aeaa45820bf6e8": "Uppfattat",
@@ -11885,6 +11832,9 @@
   "002002033d8524aa": ["”", ["title"], "” tas bort."],
   "1abf6226cbbaa6cb": "Kasta",
   "12a912f709be37d3": "Den väntande uppgiften kunde inte tas bort.",
+  "035511ffe352d1b1": "Det gick inte att uppdatera Factory",
+  "85f739d22efc7f4b": "Den här miljöns server stöder inte Factory-chattar än. Uppdatera servern för att använda dem.",
+  "6442aa8f1ddd37e2": "Chatten kunde inte flyttas till eller från Factory.",
   "6a66deb361123960": "Publicerar kommentar",
   "75a44bdd14d5f8f2": "Kommentera",
   "77a81425efc4d055": "Kommentarens synlighet",
@@ -12408,6 +12358,20 @@
   "f8b4193df470d2e8": "Kunde inte uppdatera visade filer.",
   "67f3bf55b1e3c2b9": "Kunde inte återställa granskningsutkast. Öppna skärmen igen för att försöka på nytt.",
   "c0b63ef11f7acaf9": ["Fråga om #", ["number"]],
+  "e96d7ad927f6ff0b": "Tillåt aviseringar i Android-inställningarna",
+  "d5286a2440982c00": "Din server kan inte skicka aviseringar än",
+  "b447d6cc43e835b5": "På",
+  "87cf68dcccff8b61": "Öppna Android-inställningarna",
+  "caa9a6c08f0483d7": "Skicka testavisering",
+  "8961b16cdb24b330": "Testaviseringen har skickats.",
+  "67aecf0e021e616a": "Testaviseringen skickades inte.",
+  "283d64e35348d0bd": "Dina servrar aviserar den här telefonen när en agent blir klar, misslyckas eller behöver ditt svar. Aviseringar om chatten du har öppen är tysta.",
+  "2ceffc0920565703": "Servern svarade inte.",
+  "705f919a14246b76": "Den här versionen av appen byggdes utan stöd för aviseringar.",
+  "a4ab2532a7bcea08": "Android gav ingen aviseringstoken.",
+  "1461ffc93e878a2f": "Anslut till en server först.",
+  "cb5f51940830d354": "Servern skickade den inte.",
+  "225944b1950da6d2": "aviseringar",
   "96596a9c1cf43dcc": "Det gick inte att läsa upp",
   "728880184d08afe6": [["speed"], "×"],
   "e8390228d598643b": "Läs upp",
@@ -12600,23 +12564,6 @@
   "e53efea34895f488": "Uppdatering klar",
   "e0f68c2e11d6a0a1": "Startar om…",
   "18040c4f55f3b533": "Version",
-  "89607fc089432360": ["Rensa cache för ", ["environment"], "?"],
-  "439396cf73bd66d6": "Detta tar bort offlinetrådar, servermetadata och cachade grenar för den här miljön. Den sparade anslutningen och autentiseringsuppgifterna påverkas inte.",
-  "8c213eeb0e2cd68e": "Rensa cache",
-  "2c12a2c23d8a9c52": "Rensa alla klientcacher?",
-  "e1a3b3c72fc2b1b5": "Detta tar bort offlinedata för alla miljöer. Anslutningar, autentiseringsuppgifter, kontodata och appinställningar påverkas inte.",
-  "8edd95f4b3296668": "Rensa alla cacher",
-  "e71312b4146fa272": "Miljöcacher",
-  "07c08d8848b6b769": ["Rensa ", ["size"]],
-  "3a006fac1ccf309d": "Rensa cacher",
-  "990fbcf67ee6866e": ["Rensa ", ["size"], " cachade data"],
-  "4a9e45a2d7e44691": "Lagringen är inte tillgänglig",
-  "ee234513269da311": "Starta om appen och försök igen.",
-  "5b5ace0d962333ba": "Granskar cachade data…",
-  "256409632e6de6bb": "Inga cachade data",
-  "e29224da859cdcd9": "Poster i offlinecachen visas här när miljöer har använts.",
-  "0f8f21eb6c71c604": "Att rensa cacher tar aldrig bort miljöanslutningar, autentiseringsuppgifter, kontodata eller utseendeinställningar.",
-  "66c6b478f21bc67a": "Klientlagringen är tillfälligt otillgänglig. Försök igen efter att ha startat om appen.",
   "d1ea933de69c01dd": "Uppdatera miljön?",
   "c83f1bb3e7755ff6": [
     "Installera ",
@@ -12661,18 +12608,6 @@
     " när du skickar."
   ],
   "06cd6b2977eca575": "Gäller inmatningsfältet när ett fysiskt tangentbord är anslutet.",
-  "594e7e2af13a8e52": "Telefoner visar de fyra första aktiverade avsnitten; Android-surfplattors sidolist visar alla aktiverade avsnitt. Återstående avsnitt visas överst i Inställningar. Dolda avsnitt visas bara här. Inställningar ligger alltid sist. Sparas på den här enheten.",
-  "e4ae57e5f7524e2b": "Välj länkarna i navigeringen. Inställningar visas alltid. Sparas på den här enheten.",
-  "36c7621ada1896ee": "Navigeringsposter",
-  "d5042c871aa6729a": "Aktiverad",
-  "6e25510bf3a902c4": ["Visa ", ["tab"]],
-  "99d18c196f32dd0e": ["Dölj ", ["tab"]],
-  "93e4cb5e21ff0d3c": ["Flytta upp ", ["tab"]],
-  "4f64e3b547e31a00": ["Flytta ned ", ["tab"]],
-  "2e6a07a7d9171845": ["Aviseringar kräver ", ["product"], " i den här appversionen."],
-  "ef321515d35aa916": "Installera en nyare appversion för att aktivera aviseringar",
-  "a4003c18149ab034": "Agentaviseringar är inte tillgängliga på den här plattformen.",
-  "d54834c9ff78cc32": "Kunde inte stänga av uppdateringar av agentaktivitet.",
   "5446e5374cd0f737": "Sök licenser för öppen källkod",
   "4a80e125de9c47ab": "Rensa paketsökningen",
   "3b9f6d1b64931317": "Öppnar projektets webbplats",
@@ -12740,7 +12675,11 @@
     },
     " på inloggningssidan."
   ],
-  "b10ae6065e6c2f3f": "Inte tillgängligt på den här plattformen",
+  "f5cf8666aba506e1": "Mer",
+  "4a7e05c94d0a2cde": "Från dina ärendehanterare",
+  "66af820abbb9dc4c": "Kostnader och gränser",
+  "f75670800e21a71f": "Personlig assistent",
+  "5778a06b8bb063a2": "Servrar och hälsa",
   "2c4a1f91841daf05": "En tråd, samma konversation",
   "f6073c3a3b8a7b7a": "En tråd, ny session",
   "767c5d67fe1a1da5": [["label"], ", ", ["value"]],
@@ -12844,6 +12783,7 @@
   "2c1b72057929c0eb": ["Ta bort ", ["item"]],
   "9f93cd2411723c4a": "Tryck länge på en tråd. Välj ”Mer” → ”Lägg till i grupp” eller ”Mer” → ”Grupp” om tråden redan ingår i en grupp. Förgreningar och trådar som agenten startar läggs till automatiskt. Subagenter hålls åtskilda.",
   "3842b7c563d94e76": "Tryck länge på en tråd. Öppna ”Mer” och sedan ”Organisera” om det visas. Välj ”Lägg till i grupp” eller ”Flytta till grupp”. Förgreningar och trådar som agenten startar läggs till automatiskt. Subagenter hålls åtskilda.",
+  "01fe224de85435ec": "På en Mac klonas nya worktrees från en utcheckning som cachas i PutmanCode-hemmappen i stället för att varje fil skrivs. Använder Gits vanliga utcheckning när det inte går. Om du stänger av det tas cachen bort.",
   "3af23dddac08ab85": "Agenter rapporterar även problem med PutmanCode som de själva stöter på.",
   "c8c52fccfab3ed12": "Inaktiva dagar",
   "bd1801b4c1402c9f": "Standardvärdena för automatisk markering som klar skiljer sig åt",
@@ -12899,9 +12839,6 @@
   "fd51ab16d2e59566": "kommandon redigeringar sökningar",
   "e80fbd234b8cb902": "arbetslogg",
   "3f9292c8eec80d91": "endast slutliga svar",
-  "6bf89f76f3c14957": "flikar",
-  "7dfe676a6cb0b4da": "ändra ordning",
-  "de082c52595ec918": "dölj flikar",
   "b4c6180d93ec8095": "transkribera på",
   "72040d29ddaad9b9": "den här enheten",
   "9af34f01e4a7048c": "ljudingång",
@@ -12924,41 +12861,6 @@
   "71f9ecae9e2b676f": "medförfattare",
   "b97458947ebf9019": "klona till värdmappar",
   "1760c55a7a195c2c": "klonings-cache",
-  "e35396ecf826c594": "Kunde inte importera delat innehåll",
-  "e081de9587c0d7b0": "Det delade innehållet kunde inte sparas.",
-  "d7bbfa130e6339e5": "Avbryt importen",
-  "839d8b8e4f0ac4ab": "Kunde inte avbryta importen",
-  "801f4cb6cb615722": "Det delade innehållet kunde inte återställas säkert.",
-  "96b19f9f77cdd2a1": "Försök importera igen",
-  "3e57ed46943fa383": "Försök avbryta igen",
-  "9d9ddc35066f316b": "Det delade innehållet stöds inte av inmatningsfältet.",
-  "0fc91263aa1e4422": "Det delade innehållet är inte längre tillgängligt.",
-  "d24ff457f6193230": "Det delade innehållet är redan reserverat för ett annat projektutkast.",
-  "b29f21f87ffc7fd2": "Reservationen av det delade innehållet ändrades innan den kunde släppas.",
-  "a247e53b9889d3d3": [
-    [
-      "count",
-      "plural",
-      {
-        "one": "Bara den första delade bilden bifogades.",
-        "other": ["Bara de första ", ["count"], " delade bilderna bifogades."]
-      }
-    ]
-  ],
-  "0bcb2ff59a02b896": [
-    [
-      "count",
-      "plural",
-      {
-        "one": "Bara den första delade filen bifogades.",
-        "other": ["Bara de första ", ["count"], " delade filerna bifogades."]
-      }
-    ]
-  ],
-  "826b09a7a6670d64": "En delad fil kunde inte läsas.",
-  "349238065faa8a28": ["Storleken på '", ["name"], "' kunde inte fastställas."],
-  "bcf3678c7b69f65d": "Ett delat objekt var inte en bild som stöds.",
-  "605b0c558dad1c54": ["'", ["name"], "' är inte en bildtyp som stöds."],
   "06714781700eb884": "Visar terminalutdata.",
   "a2921f05005996dc": "Den inbyggda terminalen är inte tillgänglig. Använder textreserv.",
   "44cf6b259a833938": "Öppna terminalen för att starta ett skal.",
@@ -13203,7 +13105,6 @@
   "355c1fda8a1cc178": "Kunde inte köa uppgiften",
   "5ed58f4bd714f5b2": "Uppgiften kunde inte sparas i utkorgen.",
   "e5a6480346fec1d3": "Välj en basgren innan du skapar en worktree.",
-  "b36dbdd5a03a16ad": "Vänta tills det delade innehållet har importerats.",
   "e6c73e602ae27cbf": "Öppnar projektväljaren",
   "55c1f1fbda09abfe": ["Projekt: ", ["project"]],
   "38b8880647a409b9": "Byter till en ny worktree",
@@ -13212,7 +13113,6 @@
   "720e66619feea1db": ["Repon i den nya worktreen: ", ["selection"]],
   "d9c09b63603efb6d": ["Basgren: ", ["branch"]],
   "cfda2965d282afc2": ["Gren: ", ["branch"]],
-  "64338d507e708bef": "Det delade innehållet finns inte längre i inkorgen. Du kan fortsätta redigera utkastet till uppgiften.",
   "c5b11890aa7f406f": "Vad ska vi jobba med?",
   "94b99087ba8d4d56": "Varje repo utgår från sin egen standardgren",
   "f684dce99bd1181e": [
@@ -13226,32 +13126,7 @@
   "3a3930717d8d73b4": "Ditt utkast är sparat på den här enheten. Anslut till en miljö för att välja dess första modell.",
   "8110118e77641eb1": "Lägg till en miljö innan du skapar en uppgift.",
   "bcac0eb9a240997a": "Läser in projekt från den sparade miljön.",
-  "ead55509946ea5e7": "Välj ett projekt för det du delade",
-  "993aae06fd910ae5": "Välj ett projekt för bilden du delade",
-  "220234895929e582": "Välj ett projekt för filen du delade",
-  "2be7f1602b4bb46c": [
-    [
-      "count",
-      "plural",
-      {
-        "one": "Välj ett projekt för bilden du delade",
-        "other": ["Välj ett projekt för de ", ["count"], " bilderna du delade"]
-      }
-    ]
-  ],
-  "02fa63f2f6e7a6ab": [
-    [
-      "count",
-      "plural",
-      {
-        "one": "Välj ett projekt för filen du delade",
-        "other": ["Välj ett projekt för de ", ["count"], " filerna du delade"]
-      }
-    ]
-  ],
-  "1543e498e4ea156e": "Starta en uppgift",
   "c8167d85aa7c6334": "Kunde inte byta projekt",
-  "37f13f7bf80e0cb6": "Reservationen av det delade innehållet kunde inte uppdateras.",
   "65981672e5826f72": "Sparade utkast kunde inte läsas in. Försök igen.",
   "cf13d3cec58613fb": "Inget projekt",
   "f2114d3e53c54952": "Starta en uppgift utan projekt",
@@ -13519,21 +13394,6 @@
   "a30f05c0c2a88f23": ["Kunde inte ansluta till ", ["environmentLabel"]],
   "0e1985c09057bc8d": [["environmentLabel"], " är inte ansluten"],
   "62ded9fcbceb5b7b": [["name"], " (gäst)"],
-  "e89422a28c0fd585": "Det delade innehållet finns inte längre i inkorgen.",
-  "b0a1dc7cdfcb3222": "Serverns stöd för bilagor läses fortfarande in.",
-  "d8a3d4a23e206230": [
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " delad fil hoppades över eftersom utkastet nådde gränsen för bilagor."],
-        "other": [
-          ["count"],
-          " delade filer hoppades över eftersom utkastet nådde gränsen för bilagor."
-        ]
-      }
-    ]
-  ],
   "3156e97be5954f86": "Aktuell worktree",
   "f7f2709e6c390635": "Kunde inte byta dator",
   "432b9348e3be0d06": "Servern kunde inte förbereda triage.",
@@ -13579,6 +13439,19 @@
   ],
   "212c7a5ff1b4dcb4": "Fäller ihop de klara trådarna.",
   "09c38219cc596953": "Fäller ut de klara trådarna.",
+  "9a15eadc6e5343cf": "Factory",
+  "688625e3fba839e3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Factory-tråd"],
+        "other": [["count"], " Factory-trådar"]
+      }
+    ]
+  ],
+  "4618cc5e470e273c": "Fäller ihop Factory-trådarna.",
+  "cd8ed74df2da2088": "Fäller ut Factory-trådarna.",
   "e7de49df44a55333": "Kasta",
   "4eee0e126aaba815": "Stäng aviseringen Väckt",
   "84efc629c189806a": [["project"], ", behöver dig"],
@@ -13626,6 +13499,8 @@
     ]
   ],
   "44cce1ae2a0c6181": "Ordna trådar…",
+  "906d4c997b250a72": "Ta bort från Factory",
+  "28c0004e12948c3b": "Markera som Factory",
   "e94e473de6830d10": "Grupp",
   "f5abe37d221769d7": "Ny grupp…",
   "78b96e6088c4cb45": "Ta bort från grupp",
@@ -14111,7 +13986,6 @@
   "76391dcdf7e05ad6": "Sparar filer…",
   "8a1f9bbe21d7c3c8": "Föregående",
   "5eb8c8980296dbfb": "Nästa",
-  "49c04875bd65e592": "Öppna Lyd",
   "fa68e649ba243d2b": "Det gick inte att läsa in den sparade tavlan.",
   "9e381e5b5214c269": "Klistra in en HTTPS-länk till en tavla på linear.app.",
   "f33865610ca3181d": "Det gick inte att spara tavlan på den här enheten.",
@@ -14146,6 +14020,7 @@
   "dc7fd27ad6e6f09a": "Värdens mätvärden är inte tillgängliga.",
   "d41a43e031755b99": "Kontrollerar värdens mätvärden…",
   "781ee5f2045e9884": "Uppdatera mätvärden",
+  "77c0f975e83753fb": "Ärenden",
   "f86e230035fbc5eb": "Filtrera ärenden",
   "34bb3200495d37ad": "Filtrera pull requests",
   "51e4c77f8ed218f0": [
@@ -14170,17 +14045,12 @@
     ]
   ],
   "627b14be9aa10437": "Enheten kunde inte spara dina vyer. Försök igen.",
-  "2e6d340986340a5d": [["list"], ", byt lista"],
   "90ad2e9842897efe": "Trådar",
   "f90f0350d232b28f": "Filtrera trådar",
   "f1f93588e6aae8ba": "Alternativ för trådlistan",
-  "ae2a38475f21d31b": "Alla avsnitt är dolda",
-  "2bd5ef6aa4afc5f4": "Visa ett avsnitt för att lägga tillbaka det i navigeringen.",
-  "32dfb3ede9a2a65f": "Redigera navigeringsflikar",
-  "abea4309fea8f0d0": "Navigering",
   "a7d580b66c9dff55": [["product"], ", ", ["title"]],
-  "d818bb7d6e141dec": "Trådar",
-  "266afba0a5935799": "PR",
+  "894c6b03278ab716": "Brain",
+  "b99c805e7c0781bc": "Uppgifter",
   "d25bb6870d32fe56": [
     "Startad",
     " ",
@@ -14221,10 +14091,6 @@
   ],
   "02696cd6db3aca1f": "Alla anslutna miljöer",
   "a5e29a3587e3625c": [["project"], " · Arkiverat"],
-  "5b447cf6a1f6c98e": "Stäng det juridiska dokumentet",
-  "911df238f32f635f": "Öppna juridiska dokument i extern webbläsare",
-  "e41992e7a0c790d7": ["Kunde inte läsa in ", ["document"]],
-  "7ea577074766295f": "Öppna i webbläsaren",
   "84dd53f770598d36": "Använd miljöns standardvärden för det här projektet",
   "0c6a492b49c4667c": ["Hantera ", ["provider"]],
   "bd8c6798c25a4b73": ["Leverantörer för versionshantering · ", ["environment"]],

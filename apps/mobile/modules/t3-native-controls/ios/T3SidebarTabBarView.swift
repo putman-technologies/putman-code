@@ -112,13 +112,14 @@ final class T3SidebarTabBarView: ExpoView, UITabBarDelegate {
     let iconBundle = Bundle(for: Self.self).url(forResource: "T3NativeControlIcons", withExtension: "bundle").flatMap(Bundle.init(url:))
     let pullRequestIcon = UIImage(named: "pull-request", in: iconBundle, compatibleWith: nil)?.withRenderingMode(.alwaysTemplate)
     let labels = [
-      "threads": "Chats", "pullRequests": "PRs", "issues": "Issues", "workflows": "Workflows",
-      "usage": "Usage", "settings": "Settings",
+      "threads": "Chats", "brain": "Brain", "tasks": "Tasks", "pullRequests": "PRs",
+      "issues": "Issues", "workflows": "Workflows", "usage": "Usage", "settings": "More",
     ]
     let issueIcon = UIImage(named: "issue", in: iconBundle, compatibleWith: nil)?.withRenderingMode(.alwaysTemplate)
     let symbols = [
-      "threads": "text.bubble", "workflows": "point.3.connected.trianglepath.dotted",
-      "usage": "chart.bar.xaxis", "settings": "gearshape",
+      "threads": "text.bubble", "brain": "brain", "tasks": "square.split.2x1",
+      "workflows": "point.3.connected.trianglepath.dotted", "usage": "chart.bar.xaxis",
+      "settings": "ellipsis",
     ]
     for (tab, label) in labels {
       let icon = tab == "pullRequests" ? pullRequestIcon : tab == "issues" ? issueIcon : UIImage(systemName: symbols[tab] ?? "circle")

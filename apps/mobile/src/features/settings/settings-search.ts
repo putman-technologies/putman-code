@@ -2,18 +2,12 @@ import { foldSearchQuery, rankSearchItems, scoreSearchTerms } from "@t3tools/sha
 import { msg, type Msg } from "gt-react-native";
 
 import { m, type MessageResolver } from "../../i18n/messages";
+import { PUSH_SEARCH_TERMS } from "../push-notifications/pushSearchTerms";
 
 import type { SettingsPageTarget } from "./components/settings-page-targets";
 
 /** What each page holds besides its row's label, so search finds a setting by its own name. */
 const SETTINGS_SEARCH_TERMS = {
-  account: [
-    msg({ context: "settings search keyword" })`sign in`,
-    msg({ context: "settings search keyword" })`sign out`,
-    msg({ context: "settings search keyword" })`login`,
-    "clerk",
-    msg({ context: "settings search keyword" })`connect`,
-  ],
   SettingsEnvironments: [
     msg({ context: "settings search keyword" })`servers`,
     msg({ context: "settings search keyword" })`connections`,
@@ -23,12 +17,6 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`linked environments`,
     msg({ context: "settings search keyword" })`link machine`,
     "tailscale",
-  ],
-  SettingsNotifications: [
-    msg({ context: "settings search keyword" })`push`,
-    msg({ context: "settings search keyword" })`alerts`,
-    msg({ context: "settings search keyword" })`live activity`,
-    msg({ context: "settings search keyword" })`agent activity`,
   ],
   SettingsAppearance: [
     msg({ context: "settings search keyword" })`show usage consumed`,
@@ -78,12 +66,6 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`spacer`,
     msg({ context: "settings search keyword" })`hide`,
     msg({ context: "settings search keyword" })`row height`,
-  ],
-  SettingsNavigation: [
-    msg({ context: "settings search keyword" })`tabs`,
-    msg({ context: "settings search keyword" })`tab order`,
-    msg({ context: "settings search keyword" })`reorder`,
-    msg({ context: "settings search keyword" })`hide tabs`,
   ],
   SettingsKeyboard: [
     msg({ context: "settings search keyword" })`return key`,
@@ -135,6 +117,7 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`working section`,
     msg({ context: "settings search keyword" })`new threads`,
     msg({ context: "settings search keyword" })`last project`,
+    ...PUSH_SEARCH_TERMS,
   ],
   SettingsThreads: [
     msg({ context: "settings search keyword" })`new threads`,
@@ -221,14 +204,9 @@ const SETTINGS_SEARCH_TERMS = {
   SettingsAbout: [
     msg({ context: "settings search keyword" })`version`,
     msg({ context: "settings search keyword" })`diagnostics`,
-    msg({ context: "settings search keyword" })`client storage`,
-    msg({ context: "settings search keyword" })`cache`,
-    msg({ context: "settings search keyword" })`legal`,
-    msg({ context: "settings search keyword" })`privacy`,
-    msg({ context: "settings search keyword" })`terms`,
     msg({ context: "settings search keyword" })`open source licenses`,
   ],
-} satisfies Partial<Record<SettingsPageTarget | "account", readonly (string | Msg)[]>>;
+} satisfies Partial<Record<SettingsPageTarget, readonly (string | Msg)[]>>;
 const termsById: ReadonlyMap<string, readonly (string | Msg)[]> = new Map(
   Object.entries(SETTINGS_SEARCH_TERMS),
 );

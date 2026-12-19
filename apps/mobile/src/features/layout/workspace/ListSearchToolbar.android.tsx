@@ -6,8 +6,7 @@ import { AppBar } from "../../../components/ui/AppBar";
 import { appBarMenuItemsFromActions } from "../../../components/ui/menuActionItems";
 import { useHardwareKeyboardCommand } from "../../keyboard/hardwareKeyboardCommands";
 import { WorkspaceConnectionTitle } from "../../home/WorkspaceConnectionTitle";
-import type { SharedSlotTab } from "./navigation-tab-order";
-import { SharedSlotTitle } from "./SharedSlotTitle";
+import { CompactBrandTitle } from "../../../components/CompactBrandTitle";
 import { useWorkspaceTabControls, useWorkspaceTabsSelector } from "./WorkspaceTabsContext";
 import type { PullRequestFilterMenu } from "../../pull-requests/PullRequestListFilters";
 import { openSettings } from "../../settings/settings-navigation";
@@ -15,7 +14,7 @@ import { useOpenPullRequestReference } from "../../pull-requests/useOpenPullRequ
 
 /** Pull request and issue search share the thread list's Android header. */
 export function ListSearchToolbar(props: {
-  readonly tab: SharedSlotTab;
+  readonly tab: "pullRequests" | "issues";
   readonly filters?: PullRequestFilterMenu | null;
   readonly onRequestVisibility?: () => void;
 }) {
@@ -66,7 +65,9 @@ export function ListSearchToolbar(props: {
         <WorkspaceConnectionTitle
           grow
           onPress={() => openSettings(navigation, "SettingsEnvironments")}
-          brand={<SharedSlotTitle tab={section} />}
+          brand={
+            <CompactBrandTitle fit title={section === "issues" ? gt`Issues` : gt`Pull requests`} />
+          }
         />
       }
       search={{

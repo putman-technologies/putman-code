@@ -75,6 +75,7 @@ export function WorkspaceListHeader(props: WorkspaceListHeaderProps) {
         <WorkspaceBrandTitle
           accessibilityLabel={props.accessibilityLabel}
           onOpenEnvironments={props.onOpenEnvironments}
+          title={gt({ context: "navigation tab, list of chat threads" })`Chats`}
         />
       }
       search={{

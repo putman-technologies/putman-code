@@ -211,15 +211,7 @@ export function NewTaskDraftRouteScreen({ route }: StaticScreenProps<NewTaskDraf
           </View>
         </ThreadScreenFallback>
       ) : (
-        <NewTaskDraftScreen
-          initialProjectRef={preparedProjectRef}
-          incomingShareId={
-            Array.isArray(params.incomingShareId)
-              ? params.incomingShareId[0]
-              : params.incomingShareId
-          }
-          draftId={draftId}
-        />
+        <NewTaskDraftScreen initialProjectRef={preparedProjectRef} draftId={draftId} />
       )}
     </>
   );

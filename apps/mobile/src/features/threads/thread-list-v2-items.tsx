@@ -491,6 +491,19 @@ const SHELF_COPY = {
     collapse: msg("Collapses the settled threads."),
     expand: msg("Expands the settled threads."),
   },
+  factory: {
+    label: msg({ context: "thread list section for AI-handled chats" })`Factory`,
+    count: ({ count }: { count: number }) =>
+      msg`${plural(
+        { count },
+        {
+          one: part`${{ count }} factory thread`,
+          other: part`${{ count }} factory threads`,
+        },
+      )}`,
+    collapse: msg("Collapses the factory threads."),
+    expand: msg("Expands the factory threads."),
+  },
 } as const;
 
 function ThreadListV2ShelfHeader(
@@ -550,6 +563,12 @@ export const ThreadListV2SettledShelfHeader = memo(function ThreadListV2SettledS
   props: ThreadListV2ShelfHeaderProps,
 ) {
   return <ThreadListV2ShelfHeader {...props} kind="settled" />;
+});
+
+export const ThreadListV2FactoryShelfHeader = memo(function ThreadListV2FactoryShelfHeader(
+  props: ThreadListV2ShelfHeaderProps,
+) {
+  return <ThreadListV2ShelfHeader {...props} kind="factory" />;
 });
 
 const FOLDER_DOT_CLASS_NAME: Record<ProjectFolderDot, string> = {
@@ -1380,11 +1399,15 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
   readonly onPinThread: (thread: EnvironmentThreadShell) => void;
   readonly onUnpinThread: (thread: EnvironmentThreadShell) => void;
   readonly onSetThreadAutoSettle: (thread: EnvironmentThreadShell, enabled: boolean) => void;
+  /** PutmanCode: marks or unmarks an AI-handled chat; rows without it offer no Factory item. */
+  readonly onSetThreadFactory?: (thread: EnvironmentThreadShell, enabled: boolean) => void;
   readonly settlementSupported: boolean;
   readonly snoozeSupported: boolean;
   readonly snoozePresets: ReadonlyArray<SnoozePresetSetting> | undefined;
   readonly pinningSupported: boolean;
   readonly autoSettleOptOutSupported: boolean;
+  /** The server can mark AI-handled chats, which list under Factory and stay quiet. */
+  readonly factorySupported?: boolean;
   readonly titleRegenerationSupported: boolean;
   readonly canOperateThread: boolean;
   readonly triageOnly: boolean;
@@ -1432,6 +1455,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     onPinThread,
     onUnpinThread,
     onSetThreadAutoSettle,
+    onSetThreadFactory,
     onMoveThread,
     onStartMultiSelect,
     onToggleMultiSelect,
@@ -1634,6 +1658,10 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     (enabled: boolean) => onSetThreadAutoSettle(thread, enabled),
     [onSetThreadAutoSettle, thread],
   );
+  const handleSetFactory = useCallback(
+    (enabled: boolean) => onSetThreadFactory?.(thread, enabled),
+    [onSetThreadFactory, thread],
+  );
   const handleMoveUp = useCallback(() => onMoveThread?.(thread, "up"), [onMoveThread, thread]);
   const handleMoveDown = useCallback(() => onMoveThread?.(thread, "down"), [onMoveThread, thread]);
   const handleArchive = useCallback(() => onArchiveThread(thread), [onArchiveThread, thread]);
@@ -1739,6 +1767,18 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
           ]
         : [],
     [gt, props.autoSettleOptOutSupported, thread.autoSettleDisabledAt],
+  );
+  const isFactory = thread.factoryAt != null;
+  const factoryMenuItems = useMemo<MenuAction[]>(
+    () =>
+      props.factorySupported === true && onSetThreadFactory !== undefined
+        ? [
+            isFactory
+              ? { id: "unfactory", title: gt`Remove from factory`, image: "tray.and.arrow.up" }
+              : { id: "factory", title: gt`Mark as factory`, image: "wrench.and.screwdriver" },
+          ]
+        : [],
+    [gt, isFactory, onSetThreadFactory, props.factorySupported],
   );
   const canTurnIntoProject = canTurnThreadIntoProject(thread);
   const groupMenuItems = useMemo<MenuAction[]>(() => {
@@ -1881,7 +1921,12 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       secondary: groupsUnderMore ? [...secondaryMetaItems, ...groupMenuItems] : secondaryMetaItems,
       handOff: handOffActions,
     };
-    const trailingWithArchive = [...copyActions, ...autoSettleMenuItems, archiveAction];
+    const trailingWithArchive = [
+      ...copyActions,
+      ...autoSettleMenuItems,
+      ...factoryMenuItems,
+      archiveAction,
+    ];
     if (snoozedRow) {
       return layoutThreadListV2RowMenuActions(
         {
@@ -1900,7 +1945,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
           ...shared,
           direct: [archiveAction, ...pinMenuItems, ...quickTail],
           organize: [...organizeBase, ...reorderMenuItems],
-          trailing: copyActions,
+          trailing: [...copyActions, ...factoryMenuItems],
           destructive: [localized(LEGACY_MENU_ACTIONS[1]!)],
         },
         m,
@@ -1949,6 +1994,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     );
   }, [
     autoSettleMenuItems,
+    factoryMenuItems,
     canShareWithGuest,
     canContinueElsewhere,
     canMoveWorkspace,
@@ -1989,6 +2035,8 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       if (nativeEvent.event === "unpin") handleUnpin();
       if (nativeEvent.event === "auto-settle:enabled") handleSetAutoSettle(true);
       if (nativeEvent.event === "auto-settle:disabled") handleSetAutoSettle(false);
+      if (nativeEvent.event === "factory") handleSetFactory(true);
+      if (nativeEvent.event === "unfactory") handleSetFactory(false);
       if (nativeEvent.event === "arrange") appAtomRegistry.set(threadArrangementOpenAtom, true);
       if (nativeEvent.event === "move-up") handleMoveUp();
       if (nativeEvent.event === "move-down") handleMoveDown();
@@ -2072,6 +2120,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
       handleSettle,
       handleSnooze,
       handleSetAutoSettle,
+      handleSetFactory,
       handleUnpin,
       handleUnsettle,
       handleUnsnooze,

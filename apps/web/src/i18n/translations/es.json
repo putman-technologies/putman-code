@@ -35,7 +35,7 @@
     ["organization"],
     " no permite conectarse desde otros dispositivos."
   ],
-  "9f63780fba436eaf": ["La política de ", ["organization"], " no permite T3 Connect."],
+  "7eeedcf537ae25b0": ["La política de ", ["organization"], " no permite PutmanCode Connect."],
   "ce3cd163937e0408": ["La política de ", ["organization"], " no permite tareas de webhook."],
   "dd55ffa14363ed2b": [
     "La política de ",
@@ -2695,9 +2695,9 @@
   "01072a167f10eb08": "Compactando…",
   "cd7b04b6cf312a8e": "Compactado automáticamente antes de que caducara la caché",
   "29996e99c60908c9": "Contexto compactado antes de enviar",
-  "b4dc01021faf4127": "Vincula este entorno a T3 Connect para tener una URL pública.",
-  "c197c95f5ed66584": "Solo este equipo puede llamar a esta dirección. Vincula T3 Connect para tener una URL pública.",
-  "656bc2938fa43ab7": "Funciona donde se pueda acceder a la dirección de este entorno, por ejemplo a través de Tailscale o de tu propio proxy. Vincula T3 Connect para tener una URL pública.",
+  "9aaa4b5c5efc3852": "Vincula este entorno a PutmanCode Connect para tener una URL pública.",
+  "f0a4ab3c5a7cf1a0": "Solo este equipo puede llamar a esta dirección. Vincula PutmanCode Connect para tener una URL pública.",
+  "53b1650bfb832ed8": "Funciona donde se pueda acceder a la dirección de este entorno, por ejemplo a través de Tailscale o de tu propio proxy. Vincula PutmanCode Connect para tener una URL pública.",
   "50bf2c8a1914d74d": "Ya no está registrado en este servidor",
   "ff740b9a85183f7a": "Se ejecuta como parte de otros flujos de trabajo",
   "3a22d6e521b377c5": "Se inicia a mano",
@@ -2735,7 +2735,7 @@
   ],
   "f2364cf2e915fb11": "No se pudo crear la prueba de autorización del websocket.",
   "fa218ed09d743bea": "Tu inicio de sesión en la nube cambió. Vuelve a iniciar sesión para autorizar el entorno.",
-  "b333695edbedd54d": "Esperando a que cargue el inicio de sesión de T3 Connect.",
+  "7f47f492ebb0842c": "Esperando a que cargue el inicio de sesión de PutmanCode Connect.",
   "84d2e00915e85ac4": "No se pudo crear la prueba de autorización del entorno.",
   "bb92b468263bf828": "No se pudo cargar la clave de autorización del entorno.",
   "10a08bee0ec77b65": "Se agotó el tiempo al renovar la credencial del entorno.",
@@ -2750,7 +2750,7 @@
     " para conectarte."
   ],
   "061db4286660c980": "Este dispositivo no tiene conexión",
-  "7ada273df5553bca": "Este dispositivo aún está cargando su inicio de sesión de T3 Connect",
+  "579b6a086f18a70b": "Este dispositivo aún está cargando su inicio de sesión de PutmanCode Connect",
   "bc1e9f13486ec3a5": [["host"], " está esperando a que alguien apruebe este dispositivo"],
   "013f35a0fb86d0b5": [["host"], " ejecuta una versión antigua de PutmanCode"],
   "1264a8595d7f54c0": "El reloj de este dispositivo no está en hora",
@@ -2761,16 +2761,16 @@
     ["host"],
     " no recibió el inicio de sesión de este dispositivo"
   ],
-  "96b19540d3b0d48b": "T3 Connect rechazó la prueba de inicio de sesión de este dispositivo",
+  "51587dc4a2ee4c6c": "PutmanCode Connect rechazó la prueba de inicio de sesión de este dispositivo",
   "6336ea5230f7ad7e": [
     "PutmanCode en ",
     ["host"],
     " rechazó la prueba de inicio de sesión de este dispositivo"
   ],
-  "7f1fbbeca06af652": [["host"], " no está vinculado a tu cuenta de T3 Connect"],
-  "a74cb03733de05dd": "T3 Connect devolvió un error",
+  "b0a6c484cfd04562": [["host"], " no está vinculado a tu cuenta de PutmanCode Connect"],
+  "6ce069b5f1f7fe00": "PutmanCode Connect devolvió un error",
   "9cb566bb725d2984": ["El túnel de ", ["host"], " aún se está configurando"],
-  "57dea97fc7fb406f": ["T3 Connect no está activado en ", ["host"]],
+  "1777d3eb00b2cc4f": ["PutmanCode Connect no está activado en ", ["host"]],
   "ec84381209552a7a": ["El túnel de ", ["host"], " no tiene conexión"],
   "31ddca16fb2e09dc": ["El túnel funciona, pero PutmanCode en ", ["host"], " no respondió"],
   "aba74ff0a6c82843": ["PutmanCode en ", ["host"], " envió una respuesta inesperada"],
@@ -2779,17 +2779,17 @@
   "89afd6fd3f7e1da0": ["El túnel de ", ["host"], " rechazó la conexión"],
   "b55a208cde6310e5": [["host"], " no respondió a tiempo"],
   "0e7c41f9168ff3d4": "Este dispositivo no pudo preparar la conexión",
-  "232d79ff914c910d": "T3 Connect no aceptó el inicio de sesión de este dispositivo",
-  "c987a6d0235cc6c4": "Este dispositivo no puede acceder a T3 Connect",
+  "4564e2cb34a37aae": "PutmanCode Connect no aceptó el inicio de sesión de este dispositivo",
+  "8b605c6f8b124aa2": "Este dispositivo no puede acceder a PutmanCode Connect",
   "8f820ec6dbabefd2": ["Este dispositivo no puede acceder al túnel de ", ["host"]],
-  "5ec39810fe974f5c": ["T3 Connect no pudo acceder al túnel de ", ["host"]],
+  "7e6722aaa82703ed": ["PutmanCode Connect no pudo acceder al túnel de ", ["host"]],
   "99764ff16fb386f2": ["Este dispositivo no tiene permiso para acceder a ", ["host"]],
   "11c1b4d4faf7ae96": ["PutmanCode en ", ["host"], " no aceptó este dispositivo"],
   "cc3b83e36d22a936": ["PutmanCode en ", ["host"], " no respondió"],
-  "bb54c41bcdcd711b": [
+  "503927586a4a220d": [
     "En ",
     ["host"],
-    ", revisa Ajustes > Compartir y acceso o ejecuta `t3 connect status`."
+    ", revisa Ajustes > Compartir y acceso o ejecuta `putmancode connect status`."
   ],
   "9c49ad54ccf137a6": "Conecta este dispositivo a internet. PutmanCode se vuelve a conectar solo.",
   "864941144ad816cc": "Espera un momento. PutmanCode lo reintenta solo.",
@@ -2806,8 +2806,8 @@
     ["host"],
     ", abre Ajustes > Compartir y acceso y aprueba este dispositivo."
   ],
-  "f3e316ff9ac84c8f": [
-    "O ejecuta `t3 auth connect-device approve ",
+  "c9a3699a197b4807": [
+    "O ejecuta `putmancode auth connect-device approve ",
     ["code"],
     "` en ",
     ["host"],
@@ -2819,10 +2819,10 @@
     ["host"],
     ", y vuelve a intentarlo."
   ],
-  "f121312ffb55e385": [
+  "1d2e5687c909f64a": [
     "La sesión de este dispositivo en ",
     ["host"],
-    " caducó. Reintenta o cierra sesión en T3 Connect y vuelve a iniciar sesión."
+    " caducó. Reintenta o cierra sesión en PutmanCode Connect y vuelve a iniciar sesión."
   ],
   "296de0abdaad2844": [
     "La sesión de este dispositivo en ",
@@ -2845,7 +2845,7 @@
     ["host"],
     "."
   ],
-  "2e7dc4607c528a79": "Reintenta. Si sigue fallando, cierra sesión en T3 Connect y vuelve a iniciar sesión.",
+  "da2a08298886b364": "Reintenta. Si sigue fallando, cierra sesión en PutmanCode Connect y vuelve a iniciar sesión.",
   "16c7db717f07a9cc": [
     "Comprueba si un proxy inverso delante de ",
     ["host"],
@@ -2858,8 +2858,12 @@
     ["host"],
     ", o empareja este dispositivo de nuevo."
   ],
-  "959db46811a67482": "Comprueba que este dispositivo ha iniciado sesión en la misma cuenta de T3 Connect que el host.",
-  "08623649139481e8": ["En ", ["host"], ", abre Ajustes > Compartir y acceso y activa T3 Connect."],
+  "a901c51f01f79554": "Comprueba que este dispositivo ha iniciado sesión en la misma cuenta de PutmanCode Connect que el host.",
+  "df3b592ee315caf2": [
+    "En ",
+    ["host"],
+    ", abre Ajustes > Compartir y acceso y activa PutmanCode Connect."
+  ],
   "c55575b0bc3afc82": "Espera un minuto. PutmanCode lo reintenta solo.",
   "ec35ee8622b2ea1a": "Espera unos minutos. PutmanCode lo reintenta solo.",
   "e3f82d69d5f4af68": "Si sigue fallando, copia el diagnóstico e infórmalo.",
@@ -2881,15 +2885,15 @@
     ["host"],
     " de este dispositivo y vuelve a añadirlo."
   ],
-  "a300aff809415eee": "Cierra sesión en T3 Connect y vuelve a iniciarla.",
+  "17a49dac83ea8d1d": "Cierra sesión en PutmanCode Connect y vuelve a iniciarla.",
   "e074b845dd506894": "Comprueba la conexión a internet de este dispositivo.",
-  "886730f4461ac81a": "Una VPN, un firewall o un bloqueador de anuncios en este dispositivo puede bloquear T3 Connect.",
+  "36ada7c2c06e1022": "Una VPN, un firewall o un bloqueador de anuncios en este dispositivo puede bloquear PutmanCode Connect.",
   "78e71c35396e1200": "Una VPN, un firewall o un filtro DNS en este dispositivo puede bloquear el túnel.",
   "1a91e028fcc66d25": "Prueba otra red o añade una ruta directa, como una dirección de Tailscale.",
-  "cfce15ec99663778": [
+  "e87df319a6ca8abf": [
     "El inicio de sesión de este dispositivo en ",
     ["host"],
-    " no concede el acceso necesario. Reintenta o cierra sesión en T3 Connect y vuelve a iniciar sesión."
+    " no concede el acceso necesario. Reintenta o cierra sesión en PutmanCode Connect y vuelve a iniciar sesión."
   ],
   "be9c037310085460": [
     "El inicio de sesión de este dispositivo en ",
@@ -2898,10 +2902,10 @@
     ["host"],
     " que incluya los permisos necesarios."
   ],
-  "e1e87421edfed8c8": [
+  "60c70b789d6a89d4": [
     "PutmanCode en ",
     ["host"],
-    " no aceptó el inicio de sesión de este dispositivo. Reintenta o cierra sesión en T3 Connect y vuelve a iniciar sesión."
+    " no aceptó el inicio de sesión de este dispositivo. Reintenta o cierra sesión en PutmanCode Connect y vuelve a iniciar sesión."
   ],
   "a13e24621d73dee1": [
     "El inicio de sesión de este dispositivo en ",
@@ -2996,15 +3000,15 @@
   "d6cc08524015978e": "Esperando aprobación",
   "1519e7e4a83d00bb": "No se pudo conectar. Reconectando...",
   "227ff8ffd1868993": "Este servidor usa un entorno de ejecución anterior sin Lyd ni Second Brain",
-  "107d958cb10392cf": [
-    "PutmanCode solo publica su propio servidor para Linux con glibc, así que los hosts SSH con macOS o Linux con musl ejecutan T3 Code ",
+  "1ea505727d481900": [
+    "PutmanCode solo publica su propio servidor para Linux con glibc, así que los hosts SSH con macOS o Linux con musl ejecutan el servidor upstream de código abierto ",
     ["version"],
-    " de upstream."
+    "."
   ],
-  "b8d7ec92ca7b4958": [
-    "Ejecuta T3 Code ",
+  "ac146cfebccc9d3f": [
+    "Ejecuta el servidor upstream de código abierto ",
     ["version"],
-    " de upstream en lugar de un servidor PutmanCode."
+    " en lugar de un servidor de PutmanCode."
   ],
   "279a88b41264b2ee": "Las preferencias de enrutamiento de pull requests no están disponibles en este cliente.",
   "6321741d2a855181": "Este entorno no tiene un endpoint de conexión guardado.",
@@ -3064,7 +3068,7 @@
   "4f334daae8d6f5fd": "Este navegador no puede recibir la transmisión WebRTC del dispositivo.",
   "f1b60a28c714227b": "Este navegador no puede decodificar la transmisión de Android (WebCodecs no disponible).",
   "65dacd78e64ee408": "Este navegador no puede decodificar la transmisión de este dispositivo (WebCodecs no disponible).",
-  "d3136d981487784d": "Puede que tu DNS o tu firewall estén bloqueando T3 Connect. Prueba con otra red, como otra Wi-Fi o datos móviles.",
+  "0514332182988925": "Puede que tu DNS o tu firewall estén bloqueando PutmanCode Connect. Prueba con otra red, como otra Wi-Fi o datos móviles.",
   "6fe2a1d2cdd2b639": "Puede que esté sobrecargado, en reposo o fuera de la red.",
   "94bf1f38fc8b649e": [["host"], " no confirmó el mensaje en 60 segundos."],
   "43f8b64a91308514": "URL de Git",
@@ -3101,9 +3105,9 @@
   "c0f95819f7b40c4a": "El relay rechazó la solicitud autenticada.",
   "d97bd3895f42af39": "El relay rechazó una prueba de vinculación de entorno caducada.",
   "ef1c3cc4ca798ef0": ["El relay rechazó la prueba de vinculación del entorno (", ["reason"], ")."],
-  "f1d9007e232392b0": "El relay no tiene ningún vínculo activo para este entorno. Si se dio de baja de T3 Connect, vuelve a vincularlo en esa máquina.",
-  "8589743dd6d95593": "El túnel de T3 Connect del entorno aún se está configurando.",
-  "7ce2293d65777d54": "Este entorno solo está vinculado para publicar la actividad de los agentes, así que no puede aceptar conexiones. En ese equipo, abre Ajustes > Compartir y acceso y activa T3 Connect.",
+  "fa7d02d4fa34c7b2": "El relay no tiene ningún vínculo activo para este entorno. Si se dio de baja de PutmanCode Connect, vuelve a vincularlo en esa máquina.",
+  "e72e34812a0e9c84": "El túnel de PutmanCode Connect del entorno aún se está configurando.",
+  "791f0216fe800330": "Este entorno solo está vinculado para publicar la actividad de los agentes, así que no puede aceptar conexiones. En ese equipo, abre Ajustes > Compartir y acceso y activa PutmanCode Connect.",
   "0185144978496216": ["El relay rechazó la solicitud de conexión al entorno (", ["reason"], ")."],
   "7862e9408c2e2094": "El relay rechazó la solicitud de conexión al entorno.",
   "a7ae4d73f8f95762": ["El relay no pudo acceder al endpoint del entorno (", ["reason"], ")."],
@@ -3117,12 +3121,12 @@
     "."
   ],
   "0eb6b4d6d8d550e8": ["El relay no puede aprovisionar el endpoint gestionado (", ["reason"], ")."],
-  "9d908d3bc33e3492": [
+  "7f5b3675733c7313": [
     "El relay rechazó el vínculo: esta cuenta ya tiene el máximo de ",
     ["maxTunnels"],
-    " túneles gestionados. Desvincula un entorno o vincula una cuenta de pago de T3 Chat en los ajustes de tu cuenta de T3 Connect en la web o en el escritorio. Pro sube el límite predeterminado a ",
+    " túneles gestionados. Desvincula un entorno o vincula una suscripción de chat de pago en los ajustes de tu cuenta de PutmanCode Connect en la web o el escritorio. Pro sube el límite predeterminado a ",
     ["pro"],
-    " y Premier a ",
+    " y Premier, a ",
     ["premier"],
     "."
   ],
@@ -3146,7 +3150,7 @@
   "95690dfe04bff138": ["El relay encontró un error interno (", ["reason"], ")."],
   "451052f59781a678": "Se agotó el tiempo de espera del relay antes de terminar la solicitud (HTTP 504). Vuelve a intentarlo en unos minutos. Si sigue fallando, copia el ID de traza cuando lo informes.",
   "cd1b7f7fe4209f60": ["El relay devolvió un HTTP ", ["status"], " inesperado."],
-  "09041ad754883f30": "Estuvo sin conexión un tiempo, así que se eliminó su túnel de T3 Connect. Inicia PutmanCode en ese equipo y actualízalo a la última versión para volver a conectar.",
+  "547b568f1479927c": "Estuvo sin conexión un tiempo, así que se eliminó su túnel de PutmanCode Connect. Inicia PutmanCode en ese equipo y actualízalo a la última versión para volver a conectar.",
   "2047a3b7ca77f365": "No se pudo cargar la clave de prueba DPoP del relay.",
   "9516251633488486": "Se agotó el tiempo del intercambio del token de acceso DPoP del relay.",
   "1860144bdea16f13": "Se agotó el tiempo al listar los entornos del relay.",
@@ -3160,9 +3164,9 @@
   "fb761922741fe1c4": "Se agotó el tiempo de la baja del dispositivo móvil en el relay.",
   "3f2f592f75954336": "Se agotó el tiempo del registro de la Actividad en directo en el relay.",
   "0cf612f686bb2491": "Se agotó el tiempo de la instantánea de actividad de agentes del relay.",
-  "aac81e62cf8cd19b": "Se agotó el tiempo de la consulta del vínculo de T3 Chat en el relay.",
-  "fd16edb8e14be650": "Se agotó el tiempo de la solicitud de vínculo de T3 Chat en el relay.",
-  "3757a7e7e6614061": "Se agotó el tiempo al desvincular T3 Chat en el relay.",
+  "7bc38f568e832221": "Se agotó el tiempo al buscar la suscripción de chat en el relay.",
+  "84dc07188c282278": "Se agotó el tiempo de la solicitud para vincular la suscripción de chat en el relay.",
+  "484c3ce62a684427": "Se agotó el tiempo al desvincular la suscripción de chat en el relay.",
   "ee5ae0984a30bebf": "Se agotó el tiempo al cargar las solicitudes de equipos.",
   "d9496b9763a7f3b3": "Se agotó el tiempo al añadir el equipo.",
   "54466884913fc9fd": "Se agotó el tiempo al rechazar el equipo.",
@@ -3191,12 +3195,12 @@
   "ec24a20f52d9a3a9": "No se pudo registrar la Actividad en directo en el relay:",
   "3b970dd08cd01ad7": "No se pudo leer la instantánea de actividad de agentes del relay.",
   "07e22f29bc10acdc": "No se pudo leer la instantánea de actividad de agentes del relay:",
-  "63e5559bcec057a3": "No se pudo leer la cuenta de T3 Chat vinculada.",
-  "023665709a4a8cce": "No se pudo leer la cuenta de T3 Chat vinculada:",
-  "95d4efeeb910db27": "No se pudo iniciar la vinculación de T3 Chat.",
-  "2a84feba2a5a0f50": "No se pudo iniciar la vinculación de T3 Chat:",
-  "2574c185a04794cc": "No se pudo desvincular la cuenta de T3 Chat.",
-  "9aede2e3f482a399": "No se pudo desvincular la cuenta de T3 Chat:",
+  "267626e84baf25a4": "No se pudo leer la suscripción de chat vinculada.",
+  "1667286a5e2b4d67": "No se pudo leer la suscripción de chat vinculada:",
+  "8443095381b5dea3": "No se pudo iniciar la vinculación de la suscripción de chat.",
+  "05950a49248af147": "No se pudo iniciar la vinculación de la suscripción de chat:",
+  "429607eefba8be5d": "No se pudo desvincular la suscripción de chat.",
+  "4ce81f0df9efeb8b": "No se pudo desvincular la suscripción de chat:",
   "3fee85a44fb6e14e": "No se pudieron cargar las solicitudes de equipos.",
   "56aab9a5adf8bd92": "No se pudieron cargar las solicitudes de equipos:",
   "64d07c90396d11ae": "No se pudo añadir el equipo.",
@@ -3206,15 +3210,15 @@
   "732a89aba392f0e2": "El relay concedió ámbitos inesperados al token de acceso DPoP.",
   "5f452876d6f22e93": "No se pudo crear la prueba DPoP del token del relay.",
   "5ccb5d6ac62fb4c4": "No se pudo crear la prueba DPoP de la solicitud al relay.",
-  "6901989f53524711": "No se pudo obtener el token de sesión de T3 Connect.",
-  "33a1468c910c1c59": "Se agotó el tiempo al obtener el token de sesión de T3 Connect.",
-  "8d8c6560ae7c6983": "El token de sesión de T3 Connect no está disponible.",
-  "5dcd1920bf4390e5": "Inicia sesión en T3 Connect antes de dar de baja un entorno.",
-  "90eecee7de5a621f": "Inicia sesión en T3 Connect antes de vincular T3 Chat.",
-  "165d0f587b040a74": "Inicia sesión en T3 Connect antes de desvincular T3 Chat.",
-  "92ec6fee3f2afee1": "Inicia sesión en T3 Connect antes de añadir o rechazar un equipo.",
-  "4ab74e5b04bcbbdb": "Inicia sesión en T3 Connect antes de cargar los datos del relay.",
-  "f50c2c167df8c59e": "No se pudieron cargar los datos de T3 Connect.",
+  "cdd92246231adf41": "No se pudo obtener el token de sesión de PutmanCode Connect.",
+  "efb7c1079fd51549": "Se agotó el tiempo al obtener el token de sesión de PutmanCode Connect.",
+  "f8ec98391d3ddc8d": "El token de sesión de PutmanCode Connect no está disponible.",
+  "e708851ac5d9bccd": "Inicia sesión en PutmanCode Connect antes de dar de baja un entorno.",
+  "62fd6cecd81ac5e7": "Inicia sesión en PutmanCode Connect antes de vincular una suscripción de chat.",
+  "73020f661726c98e": "Inicia sesión en PutmanCode Connect antes de desvincular una suscripción de chat.",
+  "a18aeea2675317c7": "Inicia sesión en PutmanCode Connect antes de añadir o rechazar un equipo.",
+  "b5153b9ff7b51bfb": "Inicia sesión en PutmanCode Connect antes de cargar los datos del relay.",
+  "6af17f3731c41365": "No se pudieron cargar los datos de PutmanCode Connect.",
   "3d04fa76db44a4c8": ["Esta conexión requiere ", ["scope"], "."],
   "849d98121b8e81c5": [["host"], " no está conectado."],
   "0521142bfed308ba": [
@@ -3269,7 +3273,7 @@
     ]
   ],
   "5906e2d9c2a37c35": ["'", ["name"], "' supera el límite de adjuntos de ", ["size"], "."],
-  "7a852a806bf97a90": "No se pudo llegar a ese entorno a través de T3 Connect con esta cuenta.",
+  "95c14ddff40db617": "No se pudo llegar a ese entorno a través de PutmanCode Connect con esta cuenta.",
   "2cab5cc58b8bf952": "No se han comprobado las versiones de las herramientas del dispositivo.",
   "faf9a54c3da0cfa0": "Device hub",
   "dd60f32ec278b01d": "Herramientas del agente",
@@ -3288,7 +3292,7 @@
   "805d4132c9755233": "No se han comprobado las versiones. Vuelve a conectar el host y comprueba las versiones.",
   "ee8f10f9673d9aa2": "Actualización pendiente. Las herramientas requeridas se instalarán automáticamente la próxima vez que se usen. El host necesita acceso a la red; no se usa una instalación anterior como alternativa.",
   "97ecf466ac79272d": "Las herramientas requeridas se instalan automáticamente cuando hacen falta. Comprobar las versiones no instala ni inicia nada.",
-  "6f99299bcc321604": "El servidor T3 de este entorno elige las versiones de las herramientas del dispositivo para sí mismo y sus hosts SSH. Actualiza ese servidor para recibir versiones más recientes; actualizar solo el navegador o la app móvil no actualiza un servidor remoto.",
+  "b9d0423bdd3ee42a": "El servidor PutmanCode de este entorno elige las versiones de las herramientas del dispositivo para sí mismo y sus hosts SSH. Actualiza ese servidor para recibir versiones más recientes; actualizar solo el navegador o la app móvil no actualiza un servidor remoto.",
   "eb6ece736b73c30b": "No hay ningún firmante DPoP disponible para autorizar la solicitud al entorno.",
   "1cc3606699b32265": "No se pudo crear la prueba de autorización de la solicitud al entorno.",
   "80f2e896f90df81a": "El entorno no está conectado.",
@@ -4644,87 +4648,87 @@
       }
     ]
   ],
-  "f07ed192005ff2e7": [
+  "8b92b108a6b6c236": [
     [
       "status",
       "select",
       {
-        "completed": "Creó hilos de T3",
-        "declined": "Se rechazó crear hilos de T3",
-        "failed": "No se pudo crear hilos de T3",
-        "inProgress": "Creando hilos de T3",
-        "other": "Creando hilos de T3",
-        "stopped": "Se dejó de crear hilos de T3"
+        "completed": "Creó hilos de PutmanCode",
+        "declined": "Se rechazó crear hilos de PutmanCode",
+        "failed": "No se pudo crear hilos de PutmanCode",
+        "inProgress": "Creando hilos de PutmanCode",
+        "other": "Creando hilos de PutmanCode",
+        "stopped": "Se dejó de crear hilos de PutmanCode"
       }
     ]
   ],
-  "8cba2374c6af2325": [
+  "1eaec0678fe6a796": [
     [
       "status",
       "select",
       {
-        "completed": "Inició un hilo de T3",
-        "declined": "Se rechazó iniciar un hilo de T3",
-        "failed": "No se pudo iniciar un hilo de T3",
-        "inProgress": "Iniciando un hilo de T3",
-        "other": "Iniciando un hilo de T3",
-        "stopped": "Se dejó de iniciar un hilo de T3"
+        "completed": "Inició un hilo de PutmanCode",
+        "declined": "Se rechazó iniciar un hilo de PutmanCode",
+        "failed": "No se pudo iniciar un hilo de PutmanCode",
+        "inProgress": "Iniciando un hilo de PutmanCode",
+        "other": "Iniciando un hilo de PutmanCode",
+        "stopped": "Se dejó de iniciar un hilo de PutmanCode"
       }
     ]
   ],
-  "7143e444132a8d5a": [
+  "a7c37aeac4f6c76e": [
     [
       "status",
       "select",
       {
-        "completed": "Listó hilos de T3",
-        "declined": "Se rechazó listar hilos de T3",
-        "failed": "No se pudo listar hilos de T3",
-        "inProgress": "Listando hilos de T3",
-        "other": "Listando hilos de T3",
-        "stopped": "Se dejó de listar hilos de T3"
+        "completed": "Listó hilos de PutmanCode",
+        "declined": "Se rechazó listar hilos de PutmanCode",
+        "failed": "No se pudo listar hilos de PutmanCode",
+        "inProgress": "Listando hilos de PutmanCode",
+        "other": "Listando hilos de PutmanCode",
+        "stopped": "Se dejó de listar hilos de PutmanCode"
       }
     ]
   ],
-  "9361a5a94ab1a281": [
+  "cf4628f66473d4c3": [
     [
       "status",
       "select",
       {
-        "completed": "Leyó un hilo de T3",
-        "declined": "Se rechazó leer un hilo de T3",
-        "failed": "No se pudo leer un hilo de T3",
-        "inProgress": "Leyendo un hilo de T3",
-        "other": "Leyendo un hilo de T3",
-        "stopped": "Se dejó de leer un hilo de T3"
+        "completed": "Leyó un hilo de PutmanCode",
+        "declined": "Se rechazó leer un hilo de PutmanCode",
+        "failed": "No se pudo leer un hilo de PutmanCode",
+        "inProgress": "Leyendo un hilo de PutmanCode",
+        "other": "Leyendo un hilo de PutmanCode",
+        "stopped": "Se dejó de leer un hilo de PutmanCode"
       }
     ]
   ],
-  "6a0a61799496d235": [
+  "d461ac5be2879ec0": [
     [
       "status",
       "select",
       {
-        "completed": "Envió a un hilo de T3",
-        "declined": "Se rechazó enviar a un hilo de T3",
-        "failed": "No se pudo enviar a un hilo de T3",
-        "inProgress": "Enviando a un hilo de T3",
-        "other": "Enviando a un hilo de T3",
-        "stopped": "Se dejó de enviar a un hilo de T3"
+        "completed": "Envió a un hilo de PutmanCode",
+        "declined": "Se rechazó enviar a un hilo de PutmanCode",
+        "failed": "No se pudo enviar a un hilo de PutmanCode",
+        "inProgress": "Enviando a un hilo de PutmanCode",
+        "other": "Enviando a un hilo de PutmanCode",
+        "stopped": "Se dejó de enviar a un hilo de PutmanCode"
       }
     ]
   ],
-  "3632732db1ce1416": [
+  "f87dfe4670c64b63": [
     [
       "status",
       "select",
       {
-        "completed": "Esperó a un hilo de T3",
-        "declined": "Se rechazó esperar a un hilo de T3",
-        "failed": "No se pudo esperar a un hilo de T3",
-        "inProgress": "Esperando a un hilo de T3",
-        "other": "Esperando a un hilo de T3",
-        "stopped": "Se dejó de esperar a un hilo de T3"
+        "completed": "Esperó a un hilo de PutmanCode",
+        "declined": "Se rechazó esperar a un hilo de PutmanCode",
+        "failed": "No se pudo esperar a un hilo de PutmanCode",
+        "inProgress": "Esperando a un hilo de PutmanCode",
+        "other": "Esperando a un hilo de PutmanCode",
+        "stopped": "Se dejó de esperar a un hilo de PutmanCode"
       }
     ]
   ],
@@ -4756,17 +4760,17 @@
       }
     ]
   ],
-  "0f51af35ebc9e0b0": [
+  "9af864f38baabe94": [
     [
       "status",
       "select",
       {
-        "completed": "Solicitó interrumpir un hilo de T3",
-        "declined": "Se rechazó interrumpir un hilo de T3",
-        "failed": "No se pudo interrumpir un hilo de T3",
-        "inProgress": "Interrumpiendo un hilo de T3",
-        "other": "Interrumpiendo un hilo de T3",
-        "stopped": "Se dejó de interrumpir un hilo de T3"
+        "completed": "Solicitó interrumpir un hilo de PutmanCode",
+        "declined": "Se rechazó interrumpir un hilo de PutmanCode",
+        "failed": "No se pudo interrumpir un hilo de PutmanCode",
+        "inProgress": "Interrumpiendo un hilo de PutmanCode",
+        "other": "Interrumpiendo un hilo de PutmanCode",
+        "stopped": "Se dejó de interrumpir un hilo de PutmanCode"
       }
     ]
   ],
@@ -5442,17 +5446,17 @@
       }
     ]
   ],
-  "8b317df13b514c87": [
+  "80d637a7d9c245db": [
     [
       "status",
       "select",
       {
-        "completed": "Actualizó los metadatos del hilo de T3",
-        "declined": "Se rechazó actualizar los metadatos del hilo de T3",
-        "failed": "No se pudo actualizar los metadatos del hilo de T3",
-        "inProgress": "Actualizando los metadatos del hilo de T3",
-        "other": "Actualizando los metadatos del hilo de T3",
-        "stopped": "Se dejó de actualizar los metadatos del hilo de T3"
+        "completed": "Actualizó los metadatos del hilo de PutmanCode",
+        "declined": "Se rechazó actualizar los metadatos del hilo de PutmanCode",
+        "failed": "No se pudo actualizar los metadatos del hilo de PutmanCode",
+        "inProgress": "Actualizando los metadatos del hilo de PutmanCode",
+        "other": "Actualizando los metadatos del hilo de PutmanCode",
+        "stopped": "Se dejó de actualizar los metadatos del hilo de PutmanCode"
       }
     ]
   ],
@@ -5918,11 +5922,11 @@
   "db5c97ba37b447fc": "Ver relay",
   "ab1791be94df42b5": "Inspeccionar la conectividad del relay gestionado.",
   "c4753af3e09f2b90": "Gestionar relay",
-  "33b60e0f1fb5dd0a": "Cambia las preferencias del relé o desvincula T3 Connect.",
+  "f903a854f76d5bb7": "Cambia las preferencias del relé o desvincula PutmanCode Connect.",
   "2a8950882ff5bc73": "Asistente personal Lyd",
   "f81909bc66e1518d": "Leer y enviar mensajes privados de Lyd en esta cuenta y gestionar sus notificaciones.",
   "131302c65dab486f": "Configurar relé (administrador)",
-  "e1b7c11173f4c01a": "Configura o reemplaza T3 Connect, incluido el emisor de confianza de credenciales de emparejamiento.",
+  "054560cc5c8936dc": "Configura o reemplaza PutmanCode Connect, incluido el emisor de confianza de credenciales de emparejamiento.",
   "b71c623f6b725126": "Conéctate a este entorno para ver los permisos de esta sesión.",
   "e15223b5e89cdd51": "Este entorno no aceptó tu sesión. Vuelve a conectar para intentarlo de nuevo.",
   "599f8a0035749616": "No se pudieron verificar tus permisos. Reintentando automáticamente.",
@@ -5958,10 +5962,10 @@
   "238038c15fa5ebf3": "Este enlace apunta a una pull request que PutmanCode no puede leer.",
   "7e2a2a42f64ae9aa": "Este enlace no tiene prompt.",
   "26cbc636243d2af3": "Este enlace apunta a un repositorio que PutmanCode no puede leer.",
-  "f6dd82054d2c8b75": [
+  "57d94766874eaca6": [
     "Cuando te detengas, ",
     ["environment"],
-    " envía la grabación a OpenRouter. OpenRouter elige quién ejecuta tu modelo. T3 solicita retención de datos cero; tu cuenta de OpenRouter puede permitir la retención por seguridad."
+    " envía la grabación a OpenRouter. OpenRouter elige quién ejecuta tu modelo. PutmanCode solicita retención de datos cero; tu cuenta de OpenRouter puede permitir la retención por seguridad."
   ],
   "3dddfb8a85fbfab9": [
     "Cuando te detengas, ",
@@ -6006,15 +6010,15 @@
   "40c8e225eed10ca7": "Actualizar una tarea programada",
   "0e50139ae52e8574": "Eliminar una tarea programada",
   "426e688beafeafb5": "Pedir un secreto",
-  "65c6ae1b8c479bd9": "Crear hilos de T3",
-  "0bf893cf81f4d690": "Iniciar un hilo de T3",
-  "991645bf3b64de7e": "Listar hilos de T3",
-  "fd3ad10da61be23e": "Leer un hilo de T3",
-  "a4ec28193a956093": "Enviar a un hilo de T3",
-  "aff5dac41c1f2c66": "Esperar a un hilo de T3",
+  "0b13b37c6fee9908": "Crear hilos de PutmanCode",
+  "17b3544cbe5c53b7": "Iniciar un hilo de PutmanCode",
+  "c88b45d067a5ae00": "Listar hilos de PutmanCode",
+  "7e2fc039f86ad22b": "Leer un hilo de PutmanCode",
+  "c78bb2213cf0eb4a": "Enviar a un hilo de PutmanCode",
+  "dd2e37a2f6e12f02": "Esperar a un hilo de PutmanCode",
   "6c0f36e93d8e8707": "Detener un flujo de trabajo",
   "ad9eee7524568002": "Actualizar esperas en segundo plano",
-  "19b48fcc52328f1a": "Interrumpir un hilo de T3",
+  "96a0e695610456c7": "Interrumpir un hilo de PutmanCode",
   "c2df5bdda884d8bc": "Traspasar el hilo a un worktree de git",
   "d27ed5407327d529": "Obtener el estado del worktree del hilo",
   "fc504215ae399b8d": "Obtener el estado del navegador de vista previa",
@@ -6061,7 +6065,7 @@
   "b8f026420851a65e": "Buscar en el contenido de los hilos",
   "5f92fd5ae0997594": "Leer las transferencias de hilos",
   "51dba0dc3fafe4af": "Organizar un hilo",
-  "aabc7679b1936396": "Actualizar los metadatos del hilo de T3",
+  "27458e9171eba2de": "Actualizar los metadatos del hilo de PutmanCode",
   "bfe15d7f26aa7012": "Listar ramas del espacio de trabajo",
   "509b376752a0aaac": "Listar pestañas de vista previa",
   "289a225a6b746ff3": "Cerrar una pestaña de vista previa",

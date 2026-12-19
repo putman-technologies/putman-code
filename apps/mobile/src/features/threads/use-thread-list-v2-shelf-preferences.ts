@@ -15,6 +15,8 @@ export function useThreadListV2ShelfPreferences() {
     loaded && preferencesResult.value.threadListSnoozedShelfExpanded === true;
   const settledShelfExpanded =
     loaded && preferencesResult.value.threadListSettledShelfExpanded === true;
+  const factoryShelfExpanded =
+    loaded && preferencesResult.value.threadListFactoryShelfExpanded === true;
   const workingShelfEnabled = loaded && preferencesResult.value.workingShelfEnabled !== false;
   const workingShelfExpanded =
     loaded && preferencesResult.value.threadListWorkingShelfExpanded === true;
@@ -43,6 +45,14 @@ export function useThreadListV2ShelfPreferences() {
     void savePreferences({
       transform: (current) => ({
         threadListSettledShelfExpanded: current.threadListSettledShelfExpanded !== true,
+      }),
+    });
+  };
+  const toggleFactoryShelf = () => {
+    if (!loaded) return;
+    void savePreferences({
+      transform: (current) => ({
+        threadListFactoryShelfExpanded: current.threadListFactoryShelfExpanded !== true,
       }),
     });
   };
@@ -80,6 +90,7 @@ export function useThreadListV2ShelfPreferences() {
 
   return {
     loaded,
+    factoryShelfExpanded,
     settledShelfExpanded,
     snoozedShelfExpanded,
     workingShelfEnabled,
@@ -88,6 +99,7 @@ export function useThreadListV2ShelfPreferences() {
     collapsedProjectFolderKeys,
     toggledGroupKeys,
     toggleThreadGroup,
+    toggleFactoryShelf,
     toggleSettledShelf,
     toggleSnoozedShelf,
     toggleWorkingShelf,

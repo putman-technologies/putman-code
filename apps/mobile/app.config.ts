@@ -1,3 +1,8 @@
+// oxlint-disable effecttsgo/node-builtin-import -- Expo evaluates this config in Node before any Effect runtime exists.
+import * as NodeFS from "node:fs";
+import * as NodeOS from "node:os";
+import * as NodePath from "node:path";
+
 import type { ExpoConfig } from "expo/config";
 
 import { loadRepoEnv } from "../../scripts/lib/public-config.ts";
@@ -20,6 +25,10 @@ const IOS_BUNDLE_IDENTIFIER_PATTERN = /^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/;
 
 // An unconfigured native Observe client otherwise falls back to Expo's ingest.
 const diagnosticsUrl = repoEnv.PUTMANCODE_MOBILE_CRASH_REPORT_URL?.trim() || null;
+const mobileUpdatesUrl = repoEnv.PUTMANCODE_MOBILE_UPDATES_URL?.trim() || null;
+const PUTMANCODE_APPLE_TEAM_ID = "2NZKUVA6F5";
+// One build number per release, shared by the iOS bundle version and Android versionCode.
+const mobileBuildNumber = parseMobileBuildNumber(repoEnv.PUTMANCODE_MOBILE_BUILD_NUMBER);
 const observeEndpointUrl = diagnosticsUrl ?? "https://observe.invalid";
 
 if (
@@ -41,7 +50,7 @@ const PUTMANCODE_ASSETS = {
   androidAdaptiveBackgroundImage: "./assets/putman/android-icon-background.png",
   androidMonochromeIcon: "./assets/putman/android-icon-monochrome.png",
   androidNotificationIcon: "./assets/putman/android-notification-icon.png",
-  androidNotificationColor: "#2F7BFF",
+  androidNotificationColor: "#245db8",
 } as const;
 
 const DEVELOPMENT_ASSETS = PUTMANCODE_ASSETS;
@@ -51,29 +60,41 @@ const RELEASE_ASSETS = PUTMANCODE_ASSETS;
 const VARIANT_CONFIG = {
   development: {
     appName: "PutmanCode Dev",
-    scheme: "t3code-dev",
-    iosBundleIdentifier: "com.t3tools.t3code.dev",
-    androidPackage: "com.t3tools.t3code.dev",
+    scheme: "putmancode-dev",
+    legacyScheme: "t3code-dev",
+    iosBundleIdentifier: "com.putmantechnologies.putmancode.dev",
+    androidPackage: "com.putmantechnologies.putmancode.dev",
     relyingParty: "clerk.t3.codes",
     assets: DEVELOPMENT_ASSETS,
   },
   preview: {
     appName: "PutmanCode Preview",
-    scheme: "t3code-preview",
-    iosBundleIdentifier: "com.t3tools.t3code.preview",
-    androidPackage: "com.t3tools.t3code.preview",
+    scheme: "putmancode-preview",
+    legacyScheme: "t3code-preview",
+    iosBundleIdentifier: "com.putmantechnologies.putmancode.preview",
+    androidPackage: "com.putmantechnologies.putmancode.preview",
     relyingParty: "clerk.t3.codes",
     assets: PREVIEW_ASSETS,
   },
   production: {
     appName: "PutmanCode",
-    scheme: "t3code",
-    iosBundleIdentifier: "com.t3tools.t3code",
-    androidPackage: "com.t3tools.t3code",
+    scheme: "putmancode",
+    legacyScheme: "t3code",
+    iosBundleIdentifier: "com.putmantechnologies.putmancode",
+    androidPackage: "com.putmantechnologies.putmancode",
     relyingParty: "clerk.t3.codes",
     assets: RELEASE_ASSETS,
   },
 } as const;
+
+function parseMobileBuildNumber(value: string | undefined): number | null {
+  const trimmed = value?.trim();
+  if (!trimmed) return null;
+  if (!/^[1-9][0-9]{0,8}$/.test(trimmed)) {
+    throw new Error("PUTMANCODE_MOBILE_BUILD_NUMBER must be a positive whole number.");
+  }
+  return Number(trimmed);
+}
 
 function resolveAppVariant(value: string | undefined): AppVariant {
   switch (value) {
@@ -87,6 +108,23 @@ function resolveAppVariant(value: string | undefined): AppVariant {
       throw new Error("APP_VARIANT must be development, preview, or production.");
   }
 }
+
+/**
+ * Firebase's Android config, which phone notifications need. It holds the project's keys, so it is
+ * never committed: a set path, then the build machine's copy, else none and the app builds without
+ * notifications.
+ */
+function resolveGoogleServicesFile(): string | undefined {
+  const candidates = [
+    process.env.PUTMANCODE_GOOGLE_SERVICES_FILE?.trim(),
+    // CI writes the EAS file secret here.
+    process.env.T3CODE_ANDROID_GOOGLE_SERVICES_FILE?.trim(),
+    NodePath.join(NodeOS.homedir(), ".config", "putmancode", "google-services.json"),
+  ];
+  return candidates.find((path) => path !== undefined && path !== "" && NodeFS.existsSync(path));
+}
+
+const googleServicesFile = resolveGoogleServicesFile();
 
 const variant = VARIANT_CONFIG[APP_VARIANT];
 // Copied thread links open the app. app.t3.codes/.well-known lists every variant's identifiers.
@@ -106,116 +144,15 @@ const mesloFonts = {
   bold: "./assets/fonts/MesloLGS-NF-Bold.ttf",
 } as const;
 
-const widgetsPlugin: NonNullable<ExpoConfig["plugins"]>[number] = [
-  "expo-widgets",
-  {
-    bundleIdentifier: `${iosBundleIdentifier}.widgets`,
-    groupIdentifier: `group.${iosBundleIdentifier}`,
-    enablePushNotifications: true,
-    // Frequent updates need the iOS entitlement to avoid early throttling.
-    frequentUpdates: true,
-    enableAndroid: true,
-    widgets: [
-      {
-        name: "SubscriptionUsage",
-        displayName: "Subscription usage",
-        description: "Subscription quotas from your connected PutmanCode environments.",
-        ios: {
-          configuration: {
-            title: "Subscription usage",
-            description:
-              "Both shows Session and Weekly when available. The Lock Screen shows the tightest selected limit.",
-            parameters: {
-              codexPeriod: {
-                title: "Codex limits",
-                type: "enum",
-                default: "auto",
-                values: [
-                  { name: "Both", value: "auto" },
-                  { name: "Session", value: "session" },
-                  { name: "Weekly", value: "weekly" },
-                ],
-              },
-              claudePeriod: {
-                title: "Claude limits",
-                type: "enum",
-                default: "auto",
-                values: [
-                  { name: "Both", value: "auto" },
-                  { name: "Session", value: "session" },
-                  { name: "Weekly", value: "weekly" },
-                ],
-              },
-            },
-          },
-          supportedFamilies: [
-            "systemSmall",
-            "systemMedium",
-            "systemLarge",
-            "systemExtraLarge",
-            "accessoryRectangular",
-          ],
-        },
-        android: {
-          minWidth: 250,
-          minHeight: 180,
-          minResizeWidth: 180,
-          minResizeHeight: 130,
-          targetCellWidth: 4,
-          targetCellHeight: 3,
-          resizeMode: "both",
-          // The embedded layout renders before first launch; publishing replaces it with stored props.
-          initialLayout: "./src/widgets/SubscriptionUsage.android.tsx",
-        },
-      },
-      {
-        name: "AgentActivity",
-        displayName: "Agent Activity",
-        description: "Shows the current state of active PutmanCode agents.",
-        android: null,
-        ios: {
-          supportedFamilies: ["systemSmall", "systemMedium", "accessoryRectangular"],
-          // Embeds the layout so the gallery preview and a new widget render
-          // before the app has run once; the app replaces it on publish.
-          initialLayout: "./src/widgets/AgentActivityWidget.tsx",
-        },
-      },
-    ],
-  },
-];
-
-const sharingPlugin: NonNullable<ExpoConfig["plugins"]>[number] = [
-  "expo-sharing",
-  {
-    ios: {
-      // Personal Teams cannot sign App Groups or extension targets; keep local builds usable.
-      enabled: !isIosPersonalTeamBuild,
-      extensionBundleIdentifier: `${iosBundleIdentifier}.sharing`,
-      appGroupId: `group.${iosBundleIdentifier}`,
-      activationRule: {
-        supportsText: true,
-        supportsWebUrlWithMaxCount: 1,
-        supportsImageWithMaxCount: 8,
-        supportsMovieWithMaxCount: 8,
-        supportsFileWithMaxCount: 8,
-      },
-    },
-    android: {
-      enabled: true,
-      singleShareMimeTypes: ["*/*"],
-      multipleShareMimeTypes: ["*/*"],
-    },
-  },
-];
-
 // Match iOS PostScript names on Android so RN and the native composer share fonts before runtime loading.
 
 const config: ExpoConfig = {
   name: variant.appName,
   slug: "t3-code",
   platforms: ["ios", "android"],
-  scheme: variant.scheme,
-  version: repoEnv.T3CODE_MOBILE_VERSION ?? "2.5.0",
+  // The Mac still encodes pairing QR codes and dev-client launches with the old scheme.
+  scheme: [variant.scheme, variant.legacyScheme],
+  version: repoEnv.T3CODE_MOBILE_VERSION ?? "1.0.0",
   runtimeVersion: {
     // Skip costly fingerprinting on dev launches; preview and production OTAs require matching native projects.
     policy: runtimeVersionPolicy,
@@ -223,19 +160,21 @@ const config: ExpoConfig = {
   orientation: "portrait",
   icon: variant.assets.appIcon,
   userInterfaceStyle: "automatic",
+  // Over-the-air updates stay off until PutmanCode has its own update server; upstream's would never match.
   updates: {
-    enabled: repoEnv.T3CODE_MOBILE_UPDATES_ENABLED !== "0",
-    url: "https://u.expo.dev/d763fcb8-d37c-41ea-a773-b54a0ab4a454",
+    enabled: Boolean(mobileUpdatesUrl) && repoEnv.T3CODE_MOBILE_UPDATES_ENABLED !== "0",
+    ...(mobileUpdatesUrl ? { url: mobileUpdatesUrl } : {}),
     checkAutomatically: "ON_LOAD",
     fallbackToCacheTimeout: 0,
   },
   ios: {
     icon: variant.assets.iosIcon,
+    ...(mobileBuildNumber ? { buildNumber: String(mobileBuildNumber) } : {}),
     supportsTablet: true,
     requireFullScreen: process.env.T3_SHOWCASE_CAPTURE_BUILD === "1",
     bundleIdentifier: iosBundleIdentifier,
-    // Avoid Personal Team fallback: it cannot sign App Groups, Apple sign-in or push entitlements.
-    appleTeamId: "ARK85ZXQ4Z",
+    // Putman Technologies, LLC. Personal Teams cannot sign App Groups, Apple sign-in or push.
+    appleTeamId: PUTMANCODE_APPLE_TEAM_ID,
     associatedDomains: [
       `applinks:${variant.relyingParty}`,
       `webcredentials:${variant.relyingParty}`,
@@ -278,9 +217,8 @@ const config: ExpoConfig = {
   android: {
     icon: variant.assets.appIcon,
     package: variant.androidPackage,
-    ...(repoEnv.T3CODE_ANDROID_GOOGLE_SERVICES_FILE
-      ? { googleServicesFile: repoEnv.T3CODE_ANDROID_GOOGLE_SERVICES_FILE }
-      : {}),
+    ...(mobileBuildNumber ? { versionCode: mobileBuildNumber } : {}),
+    ...(googleServicesFile ? { googleServicesFile } : {}),
     adaptiveIcon: {
       backgroundColor: variant.assets.androidAdaptiveBackgroundColor,
       ...(variant.assets.androidAdaptiveBackgroundImage
@@ -352,34 +290,20 @@ const config: ExpoConfig = {
     ],
     "expo-secure-store",
     "expo-sqlite",
-    ...(isIosPersonalTeamBuild
-      ? [sharingPlugin]
-      : ["./plugins/withShareExtensionDisplayName.cjs", sharingPlugin]),
     [
       "expo-notifications",
       {
         icon: variant.assets.androidNotificationIcon,
         color: variant.assets.androidNotificationColor,
-        mode: APP_VARIANT === "development" ? "development" : "production",
+        // Matches PUSH_ANDROID_CHANNEL_ID in @t3tools/contracts; the app creates it at launch.
+        defaultChannel: "agent-alerts",
+        // Alerts are Android only; iOS keeps its signing without the push entitlement.
+        enableRemoteNotifications: false,
       },
     ],
     // Gate Clerk here: withoutIosPersonalTeamCapabilities runs too early to strip its entitlement.
     ["@clerk/expo", { theme: "./clerk-theme.json", appleSignIn: !isIosPersonalTeamBuild }],
     "expo-web-browser",
-    [
-      "expo-quick-actions",
-      {
-        androidIcons: {
-          shortcut_icon: {
-            foregroundImage: variant.assets.androidAdaptiveForeground,
-            backgroundColor: variant.assets.androidAdaptiveBackgroundColor,
-            ...(variant.assets.androidAdaptiveBackgroundImage
-              ? { backgroundImage: variant.assets.androidAdaptiveBackgroundImage }
-              : {}),
-          },
-        },
-      },
-    ],
     [
       "expo-audio",
       {
@@ -421,7 +345,7 @@ const config: ExpoConfig = {
       {
         android: {
           minSdkVersion: 24,
-          // SDK 58 lacks Kotlin 2.3's runtime-inert annotation. R8 needs explicit InputMerger constructors for widgets.
+          // SDK 58 lacks Kotlin 2.3's runtime-inert annotation. R8 needs explicit InputMerger constructors for WorkManager.
           extraProguardRules: [
             "-dontwarn kotlin.MustUseReturnValues",
             "-keep class * extends androidx.work.InputMerger { <init>(); }",
@@ -440,8 +364,6 @@ const config: ExpoConfig = {
     "./plugins/withIosCocoaPodsUuidCache.cjs",
     // Compile out the unused pedometer to avoid an iOS motion purpose string.
     ["expo-sensors", { motionPermission: false }],
-    // Mods run in reverse order; expo-widgets must create and wipe the target before assets are added.
-    ...(!isIosPersonalTeamBuild ? ["./plugins/withWidgetLogoAsset.cjs", widgetsPlugin] : []),
     "./plugins/withAndroidNetworkSecurityConfig.cjs",
     "./plugins/withAndroidGradleHeap.cjs",
     "./plugins/withAndroidInputBackground.cjs",

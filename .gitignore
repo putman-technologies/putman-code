@@ -54,3 +54,7 @@ node_modules/
 
 # Local PutmanCode development state
 .putman-code/
+
+# Firebase config for Android notifications; it holds project keys. app.config.ts reads it from
+# PUTMANCODE_GOOGLE_SERVICES_FILE or ~/.config/putmancode instead.
+apps/mobile/google-services.json

@@ -310,9 +310,14 @@ export function getThreadListV2OrderedSection(input: {
       (input.settlementEnvironmentIds?.has(thread.environmentId) ?? true) &&
       thread.settledOverride === "settled" &&
       queuedThreadKeys?.has(`${thread.environmentId}:${thread.id}`) !== true;
+    // Factory chats list on their own shelf, outside the pinned and active order.
     return (
-      resolveThreadListSection({ snoozed, settled, pinned: thread.pinnedAt != null }) ===
-      input.section
+      resolveThreadListSection({
+        factory: thread.factoryAt != null,
+        snoozed,
+        settled,
+        pinned: thread.pinnedAt != null,
+      }) === input.section
     );
   });
   const ordered =
@@ -358,6 +363,9 @@ export interface ThreadListV2Layout {
   readonly snoozedShelfHeaderIndex: number | null;
   readonly settledCount: number;
   readonly settledShelfHeaderIndex: number | null;
+  /** PutmanCode: AI-handled chats, listed last and collapsed by default. */
+  readonly factoryCount: number;
+  readonly factoryShelfHeaderIndex: number | null;
   /** Arm a timeout here to repartition at snooze expiry rather than the next minute tick. */
   readonly nextSnoozeWakeAt: string | null;
   /** Threads listed only because their messages match the search. */
@@ -414,6 +422,23 @@ export interface ThreadListV2SettledShelfListItem {
   readonly disabled: boolean;
 }
 
+export interface ThreadListV2FactoryShelfListItem {
+  readonly type: "v2-factory-shelf";
+  readonly key: "v2-factory-shelf";
+  readonly count: number;
+  readonly expanded: boolean;
+  readonly disabled: boolean;
+}
+
+/** Pages in older settled rows; sits right after the settled rows, above Factory. */
+export interface ThreadListV2ShowMoreListItem {
+  readonly type: "v2-show-more";
+  readonly key: "v2-show-more";
+  readonly hiddenCount: number;
+  /** Older settled threads are loading, or their last read failed. */
+  readonly state?: "loading" | "failed";
+}
+
 export type ThreadListV2ListItem =
   | ThreadListV2ThreadListItem
   | ThreadListV2GroupListItem
@@ -422,7 +447,9 @@ export type ThreadListV2ListItem =
   | ThreadListV2ProjectFolderMoreListItem
   | ThreadListV2WorkingShelfListItem
   | ThreadListV2SnoozedShelfListItem
-  | ThreadListV2SettledShelfListItem;
+  | ThreadListV2SettledShelfListItem
+  | ThreadListV2ShowMoreListItem
+  | ThreadListV2FactoryShelfListItem;
 
 export function isThreadListV2ListItem(value: {
   readonly type: string;
@@ -435,7 +462,9 @@ export function isThreadListV2ListItem(value: {
     value.type === "v2-project-folder-more" ||
     value.type === "v2-working-shelf" ||
     value.type === "v2-snoozed-shelf" ||
-    value.type === "v2-settled-shelf"
+    value.type === "v2-settled-shelf" ||
+    value.type === "v2-show-more" ||
+    value.type === "v2-factory-shelf"
   );
 }
 
@@ -504,6 +533,19 @@ export function threadListV2ListItemsAreEqual(
         previous.expanded === item.expanded &&
         previous.disabled === item.disabled
       );
+    case "v2-show-more":
+      return (
+        previous.type === "v2-show-more" &&
+        previous.hiddenCount === item.hiddenCount &&
+        previous.state === item.state
+      );
+    case "v2-factory-shelf":
+      return (
+        previous.type === "v2-factory-shelf" &&
+        previous.count === item.count &&
+        previous.expanded === item.expanded &&
+        previous.disabled === item.disabled
+      );
   }
 }
 
@@ -543,6 +585,14 @@ export function buildThreadListV2ListItems(input: {
   readonly settledCount?: number;
   readonly settledShelfExpanded?: boolean;
   readonly settledShelfHeaderIndex?: number | null;
+  readonly factoryCount?: number;
+  readonly factoryShelfExpanded?: boolean;
+  readonly factoryShelfHeaderIndex?: number | null;
+  /** Settled rows past the shelf's limit, listed behind a "Show more" row. */
+  readonly settledShowMore?: {
+    readonly hiddenCount: number;
+    readonly state?: "loading" | "failed";
+  };
   readonly snoozeLabelNow?: string;
   readonly snoozeEnvironmentIds?: ReadonlySet<EnvironmentId>;
   readonly pinReorderEnvironmentIds?: ReadonlySet<EnvironmentId>;
@@ -583,6 +633,8 @@ export function buildThreadListV2ListItems(input: {
         : undefined;
     const reorderSupported =
       !item.snoozed &&
+      // Factory rows sit outside the pinned and active order.
+      item.thread.factoryAt == null &&
       (item.pinned
         ? input.pinReorderEnvironmentIds?.has(item.thread.environmentId) === true
         : input.workingShelfEnabled !== true &&
@@ -615,7 +667,10 @@ export function buildThreadListV2ListItems(input: {
   const snoozedShelfHeaderIndex = input.snoozedShelfHeaderIndex ?? null;
   const settledCount = input.settledCount ?? 0;
   const settledShelfHeaderIndex = input.settledShelfHeaderIndex ?? null;
-  const snoozedEnd = settledShelfHeaderIndex ?? threadItems.length;
+  const factoryCount = input.factoryCount ?? 0;
+  const factoryShelfHeaderIndex = input.factoryShelfHeaderIndex ?? null;
+  const settledEnd = factoryShelfHeaderIndex ?? threadItems.length;
+  const snoozedEnd = settledShelfHeaderIndex ?? settledEnd;
   const workingEnd = snoozedShelfHeaderIndex ?? snoozedEnd;
   const activeEnd = workingShelfHeaderIndex ?? workingEnd;
   const shelfDisabled = input.shelfPreferencesLoading === true;
@@ -672,7 +727,30 @@ export function buildThreadListV2ListItems(input: {
       expanded: input.settledShelfExpanded !== false,
       disabled: shelfDisabled,
     });
-    result.push(...section(settledShelfHeaderIndex, threadItems.length, ["settled"]));
+    result.push(...section(settledShelfHeaderIndex, settledEnd, ["settled"]));
+    const showMore = input.settledShowMore;
+    if (
+      input.settledShelfExpanded !== false &&
+      showMore !== undefined &&
+      showMore.hiddenCount > 0
+    ) {
+      result.push({
+        type: "v2-show-more",
+        key: "v2-show-more",
+        hiddenCount: showMore.hiddenCount,
+        ...(showMore.state === undefined ? {} : { state: showMore.state }),
+      });
+    }
+  }
+  if (factoryShelfHeaderIndex !== null && factoryCount > 0) {
+    result.push({
+      type: "v2-factory-shelf",
+      key: "v2-factory-shelf",
+      count: factoryCount,
+      expanded: input.factoryShelfExpanded === true,
+      disabled: shelfDisabled,
+    });
+    result.push(...section(factoryShelfHeaderIndex, threadItems.length, ["factory"]));
   }
   return result.map((entry, index) => {
     if (entry.type !== "v2-thread" && entry.type !== "v2-pending") return entry;
@@ -711,6 +789,7 @@ export function buildThreadListV2Items(input: {
   readonly inboxReturnAt?: (thread: EnvironmentThreadShell) => number | undefined;
   readonly snoozedShelfExpanded?: boolean;
   readonly settledShelfExpanded?: boolean;
+  readonly factoryShelfExpanded?: boolean;
   readonly selectedThreadKey?: string | null;
   readonly queuedThreadKeys?: ReadonlySet<string>;
   /** Whether the shelf may list a settled row yet; older settled rows load in pages. */
@@ -751,7 +830,25 @@ export function buildThreadListV2Items(input: {
     isWorking: input.isWorking,
     inboxReturnAt: input.inboxReturnAt,
     sortSettled: sortSettledThreadsReusingLast,
+    factoryShelfEnabled: true,
   });
+  // Factory rows keep the look and actions of what else they are, so Unsettle and Wake still show.
+  const queuedForFactory = input.queuedThreadKeys?.size ? input.queuedThreadKeys : undefined;
+  const parkedFactory = new Map<EnvironmentThreadShell, "snoozed" | "settled">();
+  for (const thread of partition.factoryThreads) {
+    if (
+      (input.snoozeEnvironmentIds?.has(thread.environmentId) ?? true) &&
+      effectiveSnoozed(thread, { now })
+    ) {
+      parkedFactory.set(thread, "snoozed");
+    } else if (
+      (input.settlementEnvironmentIds?.has(thread.environmentId) ?? true) &&
+      thread.settledOverride === "settled" &&
+      queuedForFactory?.has(`${thread.environmentId}:${thread.id}`) !== true
+    ) {
+      parkedFactory.set(thread, "settled");
+    }
+  }
 
   if (foldSearchQuery(input.searchQuery).length > 0) {
     // Searching lists every match by rank across shelves, as the palette and
@@ -782,8 +879,15 @@ export function buildThreadListV2Items(input: {
         threadSearchMatchKey({ environmentId: thread.environmentId, threadId: thread.id }),
       ),
     );
-    const slim = new Set([...partition.snoozedThreads, ...partition.settledThreads]);
-    const snoozedThreads = new Set(partition.snoozedThreads);
+    const slim = new Set([
+      ...partition.snoozedThreads,
+      ...partition.settledThreads,
+      ...parkedFactory.keys(),
+    ]);
+    const snoozedThreads = new Set([
+      ...partition.snoozedThreads,
+      ...[...parkedFactory].flatMap(([thread, parked]) => (parked === "snoozed" ? [thread] : [])),
+    ]);
     const pinnedThreads = new Set(partition.pinnedThreads);
     const results = [...titleMatches, ...contentMatches];
     return {
@@ -803,6 +907,8 @@ export function buildThreadListV2Items(input: {
       snoozedShelfHeaderIndex: null,
       settledCount: 0,
       settledShelfHeaderIndex: null,
+      factoryCount: 0,
+      factoryShelfHeaderIndex: null,
       nextSnoozeWakeAt: partition.nextSnoozeWakeAt,
       contentOnlyThreadKeys,
     };
@@ -836,15 +942,16 @@ export function buildThreadListV2Items(input: {
 
   const items: ThreadListV2Item[] = [];
   const groupHeadings: ThreadListV2GroupHeadingPlacement[] = [];
+  type ItemShape = Pick<ThreadListV2Item, "variant" | "snoozed" | "pinned">;
   const push = (
     section: ThreadListSection,
     listed: ReadonlyArray<EnvironmentThreadShell>,
-    shape: Pick<ThreadListV2Item, "variant" | "snoozed" | "pinned">,
+    shapeOf: ItemShape | ((thread: EnvironmentThreadShell) => ItemShape),
     loaded: ReadonlyArray<EnvironmentThreadShell> | null = listed,
   ) => {
     // A closed shelf keeps only the open thread. Its group cannot expand until the shelf opens.
     const grouped =
-      loaded === null || shape.variant === "folder"
+      loaded === null || (typeof shapeOf !== "function" && shapeOf.variant === "folder")
         ? { threads: listed, outlines: null, headings: [], ends: null, activeIds: null }
         : layoutThreadGroupSection({
             threads: listed,
@@ -856,6 +963,7 @@ export function buildThreadListV2Items(input: {
           });
     groupHeadings.push(...grouped.headings);
     for (const thread of grouped.threads) {
+      const shape = typeof shapeOf === "function" ? shapeOf(thread) : shapeOf;
       items.push({
         thread,
         outline: grouped.outlines?.get(thread),
@@ -909,6 +1017,23 @@ export function buildThreadListV2Items(input: {
     { variant: "slim", snoozed: false, pinned: false },
     input.settledShelfExpanded !== false ? partition.settledThreads : null,
   );
+  // PutmanCode: AI-handled chats sit on their own shelf below Settled, collapsed by default.
+  const factoryShelfHeaderIndex = partition.factoryThreads.length > 0 ? items.length : null;
+  push(
+    "factory",
+    input.factoryShelfExpanded === true
+      ? partition.factoryThreads
+      : partition.factoryThreads.filter(
+          (thread) => `${thread.environmentId}:${thread.id}` === selectedThreadKey,
+        ),
+    (thread) => {
+      const parked = parkedFactory.get(thread);
+      return parked === undefined
+        ? { variant: "card", snoozed: false, pinned: true }
+        : { variant: "slim", snoozed: parked === "snoozed", pinned: false };
+    },
+    input.factoryShelfExpanded === true ? partition.factoryThreads : null,
+  );
   const last = items.at(-1);
   if (last) {
     items[items.length - 1] = { ...last, isLast: true };
@@ -924,6 +1049,8 @@ export function buildThreadListV2Items(input: {
     snoozedShelfHeaderIndex,
     settledCount: shelves.settledCount,
     settledShelfHeaderIndex,
+    factoryCount: partition.factoryThreads.length,
+    factoryShelfHeaderIndex,
     nextSnoozeWakeAt: partition.nextSnoozeWakeAt,
     contentOnlyThreadKeys: new Set<string>(),
     groupHeadings,

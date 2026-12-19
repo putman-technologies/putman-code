@@ -135,10 +135,11 @@ class T3WorkspaceNavigationView(
   private val onTabSelected by EventDispatcher()
   private val onNewThread by EventDispatcher()
   private val onOverlayChange by EventDispatcher()
-  var tabs by mutableStateOf(listOf("threads", "pullRequests", "issues", "usage", "settings"))
+  var tabs by mutableStateOf(listOf("threads", "brain", "tasks", "pullRequests", "settings"))
+  // Translated by the app; the English names below cover a missing entry.
   var tabTitles by mutableStateOf(emptyMap<String, String>())
   var expandedTabTitles by mutableStateOf(emptyMap<String, String>())
-  var newThreadTitle by mutableStateOf("New thread")
+  var newThreadTitle by mutableStateOf("New chat")
   var selectedTab by mutableStateOf("threads")
   var rail by mutableStateOf(false)
   var floating by mutableStateOf(false)
@@ -421,25 +422,28 @@ class T3WorkspaceNavigationView(
 
   private fun tabTitle(tab: String) = tabTitles[tab] ?: when (tab) {
     "threads" -> "Chats"
-    "pullRequests" -> "Pulls"
+    "brain" -> "Brain"
+    "tasks" -> "Tasks"
+    "pullRequests" -> "PRs"
     "issues" -> "Issues"
     "workflows" -> "Workflows"
     "usage" -> "Usage"
-    else -> "Settings"
+    else -> "More"
   }
 
-  private fun expandedTabTitle(tab: String) =
-    expandedTabTitles[tab] ?: if (tab == "pullRequests") "Pull requests" else tabTitle(tab)
+  private fun expandedTabTitle(tab: String) = expandedTabTitles[tab] ?: tabTitle(tab)
 
   @Composable
   private fun tabIconPainter(tab: String) = painterResource(
     when (tab) {
       "threads" -> R.drawable.t3_chats
+      "brain" -> R.drawable.t3_brain
+      "tasks" -> R.drawable.t3_tasks
       "pullRequests" -> R.drawable.t3_pull_requests
       "issues" -> R.drawable.t3_issues
       "workflows" -> R.drawable.t3_workflows
       "usage" -> R.drawable.t3_usage
-      else -> R.drawable.t3_settings
+      else -> R.drawable.t3_more
     }
   )
 

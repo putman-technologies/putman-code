@@ -55,9 +55,6 @@ describe("draft route identity", () => {
     expect(draftRouteIdentity(draft)).not.toBe(
       draftRouteIdentity({ ...draft, projectId: "other" }),
     );
-    expect(draftRouteIdentity(draft)).not.toBe(
-      draftRouteIdentity({ ...draft, incomingShareId: "share" }),
-    );
   });
 });
 

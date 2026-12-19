@@ -51,6 +51,7 @@ import {
   resolveThreadListV2WokeAt,
   threadListV2ListItemsAreEqual,
   threadHasUnseenCompletion,
+  type ThreadListV2ListItem,
 } from "./threadListV2";
 
 const environmentId = EnvironmentId.make("environment-1");
@@ -325,7 +326,7 @@ describe("search lists ranked matches", () => {
 });
 
 describe("getThreadListV2OrderedSection", () => {
-  it("uses each saved order and excludes settled, snoozed, and archived rows", () => {
+  it("uses each saved order and excludes settled, snoozed, factory, and archived rows", () => {
     const threads = [
       makeThread({ id: ThreadId.make("active-later"), title: "Later", activeOrderKey: "t" }),
       makeThread({ id: ThreadId.make("active-first"), title: "First", activeOrderKey: "f" }),
@@ -358,6 +359,14 @@ describe("getThreadListV2OrderedSection", () => {
         pinnedAt: NOW,
         snoozedUntil: "2026-06-03T10:00:00.000Z",
         snoozedAt: NOW,
+      }),
+      makeThread({ id: ThreadId.make("factory"), title: "Factory", factoryAt: NOW }),
+      makeThread({
+        id: ThreadId.make("pinned-factory"),
+        title: "Pinned factory",
+        pinnedAt: NOW,
+        pinOrderKey: "a",
+        factoryAt: NOW,
       }),
     ];
     expect(
@@ -1591,5 +1600,98 @@ describe("thread multi-select state and bulk action planning", () => {
       "queued",
       "legacy",
     ]);
+  });
+});
+
+describe("Factory shelf", () => {
+  const settledAt = (hour: number) => `2026-06-01T0${hour}:00:00.000Z`;
+  const threads = [
+    makeThread({ id: ThreadId.make("active"), title: "active" }),
+    ...[1, 2, 3].map((hour) =>
+      makeThread({
+        id: ThreadId.make(`settled-${hour}`),
+        title: `settled ${hour}`,
+        settledOverride: "settled",
+        settledAt: settledAt(hour),
+      }),
+    ),
+    makeThread({
+      id: ThreadId.make("factory-working"),
+      title: "factory working",
+      pinnedAt: NOW,
+      factoryAt: NOW,
+      updatedAt: "2026-06-01T09:00:00.000Z",
+    }),
+    makeThread({
+      id: ThreadId.make("factory-settled"),
+      title: "factory settled",
+      settledOverride: "settled",
+      settledAt: settledAt(4),
+      factoryAt: NOW,
+      updatedAt: "2026-06-01T08:00:00.000Z",
+    }),
+    makeThread({
+      id: ThreadId.make("factory-snoozed"),
+      title: "factory snoozed",
+      snoozedUntil: "2026-06-03T09:00:00.000Z",
+      snoozedAt: NOW,
+      factoryAt: NOW,
+      updatedAt: "2026-06-01T07:00:00.000Z",
+    }),
+  ];
+  const listItems = (factoryShelfExpanded: boolean) => {
+    const layout = buildThreadListV2Items({
+      threads,
+      environmentId: null,
+      searchQuery: "",
+      settledLimit: 2,
+      now: NOW,
+      factoryShelfExpanded,
+    });
+    return {
+      layout,
+      items: buildThreadListV2ListItems({
+        items: layout.items,
+        pendingTasks: [],
+        snoozedCount: layout.snoozedCount,
+        snoozedShelfHeaderIndex: layout.snoozedShelfHeaderIndex,
+        settledCount: layout.settledCount,
+        settledShelfHeaderIndex: layout.settledShelfHeaderIndex,
+        settledShowMore: { hiddenCount: layout.hiddenSettledCount },
+        factoryCount: layout.factoryCount,
+        factoryShelfExpanded,
+        factoryShelfHeaderIndex: layout.factoryShelfHeaderIndex,
+      }),
+    };
+  };
+  const label = (item: ThreadListV2ListItem) =>
+    item.type === "v2-thread"
+      ? `${item.item.thread.id}:${item.item.variant}${item.item.snoozed ? ":snoozed" : ""}`
+      : item.type;
+
+  it("lists marked chats last, below Settled and its Show more row, whatever else they are", () => {
+    const { layout, items } = listItems(true);
+    expect(items.map(label)).toEqual([
+      "active:card",
+      "v2-settled-shelf",
+      "settled-3:slim",
+      "settled-2:slim",
+      "v2-show-more",
+      "v2-factory-shelf",
+      // Settled and snoozed factory rows keep their slim look, so Unsettle and Wake still show.
+      "factory-working:card",
+      "factory-settled:slim",
+      "factory-snoozed:slim:snoozed",
+    ]);
+    // Neither the snoozed shelf nor the settled count takes the factory chats.
+    expect(layout.snoozedCount).toBe(0);
+    expect(layout.settledCount).toBe(3);
+    expect(layout.factoryCount).toBe(3);
+  });
+
+  it("starts collapsed to its header", () => {
+    const { items } = listItems(false);
+    expect(items.slice(-2).map(label)).toEqual(["v2-show-more", "v2-factory-shelf"]);
+    expect(items.at(-1)).toMatchObject({ count: 3, expanded: false });
   });
 });
