@@ -1176,6 +1176,40 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
     },
   ],
   [
+    "Take a screenshot of\nTaking a screenshot of\nTook a screenshot of\nthe computer",
+    {
+      detail: ({ status }: { status: string }) =>
+        msg`${select(
+          { status },
+          {
+            inProgress: "Taking a screenshot of the computer",
+            completed: "Took a screenshot of the computer",
+            failed: "Failed to take a screenshot of the computer",
+            declined: "Declined to take a screenshot of the computer",
+            stopped: "Stopped taking a screenshot of the computer",
+            other: "Taking a screenshot of the computer",
+          },
+        )}`,
+    },
+  ],
+  [
+    "Control\nControlling\nControlled\nthe computer",
+    {
+      detail: ({ status }: { status: string }) =>
+        msg`${select(
+          { status },
+          {
+            inProgress: "Controlling the computer",
+            completed: "Controlled the computer",
+            failed: "Failed to control the computer",
+            declined: "Declined to control the computer",
+            stopped: "Stopped controlling the computer",
+            other: "Controlling the computer",
+          },
+        )}`,
+    },
+  ],
+  [
     "Close\nClosing\nClosed\na device",
     {
       detail: ({ status }: { status: string }) =>

@@ -137,6 +137,15 @@ If the other machine has one of these subagent branches checked out at a differe
 
 Over a link with less than full access, the thread arrives limited the way that link's delegated work is: it runs at most in the link's mode, and its agent cannot change your other threads there or use that machine's links. Moving it from an app that is also connected to the other machine lifts this. Otherwise open the thread there and choose **Make it a normal thread**.
 
+### Control your Mac from another machine
+
+Agents can see and use your Mac's screen: take screenshots, click, scroll, type, and press keys. An agent on a VPS or another computer can do this on a linked Mac, for example "open my Mac's calendar and add lunch with Sam on Friday".
+
+- **Full access only**: Nothing asks you before each click, so the agent's thread must run in Full access, and a linked machine needs a link with **Full access** to your Mac. Link it again with Full access to allow it.
+- **macOS permissions**: The first time, macOS asks you to allow PutmanCode under **System Settings → Privacy & Security → Screen & System Audio Recording** and **Accessibility**. Quit and reopen PutmanCode after allowing screen recording.
+- **Unlocked screen**: The Mac has to be awake and unlocked. A sleeping display is woken, but a locked screen stops the agent until you unlock it.
+- Only the Mac's main display is used. Key combos assume a US keyboard layout; typed text works in any language.
+
 ## Manage or revoke access
 
 Manage pairing links and active client sessions in **Settings → Sharing & access** or via `t3 auth --help`.

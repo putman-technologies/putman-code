@@ -4635,6 +4635,34 @@
       }
     ]
   ],
+  "07ec6fdb86f849eb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "컴퓨터 스크린샷 찍기 완료",
+        "declined": "컴퓨터 스크린샷 찍기 거부됨",
+        "failed": "컴퓨터 스크린샷 찍기 실패",
+        "inProgress": "컴퓨터 스크린샷 찍기 중",
+        "other": "컴퓨터 스크린샷 찍기 중",
+        "stopped": "컴퓨터 스크린샷 찍기 중지됨"
+      }
+    ]
+  ],
+  "bd6c52a401a7971b": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "컴퓨터 제어 완료",
+        "declined": "컴퓨터 제어 거부됨",
+        "failed": "컴퓨터 제어 실패",
+        "inProgress": "컴퓨터 제어 중",
+        "other": "컴퓨터 제어 중",
+        "stopped": "컴퓨터 제어 중지됨"
+      }
+    ]
+  ],
   "2b5c4e27ca21aaec": [
     [
       "status",

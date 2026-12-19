@@ -10638,6 +10638,34 @@
       }
     ]
   ],
+  "07ec6fdb86f849eb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Wykonano zrzut ekranu komputera",
+        "declined": "Odrzucono wykonywanie zrzutu ekranu komputera",
+        "failed": "Nie udało się wykonać zrzutu ekranu komputera",
+        "inProgress": "Wykonywanie zrzutu ekranu komputera",
+        "other": "Wykonywanie zrzutu ekranu komputera",
+        "stopped": "Zatrzymano wykonywanie zrzutu ekranu komputera"
+      }
+    ]
+  ],
+  "bd6c52a401a7971b": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Sterowano komputerem",
+        "declined": "Odrzucono sterowanie komputerem",
+        "failed": "Nie udało się sterować komputerem",
+        "inProgress": "Sterowanie komputerem",
+        "other": "Sterowanie komputerem",
+        "stopped": "Zatrzymano sterowanie komputerem"
+      }
+    ]
+  ],
   "2b5c4e27ca21aaec": [
     [
       "status",

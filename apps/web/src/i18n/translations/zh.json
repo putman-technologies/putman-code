@@ -4511,6 +4511,34 @@
       }
     ]
   ],
+  "07ec6fdb86f849eb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "已为电脑截图",
+        "declined": "已拒绝为电脑截图",
+        "failed": "为电脑截图失败",
+        "inProgress": "正在为电脑截图",
+        "other": "正在为电脑截图",
+        "stopped": "已停止为电脑截图"
+      }
+    ]
+  ],
+  "bd6c52a401a7971b": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "已控制电脑",
+        "declined": "已拒绝控制电脑",
+        "failed": "控制电脑失败",
+        "inProgress": "正在控制电脑",
+        "other": "正在控制电脑",
+        "stopped": "已停止控制电脑"
+      }
+    ]
+  ],
   "2b5c4e27ca21aaec": [
     [
       "status",

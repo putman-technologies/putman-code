@@ -219,6 +219,25 @@ export const writesOwnerWork = <P, A, E, R>(
   );
 };
 
+const computerControlRequired =
+  "Controlling this computer's screen, mouse and keyboard needs a full-access/default calling thread or a full-access client, because nothing asks the user before each action.";
+
+/**
+ * Sees or drives this machine's screen, mouse and keyboard. No runtime mode can ask the user
+ * about each action, so only a full-access caller may, and a link below full access is named.
+ */
+export const controlsComputer = <P, A, E, R>(handle: (params: P) => Effect.Effect<A, E, R>) => {
+  const check = writingCaller.pipe(
+    Effect.tap((caller) =>
+      assertFullAccessNamingLink(caller, computerControlRequired, "control this computer"),
+    ),
+  );
+  return declare(
+    (params: P) => check.pipe(Effect.flatMap(() => handle(params))),
+    () => check,
+  );
+};
+
 /** Requires handler capability checks, not thread control; linked work is refused the same way. */
 export const writesWithCapability = <P, A, E, R>(handle: (params: P) => Effect.Effect<A, E, R>) =>
   declare(

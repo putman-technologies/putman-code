@@ -5021,6 +5021,34 @@
       }
     ]
   ],
+  "07ec6fdb86f849eb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Tog en skärmbild av datorn",
+        "declined": "Avböjde att ta en skärmbild av datorn",
+        "failed": "Kunde inte ta en skärmbild av datorn",
+        "inProgress": "Tar en skärmbild av datorn",
+        "other": "Tar en skärmbild av datorn",
+        "stopped": "Slutade ta en skärmbild av datorn"
+      }
+    ]
+  ],
+  "bd6c52a401a7971b": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Styrde datorn",
+        "declined": "Avböjde att styra datorn",
+        "failed": "Kunde inte styra datorn",
+        "inProgress": "Styr datorn",
+        "other": "Styr datorn",
+        "stopped": "Slutade styra datorn"
+      }
+    ]
+  ],
   "2b5c4e27ca21aaec": [
     [
       "status",

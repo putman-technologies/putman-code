@@ -5119,6 +5119,34 @@
       }
     ]
   ],
+  "07ec6fdb86f849eb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Bildschirmfoto des Computers erstellt",
+        "declined": "Erstellen eines Bildschirmfotos des Computers abgelehnt",
+        "failed": "Bildschirmfoto des Computers konnte nicht erstellt werden",
+        "inProgress": "Bildschirmfoto des Computers wird erstellt",
+        "other": "Bildschirmfoto des Computers wird erstellt",
+        "stopped": "Erstellen eines Bildschirmfotos des Computers abgebrochen"
+      }
+    ]
+  ],
+  "bd6c52a401a7971b": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Computer gesteuert",
+        "declined": "Steuern des Computers abgelehnt",
+        "failed": "Computer konnte nicht gesteuert werden",
+        "inProgress": "Computer wird gesteuert",
+        "other": "Computer wird gesteuert",
+        "stopped": "Steuern des Computers abgebrochen"
+      }
+    ]
+  ],
   "2b5c4e27ca21aaec": [
     [
       "status",

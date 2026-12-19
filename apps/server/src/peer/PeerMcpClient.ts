@@ -11,6 +11,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Predicate from "effect/Predicate";
 import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
@@ -59,7 +60,11 @@ const ToolCallResponse = Schema.Struct({
   result: Schema.optional(
     Schema.Struct({
       content: Schema.Array(
-        Schema.Struct({ type: Schema.String, text: Schema.optional(Schema.String) }),
+        Schema.Struct({
+          type: Schema.String,
+          text: Schema.optional(Schema.String),
+          data: Schema.optional(Schema.String),
+        }),
       ),
       structuredContent: Schema.optional(Schema.Unknown),
       isError: Schema.optional(Schema.Boolean),
@@ -68,6 +73,28 @@ const ToolCallResponse = Schema.Struct({
   error: Schema.optional(Schema.Struct({ code: Schema.Number, message: Schema.String })),
 });
 const decodeToolCallResponse = Schema.decodeUnknownEffect(Schema.fromJsonString(ToolCallResponse));
+const decodeJsonObject = Schema.decodeUnknownOption(
+  Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)),
+);
+
+/**
+ * An image tool answers with JSON that describes its `screenshot` and the pixels as image content
+ * beside it. Put the pixels back, so the result decodes here as it would in the peer.
+ */
+const withImagePixels = (
+  text: string,
+  content: ReadonlyArray<{ readonly type: string; readonly data?: string | undefined }>,
+): string => {
+  const data = content.find((part) => part.type === "image")?.data;
+  if (data === undefined) return text;
+  return Option.match(decodeJsonObject(text), {
+    onNone: () => text,
+    onSome: (result) =>
+      Predicate.isObject(result.screenshot)
+        ? JSON.stringify({ ...result, screenshot: { ...result.screenshot, data } })
+        : text,
+  });
+};
 const decodeFailure = Schema.decodeUnknownOption(
   Schema.fromJsonString(
     Schema.Struct({ code: OrchestratorMcpFailure.fields.code, message: Schema.String }),
@@ -363,7 +390,7 @@ const make = Effect.gen(function* () {
         );
       }
       const success = Schema.fromJsonString(input.success);
-      return yield* Schema.decodeEffect(success)(text).pipe(
+      return yield* Schema.decodeEffect(success)(withImagePixels(text, body.result.content)).pipe(
         Effect.map(Result.succeed),
         Effect.mapError(
           () =>

@@ -4951,6 +4951,34 @@
       }
     ]
   ],
+  "07ec6fdb86f849eb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Took a screenshot of the computer",
+        "declined": "Declined to take a screenshot of the computer",
+        "failed": "Failed to take a screenshot of the computer",
+        "inProgress": "Taking a screenshot of the computer",
+        "other": "Taking a screenshot of the computer",
+        "stopped": "Stopped taking a screenshot of the computer"
+      }
+    ]
+  ],
+  "bd6c52a401a7971b": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Controlled the computer",
+        "declined": "Declined to control the computer",
+        "failed": "Failed to control the computer",
+        "inProgress": "Controlling the computer",
+        "other": "Controlling the computer",
+        "stopped": "Stopped controlling the computer"
+      }
+    ]
+  ],
   "2b5c4e27ca21aaec": [
     [
       "status",

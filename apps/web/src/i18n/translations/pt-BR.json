@@ -5060,6 +5060,34 @@
       }
     ]
   ],
+  "07ec6fdb86f849eb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Fez uma captura de tela do computador",
+        "declined": "Recusou-se a fazer uma captura de tela do computador",
+        "failed": "Falha ao fazer uma captura de tela do computador",
+        "inProgress": "Fazendo uma captura de tela do computador",
+        "other": "Fazendo uma captura de tela do computador",
+        "stopped": "Parou de fazer uma captura de tela do computador"
+      }
+    ]
+  ],
+  "bd6c52a401a7971b": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Controlou o computador",
+        "declined": "Recusou-se a controlar o computador",
+        "failed": "Falha ao controlar o computador",
+        "inProgress": "Controlando o computador",
+        "other": "Controlando o computador",
+        "stopped": "Parou de controlar o computador"
+      }
+    ]
+  ],
   "2b5c4e27ca21aaec": [
     [
       "status",

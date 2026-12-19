@@ -5083,6 +5083,34 @@
       }
     ]
   ],
+  "07ec6fdb86f849eb": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Capture d’écran de l’ordinateur prise",
+        "declined": "Refus de prendre une capture d’écran de l’ordinateur",
+        "failed": "Impossible de prendre une capture d’écran de l’ordinateur",
+        "inProgress": "Capture d’écran de l’ordinateur",
+        "other": "Capture d’écran de l’ordinateur",
+        "stopped": "Arrêt de la capture d’écran de l’ordinateur"
+      }
+    ]
+  ],
+  "bd6c52a401a7971b": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Ordinateur contrôlé",
+        "declined": "Refus de contrôler l’ordinateur",
+        "failed": "Impossible de contrôler l’ordinateur",
+        "inProgress": "Contrôle de l’ordinateur",
+        "other": "Contrôle de l’ordinateur",
+        "stopped": "Arrêt du contrôle de l’ordinateur"
+      }
+    ]
+  ],
   "2b5c4e27ca21aaec": [
     [
       "status",
