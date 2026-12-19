@@ -796,6 +796,24 @@
       }
     ]
   ],
+  "0af739eca34f556b": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["1Password ", ["count"], "번 사용함"]
+      }
+    ]
+  ],
+  "ccc56a0abdd13f8f": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["1Password 사용 ", ["count"], "회 시도함"]
+      }
+    ]
+  ],
   "f228a8b0988c3d29": [
     [
       "count",
@@ -4145,6 +4163,48 @@
       }
     ]
   ],
+  "e3dafa1979c53200": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "1Password 검색 완료",
+        "declined": "1Password 검색 거부됨",
+        "failed": "1Password 검색 실패",
+        "inProgress": "1Password 검색 중",
+        "other": "1Password 검색 중",
+        "stopped": "1Password 검색 중지됨"
+      }
+    ]
+  ],
+  "a371d1f6c51662ce": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "1Password에서 비밀번호 가져오기 완료",
+        "declined": "1Password에서 비밀번호 가져오기 거부됨",
+        "failed": "1Password에서 비밀번호 가져오기 실패",
+        "inProgress": "1Password에서 비밀번호 가져오기 중",
+        "other": "1Password에서 비밀번호 가져오기 중",
+        "stopped": "1Password에서 비밀번호 가져오기 중지됨"
+      }
+    ]
+  ],
+  "7fb01581adad1f18": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "1Password에 비밀번호 저장 완료",
+        "declined": "1Password에 비밀번호 저장 거부됨",
+        "failed": "1Password에 비밀번호 저장 실패",
+        "inProgress": "1Password에 비밀번호 저장 중",
+        "other": "1Password에 비밀번호 저장 중",
+        "stopped": "1Password에 비밀번호 저장 중지됨"
+      }
+    ]
+  ],
   "ff6c7578d7672602": [
     [
       "status",
@@ -5602,6 +5662,9 @@
   "80aef62df7099103": "HTML 페이지 미리 보기",
   "adc1435d48c7bf60": "HTML 페이지 렌더링",
   "badd5d18a9ce67c5": "메시지 보내기",
+  "4216705b54c7d082": "1Password 검색",
+  "976e37941209e547": "1Password에서 비밀번호 가져오기",
+  "d5751edf75cbccc7": "1Password에 비밀번호 저장",
   "0a88f7770070aeed": ["터미널 ", ["number"]],
   "c6fd2848c9e031cd": ["라이선스 항목 ", ["number"], "이(가) 객체가 아닙니다."],
   "2b05c9878fcc5d2a": ["라이선스 항목 ", ["number"], "의 형식이 올바르지 않습니다."],
@@ -18735,20 +18798,29 @@
   "baae238d32303934": "설정되지 않음",
   "7b421fa00833aeca": "이름을 입력하세요.",
   "ee817488b5716bc0": "1Password 계정을 입력하세요.",
+  "2cebd676c29ebcbf": "서비스 계정 토큰을 붙여 넣으세요.",
+  "65c83a16230111b3": "서비스 계정 토큰은 ops_로 시작합니다.",
   "75302d75e5939d6a": "이 이름의 시크릿 제공자가 이미 있습니다.",
   "96f46fc6fb6f61f4": [["label"], " 편집"],
   "a6163bffd6001d73": "1Password 제공자 추가",
   "bb3d45845cb2f870": "개인",
   "bfea440b9c1f4c9d": "변경 사항 저장",
-  "8fce5b783b71ed3f": [
+  "561504733282e8d9": [
     {
       "i": 1,
       "v": "v"
     },
-    "의 제공자 변수는 이름으로 이 제공자의 값을 읽을 수 있습니다. 값은 제공자가 시작될 때 해당 서버에서 op CLI로 읽습니다."
+    "의 키와 토큰은 이름으로 이 제공자의 값을 읽을 수 있고, 그곳의 채팅은 비밀번호를 찾고 저장할 수 있습니다. PutmanCode는 해당 머신의 op CLI를 사용합니다."
   ],
+  "5d2398b126a442bd": "로그인 방법",
+  "78ee1ad536684bb7": "1Password 앱",
+  "d04f58866440f776": "1Password가 설치된 Mac 또는 PC에서 사용합니다. 모든 볼트를 볼 수 있으며 Touch ID를 요청할 수 있습니다.",
+  "57d57bdb07789c6e": "서비스 계정",
+  "2b7b425596ebd92d": "서버에서 사용합니다. 공유한 볼트만 볼 수 있으며, “개인”이나 “비공개” 볼트는 볼 수 없습니다.",
+  "df2d1feea6bdcc51": "서비스 계정 토큰",
+  "093396bf66707aff": "1Password.com의 개발자 → 서비스 계정에서 만드세요. PutmanCode는 이를 서버에서 소유자만 읽을 수 있는 파일에 보관하며 다시 표시하지 않습니다.",
   "daf8daec701f0863": "계정",
-  "c3d6c8494c7d4b8f": "op account list에 표시되는 계정 약칭, https://를 뺀 로그인 주소 또는 ID입니다.",
+  "66cc25c19677a161": "op account list에 표시되는 계정 약칭, https://를 뺀 로그인 주소 또는 ID입니다. 1Password 앱에서 설정 → 개발자 → 1Password CLI와 통합을 켜세요.",
   "455cb08bf8dff9c6": "값",
   "d80eb0fbe8db13df": [["label"], " 소스"],
   "d9f3b43b0caae8f3": "서버에 연결할 수 없습니다",
@@ -18762,7 +18834,8 @@
   "7b4a7b001b62dc5e": [["label"], " 확인"],
   "5207923ffaa3ba45": ["음성 · ", ["provider"]],
   "f4c41486b4a774b1": "구성된 시크릿 제공자가 없습니다.",
-  "64f4418aeb64d5dc": "1Password 계정을 추가한 뒤 제공자 변수의 소스로 선택하세요.",
+  "b46d69c9ddb17c93": "1Password를 추가한 뒤 키나 토큰의 소스로 선택하거나, 채팅에서 비밀번호를 찾고 저장할 수 있게 하세요.",
+  "848ebbd3152ac535": [["kind"], " · 서비스 계정"],
   "89f807b5e63060fe": "계정 표시 전환",
   "c65abbd37077ac5b": ["지원되지 않는 제공자(", ["kind"], ")"],
   "fd14a55a28151607": [

@@ -119,6 +119,8 @@ import {
   ComputerScreenshotTool,
   ComputerToolkit,
 } from "./toolkits/computer/tools.ts";
+import * as PasswordsHandlers from "./toolkits/passwords/handlers.ts";
+import { PasswordsToolkit } from "./toolkits/passwords/tools.ts";
 import * as DeviceHandlers from "./toolkits/device/handlers.ts";
 import {
   DeviceScreenshotTool,
@@ -1663,6 +1665,8 @@ export const layerComputerToolkit = imageToolRegistration(
   ComputerHandlers.layer,
 );
 
+export const layerPasswordsToolkit = toolkitRegistration(PasswordsToolkit, PasswordsHandlers.layer);
+
 /**
  * `McpServer` for in-process calls, which provide `McpInvocationContext`
  * around `callTool` as the auth middleware does for each /mcp request.
@@ -1709,6 +1713,7 @@ export const layerTools = Layer.mergeAll(
   layerIssuesToolkit,
   layerDeviceToolkit,
   layerComputerToolkit,
+  layerPasswordsToolkit,
   layerHtmlToolkit,
   layerMessageToolkit,
 );

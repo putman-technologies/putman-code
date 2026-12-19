@@ -13,7 +13,8 @@ import * as HostProcess from "./HostProcess.ts";
 const VARIABLE = "T3CODE_FEATURE_FLAGS";
 
 const config = Config.all({
-  secretProviders: Config.Boolean("secret_providers").pipe(Config.withDefault(false)),
+  // PutmanCode: on by default, so 1Password works without a flag; `secret_providers=0` hides it.
+  secretProviders: Config.Boolean("secret_providers").pipe(Config.withDefault(true)),
   tanstackSource: Config.Boolean("tanstack_source").pipe(Config.withDefault(false)),
   /** The public client ID of the T3 Code for GitHub app; unset turns its sign-in off. */
   githubAppClientId: Config.option(Config.String("github_app_client_id")),
@@ -42,7 +43,7 @@ const parse = (record: Record<string, string>) => config.parse(ConfigProvider.fr
 export const resolve = Effect.fn("FeatureFlags.resolve")(function* (list: string | undefined) {
   return yield* parse(parseList(list)).pipe(
     Effect.catch((error) =>
-      Effect.logWarning(`Ignoring invalid ${VARIABLE}; every flag is off.`, error).pipe(
+      Effect.logWarning(`Ignoring invalid ${VARIABLE}; every flag keeps its default.`, error).pipe(
         Effect.andThen(parse({})),
       ),
     ),

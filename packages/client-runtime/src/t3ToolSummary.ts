@@ -601,6 +601,29 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "passwords": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Used 1Password ${{ count }} time`,
+                other: part`Used 1Password ${{ count }} times`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to use 1Password ${{ count }} time`,
+                other: part`Tried to use 1Password ${{ count }} times`,
+              },
+            )}`,
+          );
+      break;
+    }
     case "worktree-handoff": {
       const count = countEntities(entityIds("worktreePath"));
       label = done

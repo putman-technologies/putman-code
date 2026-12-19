@@ -16,12 +16,13 @@ it.effect("resolves T3CODE_FEATURE_FLAGS lists", () =>
         { githubAppClientId: Option.some("Iv23=x") },
       ],
       ["tanstack_source,typo_flag", { tanstackSource: true }],
-      // One bad value turns every flag off rather than failing startup.
+      ["secret_providers=0", { secretProviders: false }],
+      // One bad value leaves every flag at its default rather than failing startup.
       ["tanstack_source,secret_providers=maybe", {}],
     ];
     for (const [list, expected] of cases) {
       assert.deepStrictEqual(yield* FeatureFlags.resolve(list), {
-        secretProviders: false,
+        secretProviders: true,
         tanstackSource: false,
         githubAppClientId: Option.none(),
         ...expected,

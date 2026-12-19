@@ -5958,6 +5958,30 @@
       }
     ]
   ],
+  "0af739eca34f556b": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Użyto 1Password ", ["count"], " razy"],
+        "many": ["Użyto 1Password ", ["count"], " razy"],
+        "one": ["Użyto 1Password ", ["count"], " raz"],
+        "other": ["Użyto 1Password ", ["count"], " razy"]
+      }
+    ]
+  ],
+  "ccc56a0abdd13f8f": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Próbowano użyć 1Password ", ["count"], " razy"],
+        "many": ["Próbowano użyć 1Password ", ["count"], " razy"],
+        "one": ["Próbowano użyć 1Password ", ["count"], " raz"],
+        "other": ["Próbowano użyć 1Password ", ["count"], " razy"]
+      }
+    ]
+  ],
   "f228a8b0988c3d29": [
     [
       "count",
@@ -10148,6 +10172,48 @@
       }
     ]
   ],
+  "e3dafa1979c53200": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Przeszukano 1Password",
+        "declined": "Odrzucono przeszukiwanie 1Password",
+        "failed": "Nie udało się przeszukać 1Password",
+        "inProgress": "Przeszukiwanie 1Password",
+        "other": "Przeszukiwanie 1Password",
+        "stopped": "Zatrzymano przeszukiwanie 1Password"
+      }
+    ]
+  ],
+  "a371d1f6c51662ce": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Pobrano hasło z 1Password",
+        "declined": "Odrzucono pobieranie hasła z 1Password",
+        "failed": "Nie udało się pobrać hasła z 1Password",
+        "inProgress": "Pobieranie hasła z 1Password",
+        "other": "Pobieranie hasła z 1Password",
+        "stopped": "Zatrzymano pobieranie hasła z 1Password"
+      }
+    ]
+  ],
+  "7fb01581adad1f18": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Zapisano hasło w 1Password",
+        "declined": "Odrzucono zapisywanie hasła w 1Password",
+        "failed": "Nie udało się zapisać hasła w 1Password",
+        "inProgress": "Zapisywanie hasła w 1Password",
+        "other": "Zapisywanie hasła w 1Password",
+        "stopped": "Zatrzymano zapisywanie hasła w 1Password"
+      }
+    ]
+  ],
   "ff6c7578d7672602": [
     [
       "status",
@@ -11586,6 +11652,9 @@
   "80aef62df7099103": "Wyświetl podgląd strony HTML",
   "adc1435d48c7bf60": "Wyrenderuj stronę HTML",
   "badd5d18a9ce67c5": "Wyślij wiadomość",
+  "4216705b54c7d082": "Przeszukaj 1Password",
+  "976e37941209e547": "Pobierz hasło z 1Password",
+  "d5751edf75cbccc7": "Zapisz hasło w 1Password",
   "0a88f7770070aeed": ["Terminal ", ["number"]],
   "c6fd2848c9e031cd": ["Wpis licencji ", ["number"], " nie jest obiektem."],
   "2b05c9878fcc5d2a": ["Wpis licencji ", ["number"], " ma nieprawidłowy kształt."],

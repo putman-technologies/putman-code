@@ -41,6 +41,7 @@ export type T3McpToolSummaryAction =
   | "question-read"
   | "question-respond"
   | "secret-request"
+  | "passwords"
   | "worktree-handoff"
   | "worktree-list"
   | "worktree-status"
@@ -373,6 +374,9 @@ const T3_MCP_TOOLS: Readonly<Record<string, T3McpToolDefinition>> = {
     "device",
   ),
   computer_act: tool(["Control", "Controlling", "Controlled", "the computer"], "device", "device"),
+  password_search: tool(["Search", "Searching", "Searched", "1Password"], "passwords"),
+  password_get: tool(["Get", "Getting", "Got", "a password from 1Password"], "passwords"),
+  password_save: tool(["Save", "Saving", "Saved", "a password to 1Password"], "passwords"),
   run_scheduled_task_now: tool(
     ["Run", "Running", "Requested a run of", "a scheduled task"],
     "schedule-run",

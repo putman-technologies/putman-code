@@ -18,10 +18,42 @@ export const OnePasswordAccount = Schema.String.check(
 ).pipe(Schema.brand("OnePasswordAccount"));
 export type OnePasswordAccount = typeof OnePasswordAccount.Type;
 
-export const OnePasswordSecretProviderConfig = Schema.Struct({
+/**
+ * A 1Password service account token, for a machine with no 1Password app to unlock, such as a
+ * server. It reaches `op` only through its environment, never as an argument. Clients only ever
+ * see it redacted, so the redaction marker has to pass here too; `op` checks the token itself.
+ */
+export const OnePasswordServiceAccountToken = Schema.String.check(
+  Schema.isMinLength(1),
+  Schema.isMaxLength(8192),
+  Schema.isPattern(/^\S+$/),
+).pipe(Schema.brand("OnePasswordServiceAccountToken"));
+export type OnePasswordServiceAccountToken = typeof OnePasswordServiceAccountToken.Type;
+
+/** Signs in through the 1Password app on this machine, which can ask for Touch ID. */
+export const OnePasswordAppConfig = Schema.Struct({
   account: OnePasswordAccount,
 });
+export type OnePasswordAppConfig = typeof OnePasswordAppConfig.Type;
+
+/** Signs in as a service account, which sees only the vaults it was given. */
+export const OnePasswordServiceAccountConfig = Schema.Struct({
+  serviceAccountToken: OnePasswordServiceAccountToken,
+});
+export type OnePasswordServiceAccountConfig = typeof OnePasswordServiceAccountConfig.Type;
+
+export const OnePasswordSecretProviderConfig = Schema.Union([
+  OnePasswordAppConfig,
+  OnePasswordServiceAccountConfig,
+]);
 export type OnePasswordSecretProviderConfig = typeof OnePasswordSecretProviderConfig.Type;
+
+export const isServiceAccountConfig = (
+  config: OnePasswordSecretProviderConfig,
+): config is OnePasswordServiceAccountConfig => "serviceAccountToken" in config;
+
+/** The config field the server keeps in its secret store and shows clients only redacted. */
+const ONE_PASSWORD_SECRET_CONFIG_FIELDS = ["serviceAccountToken"] as const;
 
 // 1Password secret reference syntax: names outside this charset must be written as item ids.
 // It also keeps `{{`, `}}`, and line breaks out of the `op inject` template the server builds.
@@ -38,4 +70,5 @@ export const definition = defineSecretProvider({
   isReference: (reference) => reference.length <= MAX_REFERENCE_LENGTH && REFERENCE.test(reference),
   referencePlaceholder: "op://vault/item/field",
   invalidReferenceMessage: "Use a 1Password reference like op://vault/item/field.",
+  secretConfigFields: ONE_PASSWORD_SECRET_CONFIG_FIELDS,
 });

@@ -238,6 +238,29 @@ export const controlsComputer = <P, A, E, R>(handle: (params: P) => Effect.Effec
   );
 };
 
+const passwordsRequired =
+  "Reading or saving passwords needs a full-access/default calling thread or a full-access client, because nothing asks the user before each one.";
+
+/**
+ * Reads or saves this machine's passwords. Nothing asks the user about each one, so only a
+ * full-access caller may, and a link below full access is named. The handler gets the caller,
+ * which decides where a read value is delivered.
+ */
+export const usesPasswords = <P, A, E, R>(
+  handle: (params: P, caller: Caller) => Effect.Effect<A, E, R>,
+  remote?: (params: P) => Effect.Effect<void, OrchestratorMcpFailure>,
+) => {
+  const check = writingCaller.pipe(
+    Effect.tap((caller) =>
+      assertFullAccessNamingLink(caller, passwordsRequired, "use this machine's passwords"),
+    ),
+  );
+  return declare(
+    (params: P) => check.pipe(Effect.flatMap((caller) => handle(params, caller))),
+    (params: P) => (remote === undefined ? check : Effect.andThen(remote(params), check)),
+  );
+};
+
 /** Requires handler capability checks, not thread control; linked work is refused the same way. */
 export const writesWithCapability = <P, A, E, R>(handle: (params: P) => Effect.Effect<A, E, R>) =>
   declare(

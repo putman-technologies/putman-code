@@ -1,25 +1,33 @@
 # 1Password service account on a remote server
 
-Use a 1Password service account so a headless, VM, or [background-service](./background-service.md) T3 Code server can read secrets via `op` without desktop approval prompts. See [Secrets](./secrets.md) for basics, or [1Password Connect](./secrets-1password-connect.md) for self-hosted Connect.
+Use a 1Password service account so a headless, VM, or [background-service](./background-service.md) PutmanCode server can read and save secrets via `op` without desktop approval prompts. See [Secrets](./secrets.md) for basics, or [1Password Connect](./secrets-1password-connect.md) for self-hosted Connect.
 
 ## Set it up
 
-1. In 1Password (**Developer → Service Accounts**), create a service account with read access **only** to the vaults T3 Code needs (cannot access Personal/Private/Employee vaults). Copy the one-time token.
-2. Install the [1Password CLI](https://developer.1password.com/docs/cli/get-started/) (`op`) on the T3 Code server machine.
-3. Set `OP_SERVICE_ACCOUNT_TOKEN` in the server's environment (for a background service, add it to [`service.env`](./background-service.md#configure-the-service-environment) and run `t3 service restart`). Do not set `OP_CONNECT_HOST` / `OP_CONNECT_TOKEN` in the same environment.
-4. In **Settings → Secrets → Add provider**, enter any sign-in address (e.g. `my.1password.com`; `op` ignores it while the token is set), then use `op://vault/item/field` references.
+1. In 1Password (**Developer → Service Accounts**), create a service account with access **only** to the vaults PutmanCode needs (it cannot access Personal/Private/Employee vaults). Give it write access too if chats should save passwords. Copy the one-time token.
+2. Install the [1Password CLI](https://developer.1password.com/docs/cli/get-started/) (`op`) on the server machine.
+3. In **Settings → Secrets → Add provider**, choose **Service account** and paste the token. PutmanCode keeps it in its secret store, an owner-only file on the server (not encrypted), and passes it only to the `op` processes it starts, never as a command-line argument.
+4. Use `op://vault/item/field` references in credential fields, or let chats use the [password tools](./secrets.md#passwords-in-chats).
+
+Setting `OP_SERVICE_ACCOUNT_TOKEN` in the server's environment still works with a **1Password app** provider (`op` then ignores the account), but every process the server starts inherits it, agents included. Don't set `OP_CONNECT_HOST` / `OP_CONNECT_TOKEN` in the same environment.
 
 ## Verify
 
-On the server machine, test with a clean environment:
+Ask a chat to search 1Password, or click the check button next to an `op://` reference in Settings.
+
+To test `op` on its own, paste the token at a hidden prompt, so it stays out of shell history and command lines, and list the vaults it can use:
 
 ```bash
-env -i PATH="$PATH" HOME="$(mktemp -d)" OP_SERVICE_ACCOUNT_TOKEN="$OP_SERVICE_ACCOUNT_TOKEN" \
-  op read --no-newline "op://Automation/provider-token/credential" >/dev/null && echo "Secret read"
+read -rs OP_SERVICE_ACCOUNT_TOKEN && export OP_SERVICE_ACCOUNT_TOKEN
+op vault list
+unset OP_SERVICE_ACCOUNT_TOKEN
 ```
+
+An empty list means the service account has no vaults yet: share one with it in 1Password.
 
 ## Notes
 
-- **Agent scope**: Agents inherit the server's environment and can read any vault accessible to the service account—grant only vaults you're comfortable exposing to agents.
+- **Agent scope**: Full-access chats can read and save anything in the vaults the service account can use—grant only vaults you're comfortable exposing to agents.
+- **Changing a secret**: a new item's secret reaches `op` in an owner-only template file. A change to an existing item edits only the fields named, so 1Password keeps its passkeys and anything else on it; a new value is an `op` argument for the second it runs.
 - **Reference names**: Use item IDs if an item title contains characters outside letters, digits, spaces, `.`, `_`, and `-`.
-- T3 Code times out secret reads after 45 seconds.
+- PutmanCode times out secret reads after 45 seconds.

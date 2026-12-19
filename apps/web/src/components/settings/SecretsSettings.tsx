@@ -125,7 +125,7 @@ function EnvironmentSecretProviders({
         {entries.length === 0 ? (
           <SettingsRow
             title={gt`No secret providers configured.`}
-            description={gt`Add a 1Password account, then pick it as the source of a provider variable.`}
+            description={gt`Add 1Password, then pick it as the source of a key or token, or let chats look up and save passwords.`}
           />
         ) : (
           entries.map(([id, config]) => {
@@ -147,16 +147,20 @@ function EnvironmentSecretProviders({
                 }
                 description={
                   classified.kind === "one_password" && kind ? (
-                    <span className="flex min-w-0 items-center gap-1">
-                      <span className="shrink-0">{kind.name} ·</span>
-                      <RedactedSensitiveText
-                        value={classified.account}
-                        ariaLabel={gt`Toggle account visibility`}
-                        revealTooltip={gt`Click to reveal account`}
-                        hideTooltip={gt`Click to hide account`}
-                        className="max-w-full truncate"
-                      />
-                    </span>
+                    classified.signIn === "service_account" ? (
+                      gt`${{ kind: kind.name }} · Service account`
+                    ) : (
+                      <span className="flex min-w-0 items-center gap-1">
+                        <span className="shrink-0">{kind.name} ·</span>
+                        <RedactedSensitiveText
+                          value={classified.account}
+                          ariaLabel={gt`Toggle account visibility`}
+                          revealTooltip={gt`Click to reveal account`}
+                          hideTooltip={gt`Click to hide account`}
+                          className="max-w-full truncate"
+                        />
+                      </span>
+                    )
                   ) : (
                     gt`Unsupported provider (${{ kind: config.kind }})`
                   )

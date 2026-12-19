@@ -5702,6 +5702,26 @@
       }
     ]
   ],
+  "0af739eca34f556b": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Se usó 1Password ", ["count"], " vez"],
+        "other": ["Se usó 1Password ", ["count"], " veces"]
+      }
+    ]
+  ],
+  "ccc56a0abdd13f8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Intentó usar 1Password ", ["count"], " vez"],
+        "other": ["Intentó usar 1Password ", ["count"], " veces"]
+      }
+    ]
+  ],
   "f228a8b0988c3d29": [
     [
       "count",
@@ -9346,6 +9366,48 @@
       }
     ]
   ],
+  "e3dafa1979c53200": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Buscó en 1Password",
+        "declined": "Se rechazó buscar en 1Password",
+        "failed": "No se pudo buscar en 1Password",
+        "inProgress": "Buscando en 1Password",
+        "other": "Buscando en 1Password",
+        "stopped": "Se dejó de buscar en 1Password"
+      }
+    ]
+  ],
+  "a371d1f6c51662ce": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Obtuvo una contraseña de 1Password",
+        "declined": "Se rechazó obtener una contraseña de 1Password",
+        "failed": "No se pudo obtener una contraseña de 1Password",
+        "inProgress": "Obteniendo una contraseña de 1Password",
+        "other": "Obteniendo una contraseña de 1Password",
+        "stopped": "Se dejó de obtener una contraseña de 1Password"
+      }
+    ]
+  ],
+  "7fb01581adad1f18": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Guardó una contraseña en 1Password",
+        "declined": "Se rechazó guardar una contraseña en 1Password",
+        "failed": "No se pudo guardar una contraseña en 1Password",
+        "inProgress": "Guardando una contraseña en 1Password",
+        "other": "Guardando una contraseña en 1Password",
+        "stopped": "Se dejó de guardar una contraseña en 1Password"
+      }
+    ]
+  ],
   "ff6c7578d7672602": [
     [
       "status",
@@ -10784,6 +10846,9 @@
   "80aef62df7099103": "Previsualizar una página HTML",
   "adc1435d48c7bf60": "Renderizar una página HTML",
   "badd5d18a9ce67c5": "Enviar un mensaje",
+  "4216705b54c7d082": "Buscar en 1Password",
+  "976e37941209e547": "Obtener una contraseña de 1Password",
+  "d5751edf75cbccc7": "Guardar una contraseña en 1Password",
   "0a88f7770070aeed": ["Terminal ", ["number"]],
   "c6fd2848c9e031cd": ["La entrada de licencia ", ["number"], " no es un objeto."],
   "2b05c9878fcc5d2a": ["La entrada de licencia ", ["number"], " tiene una forma no válida."],

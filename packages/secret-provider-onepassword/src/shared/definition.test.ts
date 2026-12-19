@@ -1,6 +1,8 @@
 import { describe, expect, it } from "@effect/vitest";
 
-import { definition } from "./definition.ts";
+import * as Schema from "effect/Schema";
+
+import { definition, OnePasswordSecretProviderConfig } from "./definition.ts";
 
 describe("1Password definition", () => {
   it("accepts vault, item, optional section, and field references", () => {
@@ -24,5 +26,17 @@ describe("1Password definition", () => {
     ]) {
       expect(definition.isReference(reference), reference).toBe(false);
     }
+  });
+
+  it("takes an app account or a service account token, not both kinds of input", () => {
+    const isConfig = Schema.is(OnePasswordSecretProviderConfig);
+    expect(isConfig({ account: "my.1password.com" })).toBe(true);
+    expect(isConfig({ serviceAccountToken: "ops_abc" })).toBe(true);
+    // Clients send a saved token back redacted; the server swaps the stored one in.
+    expect(isConfig({ serviceAccountToken: "\u2022\u2022\u2022\u2022\u2022\u2022" })).toBe(true);
+    expect(isConfig({ serviceAccountToken: "ops_ abc" })).toBe(false);
+    expect(isConfig({ account: "--help" })).toBe(false);
+    expect(isConfig({})).toBe(false);
+    expect(definition.secretConfigFields).toEqual(["serviceAccountToken"]);
   });
 });

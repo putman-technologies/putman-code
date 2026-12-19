@@ -89,6 +89,15 @@ export class SecretRequests extends Context.Service<
       { readonly file: string } | { readonly files: { readonly [name: string]: string } },
       SecretRequestError
     >;
+    /**
+     * Keeps a value a tool read for a thread, such as a password, behind a new one-use ref that
+     * only that thread's project can consume, as an answered card's ref is.
+     */
+    readonly issueRef: (input: {
+      readonly threadId: ThreadId;
+      readonly projectId: ProjectId;
+      readonly value: string;
+    }) => Effect.Effect<SecretRef, SecretRequestError>;
     /** Writes a secret the user pasted in chat to an owner-only file and returns its path. */
     readonly savePasted: (input: {
       readonly threadId: ThreadId;
@@ -380,6 +389,27 @@ const make = Effect.gen(function* () {
     }).pipe(consumeLock.withPermits(1));
   });
 
+  // Unique per server run; the keyed hash makes the ref unguessable, not this counter.
+  let issued = 0;
+  const issueRef: SecretRequests["Service"]["issueRef"] = Effect.fn("SecretRequests.issueRef")(
+    function* (input) {
+      const savedAt = yield* Clock.currentTimeMillis;
+      issued += 1;
+      const ref = yield* refFor(input.threadId, `issued\u0000${savedAt}\u0000${issued}`);
+      const encoded = yield* encodeStored({
+        projectId: input.projectId,
+        value: input.value,
+        savedAt,
+      }).pipe(Effect.orDie);
+      yield* store
+        .create(storeName(ref), new TextEncoder().encode(encoded))
+        .pipe(
+          Effect.mapError((cause) => new SecretRequestError({ reason: "store_failed", cause })),
+        );
+      return ref;
+    },
+  );
+
   const savePasted: SecretRequests["Service"]["savePasted"] = Effect.fn(
     "SecretRequests.savePasted",
   )(function* (input) {
@@ -444,7 +474,7 @@ const make = Effect.gen(function* () {
     Effect.forkScoped,
   );
 
-  return SecretRequests.of({ answer, savedRef, consume, saveToFile, savePasted });
+  return SecretRequests.of({ answer, savedRef, consume, saveToFile, issueRef, savePasted });
 });
 
 export const layer = Layer.effect(SecretRequests, make);

@@ -972,6 +972,30 @@
       }
     ]
   ],
+  "0af739eca34f556b": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Użyto 1Password ", ["count"], " razy"],
+        "many": ["Użyto 1Password ", ["count"], " razy"],
+        "one": ["Użyto 1Password ", ["count"], " raz"],
+        "other": ["Użyto 1Password ", ["count"], " razy"]
+      }
+    ]
+  ],
+  "ccc56a0abdd13f8f": [
+    [
+      "count",
+      "plural",
+      {
+        "few": ["Próbowano użyć 1Password ", ["count"], " razy"],
+        "many": ["Próbowano użyć 1Password ", ["count"], " razy"],
+        "one": ["Próbowano użyć 1Password ", ["count"], " raz"],
+        "other": ["Próbowano użyć 1Password ", ["count"], " razy"]
+      }
+    ]
+  ],
   "f228a8b0988c3d29": [
     [
       "count",
@@ -5269,6 +5293,48 @@
       }
     ]
   ],
+  "e3dafa1979c53200": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Przeszukano 1Password",
+        "declined": "Odrzucono przeszukiwanie 1Password",
+        "failed": "Nie udało się przeszukać 1Password",
+        "inProgress": "Przeszukiwanie 1Password",
+        "other": "Przeszukiwanie 1Password",
+        "stopped": "Zatrzymano przeszukiwanie 1Password"
+      }
+    ]
+  ],
+  "a371d1f6c51662ce": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Pobrano hasło z 1Password",
+        "declined": "Odrzucono pobieranie hasła z 1Password",
+        "failed": "Nie udało się pobrać hasła z 1Password",
+        "inProgress": "Pobieranie hasła z 1Password",
+        "other": "Pobieranie hasła z 1Password",
+        "stopped": "Zatrzymano pobieranie hasła z 1Password"
+      }
+    ]
+  ],
+  "7fb01581adad1f18": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Zapisano hasło w 1Password",
+        "declined": "Odrzucono zapisywanie hasła w 1Password",
+        "failed": "Nie udało się zapisać hasła w 1Password",
+        "inProgress": "Zapisywanie hasła w 1Password",
+        "other": "Zapisywanie hasła w 1Password",
+        "stopped": "Zatrzymano zapisywanie hasła w 1Password"
+      }
+    ]
+  ],
   "ff6c7578d7672602": [
     [
       "status",
@@ -6729,6 +6795,9 @@
   "80aef62df7099103": "Wyświetl podgląd strony HTML",
   "adc1435d48c7bf60": "Wyrenderuj stronę HTML",
   "badd5d18a9ce67c5": "Wyślij wiadomość",
+  "4216705b54c7d082": "Przeszukaj 1Password",
+  "976e37941209e547": "Pobierz hasło z 1Password",
+  "d5751edf75cbccc7": "Zapisz hasło w 1Password",
   "0a88f7770070aeed": ["Terminal ", ["number"]],
   "c6fd2848c9e031cd": ["Wpis licencji ", ["number"], " nie jest obiektem."],
   "2b05c9878fcc5d2a": ["Wpis licencji ", ["number"], " ma nieprawidłowy kształt."],
@@ -21241,21 +21310,30 @@
   "baae238d32303934": "Nie ustawiono",
   "7b421fa00833aeca": "Podaj nazwę.",
   "ee817488b5716bc0": "Podaj konto 1Password.",
+  "2cebd676c29ebcbf": "Wklej token konta usługi.",
+  "65c83a16230111b3": "Token konta usługi zaczyna się od ops_.",
   "75302d75e5939d6a": "Dostawca sekretów o tej nazwie już istnieje.",
   "96f46fc6fb6f61f4": ["Edytuj ", ["label"]],
   "a6163bffd6001d73": "Dodaj dostawcę 1Password",
   "bb3d45845cb2f870": "Osobiste",
   "bfea440b9c1f4c9d": "Zapisz zmiany",
-  "8fce5b783b71ed3f": [
-    "Zmienne dostawcy w ",
+  "561504733282e8d9": [
+    "Klucze i tokeny w ",
     {
       "i": 1,
       "v": "v"
     },
-    " mogą odczytywać z niej wartości po nazwie. Wartości są odczytywane za pomocą CLI op na tym serwerze przy uruchamianiu dostawcy."
+    " mogą odczytywać z niej wartości po nazwie, a czaty tam mogą wyszukiwać i zapisywać hasła. PutmanCode używa CLI op na tym komputerze."
   ],
+  "5d2398b126a442bd": "Zaloguj się przez",
+  "78ee1ad536684bb7": "Aplikacja 1Password",
+  "d04f58866440f776": "Na Macu lub PC z 1Password. Widzi wszystkie sejfy i może poprosić o Touch ID.",
+  "57d57bdb07789c6e": "Konto usługi",
+  "2b7b425596ebd92d": "Na serwerze. Widzi tylko udostępnione mu sejfy, nigdy „Osobiste” ani „Prywatne”.",
+  "df2d1feea6bdcc51": "Token konta usługi",
+  "093396bf66707aff": "Utwórz go na 1Password.com w Deweloper → Konta usług. PutmanCode przechowuje go na serwerze w pliku, który może odczytać tylko właściciel, i nigdy więcej go nie pokazuje.",
   "daf8daec701f0863": "Konto",
-  "c3d6c8494c7d4b8f": "Skrót konta, adres logowania bez https:// lub identyfikator pokazywany przez op account list.",
+  "66cc25c19677a161": "Skrót konta, adres logowania bez https:// lub identyfikator pokazywany przez op account list. Włącz Ustawienia → Deweloper → Integracja z 1Password CLI w aplikacji 1Password.",
   "455cb08bf8dff9c6": "Wartość",
   "d80eb0fbe8db13df": ["Źródło ", ["label"]],
   "d9f3b43b0caae8f3": "Nie udało się połączyć z serwerem",
@@ -21269,7 +21347,8 @@
   "7b4a7b001b62dc5e": ["Sprawdź ", ["label"]],
   "5207923ffaa3ba45": ["Głos · ", ["provider"]],
   "f4c41486b4a774b1": "Nie skonfigurowano żadnych dostawców sekretów.",
-  "64f4418aeb64d5dc": "Dodaj konto 1Password, a następnie wybierz je jako źródło zmiennej dostawcy.",
+  "b46d69c9ddb17c93": "Dodaj 1Password, a następnie wybierz go jako źródło klucza lub tokena albo pozwól czatom wyszukiwać i zapisywać hasła.",
+  "848ebbd3152ac535": [["kind"], " · Konto usługi"],
   "89f807b5e63060fe": "Przełącz widoczność konta",
   "c65abbd37077ac5b": ["Nieobsługiwany dostawca (", ["kind"], ")"],
   "fd14a55a28151607": [
