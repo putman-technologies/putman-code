@@ -23,6 +23,7 @@ import {
   ProviderInstanceId,
   RunId,
   ThreadId,
+  type ContextMenuItem,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
 import { resolveSidebarRowLayout } from "./sidebar/sidebarRowLayout";
@@ -41,6 +42,7 @@ import { useNowMinute } from "../hooks/useNowMinute";
 import { __setClientSettingsForTests, getClientSettings } from "../hooks/useSettings";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
 import { I18nProvider } from "../i18n/I18nProvider";
+import { readLocalApi } from "../localApi";
 import {
   readEnvironmentServerConfigLoaded,
   readThreadShell,
@@ -254,6 +256,125 @@ it("keeps every open project reachable while a single project is selected", asyn
   await expect.element(census).toHaveAttribute("aria-pressed", "true");
   await userEvent.click(all);
   await expect.element(all).toHaveAttribute("aria-pressed", "true");
+});
+
+describe("sidebar project folders", () => {
+  it("files projects in a folder, scopes threads to it, and deletes it without the projects", async () => {
+    using stack = new DisposableStack();
+    // Dragging onto a folder needs the rows' real layout.
+    const style = document.createElement("style");
+    style.textContent = appCss;
+    document.head.append(style);
+    stack.defer(() => style.remove());
+    vi.mocked(useProjects).mockReturnValue([
+      project("NovaTrack"),
+      project("CensusNorth"),
+      project("PutmanOS"),
+    ]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([]);
+    // Each right-click answers with the item the test picks from what the menu offered.
+    let choose: (items: readonly ContextMenuItem[]) => string | null = () => null;
+    const show = vi.fn(async (items: readonly ContextMenuItem[]) => choose(items));
+    vi.mocked(readLocalApi).mockReturnValue({ contextMenu: { show } } as never);
+    stack.defer(() => {
+      vi.mocked(useProjects).mockReset();
+      vi.mocked(useQuietThreadShells).mockReset();
+      vi.mocked(readLocalApi).mockReset();
+      useUiStateStore.setState({
+        projectListFolders: [],
+        projectListFolderByOrderKey: {},
+        collapsedProjectListFolderIds: [],
+        renamingProjectListFolderId: null,
+        sidebarProjectScopeKeys: [],
+      });
+    });
+
+    await using screen = await render(
+      <SidebarProvider>
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </SidebarProvider>,
+    );
+    const nav = screen.getByRole("navigation", { name: "Projects" });
+    const nova = nav.getByRole("button", { name: "NovaTrack", exact: true });
+    await expect.element(nova).toBeVisible();
+
+    await userEvent.click(nav.getByRole("button", { name: "New folder", exact: true }));
+    const nameInput = nav.getByRole("textbox", { name: "Folder name" });
+    await expect.element(nameInput).toHaveFocus();
+    await expect.element(nameInput).toHaveValue("New folder");
+    await userEvent.keyboard("Clients{Enter}");
+    const folder = nav.getByRole("button", { name: "Clients", exact: true });
+    await expect.element(folder).toBeVisible();
+    await expect.element(nav.getByText("Drag projects here")).toBeVisible();
+
+    choose = (items) =>
+      items
+        .find((item) => item.label === "Move to folder")
+        ?.children?.find((item) => item.label === "Clients")?.id ?? null;
+    await userEvent.click(nova, { button: "right" });
+    await expect.element(nav.getByText("Drag projects here")).not.toBeInTheDocument();
+    const [folderId] = useUiStateStore.getState().projectListFolders.map((entry) => entry.id);
+    expect(useUiStateStore.getState().projectListFolderByOrderKey).toEqual({
+      "local:/projects/NovaTrack": folderId,
+    });
+    // The folder lists first, with its project under it.
+    const rowNames = () =>
+      [
+        ...(nav.getByRole("list").element() as HTMLElement).querySelectorAll(
+          "li > div > button > span.truncate",
+        ),
+      ].map((name) => name.textContent);
+    expect(rowNames()).toEqual(["Clients", "NovaTrack", "CensusNorth", "PutmanOS"]);
+
+    await userEvent.click(folder);
+    await expect.element(folder).toHaveAttribute("aria-pressed", "true");
+    expect(useUiStateStore.getState().sidebarProjectScopeKeys).toHaveLength(1);
+
+    await userEvent.click(nav.getByRole("button", { name: "Collapse Clients" }));
+    await expect.element(nova).not.toBeInTheDocument();
+    await expect.element(folder).toHaveTextContent("Clients1");
+    await userEvent.click(nav.getByRole("button", { name: "Expand Clients" }));
+    await expect.element(nova).toBeVisible();
+
+    // Dragging a project onto the folder row files it there.
+    const census = nav.getByRole("button", { name: "CensusNorth", exact: true });
+    const from = (census.element() as HTMLElement).getBoundingClientRect();
+    const to = (folder.element() as HTMLElement).getBoundingClientRect();
+    const pointer = (type: string, y: number, buttons: number) =>
+      new PointerEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        isPrimary: true,
+        pointerId: 1,
+        button: 0,
+        buttons,
+        clientX: from.x + 20,
+        clientY: y,
+      });
+    await act(() => census.element().dispatchEvent(pointer("pointerdown", from.y + 8, 1)));
+    for (const step of [0.25, 0.5, 0.75, 1]) {
+      const y = from.y + 8 + (to.y + to.height / 2 - from.y - 8) * step;
+      await act(() => document.dispatchEvent(pointer("pointermove", y, 1)));
+    }
+    // dnd-kit measures the drop targets after the drag starts; the folder lights up once it has.
+    await expect
+      .element(page.elementLocator((folder.element() as HTMLElement).closest("li")!))
+      .toHaveAttribute("data-drop-target", "true");
+    await act(() => document.dispatchEvent(pointer("pointerup", to.y + to.height / 2, 0)));
+    await vi.waitFor(() =>
+      expect(useUiStateStore.getState().projectListFolderByOrderKey).toEqual({
+        "local:/projects/NovaTrack": folderId,
+        "local:/projects/CensusNorth": folderId,
+      }),
+    );
+
+    // A right-click is no click, so dnd-kit's guard against a click after a drop lets it through.
+    choose = () => "delete";
+    await userEvent.click(folder, { button: "right" });
+    await expect.element(folder).not.toBeInTheDocument();
+    await expect.element(nova).toBeVisible();
+    expect(useUiStateStore.getState().projectListFolderByOrderKey).toEqual({});
+  });
 });
 
 function threadShell(projectId: ProjectId, index: number): EnvironmentThreadShell {

@@ -2,12 +2,18 @@ import { ThreadId } from "@t3tools/contracts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
+  createProjectListFolder,
+  deleteProjectListFolder,
   markThreadUnread,
   markThreadVisited,
+  moveProjectListFolder,
+  moveProjectsToFolder,
   parsePersistedState,
   PERSISTED_STATE_KEY,
   type PersistedUiState,
   persistState,
+  type ProjectListFolder,
+  renameProjectListFolder,
   reorderProjects,
   type UiState,
 } from "./uiStateStore";
@@ -20,6 +26,10 @@ function makeUiState(overrides: Partial<UiState> = {}): UiState {
     threadLastVisitedAtById: {},
     defaultAdvertisedEndpointKey: null,
     pullRequestMergeMethod: "merge",
+    projectListFolders: [],
+    projectListFolderByOrderKey: {},
+    collapsedProjectListFolderIds: [],
+    renamingProjectListFolderId: null,
     ...overrides,
   };
 }
@@ -88,7 +98,106 @@ describe("parsePersistedState", () => {
       defaultAdvertisedEndpointKey: "desktop-core:lan:http",
       sidebarProjectScopeKeys: [],
       pullRequestMergeMethod: "merge",
+      projectListFolders: [],
+      projectListFolderByOrderKey: {},
+      collapsedProjectListFolderIds: [],
+      renamingProjectListFolderId: null,
     });
+  });
+
+  it("keeps only well-formed folders and memberships that name one", () => {
+    const parsed = parsePersistedState({
+      projectListFolders: [
+        { id: "clients", name: "  Clients " },
+        { id: "clients", name: "Duplicate" },
+        { id: "", name: "No id" },
+        { id: "blank", name: "   " },
+        "not a folder",
+      ] as unknown as ProjectListFolder[],
+      projectListFolderByOrderKey: { "local:/a": "clients", "local:/b": "gone" },
+      collapsedProjectListFolderIds: ["clients", "gone"],
+    });
+
+    expect(parsed.projectListFolders).toEqual([{ id: "clients", name: "Clients" }]);
+    expect(parsed.projectListFolderByOrderKey).toEqual({ "local:/a": "clients" });
+    expect(parsed.collapsedProjectListFolderIds).toEqual(["clients"]);
+    expect(parsed.renamingProjectListFolderId).toBeNull();
+  });
+});
+
+describe("project list folders", () => {
+  const clients = { id: "clients", name: "Clients" };
+
+  it("adds a folder with its projects at the end and starts naming it", () => {
+    const first = createProjectListFolder(makeUiState(), { id: "work", name: "Work" }, []);
+    const next = createProjectListFolder(first, clients, ["local:/a", "vps:/a"]);
+
+    expect(next.projectListFolders.map((folder) => folder.id)).toEqual(["work", "clients"]);
+    expect(next.projectListFolderByOrderKey).toEqual({
+      "local:/a": "clients",
+      "vps:/a": "clients",
+    });
+    expect(next.renamingProjectListFolderId).toBe("clients");
+    expect(createProjectListFolder(next, clients, [])).toBe(next);
+    expect(createProjectListFolder(next, { id: "empty", name: "  " }, [])).toBe(next);
+  });
+
+  it("renames a folder and keeps the old name for a blank one", () => {
+    const state = createProjectListFolder(makeUiState(), clients, []);
+
+    expect(renameProjectListFolder(state, "clients", " Agency ").projectListFolders).toEqual([
+      { id: "clients", name: "Agency" },
+    ]);
+    expect(renameProjectListFolder(state, "clients", "   ")).toBe(state);
+    expect(renameProjectListFolder(state, "missing", "Agency")).toBe(state);
+  });
+
+  it("moves projects in, between and out of folders", () => {
+    const work = { id: "work", name: "Work" };
+    const state = createProjectListFolder(
+      createProjectListFolder(makeUiState(), clients, ["local:/a"]),
+      work,
+      [],
+    );
+
+    const moved = moveProjectsToFolder(state, ["local:/a", "local:/b"], "work");
+    expect(moved.projectListFolderByOrderKey).toEqual({ "local:/a": "work", "local:/b": "work" });
+    expect(moveProjectsToFolder(moved, ["local:/a"], null).projectListFolderByOrderKey).toEqual({
+      "local:/b": "work",
+    });
+    expect(moveProjectsToFolder(moved, ["local:/a"], "work")).toBe(moved);
+    expect(moveProjectsToFolder(moved, ["local:/a"], "missing")).toBe(moved);
+  });
+
+  it("deletes a folder without losing its projects' other state", () => {
+    const state = {
+      ...createProjectListFolder(makeUiState({ projectOrder: ["local:/a"] }), clients, [
+        "local:/a",
+      ]),
+      collapsedProjectListFolderIds: ["clients"],
+    };
+
+    const next = deleteProjectListFolder(state, "clients");
+
+    expect(next.projectListFolders).toEqual([]);
+    expect(next.projectListFolderByOrderKey).toEqual({});
+    expect(next.collapsedProjectListFolderIds).toEqual([]);
+    expect(next.renamingProjectListFolderId).toBeNull();
+    expect(next.projectOrder).toEqual(["local:/a"]);
+  });
+
+  it("moves a folder one step and stops at either end", () => {
+    const state = createProjectListFolder(
+      createProjectListFolder(makeUiState(), clients, []),
+      { id: "work", name: "Work" },
+      [],
+    );
+
+    expect(
+      moveProjectListFolder(state, "work", -1).projectListFolders.map((folder) => folder.id),
+    ).toEqual(["work", "clients"]);
+    expect(moveProjectListFolder(state, "clients", -1)).toBe(state);
+    expect(moveProjectListFolder(state, "work", 1)).toBe(state);
   });
 });
 
@@ -154,9 +263,32 @@ describe("uiStateStore persistence", () => {
       sidebarProjectScopeKeys: [],
       sidebarProjectScopeKey: null,
       pullRequestMergeMethod: "merge",
+      projectListFolders: [],
+      projectListFolderByOrderKey: {},
+      collapsedProjectListFolderIds: [],
     });
     expect(parsePersistedState(persisted)).toEqual({
       ...state,
+    });
+  });
+
+  it("saves folders but not a name being edited", () => {
+    const state = makeUiState({
+      projectListFolders: [{ id: "clients", name: "Clients" }],
+      projectListFolderByOrderKey: { "local:/a": "clients" },
+      collapsedProjectListFolderIds: ["clients"],
+      renamingProjectListFolderId: "clients",
+    });
+
+    persistState(state);
+
+    const persisted = JSON.parse(
+      localStorageStub.getItem(PERSISTED_STATE_KEY) ?? "{}",
+    ) as PersistedUiState & { renamingProjectListFolderId?: unknown };
+    expect(persisted.renamingProjectListFolderId).toBeUndefined();
+    expect(parsePersistedState(persisted)).toEqual({
+      ...state,
+      renamingProjectListFolderId: null,
     });
   });
 });

@@ -191,7 +191,7 @@ import {
 } from "../threadRoutes";
 import type { SidebarThreadSummary } from "../types";
 import { resolveSidebarRowLayout } from "./sidebar/sidebarRowLayout";
-import { cn } from "~/lib/utils";
+import { cn, randomUUID } from "~/lib/utils";
 import {
   buildDraftActionMenuItems,
   buildGroupMenuItems,
@@ -240,6 +240,7 @@ import {
 } from "./Sidebar.drag";
 import { SidebarPointerSensor } from "./Sidebar.pointer";
 import { adjacentProjectGroupKey, planProjectGroupMove } from "./sidebar/projectOrder.logic";
+import { projectGroupFolderId, projectGroupOrderKeys } from "./sidebar/projectListFolders.logic";
 import { createSidebarListMotion } from "./Sidebar.motion";
 import { createSidebarShiftGuard } from "./Sidebar.shiftGuard";
 import {
@@ -415,6 +416,7 @@ const REVEAL_ROW_CLASS_NAME =
   "flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-left text-sm text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground aria-disabled:cursor-default";
 const SNOOZED_SHELF_EXPANDED_KEY = "t3code:sidebar:snoozed-expanded";
 const FACTORY_SHELF_EXPANDED_KEY = "putmancode:sidebar:factory-expanded";
+const MOVE_TO_FOLDER_ITEM_PREFIX = "move-to-folder:";
 const WORKING_SHELF_EXPANDED_KEY = "t3code:sidebar:working-expanded";
 
 const inboxReturns = createInboxReturnTracker();
@@ -1378,6 +1380,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       if (!api) return;
       const previousProjectKey = adjacentProjectGroupKey(scopeGroups, group.projectKey, -1);
       const nextProjectKey = adjacentProjectGroupKey(scopeGroups, group.projectKey, 1);
+      // PutmanCode: projects file into the Projects list's folders from here too.
+      const { projectListFolders: folders, projectListFolderByOrderKey } =
+        useUiStateStore.getState();
+      const folderId = projectGroupFolderId(
+        group,
+        projectListFolderByOrderKey,
+        new Set(folders.map((folder) => folder.id)),
+      );
       void (async () => {
         const clicked = await settlePromise(() =>
           api.contextMenu.show(
@@ -1394,6 +1404,19 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 : []),
               ...(previousProjectKey ? [{ id: "move-up", label: gt`Move up` }] : []),
               ...(nextProjectKey ? [{ id: "move-down", label: gt`Move down` }] : []),
+              {
+                id: "move-to-folder",
+                label: gt`Move to folder`,
+                children: [
+                  ...folders.map((folder) => ({
+                    id: `${MOVE_TO_FOLDER_ITEM_PREFIX}${folder.id}`,
+                    label: folder.name,
+                    checked: folder.id === folderId,
+                  })),
+                  { id: "new-folder", label: gt`New folder`, separatorBefore: folders.length > 0 },
+                ],
+              },
+              ...(folderId ? [{ id: "remove-from-folder", label: gt`Remove from folder` }] : []),
               { id: "project-settings", label: gt`Project settings`, icon: "settings" },
             ],
             position,
@@ -1401,9 +1424,29 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           ),
         );
         if (clicked._tag === "Failure") return;
+        if (clicked.value?.startsWith(MOVE_TO_FOLDER_ITEM_PREFIX)) {
+          useUiStateStore
+            .getState()
+            .moveProjectsToFolder(
+              projectGroupOrderKeys(group),
+              clicked.value.slice(MOVE_TO_FOLDER_ITEM_PREFIX.length),
+            );
+          return;
+        }
         switch (clicked.value) {
           case "new-thread":
             startThreadInProjectFolder(group);
+            return;
+          case "new-folder":
+            useUiStateStore
+              .getState()
+              .createProjectListFolder(
+                { id: randomUUID(), name: gt`New folder` },
+                projectGroupOrderKeys(group),
+              );
+            return;
+          case "remove-from-folder":
+            useUiStateStore.getState().moveProjectsToFolder(projectGroupOrderKeys(group), null);
             return;
           case "project-github":
             if (isMobile) setOpenMobile(false);

@@ -21,6 +21,10 @@ const state: UiState = {
   threadLastVisitedAtById: {},
   defaultAdvertisedEndpointKey: null,
   pullRequestMergeMethod: "merge",
+  projectListFolders: [],
+  projectListFolderByOrderKey: {},
+  collapsedProjectListFolderIds: [],
+  renamingProjectListFolderId: null,
 };
 const moved = (
   listed: ReturnType<typeof group>[],

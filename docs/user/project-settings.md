@@ -19,6 +19,7 @@ Use the **"Applying settings for …"** selector at the top of Settings (web/des
 - **Pin**: Pinned projects sort first in project pickers, the command palette, the sidebar filter, and mobile (`mod+shift+p` on a highlighted row, or **Settings → Projects**).
 - **Archive**: Archive finished projects in **Settings → Projects** (mobile: **Settings → Projects → Organize**). Archived projects leave pickers while keeping their threads, settings, and files; unarchive anytime from Settings.
 - **Reorder**: Drag a project in the sidebar's **Projects** list to reorder it, or right-click it and choose **Move up** or **Move down**. Pinned and unpinned projects reorder within their own group. The first move switches **Settings → General → Project order** to **Manual**; choose another order there to go back. Each device keeps its own order.
+- **Folders**: Click the folder button next to **All projects** to make a folder in the sidebar's **Projects** list, then type its name. File a project by dragging it onto the folder, or right-click the project and choose **Move to folder**. Click a folder's name to show the threads of all its projects. Use the arrow to collapse it, and right-click it to rename, reorder or delete it. Deleting a folder keeps its projects. Each device keeps its own folders.
 - Pinning or archiving a project that exists on multiple machines requires all of those machines to be connected.
 
 ## Project icons and multi-repo projects

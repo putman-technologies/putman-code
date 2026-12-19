@@ -29,6 +29,15 @@ export interface PersistedUiState {
   sidebarProjectScopeKey?: string | null;
   sidebarProjectScopeKeys?: string[];
   pullRequestMergeMethod?: string;
+  projectListFolders?: ProjectListFolder[];
+  projectListFolderByOrderKey?: Record<string, string>;
+  collapsedProjectListFolderIds?: string[];
+}
+
+/** PutmanCode: a folder the user made in the sidebar's Projects list. */
+export interface ProjectListFolder {
+  id: string;
+  name: string;
 }
 
 export interface UiProjectState {
@@ -49,8 +58,27 @@ export interface UiPullRequestState {
   pullRequestMergeMethod: PullRequestMergeMethod;
 }
 
+/**
+ * PutmanCode: folders in the sidebar's Projects list, saved on this device like the
+ * project order. A project joins a folder through its order keys, so it stays filed
+ * when grouping settings regroup it.
+ */
+export interface UiProjectListFolderState {
+  /** Folders in list order. */
+  projectListFolders: ProjectListFolder[];
+  projectListFolderByOrderKey: Record<string, string>;
+  collapsedProjectListFolderIds: string[];
+  /** The folder whose name is being edited; never saved. */
+  renamingProjectListFolderId: string | null;
+}
+
 export interface UiState
-  extends UiProjectState, UiThreadState, UiEndpointState, UiPullRequestState {}
+  extends
+    UiProjectState,
+    UiThreadState,
+    UiEndpointState,
+    UiPullRequestState,
+    UiProjectListFolderState {}
 
 const initialState: UiState = {
   projectExpandedById: {},
@@ -59,6 +87,10 @@ const initialState: UiState = {
   threadLastVisitedAtById: {},
   defaultAdvertisedEndpointKey: null,
   pullRequestMergeMethod: "merge",
+  projectListFolders: [],
+  projectListFolderByOrderKey: {},
+  collapsedProjectListFolderIds: [],
+  renamingProjectListFolderId: null,
 };
 
 const LEGACY_PROJECT_CWD_PREFERENCE_PREFIX = "legacy-project-cwd:";
@@ -96,6 +128,34 @@ function sanitizeOptionalKey(value: unknown): string | null {
 }
 
 const isPullRequestMergeMethod = Schema.is(PullRequestMergeMethod);
+
+function sanitizeProjectListFolders(value: unknown): ProjectListFolder[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const folders: ProjectListFolder[] = [];
+  for (const entry of value) {
+    if (!entry || typeof entry !== "object") continue;
+    const { id, name } = entry as Record<string, unknown>;
+    if (typeof id !== "string" || id.length === 0 || seen.has(id)) continue;
+    if (typeof name !== "string" || name.trim().length === 0) continue;
+    seen.add(id);
+    folders.push({ id, name: name.trim() });
+  }
+  return folders;
+}
+
+function sanitizeFolderMembership(
+  value: unknown,
+  folderIds: ReadonlySet<string>,
+): Record<string, string> {
+  if (!value || typeof value !== "object") return {};
+  return Object.fromEntries(
+    Object.entries(value).filter(
+      (entry): entry is [string, string] =>
+        entry[0].length > 0 && typeof entry[1] === "string" && folderIds.has(entry[1]),
+    ),
+  );
+}
 
 function sanitizeTimestampRecord(value: unknown): Record<string, string> {
   if (!value || typeof value !== "object") {
@@ -136,9 +196,21 @@ export function parsePersistedState(parsed: PersistedUiState): UiState {
       ? sanitizeStringArray(parsed.projectOrderCwds).map(legacyProjectCwdPreferenceKey)
       : sanitizeStringArray(parsed.projectOrder);
 
+  const projectListFolders = sanitizeProjectListFolders(parsed.projectListFolders);
+  const folderIds = new Set(projectListFolders.map((folder) => folder.id));
+
   return {
     projectExpandedById,
     projectOrder,
+    projectListFolders,
+    projectListFolderByOrderKey: sanitizeFolderMembership(
+      parsed.projectListFolderByOrderKey,
+      folderIds,
+    ),
+    collapsedProjectListFolderIds: sanitizeStringArray(parsed.collapsedProjectListFolderIds).filter(
+      (id) => folderIds.has(id),
+    ),
+    renamingProjectListFolderId: null,
     threadLastVisitedAtById: sanitizeTimestampRecord(parsed.threadLastVisitedAtById),
     defaultAdvertisedEndpointKey: sanitizeOptionalKey(parsed.defaultAdvertisedEndpointKey),
     sidebarProjectScopeKeys: sanitizeStringArray(
@@ -191,6 +263,9 @@ export function persistState(state: UiState): void {
             ? (state.sidebarProjectScopeKeys[0] ?? null)
             : null,
         pullRequestMergeMethod: state.pullRequestMergeMethod,
+        projectListFolders: state.projectListFolders,
+        projectListFolderByOrderKey: state.projectListFolderByOrderKey,
+        collapsedProjectListFolderIds: state.collapsedProjectListFolderIds,
       } satisfies PersistedUiState),
     );
     if (!legacyKeysCleanedUp) {
@@ -360,6 +435,119 @@ export function reorderProjects(
   };
 }
 
+/** Adds a folder at the end of the list holding these projects, and starts naming it. */
+export function createProjectListFolder(
+  state: UiState,
+  folder: ProjectListFolder,
+  orderKeys: readonly string[],
+): UiState {
+  const name = folder.name.trim();
+  if (
+    folder.id.length === 0 ||
+    name.length === 0 ||
+    state.projectListFolders.some((existing) => existing.id === folder.id)
+  ) {
+    return state;
+  }
+  const projectListFolderByOrderKey = { ...state.projectListFolderByOrderKey };
+  for (const key of orderKeys) projectListFolderByOrderKey[key] = folder.id;
+  return {
+    ...state,
+    projectListFolders: [...state.projectListFolders, { id: folder.id, name }],
+    projectListFolderByOrderKey,
+    renamingProjectListFolderId: folder.id,
+  };
+}
+
+/** A blank name keeps the old one. */
+export function renameProjectListFolder(state: UiState, folderId: string, name: string): UiState {
+  const trimmed = name.trim();
+  const folder = state.projectListFolders.find((candidate) => candidate.id === folderId);
+  if (!folder || trimmed.length === 0 || folder.name === trimmed) return state;
+  return {
+    ...state,
+    projectListFolders: state.projectListFolders.map((candidate) =>
+      candidate.id === folderId ? { ...candidate, name: trimmed } : candidate,
+    ),
+  };
+}
+
+/** Removes the folder only; its projects return to the list. */
+export function deleteProjectListFolder(state: UiState, folderId: string): UiState {
+  if (!state.projectListFolders.some((folder) => folder.id === folderId)) return state;
+  return {
+    ...state,
+    projectListFolders: state.projectListFolders.filter((folder) => folder.id !== folderId),
+    projectListFolderByOrderKey: Object.fromEntries(
+      Object.entries(state.projectListFolderByOrderKey).filter(([, id]) => id !== folderId),
+    ),
+    collapsedProjectListFolderIds: state.collapsedProjectListFolderIds.filter(
+      (id) => id !== folderId,
+    ),
+    renamingProjectListFolderId:
+      state.renamingProjectListFolderId === folderId ? null : state.renamingProjectListFolderId,
+  };
+}
+
+/** Files projects in a folder, or takes them out of any folder with null. */
+export function moveProjectsToFolder(
+  state: UiState,
+  orderKeys: readonly string[],
+  folderId: string | null,
+): UiState {
+  if (folderId !== null && !state.projectListFolders.some((folder) => folder.id === folderId)) {
+    return state;
+  }
+  const changed = orderKeys.filter(
+    (key) => (state.projectListFolderByOrderKey[key] ?? null) !== folderId,
+  );
+  if (changed.length === 0) return state;
+  const projectListFolderByOrderKey = { ...state.projectListFolderByOrderKey };
+  for (const key of changed) {
+    if (folderId === null) delete projectListFolderByOrderKey[key];
+    else projectListFolderByOrderKey[key] = folderId;
+  }
+  return { ...state, projectListFolderByOrderKey };
+}
+
+/** Swaps a folder with its neighbor; a move past either end does nothing. */
+export function moveProjectListFolder(
+  state: UiState,
+  folderId: string,
+  direction: -1 | 1,
+): UiState {
+  const index = state.projectListFolders.findIndex((folder) => folder.id === folderId);
+  const neighbor = index + direction;
+  if (index < 0 || neighbor < 0 || neighbor >= state.projectListFolders.length) return state;
+  const projectListFolders = [...state.projectListFolders];
+  [projectListFolders[index], projectListFolders[neighbor]] = [
+    projectListFolders[neighbor]!,
+    projectListFolders[index]!,
+  ];
+  return { ...state, projectListFolders };
+}
+
+function setProjectListFolderCollapsed(
+  state: UiState,
+  folderId: string,
+  collapsed: boolean,
+): UiState {
+  const isCollapsed = state.collapsedProjectListFolderIds.includes(folderId);
+  if (isCollapsed === collapsed) return state;
+  return {
+    ...state,
+    collapsedProjectListFolderIds: collapsed
+      ? [...state.collapsedProjectListFolderIds, folderId]
+      : state.collapsedProjectListFolderIds.filter((id) => id !== folderId),
+  };
+}
+
+function setRenamingProjectListFolderId(state: UiState, folderId: string | null): UiState {
+  return state.renamingProjectListFolderId === folderId
+    ? state
+    : { ...state, renamingProjectListFolderId: folderId };
+}
+
 interface UiStateStore extends UiState {
   markThreadVisited: (threadId: string, visitedAt: string) => void;
   markThreadUnread: (threadId: string, latestTurnCompletedAt: string | null | undefined) => void;
@@ -372,6 +560,13 @@ interface UiStateStore extends UiState {
     draggedProjectIds: readonly string[],
     targetProjectIds: readonly string[],
   ) => void;
+  createProjectListFolder: (folder: ProjectListFolder, orderKeys: readonly string[]) => void;
+  renameProjectListFolder: (folderId: string, name: string) => void;
+  deleteProjectListFolder: (folderId: string) => void;
+  moveProjectsToFolder: (orderKeys: readonly string[], folderId: string | null) => void;
+  moveProjectListFolder: (folderId: string, direction: -1 | 1) => void;
+  setProjectListFolderCollapsed: (folderId: string, collapsed: boolean) => void;
+  setRenamingProjectListFolderId: (folderId: string | null) => void;
 }
 
 export const useUiStateStore = create<UiStateStore>((set) => ({
@@ -391,6 +586,19 @@ export const useUiStateStore = create<UiStateStore>((set) => ({
     set((state) =>
       reorderProjects(state, currentProjectOrder, draggedProjectIds, targetProjectIds),
     ),
+  createProjectListFolder: (folder, orderKeys) =>
+    set((state) => createProjectListFolder(state, folder, orderKeys)),
+  renameProjectListFolder: (folderId, name) =>
+    set((state) => renameProjectListFolder(state, folderId, name)),
+  deleteProjectListFolder: (folderId) => set((state) => deleteProjectListFolder(state, folderId)),
+  moveProjectsToFolder: (orderKeys, folderId) =>
+    set((state) => moveProjectsToFolder(state, orderKeys, folderId)),
+  moveProjectListFolder: (folderId, direction) =>
+    set((state) => moveProjectListFolder(state, folderId, direction)),
+  setProjectListFolderCollapsed: (folderId, collapsed) =>
+    set((state) => setProjectListFolderCollapsed(state, folderId, collapsed)),
+  setRenamingProjectListFolderId: (folderId) =>
+    set((state) => setRenamingProjectListFolderId(state, folderId)),
 }));
 
 useUiStateStore.subscribe((state) => debouncedPersistState.maybeExecute(state));
