@@ -55,6 +55,7 @@ import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import { isSnoozed } from "../orchestration-v2/ThreadSettlementService.ts";
 import * as ProjectService from "../project/ProjectService.ts";
+import * as DirectPush from "../push/DirectPush.ts";
 import { forkParked } from "../serverActivation.ts";
 
 export class AgentAwarenessRelay extends Context.Service<
@@ -442,6 +443,7 @@ export const make = Effect.gen(function* () {
   const projects = yield* ProjectService.ProjectService;
   const random = yield* SecureRandom.SecureRandom;
   const signingKey = yield* EnvironmentSigningKey;
+  const directPush = yield* DirectPush.DirectPush;
   const scope = yield* Effect.scope;
   const startedAt = (yield* DateTime.now).epochMilliseconds;
   const catchUpRequests = yield* Queue.dropping<void>(1);
@@ -498,6 +500,8 @@ export const make = Effect.gen(function* () {
 
   let cachedRelayClient: Effect.Success<ReturnType<typeof makeRelayClient>> | undefined;
   let publishedRelayConfig: NonNullable<Effect.Success<typeof readRelayConfig>> | undefined;
+  // True while states go straight to phones through Firebase instead of a relay.
+  let publishedDirect = false;
 
   // Confirm through the same worker so tombstones cannot race live updates; recovery clears the deadline.
   const publishConfirmDeadlines = new Map<ThreadId, number>();
@@ -549,6 +553,7 @@ export const make = Effect.gen(function* () {
   });
   const resetPublishedConnection = Effect.gen(function* () {
     publishedRelayConfig = undefined;
+    publishedDirect = false;
     cachedRelayClient = undefined;
     publishConfirmDeadlines.clear();
     heldCompletions.clear();
@@ -558,38 +563,51 @@ export const make = Effect.gen(function* () {
   });
 
   const publishThreadUnsafe = Effect.fn("publishThreadUnsafe")(function* (threadId: ThreadId) {
-    const publishAgentActivity = yield* readPublishAgentActivityEnabled;
-    if (!publishAgentActivity) {
-      yield* cancelPublishRetries;
-      yield* resetPublishedConnection;
-      yield* Effect.logDebug("agent activity publish skipped; publication disabled", {
-        threadId,
-      });
-      return;
-    }
     const relayConfig = yield* readRelayConfig;
-    if (!relayConfig) {
-      yield* cancelPublishRetries;
-      yield* resetPublishedConnection;
-      yield* Effect.logDebug("agent activity publish skipped; relay link credentials unavailable", {
-        threadId,
-      });
-      return;
-    }
-    if (relayConfig.environmentCredential === rejectedEnvironmentCredential) {
-      yield* cancelPublishRetries;
-      yield* Effect.logDebug("agent activity publish skipped; relay rejected this link", {
-        threadId,
-      });
-      return;
-    }
-    if (
-      publishedRelayConfig?.url !== relayConfig.url ||
-      publishedRelayConfig.issuer !== relayConfig.issuer ||
-      publishedRelayConfig.environmentCredential !== relayConfig.environmentCredential
-    ) {
-      yield* resetPublishedConnection;
-      publishedRelayConfig = relayConfig;
+    // PutmanCode has no hosted relay. Unlinked, with a Firebase key and a registered phone, the
+    // same states go straight to the phones (push/DirectPush.ts), and its own switch applies.
+    const direct = relayConfig === null && (yield* directPush.isActive);
+    if (direct) {
+      if (!publishedDirect) {
+        yield* cancelPublishRetries;
+        yield* resetPublishedConnection;
+        publishedDirect = true;
+      }
+    } else {
+      const publishAgentActivity = yield* readPublishAgentActivityEnabled;
+      if (!publishAgentActivity) {
+        yield* cancelPublishRetries;
+        yield* resetPublishedConnection;
+        yield* Effect.logDebug("agent activity publish skipped; publication disabled", {
+          threadId,
+        });
+        return;
+      }
+      if (!relayConfig) {
+        yield* cancelPublishRetries;
+        yield* resetPublishedConnection;
+        yield* Effect.logDebug(
+          "agent activity publish skipped; relay link credentials unavailable",
+          { threadId },
+        );
+        return;
+      }
+      if (relayConfig.environmentCredential === rejectedEnvironmentCredential) {
+        yield* cancelPublishRetries;
+        yield* Effect.logDebug("agent activity publish skipped; relay rejected this link", {
+          threadId,
+        });
+        return;
+      }
+      if (
+        publishedDirect ||
+        publishedRelayConfig?.url !== relayConfig.url ||
+        publishedRelayConfig.issuer !== relayConfig.issuer ||
+        publishedRelayConfig.environmentCredential !== relayConfig.environmentCredential
+      ) {
+        yield* resetPublishedConnection;
+        publishedRelayConfig = relayConfig;
+      }
     }
     const environmentId = yield* serverEnvironment.getEnvironmentId;
 
@@ -598,6 +616,10 @@ export const make = Effect.gen(function* () {
       readonly state: RelayAgentActivityState | null;
       readonly reason: string;
     }) {
+      if (relayConfig === null) {
+        yield* directPush.publishThreadState({ threadId, state: input.state });
+        return;
+      }
       if (cachedRelayClient === undefined) {
         cachedRelayClient = yield* makeRelayClient(relayConfig);
       }

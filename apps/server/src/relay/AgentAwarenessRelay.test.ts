@@ -19,6 +19,7 @@ import { RelayAgentActivityState } from "@t3tools/contracts/relay";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import * as Fiber from "effect/Fiber";
 import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
@@ -39,6 +40,7 @@ import {
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 import * as ProjectService from "../project/ProjectService.ts";
+import * as DirectPush from "../push/DirectPush.ts";
 import * as AgentAwarenessRelay from "./AgentAwarenessRelay.ts";
 
 const THREAD_ID = ThreadId.make("relay-thread");
@@ -169,6 +171,7 @@ const makeTestRelay = Effect.fnUntraced(function* (
     readonly readShell?: (threadId: ThreadId) => Effect.Effect<OrchestrationV2ThreadShell | null>;
     readonly domainEvents?: Stream.Stream<OrchestrationV2DomainEvent>;
     readonly catchUpThreads?: ReadonlyArray<OrchestrationV2ThreadShell>;
+    readonly directPush?: DirectPush.DirectPush["Service"];
   } = {},
 ) {
   const values = new Map<string, Uint8Array>(
@@ -338,7 +341,14 @@ const makeTestRelay = Effect.fnUntraced(function* (
     }),
     Effect.provide(FetchHttpClient.layer),
     Effect.provideService(FetchHttpClient.Fetch, fetch),
-    Effect.provide(NodeCrypto.layer),
+    Effect.provide(
+      Layer.mergeAll(
+        NodeCrypto.layer,
+        options.directPush === undefined
+          ? DirectPush.layerDisabled
+          : Layer.succeed(DirectPush.DirectPush, options.directPush),
+      ),
+    ),
   );
   return {
     relay,
@@ -353,6 +363,34 @@ const makeTestRelay = Effect.fnUntraced(function* (
 });
 
 describe("AgentAwarenessRelay", () => {
+  it.effect("sends states straight to phones when unlinked and phone alerts are on", () =>
+    Effect.gen(function* () {
+      const forwarded: Array<{ threadId: ThreadId; phase: string | null }> = [];
+      let active = false;
+      const { relay, publications } = yield* makeTestRelay({
+        linked: false,
+        directPush: DirectPush.DirectPush.of({
+          isActive: Effect.sync(() => active),
+          registerDevice: () => Effect.succeed({ pushAvailable: true }),
+          unregisterDevice: () => Effect.succeed({}),
+          sendTest: () => Effect.succeed({ sent: true }),
+          publishThreadState: ({ threadId, state }) =>
+            Effect.sync(() => void forwarded.push({ threadId, phase: state?.phase ?? null })),
+        }),
+      });
+      yield* relay.publishThread(THREAD_ID);
+      assert.deepEqual(forwarded, []);
+
+      active = true;
+      yield* relay.publishThread(THREAD_ID);
+      assert.deepEqual(forwarded, [{ threadId: THREAD_ID, phase: "running" }]);
+      // Unchanged state is deduplicated before it reaches the phones, as with the relay.
+      yield* relay.publishThread(THREAD_ID);
+      assert.equal(forwarded.length, 1);
+      assert.equal(publications.length, 0);
+    }),
+  );
+
   it.effect("publishes the parent as needing approval while its subagent waits", () =>
     Effect.gen(function* () {
       const shells = yield* Ref.make(

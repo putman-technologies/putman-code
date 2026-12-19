@@ -72,6 +72,15 @@ import {
   ChatGptHandoffInput,
   ChatGptHandoffState,
 } from "./providerSetup.ts";
+import {
+  PushDeviceError,
+  RegisterPushDeviceInput,
+  RegisterPushDeviceResult,
+  SendTestPushInput,
+  SendTestPushResult,
+  UnregisterPushDeviceInput,
+  UnregisterPushDeviceResult,
+} from "./push.ts";
 import * as Schema from "effect/Schema";
 import * as Rpc from "effect/rpc/Rpc";
 import * as RpcGroup from "effect/rpc/RpcGroup";
@@ -653,6 +662,9 @@ export const WS_METHODS = {
   deviceAction: "device.action",
 
   serverProbe: "server.probe",
+  serverRegisterPushDevice: "server.registerPushDevice",
+  serverUnregisterPushDevice: "server.unregisterPushDevice",
+  serverSendTestPush: "server.sendTestPush",
   serverGetConfig: "server.getConfig",
   serverGetNpmRelease: "server.getNpmRelease",
   serverRefreshProviders: "server.refreshProviders",
@@ -849,6 +861,24 @@ const WsServerProbeRpc = Rpc.make(WS_METHODS.serverProbe, {
     serverTime: Schema.optionalKey(IsoDateTime),
   }),
   error: EnvironmentAuthorizationError,
+});
+
+const WsServerRegisterPushDeviceRpc = Rpc.make(WS_METHODS.serverRegisterPushDevice, {
+  payload: RegisterPushDeviceInput,
+  success: RegisterPushDeviceResult,
+  error: Schema.Union([PushDeviceError, EnvironmentAuthorizationError]),
+});
+
+const WsServerUnregisterPushDeviceRpc = Rpc.make(WS_METHODS.serverUnregisterPushDevice, {
+  payload: UnregisterPushDeviceInput,
+  success: UnregisterPushDeviceResult,
+  error: Schema.Union([PushDeviceError, EnvironmentAuthorizationError]),
+});
+
+const WsServerSendTestPushRpc = Rpc.make(WS_METHODS.serverSendTestPush, {
+  payload: SendTestPushInput,
+  success: SendTestPushResult,
+  error: Schema.Union([PushDeviceError, EnvironmentAuthorizationError]),
 });
 
 const WsServerGetConfigRpc = Rpc.make(WS_METHODS.serverGetConfig, {
@@ -2835,6 +2865,9 @@ export const WsRpcGroup = RpcGroup.make(
   WsIssueTrackersBindProjectRpc,
   WsGuestShareCreateRpc,
   WsServerProbeRpc,
+  WsServerRegisterPushDeviceRpc,
+  WsServerUnregisterPushDeviceRpc,
+  WsServerSendTestPushRpc,
   WsServerGetConfigRpc,
   WsServerRefreshProvidersRpc,
   WsToolsListRpc,
