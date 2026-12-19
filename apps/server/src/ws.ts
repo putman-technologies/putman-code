@@ -2375,6 +2375,12 @@ export const layerWsRpc = (
             Effect.andThen(scheduledTasks.getWebhookDelivery(input)),
           ),
         [WS_METHODS.serverProbe]: (_input) => Effect.succeed({}),
+        // Phone alerts are sent by main's server (push/DirectPush.ts). This branch's server is
+        // never deployed, so it only answers that it cannot send them.
+        [WS_METHODS.serverRegisterPushDevice]: (_input) => Effect.succeed({ pushAvailable: false }),
+        [WS_METHODS.serverUnregisterPushDevice]: (_input) => Effect.succeed({}),
+        [WS_METHODS.serverSendTestPush]: (_input) =>
+          Effect.succeed({ sent: false, reason: "This server can't send notifications." }),
         [WS_METHODS.serverGetConfig]: (_input) =>
           loadServerConfig({
             usageLimitsCommand: false,
