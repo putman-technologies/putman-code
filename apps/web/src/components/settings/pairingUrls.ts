@@ -82,6 +82,29 @@ export function remotePairingEndpoints(environment: {
   return [...endpoints.values()];
 }
 
+/**
+ * The address a phone should use for this desktop's own backend, from the desktop's advertised
+ * endpoints. Tailscale comes first because it also works away from home, then the LAN. IPv4 comes
+ * before IPv6, because the backend may listen only on IPv4. The result is null when the backend
+ * accepts connections only from this computer.
+ */
+export function desktopPhonePairingOrigin(
+  endpoints: ReadonlyArray<AdvertisedEndpoint>,
+): string | null {
+  let best: { readonly origin: string; readonly rank: number } | null = null;
+  for (const endpoint of endpoints) {
+    if (endpoint.status === "unavailable") continue;
+    const origin = remotePairingOrigin(endpoint.httpBaseUrl);
+    if (!origin) continue;
+    const { protocol, hostname } = new URL(origin);
+    const tailnet = isTailnetHost(hostname) || isSharedAddressSpaceHost(hostname);
+    const rank =
+      (tailnet ? 0 : 4) + (protocol === "https:" ? 0 : 2) + (hostname.includes(":") ? 1 : 0);
+    if (!best || rank < best.rank) best = { origin, rank };
+  }
+  return best?.origin ?? null;
+}
+
 export function resolveDesktopPairingUrl(endpointUrl: string, credential: string): string {
   const url = new URL(endpointUrl);
   url.pathname = "/pair";

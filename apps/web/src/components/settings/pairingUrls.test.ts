@@ -6,8 +6,10 @@ import {
 } from "@t3tools/client-runtime/connection";
 import { EnvironmentId } from "@t3tools/contracts";
 import * as Option from "effect/Option";
+import { createAdvertisedEndpoint } from "@t3tools/shared/advertisedEndpoint";
 
 import {
+  desktopPhonePairingOrigin,
   remotePairingEndpoints,
   remotePairingOrigin,
   resolveDesktopPairingUrl,
@@ -101,5 +103,49 @@ describe("settings pairing URL helpers", () => {
     expect(resolveHostedPairingUrl("https://host.tailnet.example.ts.net:3773", "PAIRCODE")).toBe(
       "https://preview.t3.codes/pair?host=https%3A%2F%2Fhost.tailnet.example.ts.net%3A3773#token=PAIRCODE",
     );
+  });
+});
+
+describe("desktopPhonePairingOrigin", () => {
+  const endpoint = (
+    httpBaseUrl: string,
+    status: "available" | "unavailable" | "unknown" = "available",
+  ) =>
+    createAdvertisedEndpoint({
+      id: httpBaseUrl,
+      label: httpBaseUrl,
+      provider: { id: "desktop", label: "Desktop", kind: "core", isAddon: false },
+      httpBaseUrl,
+      reachability: "lan",
+      source: "desktop-core",
+      status,
+    });
+
+  it("gives phones the tailnet address of a network-accessible desktop before its LAN address", () => {
+    expect(
+      desktopPhonePairingOrigin([
+        endpoint("http://127.0.0.1:3773"),
+        endpoint("http://192.168.1.44:3773"),
+        endpoint("http://[fd7a:115c:a1e0::1]:3773"),
+        endpoint("http://100.72.216.25:3773", "unknown"),
+      ]),
+    ).toBe("http://100.72.216.25:3773");
+  });
+
+  it("prefers Tailscale HTTPS once it is on, and skips it while it is off", () => {
+    const serve = "https://desktop.example.ts.net";
+    expect(
+      desktopPhonePairingOrigin([endpoint("http://100.72.216.25:3773"), endpoint(serve)]),
+    ).toBe(serve);
+    expect(
+      desktopPhonePairingOrigin([
+        endpoint("http://192.168.1.44:3773"),
+        endpoint(serve, "unavailable"),
+      ]),
+    ).toBe("http://192.168.1.44:3773");
+  });
+
+  it("has nothing to give when the backend only listens on this computer", () => {
+    expect(desktopPhonePairingOrigin([endpoint("http://127.0.0.1:3773")])).toBeNull();
   });
 });

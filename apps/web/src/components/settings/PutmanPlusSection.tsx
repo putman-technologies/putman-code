@@ -11,6 +11,7 @@ import {
   usePutmanPlusProjectSuggestions,
   usePutmanPlusStatus,
 } from "../../account/putmanPlus";
+import { useLocalServerReachable } from "../../account/putmanPlusServerLogins";
 import { useEnvironments } from "../../state/environments";
 import { PutmanPlusChats } from "./PutmanPlusChats";
 import {
@@ -585,6 +586,25 @@ function UnlockKeys({
   );
 }
 
+/** How other devices signed in to PutmanPlus get onto your servers. */
+function ServerSignIn() {
+  const gt = useGT();
+  const localReachable = useLocalServerReachable();
+  return (
+    <div className="grid gap-1">
+      <h3 className="text-sm font-medium">{gt`Server sign-in`}</h3>
+      <p className="text-sm text-muted-foreground">
+        {gt`Phones and tablets signed in to PutmanPlus connect to your servers automatically while PutmanCode is open here.`}
+      </p>
+      {localReachable === false && (
+        <p className="text-sm text-muted-foreground">
+          {gt`This computer's own server only accepts connections from this computer, so they skip it. To include it, turn on network access or Tailscale HTTPS under Connections.`}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function SignedIn({
   email,
   knownPassword,
@@ -659,6 +679,7 @@ function SignedIn({
       )}
       {changing && <ChangePassword onDone={() => setChanging(false)} />}
       <SyncedProjects />
+      {state?.keys === "ready" && <ServerSignIn />}
       {state?.keys === "ready" && <PutmanPlusChats />}
       <div>
         <Devices />

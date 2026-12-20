@@ -16,7 +16,10 @@ import {
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 
+import { useSyncExternalStore } from "react";
+
 import {
+  desktopPhonePairingOrigin,
   remotePairingEndpoints,
   resolveDesktopPairingUrl,
 } from "../components/settings/pairingUrls";
@@ -29,14 +32,54 @@ import { putmanPlus, readSecrets, subscribeSecrets, writeSecrets } from "./putma
 
 interface EligibleServer {
   readonly label: string;
-  /** An address the asking device can reach on its own, such as the server's tailnet name. */
-  readonly endpointUrl: string;
+  /**
+   * An address the asking device can reach on its own, such as the server's tailnet name, or null
+   * when there is none. Looked up only when a link is needed.
+   */
+  readonly endpointUrl: () => Promise<string | null>;
+}
+
+const LOCAL_SERVER_CHECK_MS = 60_000;
+let localServer: { readonly origin: string | null; readonly checkedAt: number } | null = null;
+const localServerListeners = new Set<() => void>();
+
+/** Where phones can reach this desktop's own backend, or null when it serves only this computer. */
+async function localServerOrigin(maxAgeMs = LOCAL_SERVER_CHECK_MS): Promise<string | null> {
+  const bridge = window.desktopBridge;
+  if (!bridge) return null;
+  if (localServer && Date.now() - localServer.checkedAt < maxAgeMs) return localServer.origin;
+  const endpoints = await bridge.getAdvertisedEndpoints().catch(() => []);
+  const origin = desktopPhonePairingOrigin(endpoints);
+  const changed = localServer?.origin !== origin;
+  localServer = { origin, checkedAt: Date.now() };
+  if (changed) for (const listener of localServerListeners) listener();
+  return origin;
+}
+
+const subscribeLocalServer = (listener: () => void) => {
+  localServerListeners.add(listener);
+  // Settings that show the answer check again when they open.
+  void localServerOrigin();
+  return () => {
+    localServerListeners.delete(listener);
+  };
+};
+
+/**
+ * Whether phones can reach this computer's own server, for the PutmanPlus settings. Null outside
+ * the desktop app and until the first check.
+ */
+export function useLocalServerReachable(): boolean | null {
+  const origin = useSyncExternalStore(subscribeLocalServer, () =>
+    localServer === null ? undefined : localServer.origin,
+  );
+  return origin === undefined ? null : origin !== null;
 }
 
 /**
- * Servers this device can sign others in to: connected, where its session may create pairing
- * links, and with an address that works without this device's SSH tunnel. The desktop's own
- * backend is left out; phones reach it only when it is shared on the network.
+ * Servers this device can sign others in to: connected, and where its session may create pairing
+ * links. Remote servers need an address that works without this device's SSH tunnel. The desktop's
+ * own backend counts when it accepts connections from the network.
  */
 function eligibleServers(): Map<EnvironmentId, EligibleServer> {
   const primary = readPrimaryEnvironmentId();
@@ -44,14 +87,24 @@ function eligibleServers(): Map<EnvironmentId, EligibleServer> {
   for (const environmentId of appAtomRegistry
     .get(environmentPresentations.presentationsAtom)
     .keys()) {
-    if (environmentId === primary) continue;
     const environment = readEnvironment(environmentId);
     if (environment?.connection.phase !== "connected" || environment.serverConfig === null)
       continue;
     if (!readEnvironmentScope(environmentId, AuthAccessWriteScope)) continue;
+    if (environmentId === primary) {
+      if (window.desktopBridge)
+        servers.set(environmentId, {
+          label: environment.label,
+          endpointUrl: () => localServerOrigin(),
+        });
+      continue;
+    }
     const endpoint = remotePairingEndpoints(environment)[0];
     if (endpoint)
-      servers.set(environmentId, { label: environment.label, endpointUrl: endpoint.httpBaseUrl });
+      servers.set(environmentId, {
+        label: environment.label,
+        endpointUrl: async () => endpoint.httpBaseUrl,
+      });
   }
   return servers;
 }
@@ -60,6 +113,7 @@ async function makeGrant(
   request: ServerLoginRequest,
   environmentId: EnvironmentId,
   server: EligibleServer,
+  endpointUrl: string,
 ): Promise<ServerLoginGrant | null> {
   const scopes = AuthStandardClientScopes.filter((scope) =>
     readEnvironmentScope(environmentId, scope),
@@ -79,7 +133,7 @@ async function makeGrant(
     v: 1,
     environmentId,
     label: server.label,
-    pairingUrl: resolveDesktopPairingUrl(server.endpointUrl, result.value.credential),
+    pairingUrl: resolveDesktopPairingUrl(endpointUrl, result.value.credential),
     expiresAt: DateTime.formatIso(result.value.expiresAt),
     requestedAt: request.requestedAt,
   };
@@ -115,8 +169,13 @@ async function answerRequests() {
       const id = serverLoginGrantId(request.deviceId, environmentId);
       const attempt = `${id}@${request.requestedAt}`;
       if (attempted.has(attempt)) continue;
+      const server = servers.get(environmentId)!;
+      // A server phones can't reach yet is tried again once it can be, such as after network
+      // access is turned on.
+      const endpointUrl = await server.endpointUrl();
+      if (!endpointUrl) continue;
       attempted.add(attempt);
-      const grant = await makeGrant(request, environmentId, servers.get(environmentId)!);
+      const grant = await makeGrant(request, environmentId, server, endpointUrl);
       if (grant) writeSecrets([{ id, value: JSON.stringify(grant) }]);
     }
   }

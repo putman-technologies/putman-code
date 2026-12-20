@@ -1,4 +1,5 @@
 import type { EnvironmentId } from "@t3tools/contracts";
+import { isSharedAddressSpaceHost, isTailnetHost } from "@t3tools/shared/hostClassification";
 import {
   decodeServerLoginRequest,
   liveSkips,
@@ -94,7 +95,8 @@ function updateRequest(fresh: "if-due" | "now" | "no") {
 
 const tailnetHost = (url: string) => {
   try {
-    return new URL(url).hostname.endsWith(".ts.net");
+    const { hostname } = new URL(url);
+    return isTailnetHost(hostname) || isSharedAddressSpaceHost(hostname);
   } catch {
     return false;
   }
