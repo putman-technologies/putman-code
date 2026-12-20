@@ -12347,6 +12347,21 @@
   "e568015611a87781": ["Forget ", ["name"], "?"],
   "84a907d6c93765b6": "This removes it from the list. To sign it out, use Sign out everywhere.",
   "54b8d730759db878": "Forget",
+  "22eec53b90194366": ["Signing in to ", ["server"], "…"],
+  "f1fa3af901d8652d": [
+    "Couldn't reach ",
+    ["server"],
+    ". It's on your Tailscale network, so turn on Tailscale on this phone, then tap Connect my servers."
+  ],
+  "d94459fe391da006": [
+    "Couldn't reach ",
+    ["server"],
+    ". Check that this phone can reach it, then tap Connect my servers."
+  ],
+  "718d47ae48a1d84c": "Your computer signs this phone in to your servers by itself while PutmanCode is open on it.",
+  "795989502de991f3": "Servers",
+  "6897abf17d63613f": "Connected servers",
+  "e273391ac7c242e4": "Connect my servers",
   "d900f1635f101eca": "Could not reach PutmanPlus. Check your connection.",
   "ea9332c4741b2afe": "Sync now",
   "4f1c5a928c603dae": "Sign out everywhere",

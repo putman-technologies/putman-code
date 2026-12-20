@@ -23,6 +23,10 @@
       "types": "./src/putmanPlusSync.ts",
       "import": "./src/putmanPlusSync.ts"
     },
+    "./putmanPlusServerLogins": {
+      "types": "./src/putmanPlusServerLogins.ts",
+      "import": "./src/putmanPlusServerLogins.ts"
+    },
     "./secondBrainLinks": {
       "types": "./src/secondBrainLinks.ts",
       "import": "./src/secondBrainLinks.ts"

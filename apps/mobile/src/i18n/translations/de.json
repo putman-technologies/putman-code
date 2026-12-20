@@ -12587,6 +12587,19 @@
   "e568015611a87781": [["name"], " entfernen?"],
   "84a907d6c93765b6": "Das Gerät wird nur aus der Liste entfernt. Um es abzumelden, verwende „Überall abmelden“.",
   "54b8d730759db878": "Entfernen",
+  "22eec53b90194366": ["Anmeldung bei ", ["server"], " …"],
+  "f1fa3af901d8652d": [
+    ["server"],
+    " war nicht erreichbar. Der Server ist in deinem Tailscale-Netzwerk – schalte Tailscale auf diesem Telefon ein und tippe dann auf „Meine Server verbinden“."
+  ],
+  "d94459fe391da006": [
+    ["server"],
+    " war nicht erreichbar. Prüfe, ob dieses Telefon den Server erreichen kann, und tippe dann auf „Meine Server verbinden“."
+  ],
+  "718d47ae48a1d84c": "Dein Computer meldet dieses Telefon automatisch bei deinen Servern an, solange PutmanCode dort geöffnet ist.",
+  "795989502de991f3": "Server",
+  "6897abf17d63613f": "Verbundene Server",
+  "e273391ac7c242e4": "Meine Server verbinden",
   "d900f1635f101eca": "PutmanPlus ist nicht erreichbar. Prüfe deine Verbindung.",
   "ea9332c4741b2afe": "Jetzt synchronisieren",
   "4f1c5a928c603dae": "Überall abmelden",

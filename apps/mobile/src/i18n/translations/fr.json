@@ -12601,6 +12601,21 @@
   "e568015611a87781": ["Oublier ", ["name"], " ?"],
   "84a907d6c93765b6": "Cela le retire seulement de la liste. Pour le déconnecter, utilisez « Se déconnecter partout ».",
   "54b8d730759db878": "Oublier",
+  "22eec53b90194366": ["Connexion à ", ["server"], "…"],
+  "f1fa3af901d8652d": [
+    "Impossible de joindre ",
+    ["server"],
+    ". Il se trouve sur votre réseau Tailscale : activez Tailscale sur ce téléphone, puis touchez Connecter mes serveurs."
+  ],
+  "d94459fe391da006": [
+    "Impossible de joindre ",
+    ["server"],
+    ". Vérifiez que ce téléphone peut y accéder, puis touchez Connecter mes serveurs."
+  ],
+  "718d47ae48a1d84c": "Votre ordinateur connecte ce téléphone à vos serveurs automatiquement tant que PutmanCode y est ouvert.",
+  "795989502de991f3": "Serveurs",
+  "6897abf17d63613f": "Serveurs connectés",
+  "e273391ac7c242e4": "Connecter mes serveurs",
   "d900f1635f101eca": "Impossible de joindre PutmanPlus. Vérifiez votre connexion.",
   "ea9332c4741b2afe": "Synchroniser maintenant",
   "4f1c5a928c603dae": "Se déconnecter partout",

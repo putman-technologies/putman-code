@@ -1,3 +1,4 @@
+import { useAtomValue } from "@effect/atom-react";
 import type { PutmanPlusDevice } from "@t3tools/contracts";
 import { PutmanPlusAuthError } from "@t3tools/shared/putmanPlusAuth";
 import { PutmanPlusKeyError } from "@t3tools/shared/putmanPlusCrypto";
@@ -14,6 +15,8 @@ import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScroll
 import { SettingsRow } from "../settings/components/SettingsRow";
 import { SettingsScreen } from "../settings/components/SettingsScreen";
 import { SettingsSection } from "../settings/components/SettingsSection";
+import { environmentCatalog } from "../../connection/catalog";
+import { connectMyServers, useServerLoginStatus } from "./putmanPlusServerLogins";
 import {
   phoneDeviceId,
   putmanPlus,
@@ -454,6 +457,43 @@ function Devices() {
   );
 }
 
+/** Servers your computer signs this phone in to through PutmanPlus. */
+function Servers() {
+  const gt = useGT();
+  const login = useServerLoginStatus();
+  const connected = useAtomValue(environmentCatalog.catalogValueAtom).entries.size;
+  const note =
+    login.state === "connecting"
+      ? gt`Signing in to ${{ server: login.server }}…`
+      : login.state === "failed"
+        ? login.tailnet
+          ? gt`Couldn't reach ${{ server: login.server }}. It's on your Tailscale network, so turn on Tailscale on this phone, then tap Connect my servers.`
+          : gt`Couldn't reach ${{ server: login.server }}. Check that this phone can reach it, then tap Connect my servers.`
+        : gt`Your computer signs this phone in to your servers by itself while PutmanCode is open on it.`;
+  return (
+    <View className="gap-2">
+      <SettingsSection title={gt`Servers`}>
+        <SettingsRow icon="server.rack" label={gt`Connected servers`} value={String(connected)} />
+        <SettingsRow
+          icon="arrow.clockwise"
+          label={gt`Connect my servers`}
+          disabled={login.state === "connecting"}
+          onPress={connectMyServers}
+        />
+      </SettingsSection>
+      <Text
+        className={
+          login.state === "failed"
+            ? "px-2 text-sm leading-normal text-danger-foreground"
+            : "px-2 text-sm leading-normal text-foreground-muted"
+        }
+      >
+        {note}
+      </Text>
+    </View>
+  );
+}
+
 function SignedIn(props: { readonly onRecoveryKey: (recoveryKey: string) => void }) {
   const gt = useGT();
   const navigation = useNavigation();
@@ -487,14 +527,17 @@ function SignedIn(props: { readonly onRecoveryKey: (recoveryKey: string) => void
         />
       </SettingsSection>
       {status.keys === "ready" ? (
-        <SettingsSection title={gt`Chat backups`}>
-          <SettingsRow
-            icon="bubble.left.and.bubble.right"
-            label={gt`Chat backups`}
-            value={String(chats.length)}
-            onPress={() => navigation.navigate("SettingsPutmanPlusChats")}
-          />
-        </SettingsSection>
+        <>
+          <Servers />
+          <SettingsSection title={gt`Chat backups`}>
+            <SettingsRow
+              icon="bubble.left.and.bubble.right"
+              label={gt`Chat backups`}
+              value={String(chats.length)}
+              onPress={() => navigation.navigate("SettingsPutmanPlusChats")}
+            />
+          </SettingsSection>
+        </>
       ) : (
         <Unlock missing={status.keys === "missing"} onRecoveryKey={props.onRecoveryKey} />
       )}

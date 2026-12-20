@@ -5,6 +5,7 @@ import {
   type ChatBackupSummary,
 } from "@t3tools/shared/putmanPlusChats";
 import { decryptValue, encryptValue } from "@t3tools/shared/putmanPlusCrypto";
+import { ownsServerLoginItem } from "@t3tools/shared/putmanPlusServerLogins";
 import {
   createPutmanPlusClient,
   putmanPlusServerId,
@@ -46,6 +47,7 @@ const keychain = { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVIC
 const stateFile = "putmanplus-sync-state.json";
 const serversFile = "putmanplus-servers.json";
 const chatsFile = "putmanplus-chats.json";
+const serverLoginsFile = "putmanplus-server-logins.json";
 
 const fileListeners = new Map<string, Set<() => void>>();
 const fileVersions = new Map<string, number>();
@@ -134,7 +136,7 @@ export function phoneDeviceId() {
   return cachedDeviceId;
 }
 
-function describeDevice(): PutmanPlusDeviceRegistration {
+export function describeDevice(): PutmanPlusDeviceRegistration {
   const kind =
     Device.deviceType === Device.DeviceType.TABLET
       ? Platform.OS === "ios"
@@ -277,6 +279,51 @@ const chatsAdapter: PutmanPlusAdapter = {
   subscribe: (listener) => subscribeFile(chatsFile, listener),
 };
 
+const localSecretKey = (id: string) => `local#secret#${id}`;
+
+/** This phone's server sign-in request and the links answering it, sealed with its key on disk. */
+export function readServerLoginItems(): Map<string, string> {
+  const key = putmanPlus().deviceKey();
+  const items = new Map<string, string>();
+  const sealed = readJson(serverLoginsFile);
+  if (!key || !isSealed(sealed)) return items;
+  for (const [id, value] of Object.entries(sealed)) {
+    try {
+      items.set(id, decryptValue(key, localSecretKey(id), value));
+    } catch {
+      // Sealed for an earlier session on this phone; the cloud copy replaces it.
+    }
+  }
+  return items;
+}
+
+export function writeServerLoginItems(
+  changes: ReadonlyArray<{ id: string; value: string | null }>,
+) {
+  const key = putmanPlus().deviceKey();
+  if (!key || changes.length === 0) return;
+  const sealed = readJson(serverLoginsFile);
+  const next: Record<string, string> = isSealed(sealed) ? { ...sealed } : {};
+  for (const { id, value } of changes) {
+    if (value === null) delete next[id];
+    else next[id] = encryptValue(key, localSecretKey(id), value);
+  }
+  writeJson(serverLoginsFile, next);
+}
+
+export const subscribeServerLoginItems = (listener: () => void) =>
+  subscribeFile(serverLoginsFile, listener);
+
+/** Only this phone's own request and links; API keys stay with the computers that use them. */
+const serverLoginsAdapter: PutmanPlusAdapter = {
+  collection: "secret",
+  encrypted: true,
+  owns: (id) => ownsServerLoginItem(phoneDeviceId())(id),
+  read: readServerLoginItems,
+  apply: writeServerLoginItems,
+  subscribe: subscribeServerLoginItems,
+};
+
 export type ChatBackupListItem = ChatBackupSummary & { readonly id: string };
 
 let chatsCache: {
@@ -359,7 +406,7 @@ export function putmanPlus() {
     deviceId: phoneDeviceId(),
     device: describeDevice(),
     storage,
-    adapters: [settingsAdapter, themeAdapter, serversAdapter, chatsAdapter],
+    adapters: [settingsAdapter, themeAdapter, serversAdapter, chatsAdapter, serverLoginsAdapter],
     onKeyProgress: (fraction) => {
       // Progress fires per block; a whole-percent step is all the bar can show.
       if (keyProgress !== null && Math.floor(fraction * 100) !== Math.floor(keyProgress * 100))
@@ -396,6 +443,7 @@ export function installPutmanPlus() {
             if (status.state !== "signedOut") return;
             writeJson(serversFile, null);
             writeJson(chatsFile, null);
+            writeJson(serverLoginsFile, null);
           }),
         );
         void plus.restore().catch(() => undefined);

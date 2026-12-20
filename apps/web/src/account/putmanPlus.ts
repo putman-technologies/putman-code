@@ -65,6 +65,7 @@ import {
 } from "../themePalette";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { startChatBackups } from "./putmanPlusChatBackup";
+import { startServerLogins } from "./putmanPlusServerLogins";
 import { putmanPlusDeviceId, putmanPlusStorage } from "./putmanPlusStorage";
 
 /**
@@ -384,10 +385,10 @@ const SealedSecrets = Schema.Record(Schema.String, Schema.String);
 const localSecretKey = (id: string) => `local#secret#${id}`;
 
 /**
- * API keys typed into credential fields, sealed with this device's key on disk. The engine
- * sends them to the cloud only encrypted with the account key.
+ * API keys typed into credential fields and server sign-in links, sealed with this device's key on
+ * disk. The engine sends them to the cloud only encrypted with the account key.
  */
-function readSecrets() {
+export function readSecrets() {
   const key = putmanPlus().deviceKey();
   const secrets = new Map<string, string>();
   if (!key) return secrets;
@@ -401,7 +402,7 @@ function readSecrets() {
   return secrets;
 }
 
-function writeSecrets(changes: ReadonlyArray<{ id: string; value: string | null }>) {
+export function writeSecrets(changes: ReadonlyArray<{ id: string; value: string | null }>) {
   const key = putmanPlus().deviceKey();
   if (!key) return;
   writeLocalStorageValue(
@@ -466,6 +467,9 @@ const chatsAdapter: PutmanPlusAdapter = {
   },
   subscribe: (listener) => subscribeLocalStorageKey(chatsKey, listener),
 };
+
+export const subscribeSecrets = (listener: () => void) =>
+  subscribeLocalStorageKey(secretsKey, listener);
 
 export const writeChatSummary = (id: string, summary: ChatBackupSummary | null) =>
   chatsAdapter.apply([{ id, value: summary ? JSON.stringify(summary) : null }]);
@@ -576,6 +580,7 @@ export function startPutmanPlus() {
     writeLocalStorageValue(chatsKey, {}, {}, SealedSecrets);
   });
   startChatBackups();
+  startServerLogins();
   const wake = () => {
     if (!document.hidden) void putmanPlus().sync();
   };

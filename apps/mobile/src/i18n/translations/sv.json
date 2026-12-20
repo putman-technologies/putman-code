@@ -12424,6 +12424,21 @@
   "e568015611a87781": ["Glöm ", ["name"], "?"],
   "84a907d6c93765b6": "Den tas bara bort från listan. Använd ”Logga ut överallt” för att logga ut den.",
   "54b8d730759db878": "Glöm",
+  "22eec53b90194366": ["Loggar in på ", ["server"], "…"],
+  "f1fa3af901d8652d": [
+    "Kunde inte nå ",
+    ["server"],
+    ". Den finns i ditt Tailscale-nätverk, så slå på Tailscale på den här telefonen och tryck sedan på Anslut mina servrar."
+  ],
+  "d94459fe391da006": [
+    "Kunde inte nå ",
+    ["server"],
+    ". Kontrollera att den här telefonen kan nå den och tryck sedan på Anslut mina servrar."
+  ],
+  "718d47ae48a1d84c": "Din dator loggar in den här telefonen på dina servrar av sig själv medan PutmanCode är öppet på den.",
+  "795989502de991f3": "Servrar",
+  "6897abf17d63613f": "Anslutna servrar",
+  "e273391ac7c242e4": "Anslut mina servrar",
   "d900f1635f101eca": "Det gick inte att nå PutmanPlus. Kontrollera anslutningen.",
   "ea9332c4741b2afe": "Synkronisera nu",
   "4f1c5a928c603dae": "Logga ut överallt",

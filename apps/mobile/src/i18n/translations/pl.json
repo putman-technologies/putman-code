@@ -13592,6 +13592,21 @@
   "e568015611a87781": ["Zapomnieć ", ["name"], "?"],
   "84a907d6c93765b6": "Urządzenie zniknie z listy. Aby je wylogować, użyj opcji „Wyloguj się wszędzie”.",
   "54b8d730759db878": "Zapomnij",
+  "22eec53b90194366": ["Logowanie do ", ["server"], "…"],
+  "f1fa3af901d8652d": [
+    "Nie udało się połączyć z ",
+    ["server"],
+    ". Ten serwer jest w Twojej sieci Tailscale, więc włącz Tailscale na tym telefonie, a potem stuknij Połącz moje serwery."
+  ],
+  "d94459fe391da006": [
+    "Nie udało się połączyć z ",
+    ["server"],
+    ". Sprawdź, czy ten telefon ma do niego dostęp, a potem stuknij Połącz moje serwery."
+  ],
+  "718d47ae48a1d84c": "Twój komputer sam loguje ten telefon do Twoich serwerów, gdy jest na nim otwarty PutmanCode.",
+  "795989502de991f3": "Serwery",
+  "6897abf17d63613f": "Połączone serwery",
+  "e273391ac7c242e4": "Połącz moje serwery",
   "d900f1635f101eca": "Nie udało się połączyć z PutmanPlus. Sprawdź połączenie.",
   "ea9332c4741b2afe": "Sync now",
   "4f1c5a928c603dae": "Wyloguj się wszędzie",

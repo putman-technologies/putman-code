@@ -12530,6 +12530,21 @@
   "e568015611a87781": ["Esquecer ", ["name"], "?"],
   "84a907d6c93765b6": "Isso só o remove da lista. Para desconectá-lo, use “Sair de todos os dispositivos”.",
   "54b8d730759db878": "Esquecer",
+  "22eec53b90194366": ["Entrando em ", ["server"], "…"],
+  "f1fa3af901d8652d": [
+    "Não foi possível acessar ",
+    ["server"],
+    ". Ele está na sua rede Tailscale, então ative o Tailscale neste telefone e toque em Conectar meus servidores."
+  ],
+  "d94459fe391da006": [
+    "Não foi possível acessar ",
+    ["server"],
+    ". Verifique se este telefone consegue acessá-lo e toque em Conectar meus servidores."
+  ],
+  "718d47ae48a1d84c": "Seu computador conecta este telefone aos seus servidores automaticamente enquanto o PutmanCode estiver aberto nele.",
+  "795989502de991f3": "Servidores",
+  "6897abf17d63613f": "Servidores conectados",
+  "e273391ac7c242e4": "Conectar meus servidores",
   "d900f1635f101eca": "Não foi possível acessar o PutmanPlus. Verifique sua conexão.",
   "ea9332c4741b2afe": "Sincronizar agora",
   "4f1c5a928c603dae": "Sair de todos os dispositivos",

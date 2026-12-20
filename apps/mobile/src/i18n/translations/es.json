@@ -12559,6 +12559,21 @@
   "e568015611a87781": ["¿Olvidar ", ["name"], "?"],
   "84a907d6c93765b6": "Esto solo lo quita de la lista. Para cerrar su sesión, usa «Cerrar sesión en todas partes».",
   "54b8d730759db878": "Olvidar",
+  "22eec53b90194366": ["Iniciando sesión en ", ["server"], "…"],
+  "f1fa3af901d8652d": [
+    "No se pudo conectar con ",
+    ["server"],
+    ". Está en tu red de Tailscale: activa Tailscale en este teléfono y toca Conectar mis servidores."
+  ],
+  "d94459fe391da006": [
+    "No se pudo conectar con ",
+    ["server"],
+    ". Comprueba que este teléfono puede acceder a él y toca Conectar mis servidores."
+  ],
+  "718d47ae48a1d84c": "Tu ordenador inicia sesión en tus servidores desde este teléfono automáticamente mientras PutmanCode está abierto en él.",
+  "795989502de991f3": "Servidores",
+  "6897abf17d63613f": "Servidores conectados",
+  "e273391ac7c242e4": "Conectar mis servidores",
   "d900f1635f101eca": "No se pudo conectar con PutmanPlus. Revisa tu conexión.",
   "ea9332c4741b2afe": "Sincronizar ahora",
   "4f1c5a928c603dae": "Cerrar sesión en todas partes",
