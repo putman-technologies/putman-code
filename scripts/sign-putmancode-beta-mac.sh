@@ -4,7 +4,6 @@
 set -euo pipefail
 : "${PUTMANCODE_MAC_SIGNING_ID:?Set the SHA-1 of the Developer ID Application identity in Keychain}"
 : "${PUTMANCODE_APPLE_TEAM_ID:?Set the Apple Developer Team ID of that identity}"
-: "${PUTMANCODE_NOTARY_PROFILE:?Set the notarytool keychain profile (xcrun notarytool store-credentials)}"
 input=${1:?Pass the GitHub build ZIP}
 output=${2:?Pass the release directory}
 version=${3:?Pass the expected beta version}
@@ -15,6 +14,26 @@ fail() {
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]] || fail "'$version' is not a beta version"
 [[ "$PUTMANCODE_MAC_SIGNING_ID" =~ ^[[:xdigit:]]{40}$ ]] || fail "PUTMANCODE_MAC_SIGNING_ID is not a SHA-1"
 [[ "$PUTMANCODE_APPLE_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]] || fail "PUTMANCODE_APPLE_TEAM_ID is not a Team ID"
+# Notarization signs in with an App Store Connect API key file, or else a notarytool keychain
+# profile. Prefer the key: notarytool keeps profiles in the Local Items keychain, which macOS
+# closes while the screen is locked, so a profile fails on a locked Mac as if it were missing.
+if [[ -n "${PUTMANCODE_NOTARY_KEY:-}" ]]; then
+  : "${PUTMANCODE_NOTARY_ISSUER:?Set the App Store Connect issuer ID of PUTMANCODE_NOTARY_KEY}"
+  [[ -f "$PUTMANCODE_NOTARY_KEY" && -r "$PUTMANCODE_NOTARY_KEY" ]] || fail "cannot read PUTMANCODE_NOTARY_KEY"
+  key_name=$(basename "$PUTMANCODE_NOTARY_KEY")
+  # Apple names the downloaded key AuthKey_<key ID>.p8.
+  key_id=${PUTMANCODE_NOTARY_KEY_ID:-}
+  if [[ -z "$key_id" && "$key_name" =~ ^AuthKey_([A-Z0-9]+)\.p8$ ]]; then key_id=${BASH_REMATCH[1]}; fi
+  [[ "$key_id" =~ ^[A-Z0-9]{10}$ ]] || fail "set PUTMANCODE_NOTARY_KEY_ID, or keep the key's AuthKey_<key ID>.p8 name"
+  notary_auth=(--key "$PUTMANCODE_NOTARY_KEY" --key-id "$key_id" --issuer "$PUTMANCODE_NOTARY_ISSUER")
+elif [[ -n "${PUTMANCODE_NOTARY_PROFILE:-}" ]]; then
+  notary_auth=(--keychain-profile "$PUTMANCODE_NOTARY_PROFILE")
+else
+  fail "set PUTMANCODE_NOTARY_KEY and PUTMANCODE_NOTARY_ISSUER (or PUTMANCODE_NOTARY_PROFILE) for notarization"
+fi
+# Check the credentials before minutes of signing, not after.
+xcrun notarytool history "${notary_auth[@]}" --output-format json >/dev/null ||
+  fail "notarytool cannot sign in with these credentials (a keychain profile needs the screen unlocked)"
 root=$(cd "$(dirname "$0")/.." && pwd)
 entitlements="$root/apps/desktop/resources/entitlements.mac.plist"
 [[ -f "$entitlements" ]] || fail "missing $entitlements"
@@ -68,11 +87,11 @@ if (new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports.foo() !== 42
 
 notarize() {
   local submission id="" status=""
-  submission=$(xcrun notarytool submit "$1" --keychain-profile "$PUTMANCODE_NOTARY_PROFILE" --wait --timeout 1h --output-format json) || true
+  submission=$(xcrun notarytool submit "$1" "${notary_auth[@]}" --wait --timeout 1h --output-format json) || true
   read -r id status < <(python3 -c 'import json,sys; r=json.loads(sys.argv[1]); print(r.get("id",""), r.get("status",""))' "$submission" 2>/dev/null) || true
   echo "notarytool: $(basename "$1") ${id:-(no id)} ${status:-(no status)}"
   if [[ "$status" != Accepted ]]; then
-    if [[ -n "$id" ]]; then xcrun notarytool log "$id" --keychain-profile "$PUTMANCODE_NOTARY_PROFILE" >&2 || true; fi
+    if [[ -n "$id" ]]; then xcrun notarytool log "$id" "${notary_auth[@]}" >&2 || true; fi
     fail "Apple did not accept $(basename "$1"): ${submission:-no answer from notarytool}"
   fi
 }
