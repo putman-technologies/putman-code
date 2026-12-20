@@ -191,7 +191,7 @@ try {
         NodePath.join(NodePath.dirname(executable), "resources");
       const worker = NodePath.join(resources, "assistant", "worker.py");
       if (!NodeFS.statSync(worker).isFile()) throw new Error("Assistant worker missing");
-      step = "opening Second Brain from the workspace rail";
+      step = "opening Second Brain from the sidebar";
       await page.getByRole("button", { name: "Second Brain", exact: true }).click();
       await page.getByRole("heading", { name: "Second Brain", exact: true }).waitFor();
       step = "opening a saved board and a task inside the workspace";
@@ -224,8 +224,8 @@ try {
       await thread.click();
       await tasks.click();
       await waitForBoardTitle("Task board");
-      step = "opening Lyd from the workspace rail";
-      await page.getByRole("button", { name: "Open Lyd", exact: true }).click();
+      step = "opening Lyd from the sidebar";
+      await page.getByRole("button", { name: "Lyd", exact: true }).click();
       await page.getByRole("button", { name: "Connect and install worker" }).waitFor();
       await page.getByRole("main", { name: "Lyd", exact: true }).waitFor();
       step = "opening the full Usage page beside search";
@@ -246,9 +246,10 @@ try {
       if (await footer.getByRole("button", { name: /^(Issues|Pull requests|Usage)$/ }).count()) {
         throw new Error("The old sidebar shortcuts are still present");
       }
-      const projects = page.getByRole("navigation", { name: "Projects" });
-      await projects.waitFor();
-      if (await projects.getByRole("link", { name: /GitHub/ }).count()) {
+      // PutmanCode's Ember layout lists projects as a tree of folders, with no separate project list.
+      const projectFolders = page.getByTestId("sidebar-project-folder");
+      await projectFolders.first().waitFor();
+      if (await projectFolders.getByRole("link", { name: /GitHub/ }).count()) {
         throw new Error("The project row still shows a GitHub badge");
       }
       step = "opening and hiding settled chats through the filter";
