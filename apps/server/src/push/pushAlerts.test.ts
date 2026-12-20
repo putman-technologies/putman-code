@@ -4,9 +4,12 @@ import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  agentAlert,
   agentAlertMessage,
+  apnsNotification,
   decideThreadAlert,
   nextThreadAlertMemory,
+  testAlert,
   testAlertMessage,
 } from "./pushAlerts.ts";
 
@@ -139,5 +142,35 @@ describe("FCM messages", () => {
     for (const message of [agentAlertMessage("t", state("failed")), testAlertMessage("t")]) {
       for (const value of Object.values(message.data)) expect(typeof value).toBe("string");
     }
+  });
+});
+
+describe("APNs notifications", () => {
+  it("builds an iPhone alert with the chat's data where expo-notifications reads it", () => {
+    expect(apnsNotification(agentAlert(state("waiting_for_approval")))).toEqual({
+      collapseId: "agent-alert:thread-1",
+      ttlSeconds: 3600,
+      payload: {
+        aps: {
+          alert: { title: "Fix Android notifications", body: "Approval needed · PutmanCode" },
+          sound: "default",
+          "thread-id": "thread-1",
+        },
+        body: {
+          putman_kind: "agent_alert",
+          deepLink: "/threads/env-1/thread-1",
+          environmentId: "env-1",
+          threadId: "thread-1",
+          phase: "waiting_for_approval",
+        },
+      },
+    });
+  });
+
+  it("keeps the collapse id within APNs's 64 bytes", () => {
+    const long = apnsNotification({ ...testAlert, tag: `agent-alert:${"é".repeat(60)}` });
+    expect(Buffer.byteLength(long.collapseId, "utf8")).toBeLessThanOrEqual(64);
+    expect(long.collapseId.startsWith("agent-alert:é")).toBe(true);
+    expect(apnsNotification(testAlert).payload.aps["thread-id"]).toBe("putman-test");
   });
 });

@@ -20,9 +20,6 @@ const ALERT_FRESHNESS_MS = 2 * 60 * 1_000;
 /** Matches the Mac app's accent so the small icon tint reads as PutmanCode. */
 const ANDROID_ACCENT_COLOR = "#245db8";
 
-// Waiting alerts stay useful while the agent waits; FCM drops undelivered messages after this.
-const ALERT_TTL = "3600s";
-
 function isAttentionPhase(phase: string): boolean {
   return phase === "waiting_for_approval" || phase === "waiting_for_input";
 }
@@ -70,6 +67,46 @@ function oneLine(value: string): string {
   return value.replace(/\s+/g, " ").trim();
 }
 
+/** One alert, before it is shaped for Firebase or Apple. */
+export interface PhoneAlert {
+  readonly title: string;
+  readonly body: string;
+  readonly data: Readonly<Record<string, string>>;
+  /** A newer alert with the same tag replaces the older one on the phone. */
+  readonly tag: string;
+  /** How long the push service keeps trying to deliver it. */
+  readonly ttlSeconds: number;
+}
+
+// Waiting alerts stay useful while the agent waits; undelivered alerts are dropped after this.
+const ALERT_TTL_SECONDS = 3600;
+const TEST_TTL_SECONDS = 300;
+
+/** One alert for one thread. The tag makes a newer alert for the same chat replace the older one. */
+export function agentAlert(state: RelayAgentActivityState): PhoneAlert {
+  return {
+    title: oneLine(state.threadTitle).slice(0, 120),
+    body: `${state.headline} · ${oneLine(state.projectTitle)}`.slice(0, 240),
+    data: {
+      [PUSH_DATA_KIND_KEY]: PUSH_KIND_AGENT_ALERT,
+      deepLink: state.deepLink,
+      environmentId: state.environmentId,
+      threadId: state.threadId,
+      phase: state.phase,
+    },
+    tag: `agent-alert:${state.threadId}`,
+    ttlSeconds: ALERT_TTL_SECONDS,
+  };
+}
+
+export const testAlert: PhoneAlert = {
+  title: "PutmanCode notifications work",
+  body: "You'll get an alert here when a chat finishes or needs you.",
+  data: { [PUSH_DATA_KIND_KEY]: PUSH_KIND_TEST },
+  tag: "putman-test",
+  ttlSeconds: TEST_TTL_SECONDS,
+};
+
 export interface FcmMessage {
   readonly token: string;
   readonly notification: { readonly title: string; readonly body: string };
@@ -85,49 +122,66 @@ export interface FcmMessage {
   };
 }
 
-/** One alert for one thread. The tag makes a newer alert for the same chat replace the older one. */
-export function agentAlertMessage(token: string, state: RelayAgentActivityState): FcmMessage {
+export function fcmMessage(token: string, alert: PhoneAlert): FcmMessage {
   return {
     token,
-    notification: {
-      title: oneLine(state.threadTitle).slice(0, 120),
-      body: `${state.headline} · ${oneLine(state.projectTitle)}`.slice(0, 240),
-    },
-    data: {
-      [PUSH_DATA_KIND_KEY]: PUSH_KIND_AGENT_ALERT,
-      deepLink: state.deepLink,
-      environmentId: state.environmentId,
-      threadId: state.threadId,
-      phase: state.phase,
-    },
+    notification: { title: alert.title, body: alert.body },
+    data: alert.data,
     android: {
       priority: "HIGH",
-      ttl: ALERT_TTL,
+      ttl: `${alert.ttlSeconds}s`,
       notification: {
         channel_id: PUSH_ANDROID_CHANNEL_ID,
-        tag: `agent-alert:${state.threadId}`,
+        tag: alert.tag,
         color: ANDROID_ACCENT_COLOR,
       },
     },
   };
 }
 
+export function agentAlertMessage(token: string, state: RelayAgentActivityState): FcmMessage {
+  return fcmMessage(token, agentAlert(state));
+}
+
 export function testAlertMessage(token: string): FcmMessage {
+  return fcmMessage(token, testAlert);
+}
+
+/** APNs caps `apns-collapse-id` at 64 bytes. */
+const APNS_COLLAPSE_ID_MAX_BYTES = 64;
+
+export interface ApnsNotification {
+  readonly collapseId: string;
+  readonly ttlSeconds: number;
+  readonly payload: {
+    readonly aps: {
+      readonly alert: { readonly title: string; readonly body: string };
+      readonly sound: "default";
+      /** Groups a chat's alerts together in Notification Center. */
+      readonly "thread-id": string;
+    };
+    /** expo-notifications reads a remote notification's data from `body` on iOS. */
+    readonly body: Readonly<Record<string, string>>;
+  };
+}
+
+function truncateUtf8(value: string, maxBytes: number): string {
+  let result = value;
+  while (Buffer.byteLength(result, "utf8") > maxBytes) result = result.slice(0, -1);
+  return result;
+}
+
+export function apnsNotification(alert: PhoneAlert): ApnsNotification {
   return {
-    token,
-    notification: {
-      title: "PutmanCode notifications work",
-      body: "You'll get an alert here when a chat finishes or needs you.",
-    },
-    data: { [PUSH_DATA_KIND_KEY]: PUSH_KIND_TEST },
-    android: {
-      priority: "HIGH",
-      ttl: "300s",
-      notification: {
-        channel_id: PUSH_ANDROID_CHANNEL_ID,
-        tag: "putman-test",
-        color: ANDROID_ACCENT_COLOR,
+    collapseId: truncateUtf8(alert.tag, APNS_COLLAPSE_ID_MAX_BYTES),
+    ttlSeconds: alert.ttlSeconds,
+    payload: {
+      aps: {
+        alert: { title: alert.title, body: alert.body },
+        sound: "default",
+        "thread-id": alert.data.threadId ?? alert.tag,
       },
+      body: alert.data,
     },
   };
 }

@@ -31,6 +31,15 @@ describe("pushDeepLinkFromNotification", () => {
     );
   });
 
+  it("reads an iPhone alert, whose data expo-notifications takes from the payload's body", () => {
+    // iOS hands over `userInfo.body` as `content.data` for a notification from APNs.
+    const iphone = notification(
+      { title: "Fix iPhone notifications", data: ALERT_DATA },
+      { type: "push", payload: { aps: { "thread-id": "thread-1" }, body: ALERT_DATA } },
+    );
+    expect(pushDeepLinkFromNotification(iphone)).toBe("/threads/env-1/thread-1");
+  });
+
   it("encodes each part one way, whatever the server encoded", () => {
     expect(
       pushDeepLinkFromNotification(notification({ data: { deepLink: "/threads/env%3A1/t 1" } })),

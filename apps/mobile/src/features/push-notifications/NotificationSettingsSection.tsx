@@ -3,7 +3,7 @@ import { environmentPresentationLabel } from "@t3tools/client-runtime/connection
 import { AsyncResult } from "effect/reactivity";
 import { T, useGT } from "gt-react-native";
 import { useState } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 
 import { AppText as Text } from "../../components/ui/AppText";
 import { ListActionRow } from "../../components/ui/ListActionRow";
@@ -25,7 +25,7 @@ type TestState =
   | { readonly state: "sending" }
   | { readonly state: "done"; readonly outcome: TestPushOutcome };
 
-/** Android alerts from the user's own servers, in General like the Mac's Notifications section. */
+/** Phone alerts from the user's own servers, in General like the Mac's Notifications section. */
 export function NotificationSettingsSection() {
   const gt = useGT();
   const preferences = useAtomValue(mobilePreferencesAtom);
@@ -48,7 +48,10 @@ export function NotificationSettingsSection() {
   });
   const status = {
     off: gt`Off`,
-    "permission-denied": gt`Allow notifications in Android settings`,
+    "permission-denied":
+      Platform.OS === "ios"
+        ? gt`Allow notifications in iOS Settings`
+        : gt`Allow notifications in Android settings`,
     "server-unavailable": gt`Your server can't send notifications yet`,
     on: gt`On`,
   }[summary];
@@ -102,7 +105,7 @@ export function NotificationSettingsSection() {
           <View className="border-t border-border-subtle">
             <ListActionRow
               icon="gearshape"
-              label={gt`Open Android settings`}
+              label={Platform.OS === "ios" ? gt`Open iOS Settings` : gt`Open Android settings`}
               onPress={openNotificationSettings}
             />
           </View>

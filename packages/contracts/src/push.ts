@@ -3,17 +3,34 @@ import * as Schema from "effect/Schema";
 import { TrimmedNonEmptyString } from "./baseSchemas.ts";
 
 /**
- * Phone push notifications sent straight from this server through Firebase Cloud Messaging.
- * PutmanCode has no hosted relay, so the server itself holds the Firebase credentials and the
- * device tokens of the phones that asked for alerts.
+ * Phone push notifications sent straight from this server: Android through Firebase Cloud
+ * Messaging, iPhone through Apple's push service (APNs). PutmanCode has no hosted relay, so the
+ * server itself holds the Firebase and Apple keys and the device tokens of the phones that asked
+ * for alerts.
  */
-export const PushDevicePlatform = Schema.Literals(["android"]);
+export const PushDevicePlatform = Schema.Literals(["android", "ios"]);
 export type PushDevicePlatform = typeof PushDevicePlatform.Type;
 
-export const RegisterPushDeviceInput = Schema.Struct({
-  /** The raw FCM registration token (expo-notifications `getDevicePushTokenAsync().data`). */
-  token: TrimmedNonEmptyString,
+/** Which Apple push servers know an iPhone's token: TestFlight and App Store builds use production. */
+export const ApnsEnvironment = Schema.Literals(["production", "development"]);
+export type ApnsEnvironment = typeof ApnsEnvironment.Type;
+
+/** How to reach one phone. The iPhone-only fields are ignored for Android. */
+const PushDeviceTargetFields = {
   platform: PushDevicePlatform,
+  /** iPhone only: the app's bundle id, which APNs needs as the topic of every alert. */
+  appId: Schema.optional(TrimmedNonEmptyString),
+  /** iPhone only: defaults to production. */
+  apnsEnvironment: Schema.optional(ApnsEnvironment),
+};
+
+export const RegisterPushDeviceInput = Schema.Struct({
+  /**
+   * The raw device token from expo-notifications `getDevicePushTokenAsync().data`: an FCM
+   * registration token on Android, the hex APNs token on iPhone.
+   */
+  token: TrimmedNonEmptyString,
+  ...PushDeviceTargetFields,
   /** A human label such as the phone model, shown in diagnostics. */
   label: Schema.optional(TrimmedNonEmptyString),
   appVersion: Schema.optional(TrimmedNonEmptyString),
@@ -21,7 +38,7 @@ export const RegisterPushDeviceInput = Schema.Struct({
 export type RegisterPushDeviceInput = typeof RegisterPushDeviceInput.Type;
 
 export const RegisterPushDeviceResult = Schema.Struct({
-  /** False when this server has no Firebase credentials yet, so nothing will be delivered. */
+  /** False when this server has no key for the phone's platform yet, so nothing will be delivered. */
   pushAvailable: Schema.Boolean,
 });
 export type RegisterPushDeviceResult = typeof RegisterPushDeviceResult.Type;
@@ -36,6 +53,10 @@ export type UnregisterPushDeviceResult = typeof UnregisterPushDeviceResult.Type;
 
 export const SendTestPushInput = Schema.Struct({
   token: TrimmedNonEmptyString,
+  /** Used when the server has not stored this token yet; older phones send only the token. */
+  platform: Schema.optional(PushDevicePlatform),
+  appId: PushDeviceTargetFields.appId,
+  apnsEnvironment: PushDeviceTargetFields.apnsEnvironment,
 });
 export type SendTestPushInput = typeof SendTestPushInput.Type;
 
@@ -51,7 +72,8 @@ export class PushDeviceError extends Schema.TaggedError<PushDeviceError>()("Push
 }) {}
 
 /**
- * Keys of the FCM `data` map on every alert. `deepLink` is the in-app path
+ * Keys of the FCM `data` map on every alert, which iPhone alerts carry under the payload's `body`
+ * (where expo-notifications looks for a remote notification's data). `deepLink` is the in-app path
  * `/threads/<environmentId>/<threadId>` (both URI-encoded), the same path the
  * relay used, so a tap opens that chat.
  */

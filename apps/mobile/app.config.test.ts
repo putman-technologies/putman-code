@@ -122,7 +122,7 @@ it("falls back to the build machine's google-services.json", async () => {
   expect(config.android?.googleServicesFile).toBe(local);
 });
 
-it("brands Android notifications without adding the iOS push entitlement", async () => {
+it("brands Android notifications and turns on iPhone push", async () => {
   const config = await loadConfig("production");
   const plugin = config.plugins?.find(
     (entry) => Array.isArray(entry) && entry[0] === "expo-notifications",
@@ -133,8 +133,7 @@ it("brands Android notifications without adding the iOS push entitlement", async
       icon: "./assets/putman/android-notification-icon.png",
       color: "#245db8",
       defaultChannel: "agent-alerts",
-      enableRemoteNotifications: false,
+      enableRemoteNotifications: true,
     },
   ]);
-  expect(config.ios?.entitlements?.["aps-environment"]).toBeUndefined();
 });

@@ -1,4 +1,4 @@
-// oxlint-disable effecttsgo/node-builtin-import -- the fake service account needs a real RSA key
+// oxlint-disable effecttsgo/node-builtin-import -- the fake Firebase and Apple keys need real RSA and EC keys
 import * as NodeCrypto from "node:crypto";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -12,6 +12,7 @@ import * as Path from "effect/Path";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
 import * as ServerConfig from "../config.ts";
+import { ApnsTransport, type ApnsRequest } from "./ApnsSender.ts";
 import * as DirectPush from "./DirectPush.ts";
 
 const { privateKey } = NodeCrypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
@@ -21,6 +22,26 @@ const serviceAccountJson = JSON.stringify({
   client_email: "firebase-adminsdk@putmancode-test.iam.gserviceaccount.com",
   private_key: privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
 });
+
+const apnsKeyPair = NodeCrypto.generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+const apnsKeyPem = apnsKeyPair.privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+
+/** A stand-in for Apple: records alerts and answers 410 for tokens it calls unregistered. */
+function fakeApple(options: { readonly unregistered?: ReadonlySet<string> } = {}) {
+  const sent: ApnsRequest[] = [];
+  const transport = ApnsTransport.of({
+    post: (request) =>
+      Effect.sync(() => {
+        const token = decodeURIComponent(request.path.replace("/3/device/", ""));
+        if (options.unregistered?.has(token)) {
+          return { status: 410, body: JSON.stringify({ reason: "Unregistered" }) };
+        }
+        sent.push(request);
+        return { status: 200, body: "" };
+      }),
+  });
+  return { sent, transport };
+}
 
 interface SentMessage {
   readonly token: string;
@@ -90,7 +111,10 @@ function activity(phase: RelayAgentActivityState["phase"]): RelayAgentActivitySt
   };
 }
 
-const makeService = (client: HttpClient.HttpClient) =>
+const makeService = (
+  client: HttpClient.HttpClient,
+  apple: ApnsTransport["Service"] = fakeApple().transport,
+) =>
   Effect.gen(function* () {
     const service = yield* DirectPush.make;
     const config = yield* ServerConfig.ServerConfig;
@@ -104,14 +128,20 @@ const makeService = (client: HttpClient.HttpClient) =>
           fs.writeFileString(path.join(pushDir, "fcm-service-account.json"), serviceAccountJson),
         ),
       );
+    const installAppleKey = fs
+      .makeDirectory(pushDir, { recursive: true })
+      .pipe(
+        Effect.andThen(fs.writeFileString(path.join(pushDir, "AuthKey_ABCDE12345.p8"), apnsKeyPem)),
+      );
     const readDevices = fs
       .readFileString(path.join(pushDir, "devices.json"))
       .pipe(Effect.map((text) => JSON.parse(text) as { devices: Array<{ token: string }> }));
-    return { service, installKey, readDevices };
+    return { service, installKey, installAppleKey, readDevices };
   }).pipe(
     Effect.provide(
       Layer.mergeAll(
         Layer.succeed(HttpClient.HttpClient, client),
+        Layer.succeed(ApnsTransport, apple),
         ServerConfig.layerTest(process.cwd(), { prefix: "direct-push-test-" }),
       ).pipe(Layer.provideMerge(NodeServices.layer)),
     ),
@@ -119,6 +149,26 @@ const makeService = (client: HttpClient.HttpClient) =>
 
 const register = (service: DirectPush.DirectPush["Service"], token: string) =>
   service.registerDevice({ token, platform: "android", label: "Pixel" });
+
+const registerIphone = (
+  service: DirectPush.DirectPush["Service"],
+  token: string,
+  apnsEnvironment: "production" | "development" = "production",
+) =>
+  service.registerDevice({
+    token,
+    platform: "ios",
+    appId: "com.putmantechnologies.putmancode",
+    apnsEnvironment,
+    label: "iPhone",
+  });
+
+function decodeJwtPart(part: string | undefined): Record<string, unknown> {
+  return JSON.parse(Buffer.from(part ?? "", "base64url").toString("utf8")) as Record<
+    string,
+    unknown
+  >;
+}
 
 describe("DirectPush", () => {
   it.effect("stays off until a key is installed and a phone registers", () =>
@@ -180,6 +230,96 @@ describe("DirectPush", () => {
       yield* service.unregisterDevice({ token: "phone-1" });
       expect((yield* readDevices).devices).toEqual([]);
       expect(yield* service.isActive).toBe(false);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("sends iPhone alerts to Apple once an Apple push key is installed", () =>
+    Effect.gen(function* () {
+      const apple = fakeApple();
+      const { service, installAppleKey } = yield* makeService(fakeGoogle().client, apple.transport);
+      expect(yield* registerIphone(service, "iphone-1")).toEqual({ pushAvailable: false });
+      expect(yield* service.isActive).toBe(false);
+      expect(yield* service.sendTest({ token: "iphone-1" })).toEqual({
+        sent: false,
+        reason: "This server has no Apple push key yet, so it can't send notifications to iPhones.",
+      });
+
+      yield* installAppleKey;
+      expect(yield* registerIphone(service, "iphone-1")).toEqual({ pushAvailable: true });
+      expect(yield* service.isActive).toBe(true);
+      expect(yield* service.sendTest({ token: "iphone-1" })).toEqual({ sent: true });
+
+      const request = apple.sent[0];
+      expect(request?.origin).toBe("https://api.push.apple.com");
+      expect(request?.path).toBe("/3/device/iphone-1");
+      expect(request?.headers["apns-topic"]).toBe("com.putmantechnologies.putmancode");
+      expect(request?.headers["apns-push-type"]).toBe("alert");
+      expect(request?.headers["apns-collapse-id"]).toBe("putman-test");
+      expect(JSON.parse(request?.body ?? "{}")).toMatchObject({
+        aps: { alert: { title: "PutmanCode notifications work" }, sound: "default" },
+        body: { putman_kind: "test" },
+      });
+
+      // The provider token is an ES256 JWT from the key named in the file, for the PutmanCode team.
+      const jwt = request?.headers.authorization?.replace("bearer ", "") ?? "";
+      const [header, claims, signature] = jwt.split(".");
+      expect(decodeJwtPart(header)).toEqual({ alg: "ES256", kid: "ABCDE12345" });
+      expect(decodeJwtPart(claims)).toMatchObject({ iss: "2NZKUVA6F5" });
+      expect(
+        NodeCrypto.verify(
+          "sha256",
+          Buffer.from(`${header}.${claims}`),
+          { key: apnsKeyPair.publicKey, dsaEncoding: "ieee-p1363" },
+          Buffer.from(signature ?? "", "base64url"),
+        ),
+      ).toBe(true);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("alerts Android phones and iPhones together, each through its own service", () =>
+    Effect.gen(function* () {
+      const google = fakeGoogle();
+      const apple = fakeApple();
+      const { service, installKey, installAppleKey } = yield* makeService(
+        google.client,
+        apple.transport,
+      );
+      yield* installKey;
+      yield* installAppleKey;
+      yield* register(service, "phone-1");
+      yield* registerIphone(service, "iphone-dev", "development");
+      const threadId = ThreadId.make("thread-1");
+      yield* service.publishThreadState({ threadId, state: activity("running") });
+      yield* service.publishThreadState({ threadId, state: activity("completed") });
+
+      expect(google.sent.map((message) => message.token)).toEqual(["phone-1"]);
+      expect(apple.sent.map((request) => request.origin)).toEqual([
+        "https://api.sandbox.push.apple.com",
+      ]);
+      expect(apple.sent[0]?.headers["apns-collapse-id"]).toBe("agent-alert:thread-1");
+      expect(JSON.parse(apple.sent[0]?.body ?? "{}")).toMatchObject({
+        aps: { alert: { title: "Fix Android notifications", body: "Agent finished · PutmanCode" } },
+        body: { deepLink: "/threads/env-1/thread-1", threadId: "thread-1" },
+      });
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("forgets an iPhone Apple calls unregistered", () =>
+    Effect.gen(function* () {
+      const apple = fakeApple({ unregistered: new Set(["old-iphone"]) });
+      const { service, installAppleKey, readDevices } = yield* makeService(
+        fakeGoogle().client,
+        apple.transport,
+      );
+      yield* installAppleKey;
+      yield* registerIphone(service, "old-iphone");
+      yield* registerIphone(service, "iphone-1");
+      const threadId = ThreadId.make("thread-1");
+      yield* service.publishThreadState({ threadId, state: activity("running") });
+      yield* service.publishThreadState({ threadId, state: activity("completed") });
+
+      expect((yield* readDevices).devices.map((device) => device.token)).toEqual(["iphone-1"]);
+      expect(apple.sent.map((request) => request.path)).toEqual(["/3/device/iphone-1"]);
     }).pipe(Effect.scoped),
   );
 });

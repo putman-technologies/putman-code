@@ -1,4 +1,6 @@
 import {
+  type ApnsEnvironment,
+  type PushDevicePlatform,
   PushDeviceError,
   type RegisterPushDeviceInput,
   type RegisterPushDeviceResult,
@@ -27,25 +29,42 @@ import * as Semaphore from "effect/Semaphore";
 import * as HttpClient from "effect/http/HttpClient";
 
 import * as ServerConfig from "../config.ts";
-import { decodeFcmServiceAccount, makeFcmSender, type FcmSender } from "./FcmSender.ts";
 import {
-  agentAlertMessage,
+  type ApnsSendError,
+  ApnsTransport,
+  apnsKeyIdFromFileName,
+  decodeApnsKey,
+  layerNodeTransport,
+  makeApnsSender,
+  type ApnsSender,
+} from "./ApnsSender.ts";
+import {
+  decodeFcmServiceAccount,
+  makeFcmSender,
+  type FcmSender,
+  type FcmSendError,
+} from "./FcmSender.ts";
+import {
+  agentAlert,
+  apnsNotification,
   decideThreadAlert,
+  fcmMessage,
   nextThreadAlertMemory,
-  testAlertMessage,
-  type FcmMessage,
+  testAlert,
+  type PhoneAlert,
   type ThreadAlertMemory,
 } from "./pushAlerts.ts";
 
 /**
- * Phone alerts sent straight to Firebase, since PutmanCode has no hosted relay. Phones' FCM tokens
- * and the owner's service-account key live in `<state>/push/`. AgentAwarenessRelay still works out
- * thread states; this service decides which changes alert and delivers them.
+ * Phone alerts sent straight to Firebase (Android) and Apple (iPhone), since PutmanCode has no
+ * hosted relay. Phones' device tokens, the owner's Firebase service-account key and Apple push key
+ * live in `<state>/push/`. AgentAwarenessRelay still works out thread states; this service decides
+ * which changes alert and delivers them.
  */
 export class DirectPush extends Context.Service<
   DirectPush,
   {
-    /** True when a Firebase key is installed and at least one phone asked for alerts. */
+    /** True when at least one phone asked for alerts and its platform's key is installed. */
     readonly isActive: Effect.Effect<boolean>;
     readonly registerDevice: (
       input: RegisterPushDeviceInput,
@@ -63,11 +82,22 @@ export class DirectPush extends Context.Service<
 >()("t3/push/DirectPush") {}
 
 const SERVICE_ACCOUNT_FILE_ENV = "PUTMANCODE_FCM_SERVICE_ACCOUNT_FILE";
+/** A downloaded Apple push key; by default the first `AuthKey_<key id>.p8` in `<state>/push/`. */
+const APNS_KEY_FILE_ENV = "PUTMANCODE_APNS_KEY_FILE";
+/** Needed only when the key file is not named `AuthKey_<key id>.p8`. */
+const APNS_KEY_ID_ENV = "PUTMANCODE_APNS_KEY_ID";
+const APNS_TEAM_ID_ENV = "PUTMANCODE_APNS_TEAM_ID";
+/** Putman Technologies, LLC, the team the PutmanCode iPhone app ships under. */
+const PUTMANCODE_APPLE_TEAM_ID = "2NZKUVA6F5";
+/** The PutmanCode iPhone app, for phones that registered without saying their bundle id. */
+const PUTMANCODE_IOS_APP_ID = "com.putmantechnologies.putmancode";
 const MAX_DEVICES = 20;
 
 const StoredPushDevice = Schema.Struct({
   token: Schema.String,
-  platform: Schema.Literals(["android"]),
+  platform: Schema.Literals(["android", "ios"]),
+  appId: Schema.optional(Schema.String),
+  apnsEnvironment: Schema.optional(Schema.Literals(["production", "development"])),
   label: Schema.optional(Schema.String),
   appVersion: Schema.optional(Schema.String),
   registeredAt: Schema.String,
@@ -86,18 +116,51 @@ function tokenHint(token: string): string {
   return `…${token.slice(-6)}`;
 }
 
+/** Where one alert goes. */
+interface PushTarget {
+  readonly token: string;
+  readonly platform: PushDevicePlatform;
+  readonly appId?: string | undefined;
+  readonly apnsEnvironment?: ApnsEnvironment | undefined;
+}
+
+interface Senders {
+  readonly fcm: FcmSender | null;
+  readonly apns: ApnsSender | null;
+}
+
+function canReach(senders: Senders, platform: PushDevicePlatform): boolean {
+  return platform === "ios" ? senders.apns !== null : senders.fcm !== null;
+}
+
+function noKeyReason(platform: PushDevicePlatform): string {
+  return platform === "ios"
+    ? "This server has no Apple push key yet, so it can't send notifications to iPhones."
+    : "This server has no Firebase key yet, so it can't send notifications.";
+}
+
+const optionalEnv = (name: string) =>
+  Config.String(name).pipe(
+    Config.option,
+    Effect.orElseSucceed(() => Option.none<string>()),
+  );
+
 export const make = Effect.gen(function* () {
   const config = yield* ServerConfig.ServerConfig;
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const platform = yield* HostProcess.Platform;
   const httpClient = yield* HttpClient.HttpClient;
+  const apnsTransport = yield* ApnsTransport;
 
   const pushDir = path.join(config.stateDir, "push");
   const devicesPath = path.join(pushDir, "devices.json");
-  const envKeyPath = yield* Config.String(SERVICE_ACCOUNT_FILE_ENV).pipe(
-    Config.option,
-    Effect.orElseSucceed(() => Option.none<string>()),
+  const envKeyPath = yield* optionalEnv(SERVICE_ACCOUNT_FILE_ENV);
+  const envApnsKeyPath = yield* optionalEnv(APNS_KEY_FILE_ENV);
+  const envApnsKeyId = yield* optionalEnv(APNS_KEY_ID_ENV);
+  const apnsTeamId = Option.getOrElse(
+    yield* optionalEnv(APNS_TEAM_ID_ENV),
+    () => PUTMANCODE_APPLE_TEAM_ID,
   );
   const serviceAccountPath = Option.getOrElse(envKeyPath, () =>
     path.join(pushDir, "fcm-service-account.json"),
@@ -147,9 +210,9 @@ export const make = Effect.gen(function* () {
       }),
     );
 
-  // The key is re-read when its file changes, so installing or rotating it needs no restart.
+  // Keys are re-read when their files change, so installing or rotating one needs no restart.
   let sender: { readonly key: string; readonly sender: FcmSender } | null | undefined;
-  const loadSender = Effect.gen(function* () {
+  const loadFcmSender = Effect.gen(function* () {
     const contents = yield* fs.readFileString(serviceAccountPath).pipe(Effect.option);
     if (Option.isNone(contents)) {
       sender = null;
@@ -176,22 +239,94 @@ export const make = Effect.gen(function* () {
     sender = { key: contents.value, sender: made };
     return made;
   });
-  // Checked on every agent event, so the file read is cached briefly.
-  const [cachedSender, invalidateSender] = yield* Effect.cachedInvalidateWithTTL(
-    loadSender,
+
+  const findApnsKeyFile = Effect.gen(function* () {
+    if (Option.isSome(envApnsKeyPath)) return envApnsKeyPath;
+    const names = yield* fs.readDirectory(pushDir).pipe(Effect.orElseSucceed(() => []));
+    const name = names.toSorted().find((entry) => Option.isSome(apnsKeyIdFromFileName(entry)));
+    return name === undefined ? Option.none<string>() : Option.some(path.join(pushDir, name));
+  });
+
+  let apnsSender: { readonly key: string; readonly sender: ApnsSender } | null | undefined;
+  const loadApnsSender = Effect.gen(function* () {
+    const keyPath = yield* findApnsKeyFile;
+    const contents = yield* Option.match(keyPath, {
+      onNone: () => Effect.succeedNone,
+      onSome: (file) => fs.readFileString(file).pipe(Effect.option),
+    });
+    if (Option.isNone(keyPath) || Option.isNone(contents)) {
+      apnsSender = null;
+      return null;
+    }
+    const keyId = Option.orElse(envApnsKeyId, () =>
+      apnsKeyIdFromFileName(path.basename(keyPath.value)),
+    );
+    const cacheKey = `${Option.getOrElse(keyId, () => "")}:${apnsTeamId}:${contents.value}`;
+    if (apnsSender && apnsSender.key === cacheKey) return apnsSender.sender;
+    const key = Option.flatMap(keyId, (id) =>
+      decodeApnsKey({ keyId: id, teamId: apnsTeamId, privateKey: contents.value }),
+    );
+    if (Option.isNone(key)) {
+      if (apnsSender !== null) {
+        yield* Effect.logWarning(
+          Option.isNone(keyId)
+            ? `Apple push key file is not named AuthKey_<key id>.p8 and ${APNS_KEY_ID_ENV} is unset; iPhone alerts are off`
+            : "Apple push key file is not a .p8 private key; iPhone alerts are off",
+          { keyPath: keyPath.value },
+        );
+      }
+      apnsSender = null;
+      return null;
+    }
+    const made = yield* makeApnsSender(key.value).pipe(
+      Effect.provideService(ApnsTransport, apnsTransport),
+    );
+    yield* Effect.logInfo("iPhone alerts enabled with Apple push key", {
+      keyId: made.keyId,
+      teamId: apnsTeamId,
+    });
+    apnsSender = { key: cacheKey, sender: made };
+    return made;
+  });
+
+  // Checked on every agent event, so the file reads are cached briefly.
+  const [cachedSenders, invalidateSenders] = yield* Effect.cachedInvalidateWithTTL(
+    Effect.all({ fcm: loadFcmSender, apns: loadApnsSender }),
     "15 seconds",
   );
 
-  // Network blips, rate limits and Google outages are retried twice; other errors are final.
-  const deliver = (fcm: FcmSender, message: FcmMessage) =>
-    fcm.send(message).pipe(
+  const sendOnce = (
+    senders: Senders,
+    target: PushTarget,
+    alert: PhoneAlert,
+  ): Effect.Effect<{ readonly unregistered: boolean } | null, FcmSendError | ApnsSendError> => {
+    if (target.platform === "ios") {
+      return senders.apns === null
+        ? Effect.succeed(null)
+        : senders.apns.send(
+            {
+              token: target.token,
+              topic: target.appId ?? PUTMANCODE_IOS_APP_ID,
+              environment: target.apnsEnvironment ?? "production",
+            },
+            apnsNotification(alert),
+          );
+    }
+    return senders.fcm === null
+      ? Effect.succeed(null)
+      : senders.fcm.send(fcmMessage(target.token, alert));
+  };
+
+  // Network blips, rate limits and push-service outages are retried twice; other errors are final.
+  const deliver = (senders: Senders, target: PushTarget, alert: PhoneAlert) =>
+    sendOnce(senders, target, alert).pipe(
       Effect.retry({
         times: 2,
         schedule: Schedule.exponential("1 second"),
         while: (error) => error.status === null || error.status >= 500 || error.status === 429,
       }),
-      Effect.map((result): "sent" | "unregistered" =>
-        result.unregistered ? "unregistered" : "sent",
+      Effect.map((result): "sent" | "unregistered" | "no-key" =>
+        result === null ? "no-key" : result.unregistered ? "unregistered" : "sent",
       ),
     );
 
@@ -209,16 +344,16 @@ export const make = Effect.gen(function* () {
       const nowMs = yield* Clock.currentTimeMillis;
       const kind = decideThreadAlert({ previous, next: state, nowMs });
       if (kind === null || state === null) return;
-      const fcm = yield* cachedSender;
-      if (fcm === null) return;
-      const targets = yield* loadDevices;
+      const senders = yield* cachedSenders;
+      const targets = (yield* loadDevices).filter((device) => canReach(senders, device.platform));
       if (targets.length === 0) return;
 
+      const alert = agentAlert(state);
       const gone = new Set<string>();
       yield* Effect.forEach(
         targets,
         (device) =>
-          deliver(fcm, agentAlertMessage(device.token, state)).pipe(
+          deliver(senders, device, alert).pipe(
             Effect.tap((outcome) =>
               outcome === "unregistered" ? Effect.sync(() => gone.add(device.token)) : Effect.void,
             ),
@@ -226,6 +361,7 @@ export const make = Effect.gen(function* () {
               Effect.logWarning("phone alert delivery failed", {
                 threadId,
                 device: tokenHint(device.token),
+                platform: device.platform,
                 cause: Cause.pretty(cause),
               }),
             ),
@@ -239,7 +375,9 @@ export const make = Effect.gen(function* () {
         devices: targets.length - gone.size,
       });
       if (gone.size > 0) {
-        yield* Effect.logInfo("forgetting phones Firebase no longer knows", { count: gone.size });
+        yield* Effect.logInfo("forgetting phones their push service no longer knows", {
+          count: gone.size,
+        });
         yield* removeTokens(gone).pipe(Effect.ignore({ log: true }));
       }
     },
@@ -260,6 +398,10 @@ export const make = Effect.gen(function* () {
         const updated: StoredPushDevice = {
           token: input.token,
           platform: input.platform,
+          ...(input.platform === "ios" && input.appId !== undefined ? { appId: input.appId } : {}),
+          ...(input.platform === "ios" && input.apnsEnvironment !== undefined
+            ? { apnsEnvironment: input.apnsEnvironment }
+            : {}),
           ...(input.label === undefined ? {} : { label: input.label }),
           ...(input.appVersion === undefined ? {} : { appVersion: input.appVersion }),
           registeredAt: existing?.registeredAt ?? now,
@@ -274,12 +416,13 @@ export const make = Effect.gen(function* () {
         if (existing === undefined) {
           yield* Effect.logInfo("phone registered for alerts", {
             device: tokenHint(input.token),
+            platform: input.platform,
             label: input.label ?? null,
           });
         }
-        yield* invalidateSender;
-        const fcm = yield* cachedSender;
-        return { pushAvailable: fcm !== null };
+        yield* invalidateSenders;
+        const senders = yield* cachedSenders;
+        return { pushAvailable: canReach(senders, input.platform) };
       }),
     );
 
@@ -288,15 +431,18 @@ export const make = Effect.gen(function* () {
 
   const sendTest: DirectPush["Service"]["sendTest"] = Effect.fn("DirectPush.sendTest")(
     function* (input) {
-      yield* invalidateSender;
-      const fcm = yield* cachedSender;
-      if (fcm === null) {
-        return {
-          sent: false,
-          reason: "This server has no Firebase key yet, so it can't send notifications.",
-        };
-      }
-      const outcome = yield* deliver(fcm, testAlertMessage(input.token)).pipe(
+      const stored = (yield* loadDevices).find((device) => device.token === input.token);
+      const platform = input.platform ?? stored?.platform ?? "android";
+      const target: PushTarget = {
+        token: input.token,
+        platform,
+        appId: input.appId ?? stored?.appId,
+        apnsEnvironment: input.apnsEnvironment ?? stored?.apnsEnvironment,
+      };
+      yield* invalidateSenders;
+      const senders = yield* cachedSenders;
+      if (!canReach(senders, platform)) return { sent: false, reason: noKeyReason(platform) };
+      const outcome = yield* deliver(senders, target, testAlert).pipe(
         Effect.map((value) => ({ ok: true as const, value })),
         Effect.catchCause((cause) => {
           const error = Cause.squash(cause);
@@ -307,11 +453,12 @@ export const make = Effect.gen(function* () {
         }),
       );
       if (!outcome.ok) return { sent: false, reason: outcome.value };
+      if (outcome.value === "no-key") return { sent: false, reason: noKeyReason(platform) };
       if (outcome.value === "unregistered") {
         yield* removeTokens(new Set([input.token])).pipe(Effect.ignore({ log: true }));
         return {
           sent: false,
-          reason: "Firebase doesn't recognize this phone. Reopen the app to register again.",
+          reason: `${platform === "ios" ? "Apple" : "Firebase"} doesn't recognize this phone. Reopen the app to register again.`,
         };
       }
       return { sent: true };
@@ -319,9 +466,9 @@ export const make = Effect.gen(function* () {
   );
 
   const isActive = Effect.gen(function* () {
-    const fcm = yield* cachedSender;
-    if (fcm === null) return false;
-    return (yield* loadDevices).length > 0;
+    const senders = yield* cachedSenders;
+    if (senders.fcm === null && senders.apns === null) return false;
+    return (yield* loadDevices).some((device) => canReach(senders, device.platform));
   }).pipe(Effect.orElseSucceed(() => false));
 
   return DirectPush.of({
@@ -333,7 +480,7 @@ export const make = Effect.gen(function* () {
   });
 });
 
-export const layer = Layer.effect(DirectPush, make);
+export const layer = Layer.effect(DirectPush, make).pipe(Layer.provide(layerNodeTransport));
 
 /** Never sends; for tests and harnesses that build the server without phone alerts. */
 export const layerDisabled = Layer.succeed(

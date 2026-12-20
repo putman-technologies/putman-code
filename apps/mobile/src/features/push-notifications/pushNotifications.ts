@@ -5,7 +5,13 @@ import {
   runAtomCommand,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import { PUSH_ANDROID_CHANNEL_ID, WS_METHODS, type EnvironmentId } from "@t3tools/contracts";
+import {
+  type ApnsEnvironment,
+  PUSH_ANDROID_CHANNEL_ID,
+  type RegisterPushDeviceInput,
+  WS_METHODS,
+  type EnvironmentId,
+} from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 import * as Application from "expo-application";
 import Constants from "expo-constants";
@@ -32,14 +38,18 @@ import {
   shouldAskForPushPermission,
 } from "./pushRegistrationModel";
 
-/** Phone alerts come straight from the user's own servers through Firebase, on Android only. */
-export const pushNotificationsSupported = Platform.OS === "android";
+/**
+ * Phone alerts come straight from the user's own servers: through Firebase on Android and through
+ * Apple's push service on iPhone.
+ */
+export const pushNotificationsSupported = Platform.OS === "android" || Platform.OS === "ios";
+const isIos = Platform.OS === "ios";
 
 export interface PushNotificationState {
-  /** Null until Android has been asked. */
+  /** Null until the system has been asked. */
   readonly permission: PushPermission | null;
   readonly token: string | null;
-  /** Why this phone has no Firebase token, such as an app build made without Firebase. */
+  /** Why this phone has no push token, such as an app build made without push support. */
   readonly tokenError: string | null;
   readonly environments: ReadonlyMap<EnvironmentId, EnvironmentPushStatus>;
 }
@@ -123,6 +133,31 @@ function deviceLabel(): string | undefined {
   return Device.modelName?.trim() || undefined;
 }
 
+/**
+ * A development-signed iPhone build talks to Apple's sandbox. TestFlight and App Store builds carry
+ * no provisioning profile, so an unknown environment is production.
+ */
+async function apnsEnvironment(): Promise<ApnsEnvironment> {
+  try {
+    return (await Application.getIosPushNotificationServiceEnvironmentAsync()) ?? "production";
+  } catch {
+    return "production";
+  }
+}
+
+/** How the server reaches this phone: the platform, and on iPhone the bundle id and environment. */
+async function deviceTarget(): Promise<
+  Pick<RegisterPushDeviceInput, "platform" | "appId" | "apnsEnvironment">
+> {
+  if (!isIos) return { platform: "android" };
+  const appId = Application.applicationId?.trim();
+  return {
+    platform: "ios",
+    ...(appId ? { appId } : {}),
+    apnsEnvironment: await apnsEnvironment(),
+  };
+}
+
 function appVersion(): string | undefined {
   const version = Constants.expoConfig?.version?.trim();
   if (!version) return undefined;
@@ -177,7 +212,7 @@ let channelWrite: Promise<void> = Promise.resolve();
  * Android shows its name in the app's notification settings.
  */
 export function nameAgentAlertChannel(name: string): Promise<void> {
-  if (!pushNotificationsSupported || name === channelName) return channelWrite;
+  if (Platform.OS !== "android" || name === channelName) return channelWrite;
   channelName = name;
   channelWrite = Notifications.setNotificationChannelAsync(PUSH_ANDROID_CHANNEL_ID, {
     name,
@@ -216,10 +251,19 @@ async function requestPermission(): Promise<PushPermission | null> {
   }
 }
 
+function noTokenText(): string {
+  return isIos
+    ? m(msg("iOS did not give a notification token."))
+    : m(msg("Android did not give a notification token."));
+}
+
+/** The token type expo-notifications reports for this platform's push service. */
+const nativeTokenType = isIos ? "ios" : "android";
+
 function tokenErrorText(error: unknown): string {
   const text = failureText(error);
-  // Without google-services.json the build has no Firebase app, so there is no token to get.
-  return /FirebaseApp|google-services|fcm-credentials/i.test(text)
+  // Without google-services.json (Android) or the push entitlement (iPhone) there is no token.
+  return /FirebaseApp|google-services|fcm-credentials|aps-environment/i.test(text)
     ? m(msg("This build of the app was made without notification support."))
     : text;
 }
@@ -228,23 +272,20 @@ async function refreshToken(): Promise<string | null> {
   try {
     const token = await Notifications.getDevicePushTokenAsync();
     const data = typeof token.data === "string" ? token.data.trim() : "";
-    if (token.type !== "android" || data === "") {
-      updateState({
-        token: null,
-        tokenError: m(msg("Android did not give a notification token.")),
-      });
+    if (token.type !== nativeTokenType || data === "") {
+      updateState({ token: null, tokenError: noTokenText() });
       return null;
     }
     updateState({ token: data, tokenError: null });
     return data;
   } catch (error) {
-    console.warn("[push] could not get the Firebase token", error);
+    console.warn("[push] could not get the push token", error);
     updateState({ token: null, tokenError: tokenErrorText(error) });
     return null;
   }
 }
 
-/** Opens Android's settings page for this app, where notifications can be allowed. */
+/** Opens the system settings page for this app, where notifications can be allowed. */
 export function openNotificationSettings(): void {
   void Linking.openSettings().catch((error: unknown) => {
     console.warn("[push] could not open the app's settings", error);
@@ -276,6 +317,7 @@ async function registerWith(
   setEnvironmentStatus(environmentId, { state: "registering" });
   const label = deviceLabel();
   const version = appVersion();
+  const target = await deviceTarget();
   const outcome = await runPushRpc(() =>
     runAtomCommand(
       appAtomRegistry,
@@ -284,7 +326,7 @@ async function registerWith(
         environmentId,
         input: {
           token,
-          platform: "android",
+          ...target,
           ...(label ? { label } : {}),
           ...(version ? { appVersion: version } : {}),
         },
@@ -402,7 +444,7 @@ function requestSync(): void {
   })();
 }
 
-/** Turns phone alerts on or off; turning them on asks Android for permission when it can. */
+/** Turns phone alerts on or off; turning them on asks the system for permission when it can. */
 export async function setPushNotificationsEnabled(enabled: boolean): Promise<void> {
   if (!pushNotificationsSupported) return;
   if (enabled) {
@@ -439,16 +481,14 @@ export async function sendTestPushNotification(): Promise<TestPushOutcome> {
   }
   const token = readState().token ?? (await refreshToken());
   if (token === null) {
-    return {
-      kind: "not-sent",
-      message: readState().tokenError ?? m(msg("Android did not give a notification token.")),
-    };
+    return { kind: "not-sent", message: readState().tokenError ?? noTokenText() };
   }
+  const target = await deviceTarget();
   const outcome = await runPushRpc(() =>
     runAtomCommand(
       appAtomRegistry,
       sendTestCommand,
-      { environmentId, input: { token } },
+      { environmentId, input: { token, ...target } },
       { reportFailure: false },
     ),
   );
@@ -478,8 +518,8 @@ function sessionsKey(): string {
 }
 
 /**
- * App-lifetime notification wiring on Android: foreground presentation, taps (including the tap
- * that launched the app), and keeping every connected server told about this phone.
+ * App-lifetime notification wiring: foreground presentation, taps (including the tap that launched
+ * the app), and keeping every connected server told about this phone.
  */
 export function installPushNotifications(navigate: (deepLink: string) => void): () => void {
   if (!pushNotificationsSupported) return () => {};
@@ -504,14 +544,18 @@ export function installPushNotifications(navigate: (deepLink: string) => void): 
   });
 
   const tokenSubscription = Notifications.addPushTokenListener((token) => {
-    if (token.type !== "android" || typeof token.data !== "string" || token.data.trim() === "") {
+    if (
+      token.type !== nativeTokenType ||
+      typeof token.data !== "string" ||
+      token.data.trim() === ""
+    ) {
       return;
     }
     updateState({ token: token.data.trim(), tokenError: null });
     requestSync();
   });
 
-  // Notifications can be allowed in Android's settings while the app is away.
+  // Notifications can be allowed in the system settings while the app is away.
   const appStateSubscription = AppState.addEventListener("change", (state) => {
     if (state !== "active") return;
     permissionStale = true;

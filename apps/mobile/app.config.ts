@@ -297,8 +297,9 @@ const config: ExpoConfig = {
         color: variant.assets.androidNotificationColor,
         // Matches PUSH_ANDROID_CHANNEL_ID in @t3tools/contracts; the app creates it at launch.
         defaultChannel: "agent-alerts",
-        // Alerts are Android only; iOS keeps its signing without the push entitlement.
-        enableRemoteNotifications: false,
+        // Adds the iOS push entitlement; App Store exports switch it to production. Personal Team
+        // builds strip it again (withoutIosPersonalTeamCapabilities), as they cannot sign push.
+        enableRemoteNotifications: true,
       },
     ],
     // Gate Clerk here: withoutIosPersonalTeamCapabilities runs too early to strip its entitlement.
