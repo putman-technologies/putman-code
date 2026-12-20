@@ -18,7 +18,7 @@ export type ThreadAlertKind = "attention" | "terminal";
 const ALERT_FRESHNESS_MS = 2 * 60 * 1_000;
 
 /** Matches the Mac app's accent so the small icon tint reads as PutmanCode. */
-const ANDROID_ACCENT_COLOR = "#245db8";
+const ANDROID_ACCENT_COLOR = "#ff5b23";
 
 function isAttentionPhase(phase: string): boolean {
   return phase === "waiting_for_approval" || phase === "waiting_for_input";

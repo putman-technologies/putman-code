@@ -163,6 +163,7 @@ import { useAtomValue } from "@effect/atom-react";
 import {
   type CSSProperties,
   type MouseEvent as ReactMouseEvent,
+  type ReactNode,
   type SetStateAction,
   use,
   useEffect,
@@ -170,6 +171,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import { BackgroundThreadContext } from "./chat/backgroundThread";
 import { WorkspaceMutationIdContext } from "./chat/ChatMarkdownMedia";
 import { useLocation, useNavigate } from "@tanstack/react-router";
@@ -584,6 +586,24 @@ function createPromptHistoryReader(input: {
   };
 }
 
+/**
+ * PutmanCode: the new-thread strip renders inside the composer's footer row when it can, so the
+ * model, workspace, branch and permissions sit on one row; otherwise it stays under the composer.
+ */
+function ComposerContextStripSlot({
+  host,
+  children,
+}: {
+  host: HTMLElement | null;
+  children: ReactNode;
+}) {
+  return host ? (
+    createPortal(children, host)
+  ) : (
+    <div className="pointer-events-auto">{children}</div>
+  );
+}
+
 export default function ChatView(props: ChatViewProps) {
   const gt = useGT();
   const messages = useMessages();
@@ -863,6 +883,10 @@ export default function ChatView(props: ChatViewProps) {
     return accepted;
   });
   const [isWorkspaceFileDragActive, setIsWorkspaceFileDragActive] = useState(false);
+  // PutmanCode: the composer's footer row hosts the new-thread strip once it mounts.
+  const [composerFooterContextHost, setComposerFooterContextHost] = useState<HTMLDivElement | null>(
+    null,
+  );
   const [optimisticBlobPreviews] = useState(createOptimisticBlobPreviews);
   const [heldOptimisticUserMessages, setHeldOptimisticUserMessages] = useState(() =>
     emptyOptimisticUserMessages(threadId),
@@ -4130,6 +4154,9 @@ export default function ChatView(props: ChatViewProps) {
               {...conversationArea}
               className="relative flex min-h-0 flex-1 flex-col bg-background"
             >
+              {isDraftHeroState ? (
+                <div aria-hidden className="draft-halftone pointer-events-none absolute inset-0" />
+              ) : null}
               <WorkspaceMutationIdContext value={workspaceMutationId}>
                 <ThreadTimeline
                   pendingApprovals={pendingApprovals}
@@ -4469,6 +4496,7 @@ export default function ChatView(props: ChatViewProps) {
                                 permissionsShownInStrip={
                                   showComposerContextStrip && !isServerThread
                                 }
+                                onFooterContextHostChange={setComposerFooterContextHost}
                                 promptRef={promptRef}
                                 composerImagesRef={composerImagesRef}
                                 composerFilesRef={composerFilesRef}
@@ -4528,8 +4556,9 @@ export default function ChatView(props: ChatViewProps) {
                             className="relative z-0"
                           >
                             {showComposerContextStrip && (
-                              <div className="pointer-events-auto">
+                              <ComposerContextStripSlot host={composerFooterContextHost}>
                                 <BranchToolbar
+                                  inline={composerFooterContextHost !== null}
                                   forceNewWorktree={multipleModelSelections !== null}
                                   ref={branchToolbarRef}
                                   environmentId={activeThread.environmentId}
@@ -4591,7 +4620,7 @@ export default function ChatView(props: ChatViewProps) {
                                         ),
                                       })}
                                 />
-                              </div>
+                              </ComposerContextStripSlot>
                             )}
                           </div>
                         </div>

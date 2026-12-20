@@ -61,8 +61,9 @@ export function CompactBrandTitle(
         allowFontScaling={props.allowFontScaling}
         maxFontSizeMultiplier={BRAND_MAX_FONT_SCALE}
         numberOfLines={1}
-        className="font-t3-bold text-foreground"
-        style={{ fontSize: 20 * scale, letterSpacing: -0.4 * scale }}
+        // PutmanCode: the wordmark in the display serif, as on the Mac.
+        className="font-t3-display text-foreground"
+        style={{ fontSize: 22 * scale, letterSpacing: -0.33 * scale }}
       >
         {props.title ?? BRAND_NAME}
       </Text>

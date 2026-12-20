@@ -8,15 +8,16 @@ export type ThemePreviewColors = Readonly<{
 
 export const STANDARD_THEME_PREVIEW_COLORS: Readonly<Record<ThemeAppearance, ThemePreviewColors>> =
   {
+    // PutmanCode's stock look: Paper in light mode, Ember in dark mode.
     light: {
-      canvas: "#fcfcfc",
-      accent: "#f4f4f5",
-      messageAction: "#4f46e5",
+      canvas: "#f6f1e9",
+      accent: "#ebe3d7",
+      messageAction: "#d23d0c",
     },
     dark: {
       canvas: "#0a0a0a",
-      accent: "#1c1c1f",
-      messageAction: "#8b9cff",
+      accent: "#1c1a18",
+      messageAction: "#ff5b23",
     },
   };
 

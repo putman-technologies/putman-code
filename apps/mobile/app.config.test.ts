@@ -131,7 +131,7 @@ it("brands Android notifications and turns on iPhone push", async () => {
     "expo-notifications",
     {
       icon: "./assets/putman/android-notification-icon.png",
-      color: "#245db8",
+      color: "#ff5b23",
       defaultChannel: "agent-alerts",
       enableRemoteNotifications: true,
     },

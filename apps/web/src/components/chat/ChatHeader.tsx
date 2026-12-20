@@ -54,6 +54,9 @@ import { useClientSettings } from "../../hooks/useSettings";
 import { GuestShareIndicator } from "./GuestShareControls";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
+// PutmanCode: the thread title is set in the Ember display serif.
+const THREAD_TITLE_CLASS_NAME = "font-display text-lg font-normal tracking-display";
+
 interface ChatHeaderProps {
   activeThreadEnvironmentId: EnvironmentId;
   activeThreadId: ThreadId;
@@ -407,7 +410,9 @@ export const ChatHeader = memo(function ChatHeader({
               label={<div dir={textDirection(activeThreadTitle)}>{activeThreadTitle}</div>}
             >
               <h2 className="min-w-0" dir={textDirection(activeThreadTitle)}>
-                <WorkspaceBreadcrumbText>{activeThreadTitle}</WorkspaceBreadcrumbText>
+                <WorkspaceBreadcrumbText className={THREAD_TITLE_CLASS_NAME}>
+                  {activeThreadTitle}
+                </WorkspaceBreadcrumbText>
               </h2>
               <ChevronDownIcon
                 aria-hidden
@@ -426,7 +431,9 @@ export const ChatHeader = memo(function ChatHeader({
               }
               label={<div dir={textDirection(activeThreadTitle)}>{activeThreadTitle}</div>}
             >
-              <WorkspaceBreadcrumbText>{activeThreadTitle}</WorkspaceBreadcrumbText>
+              <WorkspaceBreadcrumbText className={THREAD_TITLE_CLASS_NAME}>
+                {activeThreadTitle}
+              </WorkspaceBreadcrumbText>
             </SharedTooltipTrigger>
           )}
           {renamingTitle === null && activeThreadLinkOrigin ? (

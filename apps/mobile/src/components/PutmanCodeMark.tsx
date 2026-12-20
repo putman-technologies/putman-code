@@ -59,20 +59,17 @@ export function PutmanCodeTile(props: { readonly size: number }) {
     <Svg accessibilityLabel="PutmanCode" height={props.size} width={props.size} viewBox="0 0 24 24">
       <Defs>
         <LinearGradient id="pc-tile-bg" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#16295f" />
-          <Stop offset="1" stopColor="#060d27" />
+          <Stop offset="0" stopColor="#1a1817" />
+          <Stop offset="1" stopColor="#060606" />
         </LinearGradient>
-        <RadialGradient id="pc-tile-glow" cx="5.8" cy="3.8" r="18" gradientUnits="userSpaceOnUse">
-          <Stop offset="0" stopColor="#2f6bff" stopOpacity={0.45} />
-          <Stop offset="1" stopColor="#2f6bff" stopOpacity={0} />
+        {/* At in-app sizes the icon's halftone corner reads as this warm glow. */}
+        <RadialGradient id="pc-tile-glow" cx="25" cy="25" r="17" gradientUnits="userSpaceOnUse">
+          <Stop offset="0" stopColor="#e04a1c" stopOpacity={0.55} />
+          <Stop offset="1" stopColor="#e04a1c" stopOpacity={0} />
         </RadialGradient>
-        <LinearGradient id="pc-tile-glyph" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#ffffff" />
-          <Stop offset="1" stopColor="#d6e2ff" />
-        </LinearGradient>
         <LinearGradient id="pc-tile-cursor" x1="0" y1="0" x2="1" y2="0">
-          <Stop offset="0" stopColor="#5aa2ff" />
-          <Stop offset="1" stopColor="#1f66ff" />
+          <Stop offset="0" stopColor="#ff8a52" />
+          <Stop offset="1" stopColor="#ff4d14" />
         </LinearGradient>
         <ClipPath id="pc-tile-body">
           <Rect width={24} height={24} rx={5.39} />
@@ -83,7 +80,7 @@ export function PutmanCodeTile(props: { readonly size: number }) {
       <Path
         d={GLYPH_PATH}
         fill="none"
-        stroke="url(#pc-tile-glyph)"
+        stroke="#f3ede6"
         strokeWidth={3.26}
         strokeLinecap="round"
         strokeLinejoin="round"

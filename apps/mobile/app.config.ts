@@ -46,11 +46,11 @@ const PUTMANCODE_ASSETS = {
   appIcon: "./assets/putman/putmancode-ios-1024.png",
   iosIcon: "./assets/putman/putmancode-ios-1024.png",
   androidAdaptiveForeground: "./assets/putman/android-icon-foreground.png",
-  androidAdaptiveBackgroundColor: "#0B1638",
+  androidAdaptiveBackgroundColor: "#060606",
   androidAdaptiveBackgroundImage: "./assets/putman/android-icon-background.png",
   androidMonochromeIcon: "./assets/putman/android-icon-monochrome.png",
   androidNotificationIcon: "./assets/putman/android-notification-icon.png",
-  androidNotificationColor: "#245db8",
+  androidNotificationColor: "#ff5b23",
 } as const;
 
 const DEVELOPMENT_ASSETS = PUTMANCODE_ASSETS;
@@ -142,6 +142,12 @@ const dmSansFonts = {
 const mesloFonts = {
   regular: "./assets/fonts/MesloLGS-NF-Regular.ttf",
   bold: "./assets/fonts/MesloLGS-NF-Bold.ttf",
+} as const;
+
+// PutmanCode: the display serif (MOBILE_DISPLAY_FONT in src/lib/fontFamilies.ts), two weights only.
+const newsreaderFonts = {
+  regular: "@expo-google-fonts/newsreader/400Regular/Newsreader_400Regular.ttf",
+  medium: "@expo-google-fonts/newsreader/500Medium/Newsreader_500Medium.ttf",
 } as const;
 
 // Match iOS PostScript names on Android so RN and the native composer share fonts before runtime loading.
@@ -255,6 +261,8 @@ const config: ExpoConfig = {
             dmSansFonts.bold,
             mesloFonts.regular,
             mesloFonts.bold,
+            newsreaderFonts.regular,
+            newsreaderFonts.medium,
           ],
         },
         android: {
@@ -283,6 +291,14 @@ const config: ExpoConfig = {
                 { path: mesloFonts.regular, weight: 400 },
                 { path: mesloFonts.bold, weight: 700 },
               ],
+            },
+            {
+              fontFamily: "Newsreader-Regular",
+              fontDefinitions: [{ path: newsreaderFonts.regular, weight: 400 }],
+            },
+            {
+              fontFamily: "Newsreader-Medium",
+              fontDefinitions: [{ path: newsreaderFonts.medium, weight: 500 }],
             },
           ],
         },
@@ -335,7 +351,7 @@ const config: ExpoConfig = {
     [
       "expo-splash-screen",
       {
-        backgroundColor: "#ffffff",
+        backgroundColor: "#f6f1e9",
         dark: {
           backgroundColor: "#0a0a0a",
         },

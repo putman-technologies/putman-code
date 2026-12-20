@@ -1,20 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="100 100 824 824">
   <defs>
     <linearGradient id="pc-bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#16295f"/>
-      <stop offset="1" stop-color="#060d27"/>
+      <stop offset="0" stop-color="#1a1817"/>
+      <stop offset="1" stop-color="#060606"/>
     </linearGradient>
-    <radialGradient id="pc-glow" cx="300" cy="230" r="620" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#2f6bff" stop-opacity="0.45"/>
-      <stop offset="1" stop-color="#2f6bff" stop-opacity="0"/>
+    <pattern id="pc-dots" width="30" height="30" patternUnits="userSpaceOnUse">
+      <circle cx="15" cy="15" r="7.5" fill="#e04a1c"/>
+    </pattern>
+    <radialGradient id="pc-dots-fade" cx="980" cy="980" r="640" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff"/>
+      <stop offset="0.55" stop-color="#fff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="pc-glyph" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff"/>
-      <stop offset="1" stop-color="#d6e2ff"/>
-    </linearGradient>
+    <mask id="pc-dots-mask"><rect x="100" y="100" width="824" height="824" fill="url(#pc-dots-fade)"/></mask>
     <linearGradient id="pc-cursor" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#5aa2ff"/>
-      <stop offset="1" stop-color="#1f66ff"/>
+      <stop offset="0" stop-color="#ff8a52"/>
+      <stop offset="1" stop-color="#ff4d14"/>
     </linearGradient>
     <filter id="pc-cursor-glow" x="-50%" y="-150%" width="200%" height="400%">
       <feGaussianBlur stdDeviation="18"/>
@@ -23,11 +24,11 @@
   </defs>
   <g clip-path="url(#pc-body)">
     <rect x="100" y="100" width="824" height="824" fill="url(#pc-bg)"/>
-    <rect x="100" y="100" width="824" height="824" fill="url(#pc-glow)"/>
+    <rect x="100" y="100" width="824" height="824" fill="url(#pc-dots)" mask="url(#pc-dots-mask)"/>
   </g>
   <g transform="translate(512 516) scale(0.82) translate(-512 -516)">
-  <path d="M362 760 V272 H512 A150 150 0 0 1 512 572 H362" fill="none" stroke="url(#pc-glyph)" stroke-width="112" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="556" y="704" width="156" height="56" rx="16" fill="#2f7bff" opacity="0.55" filter="url(#pc-cursor-glow)"/>
+  <path d="M362 760 V272 H512 A150 150 0 0 1 512 572 H362" fill="none" stroke="#f3ede6" stroke-width="112" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="556" y="704" width="156" height="56" rx="16" fill="#ff5b23" opacity="0.6" filter="url(#pc-cursor-glow)"/>
   <rect x="556" y="704" width="156" height="56" rx="16" fill="url(#pc-cursor)"/>
   </g>
 </svg>

@@ -200,17 +200,18 @@ const STATUS_LABEL_BY_STATUS: Partial<Record<ThreadListV2Status, StatusLabel>> =
     className: "text-adaptive-fuchsia-600-300",
     iconTintClassName: "accent-adaptive-fuchsia-600-300",
   },
+  // PutmanCode: live work takes the theme's accent (ember in PutmanCode) instead of sky blue.
   preparing: {
     label: msg({ context: "thread status, its workspace is being set up" })`Setting up`,
     icon: "circle.dashed",
-    className: "text-adaptive-sky-600-400",
-    iconTintClassName: "accent-adaptive-sky-600-400",
+    className: "text-primary-text",
+    iconTintClassName: "accent-primary-text",
   },
   working: {
     label: msg({ context: "thread status" })`Working`,
     icon: "circle.dashed",
-    className: "text-adaptive-sky-600-400",
-    iconTintClassName: "accent-adaptive-sky-600-400",
+    className: "text-primary-text",
+    iconTintClassName: "accent-primary-text",
   },
   waiting: {
     label: msg({ context: "thread status" })`Waiting`,
@@ -575,7 +576,8 @@ const FOLDER_DOT_CLASS_NAME: Record<ProjectFolderDot, string> = {
   attention: "bg-warning-foreground",
   failed: "bg-danger-foreground",
   unread: "bg-adaptive-emerald-600-400",
-  working: "bg-adaptive-sky-600-400",
+  // PutmanCode: the ember dot, matching the Working status.
+  working: "bg-primary-text",
 };
 
 const ThreadListV2ProjectFolderHeader = memo(function ThreadListV2ProjectFolderHeader(props: {

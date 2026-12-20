@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
     />
-    <meta name="theme-color" content="#f5f8fc" />
+    <meta name="theme-color" content="#f6f1e9" />
     <link rel="icon" href="/putman-32.png" type="image/png" sizes="32x32" />
     <link rel="icon" href="/putman-16.png" type="image/png" sizes="16x16" />
     <link rel="icon" href="/putman.svg" type="image/svg+xml" />
@@ -14,8 +14,8 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <script>
       (() => {
-        const LIGHT_BACKGROUND = "#f5f8fc";
-        const DARK_BACKGROUND = "#000000";
+        const LIGHT_BACKGROUND = "#f6f1e9";
+        const DARK_BACKGROUND = "#0a0a0a";
         const CUSTOM_THEMES_STORAGE_KEY = "t3code:themes:v1";
         const ENVIRONMENT_THEMES_STORAGE_KEY = "t3code:environment-themes:v1";
         const THEME_FOLLOW_SYSTEM_STORAGE_KEY = "t3code:theme-follow-system";
@@ -23,14 +23,14 @@
         const THEME_HALVES_STORAGE_KEY = "t3code:theme-halves:v1";
         const SPLASH_COLORS = {
           light: {
-            background: "#f5f8fc",
-            foreground: "#17283e",
-            accent: "#245db8",
+            background: "#f6f1e9",
+            foreground: "#1d1a16",
+            accent: "#d23d0c",
           },
           dark: {
-            background: "#000000",
-            foreground: "#f5f5f5",
-            accent: "#818cf8",
+            background: "#0a0a0a",
+            foreground: "#f1eee9",
+            accent: "#ff5b23",
           },
         };
         // These are the runtime defaults used to complete a custom palette
@@ -400,15 +400,15 @@
       }
 
       body {
-        background: #f5f8fc;
-        color: #17283e;
+        background: #f6f1e9;
+        color: #1d1a16;
         font-family:
           -apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI", system-ui, sans-serif;
       }
 
       html.dark body {
-        background: #000000;
-        color: #f5f5f5;
+        background: #0a0a0a;
+        color: #f1eee9;
       }
 
       #boot-shell {
@@ -474,8 +474,8 @@
       }
 
       html.dark #boot-error {
-        --boot-error-fg: #f5f5f5;
-        --boot-error-bg: #000000;
+        --boot-error-fg: #f1eee9;
+        --boot-error-bg: #0a0a0a;
       }
 
       html[data-theme-selected="true"] #boot-error {

@@ -1,5 +1,4 @@
 import { ArrowLeftIcon, ArrowRightIcon, SettingsIcon } from "lucide-react";
-import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
 import { memo } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
@@ -34,6 +33,7 @@ import {
 } from "../ui/sidebar";
 import { isSidebarUtilityPage, useNavigateToMainApp } from "./mainAppLocation";
 import { SidebarUsageBar } from "./SidebarUsageBar";
+import { SidebarAccountCard } from "./SidebarAccountCard";
 import { SidebarThreadUndoNotice } from "./SidebarThreadUndoNotice";
 import { SidebarHostPressureWarning } from "./SidebarHostPressureWarning";
 import { SidebarProviderUpdatePill } from "./SidebarProviderUpdatePill";
@@ -200,31 +200,11 @@ function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
       )}
     >
       <PutmanCodeMark aria-hidden className="size-5 shrink-0" />
-      <span>PutmanCode</span>
+      {/* PutmanCode: the Ember wordmark is set in the display serif. */}
+      <span className="font-display text-lg leading-none font-normal tracking-display">
+        PutmanCode
+      </span>
     </span>
-  );
-}
-
-function SidebarUtilityItem({
-  icon,
-  label,
-  onClick,
-}: {
-  icon: ReactNode;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <SidebarMenuItem className="shrink-0">
-      <SharedTooltipTrigger
-        render={
-          <SidebarMenuButton aria-label={label} onClick={onClick} size="icon">
-            {icon}
-          </SidebarMenuButton>
-        }
-        label={label}
-      />
-    </SidebarMenuItem>
   );
 }
 
@@ -265,21 +245,19 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
           </SidebarMenuButton>
         </SidebarMenuItem>
       ) : (
-        <SidebarUtilityItem
-          icon={
-            <>
-              <SettingsIcon />
-              {hasMcpFailures ? (
-                <span
-                  aria-hidden
-                  className="absolute right-1 top-1 size-2 rounded-full bg-warning ring-2 ring-sidebar"
-                />
-              ) : null}
-            </>
-          }
-          label={gt`Settings`}
-          onClick={handleSettingsClick}
-        />
+        // PutmanCode: a labeled row, like the navigation at the top.
+        <SidebarMenuItem className="min-w-0 flex-1">
+          <SidebarMenuButton onClick={handleSettingsClick} className="relative">
+            <SettingsIcon strokeWidth={1.7} />
+            {hasMcpFailures ? (
+              <span
+                aria-hidden
+                className="absolute start-5 top-1.5 size-2 rounded-full bg-warning ring-2 ring-sidebar"
+              />
+            ) : null}
+            <span>{gt`Settings`}</span>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
       )}
       <SidebarThreadUndoNotice />
       <SidebarUpdatePill />
@@ -295,16 +273,17 @@ export const SidebarChromeFooter = memo(function SidebarChromeFooter({
 }) {
   return (
     <SidebarFooter className="@container">
-      {/* Half the footer's gap: the icon buttons below already have space above their icons. */}
-      <div className="-mb-1 flex flex-col gap-2 empty:hidden">
+      <div className="flex flex-col gap-2 empty:hidden">
         <SidebarProviderUpdatePill />
         <SidebarUpdateArchitectureWarning />
         <SidebarUpdateManualInstallNotice />
       </div>
+      {/* PutmanCode: usage, then Settings, then the account, as in the Ember mockups. */}
+      <SidebarUsageBar />
       <div className={cn(isElectron && "drag-region")}>
         <SidebarUtilityMenu />
       </div>
-      <SidebarUsageBar />
+      <SidebarAccountCard />
     </SidebarFooter>
   );
 });

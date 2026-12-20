@@ -10,6 +10,7 @@ import { IconButton } from "./IconButton";
 import { AndroidAnchoredMenu } from "./AndroidAnchoredMenu.android";
 import { splitAndroidHeaderActions } from "./headerMenu.android";
 import { useScaledTextRole } from "../../features/settings/appearance/useScaledTextRole";
+import { MOBILE_DISPLAY_FONT } from "../../lib/fontFamilies";
 import { useToolbarLayout } from "./useToolbarLayout";
 import { useControlTheme } from "./useControlTheme";
 import { RoutedFormSheetContext } from "./RoutedFormSheetContext";
@@ -52,7 +53,8 @@ export function AndroidScreenHeader(props: {
 }) {
   const gt = useGT();
   const { colors } = useControlTheme();
-  const titleTypography = useScaledTextRole("title");
+  // PutmanCode: screen titles in the display serif; the subtitle keeps the body font.
+  const titleTypography = { ...useScaledTextRole("title"), ...MOBILE_DISPLAY_FONT.medium };
   const subtitleTypography = useScaledTextRole("label");
   const inFormSheet = use(RoutedFormSheetContext);
   const { paddingTop, paddingBottom } = useToolbarLayout(props.embedded || inFormSheet);

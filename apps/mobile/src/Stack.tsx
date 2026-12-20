@@ -166,6 +166,7 @@ import {
 import { ShowcaseReadyMarker } from "./features/showcase/ShowcaseCaptureCoordinator";
 import { immersiveRoute, modalRoute, pageRoute, sheetRoute } from "./features/layout/route-options";
 import { deriveLayout } from "./lib/layout";
+import { HEADER_TITLE_STYLE } from "./native/glass-header-options";
 import { useNativeLayoutMetrics } from "./native/native-layout-metrics";
 import { isPresentedRoute } from "./native/workspace-stack-projection";
 import { workspaceDetailRouter } from "./features/layout/workspace/workspace-detail-selection";
@@ -402,7 +403,7 @@ const SETTINGS_SCREENS = {
     linking: "settings/scheduled-tasks",
     options: {
       ...settingsPage(),
-      headerTitleStyle: { fontSize: 16, fontWeight: "800" },
+      headerTitleStyle: { ...HEADER_TITLE_STYLE, fontSize: 18 },
     },
   }),
   SettingsScheduledTaskNew: createNativeStackScreen({

@@ -133,7 +133,7 @@ describe("FCM messages", () => {
       android: {
         priority: "HIGH",
         ttl: "3600s",
-        notification: { channel_id: "agent-alerts", tag: "agent-alert:thread-1", color: "#245db8" },
+        notification: { channel_id: "agent-alerts", tag: "agent-alert:thread-1", color: "#ff5b23" },
       },
     });
   });

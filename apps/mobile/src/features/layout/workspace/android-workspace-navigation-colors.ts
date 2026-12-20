@@ -4,7 +4,7 @@ import {
   type MobileThemeVariables,
 } from "../../../lib/mobileTheme";
 
-/** The tab bar and tablet rail share the theme's navigation bar, navy in PutmanCode. */
+/** The tab bar and tablet rail share the theme's navigation bar. */
 export function androidWorkspaceNavigationColors(colors: MobileThemeVariables) {
   const containerColor = flattenThemeColor(colors["--color-nav-bar"], colors["--color-screen"]);
   const indicatorColor = themeColorWithContrast(

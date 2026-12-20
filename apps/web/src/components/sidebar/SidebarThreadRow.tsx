@@ -1797,10 +1797,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     // content-visibility clips a box's contents to that box, and an outline row's connector crosses
     // the 1px gap above the row. So an outline row skips its surface, not the whole item. The hint
     // sizes the content box, so the surface's hint leaves out its own block padding.
+    // PutmanCode: folder rows draw a tree connector above themselves too, so they skip the same way.
+    const skipsSurface = outline || inFolder;
     const skipOffscreenClassName = cn(
       "[content-visibility:auto]",
       metaLine !== null && multiline
-        ? outline
+        ? skipsSurface
           ? "[contain-intrinsic-size:auto_--spacing(10.5)]"
           : "[contain-intrinsic-size:auto_--spacing(13.5)]"
         : outline
@@ -1818,14 +1820,22 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         {...(fileDropHandlers ?? {})}
         className={cn(
           "list-none",
-          !outline && skipOffscreenClassName,
+          !skipsSurface && skipOffscreenClassName,
           sortable?.isDragging && "relative z-20",
           props.followsGroupDrag && "z-20 bg-sidebar",
           // A dragged row sits at the depth the drop gives it.
           (props.dragInGroup ?? outline) && "ps-5",
-          outline && "relative",
+          skipsSurface && "relative",
         )}
       >
+        {inFolder && !outline && !sortable?.isDragging ? (
+          // PutmanCode: a folder row hangs off its project's line. Each elbow starts at the middle
+          // of the row above, so the elbows join into one line; the first starts under the icon.
+          <span
+            aria-hidden
+            className="pointer-events-none absolute start-[calc(var(--sidebar-row-content-inset)+--spacing(2))] top-[calc(--spacing(4.5)-100%-1px)] h-[calc(100%+1px)] w-2.5 rounded-es-md border-s border-b border-sidebar-foreground/15 [[data-testid=sidebar-project-folder]+li>&]:top-[-9px] [[data-testid=sidebar-project-folder]+li>&]:h-[calc(--spacing(4.5)+9px)]"
+          />
+        ) : null}
         {outline && props.dragInGroup !== false ? (
           // One opacity group: the rail and the branch share pixels where they meet, and two
           // translucent lines add up there. It ends at the row surface.
@@ -1866,7 +1876,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               aria-busy={isRegeneratingTitle || undefined}
               className={cn(
                 rowSurfaceClassName,
-                outline && skipOffscreenClassName,
+                skipsSurface && skipOffscreenClassName,
                 multiline
                   ? "flex flex-col justify-center px-2.5 py-1.5"
                   : "flex h-9 items-center gap-2.5 px-2.5",

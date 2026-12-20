@@ -114,7 +114,8 @@ import { isMacPlatform } from "~/lib/utils";
 import { readLocalApi } from "../localApi";
 import { configuredHostedAppUrl } from "../hostedPairing";
 import { useSidebarPendingFileDropStore } from "../sidebarPendingFileDropStore";
-import { WorkspaceRail } from "./sidebar/WorkspaceRail";
+import { SidebarNavRows } from "./sidebar/SidebarNavRows";
+import { SidebarProjectsHeading } from "./sidebar/SidebarProjectsHeading";
 import { SidebarFolderDrop } from "./sidebar/SidebarFolderDrop";
 import {
   buildProjectGroups,
@@ -279,6 +280,7 @@ import { SidebarProjectList } from "./sidebar/SidebarProjectList";
 import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
+import { SidebarWorkspaceCard } from "./sidebar/SidebarWorkspaceCard";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 import {
   composerDraftHasUserContent,
@@ -1538,8 +1540,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           [...scopeGroups, ...projectGroups.filter((project) => project.archived)]
         : scopedProjectGroups
       : null,
-    keepEmptyFolders: (group) =>
-      scopedProjectGroups.length > 0 || (group.pinned && !group.archived),
+    // PutmanCode: the tree stands in for the project list, so every live project keeps its folder.
+    keepEmptyFolders: (group) => scopedProjectGroups.length > 0 || !group.archived,
   });
 
   const setThreadGroups = useSetThreadGroups();
@@ -3774,6 +3776,36 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       ? shortcutLabelForCommand(keybindings, "chat.newLocal")
       : undefined);
   const newThreadInProjectShortcutLabel = shortcutLabelForCommand(keybindings, "chat.newLocal");
+  const projectScopeMenu = (
+    <SidebarProjectScopeMenu
+      scopeGroups={scopeGroups}
+      scopedProjectGroups={scopedProjectGroups}
+      projectScopeKeys={projectScopeKeys}
+      showProjectEnvironments={showProjectEnvironments}
+      primaryEnvironmentId={primaryEnvironmentId}
+      environmentMachineById={environmentMachineById}
+      keybindings={keybindings}
+      onSetProjectScopeKeys={setProjectScopeKeys}
+      onToggleProjectScopeKey={toggleProjectScopeKey}
+      onOpenProjectSettings={openProjectSettings}
+      onOpenAddProject={openAddProjectCommandPalette}
+      snoozedToggle={{
+        expanded: snoozedShelfExpanded,
+        count: snoozedThreads.length,
+        onToggle: toggleSnoozedShelf,
+      }}
+      settledToggle={{
+        expanded: settledShelfExpanded,
+        count: settledCount,
+        onToggle: toggleSettledShelf,
+      }}
+      factoryToggle={{
+        expanded: factoryShelfExpanded,
+        count: factoryThreads.length,
+        onToggle: toggleFactoryShelf,
+      }}
+    />
+  );
   return (
     <WorkspaceSidebarLayout>
       <SidebarContent
@@ -3790,53 +3822,28 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         )}
         fixedHeader={
           <SidebarGroup className="z-[1]">
+            <SidebarWorkspaceCard />
             <SidebarThreadHeader
-              hasProjects={projectGroups.length > 0}
               projectScope={
-                <SidebarProjectScopeMenu
-                  scopeGroups={scopeGroups}
-                  scopedProjectGroups={scopedProjectGroups}
-                  projectScopeKeys={projectScopeKeys}
-                  showProjectEnvironments={showProjectEnvironments}
-                  primaryEnvironmentId={primaryEnvironmentId}
-                  environmentMachineById={environmentMachineById}
-                  keybindings={keybindings}
-                  onSetProjectScopeKeys={setProjectScopeKeys}
-                  onToggleProjectScopeKey={toggleProjectScopeKey}
-                  onOpenProjectSettings={openProjectSettings}
-                  onOpenAddProject={openAddProjectCommandPalette}
-                  snoozedToggle={{
-                    expanded: snoozedShelfExpanded,
-                    count: snoozedThreads.length,
-                    onToggle: toggleSnoozedShelf,
-                  }}
-                  settledToggle={{
-                    expanded: settledShelfExpanded,
-                    count: settledCount,
-                    onToggle: toggleSettledShelf,
-                  }}
-                  factoryToggle={{
-                    expanded: factoryShelfExpanded,
-                    count: factoryThreads.length,
-                    onToggle: toggleFactoryShelf,
-                  }}
-                />
+                projectGroups.length > 0 && !boringSidebarEnabled ? projectScopeMenu : null
               }
-              onOpenUsage={() => {
-                if (isMobile) setOpenMobile(false);
-                if (router.state.location.pathname !== "/usage")
-                  void router.navigate({ to: "/usage" });
-              }}
-              onNewThread={handleNewThreadClick}
-              newThreadDisabled={projects.length === 0}
-              newThreadShortcutLabel={newThreadShortcutLabel}
-              newThreadInProjectShortcutLabel={newThreadInProjectShortcutLabel}
-              showNewThreadInProjectHint={
-                !shouldCreateNewThreadInCurrentProject(
-                  false,
-                  scopeGroups.length,
-                  projectGroups.length,
-                )
+              navigation={
+                <SidebarNavRows
+                  onNewThread={handleNewThreadClick}
+                  newThreadDisabled={projects.length === 0}
+                  newThreadShortcutLabel={newThreadShortcutLabel}
+                  newThreadTooltip={
+                    shouldCreateNewThreadInCurrentProject(
+                      false,
+                      scopeGroups.length,
+                      projectGroups.length,
+                    )
+                      ? null
+                      : newThreadInProjectShortcutLabel
+                        ? gt`New thread in current project: Shift+click (${{ shortcut: newThreadInProjectShortcutLabel }})`
+                        : gt`New thread in current project: Shift+click`
+                  }
+                />
               }
               searchInputRef={threadSearchInputRef}
               searchQuery={threadSearchQuery}
@@ -3851,18 +3858,21 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               activeSearchResultIndex={activeSearchResultIndex}
               onClearSearch={clearThreadSearch}
             />
-            <SidebarProjectList
-              projects={scopeGroups}
-              onContextMenu={handleProjectFolderContextMenu}
-              selectedKeys={projectScopeKeys}
-              onSelect={setProjectScopeKeys}
-              onToggle={toggleProjectScopeKey}
-              onNewThread={startThreadInProjectFolder}
-              onMove={moveProjectGroup}
-              showEnvironments={showProjectEnvironments}
-              primaryEnvironmentId={primaryEnvironmentId}
-              machineByEnvironmentId={environmentMachineById}
-            />
+            {/* PutmanCode: the project tree lists every project, so it needs no project list. */}
+            {boringSidebarEnabled ? null : (
+              <SidebarProjectList
+                projects={scopeGroups}
+                onContextMenu={handleProjectFolderContextMenu}
+                selectedKeys={projectScopeKeys}
+                onSelect={setProjectScopeKeys}
+                onToggle={toggleProjectScopeKey}
+                onNewThread={startThreadInProjectFolder}
+                onMove={moveProjectGroup}
+                showEnvironments={showProjectEnvironments}
+                primaryEnvironmentId={primaryEnvironmentId}
+                machineByEnvironmentId={environmentMachineById}
+              />
+            )}
           </SidebarGroup>
         }
       >
@@ -4438,6 +4448,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         case "pinned-divider":
                           if (activeThreads.length > 0 && projectFolders === null)
                             items.push(heading("chats-heading", gt`Chats`));
+                          if (projectFolders !== null)
+                            items.push(
+                              <li key="projects-heading" className="list-none">
+                                <SidebarProjectsHeading
+                                  projectScope={projectGroups.length > 0 ? projectScopeMenu : null}
+                                  onAddProject={openAddProjectCommandPalette}
+                                />
+                              </li>,
+                            );
                           items.push(
                             <SidebarDragBoundary
                               key="pinned-divider"
@@ -4572,15 +4591,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   );
 }
 
-/** PutmanCode's workspace rail sits beside the thread sidebar, under the shared header. */
+/** PutmanCode's workspace pages are labeled rows inside the sidebar, under the shared header. */
 function WorkspaceSidebarLayout({ children }: { children: ReactNode }) {
   return (
     <SidebarFolderDrop>
       <SidebarChromeHeader isElectron={isElectron} />
-      <div className="flex min-h-0 flex-1">
-        <WorkspaceRail />
-        <div className="flex min-w-0 flex-1 flex-col">{children}</div>
-      </div>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
     </SidebarFolderDrop>
   );
 }

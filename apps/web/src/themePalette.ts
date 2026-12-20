@@ -495,17 +495,32 @@ export function getStandardThemeColors(appearance: ThemeAppearance): ThemeColors
 // Standard web surfaces and navigation can differ from the shared mobile palette.
 const STANDARD_WEB_PAINTED_COLORS: Record<ThemeAppearance, Partial<ThemeColors>> = {
   light: {
-    canvas: "#f5f8fc",
-    chrome: "#f5f8fc",
-    text: "#17283e",
-    accent: "#245db8",
-    surfaceRaised: "#ffffff",
-    messageSurface: "#e7eef8",
-    sidebar: "#172d49",
-    sidebarForeground: "#f2f6fc",
-    sidebarMutedForeground: "#b7cbe2",
+    canvas: "#f6f1e9",
+    chrome: "#f6f1e9",
+    text: "#1d1a16",
+    textMuted: "#6f675d",
+    accent: "#d23d0c",
+    surface: "#fdfaf5",
+    surfaceRaised: "#fdfaf5",
+    messageSurface: "#ebe4d8",
+    sidebar: "#efe8dd",
+    sidebarForeground: "#1d1a16",
+    sidebarMutedForeground: "#6f675d",
   },
-  dark: { canvas: "#000000", messageSurface: "#1e1e1e" },
+  dark: {
+    canvas: "#0a0a0a",
+    chrome: "#0a0a0a",
+    text: "#f1eee9",
+    textMuted: "#938d85",
+    accent: "#ff5b23",
+    accentForeground: "#160700",
+    surface: "#111110",
+    surfaceRaised: "#111110",
+    messageSurface: "#1a1917",
+    sidebar: "#0c0c0b",
+    sidebarForeground: "#f1eee9",
+    sidebarMutedForeground: "#a29b92",
+  },
 };
 
 /** The standard theme as index.css paints it, for solves that measure the page. */

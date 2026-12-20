@@ -40,8 +40,8 @@ describe("Android workspace navigation colors", () => {
     }
   });
 
-  it("draws the PutmanCode tab bar in the Mac app's navy", () => {
+  it("draws the PutmanCode tab bar in the Mac app's sidebar color", () => {
     const variables = getMobileThemeRuntimeVariables("t3-code", "light", "android");
-    expect(androidWorkspaceNavigationColors(variables).containerColor).toBe("#172d49");
+    expect(androidWorkspaceNavigationColors(variables).containerColor).toBe("#efe8dd");
   });
 });

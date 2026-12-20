@@ -22,6 +22,8 @@
   --font-medium: "DMSans-Medium";
   --t3-font-semibold: "DMSans-Bold";
   --font-bold: "DMSans-Bold";
+  /* PutmanCode: the display serif, never swapped. Keep aligned with MOBILE_DISPLAY_FONT. */
+  --font-display: "Newsreader-Regular";
 
   /* Keep this scale aligned with src/lib/typography.ts for native style props. */
   --text-3xs: 11px;
@@ -68,4 +70,10 @@
 @utility font-t3-extrabold {
   font-family: var(--font-bold);
   font-weight: 800;
+}
+
+/* PutmanCode: titles and greetings only; body text keeps the chosen sans. */
+@utility font-t3-display {
+  font-family: var(--font-display);
+  font-weight: 400;
 }

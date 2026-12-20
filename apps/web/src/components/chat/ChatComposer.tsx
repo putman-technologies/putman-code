@@ -539,6 +539,8 @@ export interface ChatComposerProps {
   onComposerOverlayHeightChange: (height: number) => void;
   /** The new-thread strip names the permissions, so the controls row hides its chip. */
   permissionsShownInStrip: boolean;
+  /** PutmanCode: the footer row's slot for the new-thread strip, so every setting sits on one row. */
+  onFooterContextHostChange?: (element: HTMLDivElement | null) => void;
 
   promptRef: React.RefObject<string>;
   composerImagesRef: React.RefObject<ComposerImageAttachment[]>;
@@ -689,6 +691,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const gt = useGT();
   const m = useMessages();
   const {
+    onFooterContextHostChange,
     composerDraftTarget,
     environmentId,
     canOperateThread,
@@ -4923,6 +4926,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 )}
               >
                 {composerAttachButton ? <div className="me-2">{composerAttachButton}</div> : null}
+                {onFooterContextHostChange ? (
+                  <div
+                    ref={onFooterContextHostChange}
+                    data-chat-composer-footer-context="true"
+                    className="flex max-w-3/5 min-w-0 shrink items-center empty:hidden"
+                  />
+                ) : null}
                 <div
                   data-chat-composer-actions="right"
                   data-chat-composer-transition-actions="true"

@@ -137,6 +137,11 @@ const SETTINGS_DETAIL_PAGE_PARENTS: Readonly<Record<string, SettingsPath>> = {
   "/settings/open-source-licenses": "/settings/about",
 };
 
+// PutmanCode: a named group's pages hang off its heading on tree lines. Each elbow starts at the
+// middle of the row above, so the elbows join into one line; the first starts under the heading.
+const SETTINGS_NAV_TREE_CLASS_NAME =
+  "md:ms-2 md:ps-3 md:[&>ul>li]:relative md:[&>ul>li]:before:pointer-events-none md:[&>ul>li]:before:absolute md:[&>ul>li]:before:-start-2.5 md:[&>ul>li]:before:top-[calc(50%-100%-0.25rem)] md:[&>ul>li]:before:h-[calc(100%+0.25rem)] md:[&>ul>li]:before:w-2 md:[&>ul>li]:before:rounded-es-md md:[&>ul>li]:before:border-s md:[&>ul>li]:before:border-b md:[&>ul>li]:before:border-sidebar-foreground/15 md:[&>ul>li:first-child]:before:-top-1 md:[&>ul>li:first-child]:before:h-[calc(50%+0.25rem)]";
+
 function scrollResultIntoView(row: HTMLElement | null) {
   row?.scrollIntoView({ block: "nearest" });
 }
@@ -559,7 +564,11 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
                         {m(group.heading)}
                       </h3>
                       {/* The heading stays outside the group it names so NVDA does not read the name twice. */}
-                      <div role="group" aria-labelledby={`settings-nav-group-${index}`}>
+                      <div
+                        role="group"
+                        aria-labelledby={`settings-nav-group-${index}`}
+                        className={group.headingHidden ? undefined : SETTINGS_NAV_TREE_CLASS_NAME}
+                      >
                         <SidebarMenu>{group.paths.map(sectionButton)}</SidebarMenu>
                       </div>
                     </div>

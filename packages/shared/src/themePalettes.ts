@@ -650,7 +650,8 @@ export const OCEAN_THEME: ThemeDefinition = {
 
 export const EMBER_THEME: ThemeDefinition = {
   id: "ember",
-  label: "Ember",
+  // PutmanCode's own stock look is called Ember, so this one goes by another name.
+  label: "Copper",
   appearance: "light",
   colors: {
     canvas: "oklch(0.976527 0.002685 60.725)",

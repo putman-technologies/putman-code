@@ -187,6 +187,8 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     -apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI", system-ui, sans-serif;
   --font-mono:
     ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  --font-display: "Newsreader Variable", "Iowan Old Style", Georgia, serif;
+  --tracking-display: -0.012em;
 }
 
 @theme inline {
@@ -1498,48 +1500,114 @@ html[data-theme-id]:not([data-theme-id=""]) {
   --terminal-selection-background: var(--app-theme-terminal-selection-background);
 }
 
-/* The standard PutmanCode workspace keeps navigation distinct from the editor.
-   Custom palettes supply their own navigation and workspace colors. */
-html:not(.dark):not([data-theme-id]) {
-  --background: #f5f8fc;
-  --foreground: #17283e;
-  --primary: #245db8;
-  --border: #d5dfeb;
-  --muted: #edf2f8;
-  --muted-foreground: #53677f;
-  --surface-raised: #fff;
-  --message-surface: #e7eef8;
+/* PutmanCode's stock look: Paper in light mode, Ember in dark mode. Warm grays instead of
+   zinc, and one ember accent. Built-in and custom palettes set data-theme-id and keep their
+   own colors. The phone mirrors these in apps/mobile/src/lib/mobileTheme.ts. */
+html:not([data-theme-id]) {
+  --background: #f6f1e9;
+  --foreground: #1d1a16;
+  --card: #fdfaf5;
+  --card-foreground: #1d1a16;
+  --popover: #fdfaf5;
+  --popover-foreground: #1d1a16;
+  --primary: #d23d0c;
+  --primary-foreground: #fff;
+  --secondary: #efe8dd;
+  --secondary-foreground: #1d1a16;
+  --muted: #efe8dd;
+  --muted-foreground: #6f675d;
+  --accent: #ebe3d7;
+  --accent-foreground: #1d1a16;
+  --border: #e3dbcf;
+  --input: #d6ccbe;
+  --surface-raised: #fdfaf5;
+  --message-surface: #ebe4d8;
+  --update-foreground: #b8380d;
+  --terminal-cursor: #b8380d;
+  --terminal-selection-background: rgb(210 61 12 / 16%);
+  --draft-halftone: #e4552a;
+  --draft-halftone-opacity: 0.5;
+  --draft-halftone-visibility: visible;
+
+  @variant dark {
+    --background: #0a0a0a;
+    --foreground: #f1eee9;
+    --card: #111110;
+    --card-foreground: #f1eee9;
+    --popover: #141312;
+    --popover-foreground: #f1eee9;
+    --surface-raised: #111110;
+    --primary: #ff5b23;
+    --primary-foreground: #160700;
+    --secondary: rgb(255 244 230 / 4%);
+    --secondary-foreground: #f1eee9;
+    --muted: rgb(255 244 230 / 3%);
+    --muted-foreground: #938d85;
+    --accent: rgb(255 244 230 / 5%);
+    --accent-foreground: #f1eee9;
+    --border: rgb(255 244 230 / 8%);
+    --input: rgb(255 244 230 / 12%);
+    --message-surface: #1a1917;
+    --update-foreground: #ff9a72;
+    --terminal-cursor: #ff9a72;
+    --terminal-selection-background: rgb(255 120 70 / 24%);
+    --draft-halftone: #c4401b;
+    --draft-halftone-opacity: 0.85;
+  }
 }
 
 html:not([data-theme-id]) [data-app-sidebar] {
-  --sidebar: #172d49;
-  --sidebar-foreground: #f2f6fc;
-  --sidebar-muted-foreground: #b7cbe2;
-  --sidebar-control-surface: #263f5c;
-  --sidebar-row-hover: #213a57;
-  --sidebar-row-active: #2d5079;
-  --sidebar-row-selected: #2d5079;
-  --sidebar-border: #36506d;
+  --sidebar: #efe8dd;
+  --sidebar-foreground: #1d1a16;
+  --sidebar-muted-foreground: #6f675d;
+  --sidebar-control-surface: #e6ded2;
+  --sidebar-row-hover: #e9e1d5;
+  --sidebar-row-active: #fdfaf5;
+  --sidebar-row-selected: #f8f3ec;
+  --sidebar-border: #e1d8cb;
   --sidebar-stage-fade: var(--sidebar);
   --background: var(--sidebar);
-  --card: var(--sidebar-control-surface);
-  --card-foreground: var(--sidebar-foreground);
-  --secondary: var(--sidebar-control-surface);
-  --secondary-foreground: var(--sidebar-foreground);
   --foreground: var(--sidebar-foreground);
-  --border: var(--sidebar-border);
-  --input: var(--sidebar-border);
-  --muted: var(--sidebar);
-  --muted-foreground: var(--sidebar-muted-foreground);
-  --placeholder: var(--sidebar-muted-foreground);
-  --secondary-label: var(--sidebar-muted-foreground);
-  --icon-muted: var(--sidebar-muted-foreground);
+  --card: #fdfaf5;
+  --card-foreground: var(--sidebar-foreground);
   --accent: var(--sidebar-row-hover);
   --accent-foreground: var(--sidebar-foreground);
-  --info-foreground: #b5dcff;
-  --ring: #8abaff;
-  background-color: var(--sidebar);
-  color: var(--sidebar-foreground);
+  --muted: var(--sidebar-row-hover);
+  --muted-foreground: var(--sidebar-muted-foreground);
+  --border: var(--sidebar-border);
+  --input: #d6ccbe;
+
+  @variant dark {
+    --sidebar: #0c0c0b;
+    --sidebar-foreground: #f1eee9;
+    --sidebar-muted-foreground: #a29b92;
+    --sidebar-control-surface: #141312;
+    --sidebar-row-hover: #151413;
+    --sidebar-row-active: #1c1a18;
+    --sidebar-row-selected: #171615;
+    --sidebar-border: #1a1816;
+    --card: var(--sidebar);
+    --muted: #121110;
+    --input: rgb(255 244 230 / 16%);
+    --secondary-label: #948e86;
+  }
+}
+
+/* The empty-draft backdrop: two halftone sweeps, top-left and bottom-right, tinted by the
+   theme. Static masks, so it costs one composite and never repaints. */
+@utility draft-halftone {
+  visibility: var(--draft-halftone-visibility, hidden);
+  background-color: var(--draft-halftone);
+  opacity: var(--draft-halftone-opacity);
+  mask-image:
+    url("./assets/draft-halftone-top-left.png"), url("./assets/draft-halftone-bottom-right.png");
+  mask-position:
+    left top,
+    right bottom;
+  mask-size:
+    min(720px, 75%) auto,
+    min(800px, 80%) auto;
+  mask-repeat: no-repeat;
 }
 
 /* Theme-token dependency probes are restored synchronously, before paint. Keep
