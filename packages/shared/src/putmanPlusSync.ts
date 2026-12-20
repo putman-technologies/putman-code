@@ -40,14 +40,7 @@ import {
   unlockWithRecoveryKey,
   type KeyProgress,
 } from "./putmanPlusCrypto.ts";
-
-const putmanPlusCloud: PutmanPlusCloudConfig = {
-  region: "us-east-1",
-  userPoolId: "us-east-1_4WgrJIn1j",
-  clientId: "49nb6q18jtnmftcam728fvr6r2",
-  apiUrl: "https://k7rss6kzysvitx3w4uohxacgmy0obfmi.lambda-url.us-east-1.on.aws",
-  socketUrl: "wss://dtwf9qwd0d.execute-api.us-east-1.amazonaws.com/v1",
-};
+import { putmanPlusCloud } from "./putmanPlusCloud.ts";
 
 /** One synced collection on this device. Values are JSON text; absent means deleted. */
 export interface PutmanPlusAdapter {

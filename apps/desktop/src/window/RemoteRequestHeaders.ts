@@ -9,6 +9,8 @@ export interface MainWindowRequestHeaderPolicy {
   readonly desktopOrigin: string;
   readonly mainWebContentsId: number;
   readonly clerkFrontendApiHostname?: string | undefined;
+  /** Hosts that answer CORS only for requests that keep their `Origin`, such as PutmanPlus. */
+  readonly preservedOriginHostnames?: readonly string[] | undefined;
   readonly devServerOrigin?: string | undefined;
   readonly isDevelopment: boolean;
 }
@@ -75,6 +77,9 @@ function shouldPreserveOriginHeader(policy: MainWindowRequestHeaderPolicy, url: 
     policy.clerkFrontendApiHostname !== undefined &&
     hostname === normalizeHostname(policy.clerkFrontendApiHostname)
   ) {
+    return true;
+  }
+  if (policy.preservedOriginHostnames?.some((host) => hostname === normalizeHostname(host))) {
     return true;
   }
   if (!policy.isDevelopment) return false;

@@ -15,6 +15,10 @@
       "types": "./src/putmanPlusAuth.ts",
       "import": "./src/putmanPlusAuth.ts"
     },
+    "./putmanPlusCloud": {
+      "types": "./src/putmanPlusCloud.ts",
+      "import": "./src/putmanPlusCloud.ts"
+    },
     "./putmanPlusSync": {
       "types": "./src/putmanPlusSync.ts",
       "import": "./src/putmanPlusSync.ts"

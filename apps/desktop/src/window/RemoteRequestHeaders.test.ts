@@ -1,4 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
+import { putmanPlusHttpHostnames } from "@t3tools/shared/putmanPlusCloud";
 
 import {
   stripDesktopOriginHeaders,
@@ -68,6 +69,23 @@ describe("RemoteRequestHeaders", () => {
       });
       assert.isUndefined(headers);
     }
+  });
+
+  it("keeps Origin for PutmanPlus, whose hosts answer CORS only when it is present", () => {
+    const policy = { ...packagedPolicy, preservedOriginHostnames: putmanPlusHttpHostnames };
+    const request = (url: string) =>
+      stripDesktopOriginHeaders(policy, {
+        url,
+        webContentsId: 42,
+        frame: { parent: null },
+        requestHeaders: { Origin: "t3code://app", "Sec-Fetch-Site": "cross-site" },
+      });
+    for (const host of putmanPlusHttpHostnames) {
+      assert.isUndefined(request(`https://${host}/`));
+      assert.isUndefined(request(`https://${host.toUpperCase()}./v1/items`));
+    }
+    // Other AWS hosts, such as a user's own server, still lose Origin.
+    assert.deepEqual(request("https://ec2-1-2-3-4.compute-1.amazonaws.com/api"), {});
   });
 
   it("never touches sandboxed iframes (Origin: null), subframes, or other webContents", () => {
