@@ -29,7 +29,7 @@ import { useRef, useState } from "react";
 import { Pressable, View, type ColorValue } from "react-native";
 
 import { SymbolView, type AppSymbolName } from "../../components/ui/AppSymbol";
-import { AppText as Text, AppTextInput as TextInput } from "../../components/ui/AppText";
+import { AppText as Text } from "../../components/ui/AppText";
 import * as Dialog from "../../components/ui/Dialog";
 import { SecretTextInput } from "../../components/ui/SecretTextInput";
 import type { SecretTextInputHandle } from "../../components/ui/SecretTextInput.types";
@@ -239,9 +239,10 @@ function PendingSecretRequestForm(props: {
           );
         })
       ) : (
-        <TextInput
+        <SecretTextInput
           key={source.id}
           accessibilityLabel={gt`${{ label: item.label }} reference in ${{ source: source.label }}`}
+          secret={false}
           placeholder={source.referencePlaceholder}
           value={reference}
           onChangeText={(next) => {
@@ -249,13 +250,6 @@ function PendingSecretRequestForm(props: {
             setError(null);
           }}
           editable={!submitting}
-          autoCorrect={false}
-          autoCapitalize="none"
-          autoComplete="off"
-          textContentType="none"
-          importantForAutofill="no"
-          spellCheck={false}
-          returnKeyType="done"
           onSubmitEditing={() => save(values)}
         />
       )}
