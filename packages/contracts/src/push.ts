@@ -67,6 +67,21 @@ export const SendTestPushResult = Schema.Struct({
 });
 export type SendTestPushResult = typeof SendTestPushResult.Type;
 
+/**
+ * PutmanCode: a computer's PutmanCode window says whether its owner is using it. While one says
+ * yes, the server holds back phone alerts, since the owner sees the chat on that screen.
+ */
+export const ReportDeskPresenceInput = Schema.Struct({
+  /** One id per window, so one window going idle doesn't cancel another that is in use. */
+  clientId: TrimmedNonEmptyString.check(Schema.isMaxLength(100)),
+  /** The window is in front and was used in the last few minutes. */
+  active: Schema.Boolean,
+});
+export type ReportDeskPresenceInput = typeof ReportDeskPresenceInput.Type;
+
+export const ReportDeskPresenceResult = Schema.Struct({});
+export type ReportDeskPresenceResult = typeof ReportDeskPresenceResult.Type;
+
 export class PushDeviceError extends Schema.TaggedError<PushDeviceError>()("PushDeviceError", {
   message: Schema.String,
 }) {}

@@ -4,6 +4,8 @@ import {
   PushDeviceError,
   type RegisterPushDeviceInput,
   type RegisterPushDeviceResult,
+  type ReportDeskPresenceInput,
+  type ReportDeskPresenceResult,
   type SendTestPushInput,
   type SendTestPushResult,
   type ThreadId,
@@ -73,6 +75,13 @@ export class DirectPush extends Context.Service<
       input: UnregisterPushDeviceInput,
     ) => Effect.Effect<UnregisterPushDeviceResult, PushDeviceError>;
     readonly sendTest: (input: SendTestPushInput) => Effect.Effect<SendTestPushResult>;
+    /**
+     * PutmanCode: a computer's PutmanCode window reports whether its owner is using it. Phone
+     * alerts wait while one is, since the owner sees the chat there.
+     */
+    readonly reportDeskPresence: (
+      input: ReportDeskPresenceInput,
+    ) => Effect.Effect<ReportDeskPresenceResult>;
     /** Called with each newly published thread state; alerts only on real transitions. */
     readonly publishThreadState: (input: {
       readonly threadId: ThreadId;
@@ -92,6 +101,12 @@ const PUTMANCODE_APPLE_TEAM_ID = "2NZKUVA6F5";
 /** The PutmanCode iPhone app, for phones that registered without saying their bundle id. */
 const PUTMANCODE_IOS_APP_ID = "com.putmantechnologies.putmancode";
 const MAX_DEVICES = 20;
+/**
+ * How long a window's "in use" report counts. Windows in use report every 30 seconds, so a
+ * computer that sleeps, loses its connection or quits stops holding alerts back within this.
+ */
+const DESK_PRESENCE_TTL_MS = 90_000;
+const MAX_DESK_CLIENTS = 50;
 
 const StoredPushDevice = Schema.Struct({
   token: Schema.String,
@@ -332,6 +347,39 @@ export const make = Effect.gen(function* () {
 
   const memoryByThread = new Map<ThreadId, ThreadAlertMemory>();
 
+  // PutmanCode: the latest report from each PutmanCode window on a computer.
+  const deskReports = new Map<string, { readonly active: boolean; readonly atMs: number }>();
+  const ownerAtDesk = (nowMs: number) => {
+    for (const [clientId, report] of deskReports) {
+      if (nowMs - report.atMs > DESK_PRESENCE_TTL_MS) deskReports.delete(clientId);
+      else if (report.active) return true;
+    }
+    return false;
+  };
+  const reportDeskPresence: DirectPush["Service"]["reportDeskPresence"] = Effect.fn(
+    "DirectPush.reportDeskPresence",
+  )(function* (input) {
+    const nowMs = yield* Clock.currentTimeMillis;
+    const wasAtDesk = ownerAtDesk(nowMs);
+    deskReports.delete(input.clientId);
+    deskReports.set(input.clientId, { active: input.active, atMs: nowMs });
+    // Windows that stopped reporting age out above; this caps a flood of fresh ids.
+    while (deskReports.size > MAX_DESK_CLIENTS) {
+      const oldest = deskReports.keys().next().value;
+      if (oldest === undefined) break;
+      deskReports.delete(oldest);
+    }
+    const atDesk = ownerAtDesk(nowMs);
+    if (atDesk !== wasAtDesk) {
+      yield* Effect.logInfo(
+        atDesk
+          ? "PutmanCode is in use on a computer; holding phone alerts"
+          : "PutmanCode is no longer in use on a computer; phone alerts resume",
+      );
+    }
+    return {};
+  });
+
   const publishThreadState: DirectPush["Service"]["publishThreadState"] = Effect.fn(
     "DirectPush.publishThreadState",
   )(
@@ -344,6 +392,14 @@ export const make = Effect.gen(function* () {
       const nowMs = yield* Clock.currentTimeMillis;
       const kind = decideThreadAlert({ previous, next: state, nowMs });
       if (kind === null || state === null) return;
+      // The owner is looking at PutmanCode on a computer, so the phone stays quiet.
+      if (ownerAtDesk(nowMs)) {
+        yield* Effect.logInfo("phone alert held back: PutmanCode is in use on a computer", {
+          threadId,
+          kind,
+        });
+        return;
+      }
       const senders = yield* cachedSenders;
       const targets = (yield* loadDevices).filter((device) => canReach(senders, device.platform));
       if (targets.length === 0) return;
@@ -476,6 +532,7 @@ export const make = Effect.gen(function* () {
     registerDevice,
     unregisterDevice,
     sendTest,
+    reportDeskPresence,
     publishThreadState,
   });
 });
@@ -494,6 +551,7 @@ export const layerDisabled = Layer.succeed(
     sendTest: Effect.fn("DirectPush.sendTest")(() =>
       Effect.succeed({ sent: false, reason: "Phone alerts are off on this server." }),
     ),
+    reportDeskPresence: Effect.fn("DirectPush.reportDeskPresence")(() => Effect.succeed({})),
     publishThreadState: Effect.fn("DirectPush.publishThreadState")(() => Effect.void),
   }),
 );

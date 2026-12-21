@@ -9,6 +9,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
+import * as TestClock from "effect/testing/TestClock";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
 import * as ServerConfig from "../config.ts";
@@ -322,4 +323,78 @@ describe("DirectPush", () => {
       expect(apple.sent.map((request) => request.path)).toEqual(["/3/device/iphone-1"]);
     }).pipe(Effect.scoped),
   );
+
+  // PutmanCode: no phone alerts while the owner is using PutmanCode on a computer.
+  describe("while PutmanCode is in use on a computer", () => {
+    const finish = (service: DirectPush.DirectPush["Service"], thread: string) =>
+      Effect.gen(function* () {
+        const threadId = ThreadId.make(thread);
+        yield* service.publishThreadState({ threadId, state: activity("running") });
+        yield* service.publishThreadState({ threadId, state: activity("completed") });
+      });
+
+    it.effect("holds phone alerts, and sends them again once the window is idle", () =>
+      Effect.gen(function* () {
+        const apple = fakeApple();
+        const { service, installAppleKey } = yield* makeService(
+          fakeGoogle().client,
+          apple.transport,
+        );
+        yield* installAppleKey;
+        yield* registerIphone(service, "iphone-1");
+
+        yield* service.reportDeskPresence({ clientId: "mac-window", active: true });
+        yield* finish(service, "thread-1");
+        expect(apple.sent).toEqual([]);
+        // A test alert is asked for on purpose, so it still goes out.
+        expect(yield* service.sendTest({ token: "iphone-1" })).toEqual({ sent: true });
+
+        yield* service.reportDeskPresence({ clientId: "mac-window", active: false });
+        yield* finish(service, "thread-2");
+        expect(apple.sent.map((request) => request.headers["apns-collapse-id"])).toEqual([
+          "putman-test",
+          "agent-alert:thread-1",
+        ]);
+      }).pipe(Effect.scoped),
+    );
+
+    it.effect("keeps holding alerts while any window is in use", () =>
+      Effect.gen(function* () {
+        const apple = fakeApple();
+        const { service, installAppleKey } = yield* makeService(
+          fakeGoogle().client,
+          apple.transport,
+        );
+        yield* installAppleKey;
+        yield* registerIphone(service, "iphone-1");
+
+        yield* service.reportDeskPresence({ clientId: "mac-window", active: true });
+        yield* service.reportDeskPresence({ clientId: "laptop-browser", active: false });
+        yield* finish(service, "thread-1");
+        expect(apple.sent).toEqual([]);
+      }).pipe(Effect.scoped),
+    );
+
+    it.effect("stops holding alerts when the computer stops reporting", () =>
+      Effect.gen(function* () {
+        const apple = fakeApple();
+        const { service, installAppleKey } = yield* makeService(
+          fakeGoogle().client,
+          apple.transport,
+        );
+        yield* installAppleKey;
+        yield* registerIphone(service, "iphone-1");
+
+        yield* service.reportDeskPresence({ clientId: "mac-window", active: true });
+        yield* TestClock.adjust("60 seconds");
+        yield* finish(service, "thread-1");
+        expect(apple.sent).toEqual([]);
+
+        // The laptop slept or lost its connection, so its last report runs out.
+        yield* TestClock.adjust("31 seconds");
+        yield* finish(service, "thread-2");
+        expect(apple.sent).toHaveLength(1);
+      }).pipe(Effect.scoped),
+    );
+  });
 });

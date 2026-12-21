@@ -40,6 +40,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.serverRegisterPushDevice]: "server",
   [WS_METHODS.serverUnregisterPushDevice]: "server",
   [WS_METHODS.serverSendTestPush]: "server",
+  [WS_METHODS.serverReportDeskPresence]: "server",
   [WS_METHODS.serverGetConfig]: "server",
   [WS_METHODS.serverGetNpmRelease]: "server",
   [WS_METHODS.serverRefreshProviders]: "server",

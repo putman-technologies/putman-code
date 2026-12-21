@@ -1,4 +1,5 @@
 import { startPutmanPlus } from "./account/putmanPlus";
+import { startDeskPresence } from "./deskPresence/deskPresence";
 import {
   scopedThreadKey,
   scopeProjectRef,
@@ -311,6 +312,7 @@ export function startAppServices(): AppRouter {
   startModelPreferencesMigration();
   startGitHubStarPromptSync();
   startPutmanPlus();
+  startDeskPresence();
   startAgentOpenedPreviews();
   if (isElectron) startElectronBrowserHost();
   startPreviewTitleRecording();

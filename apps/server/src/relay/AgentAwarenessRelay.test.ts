@@ -374,6 +374,7 @@ describe("AgentAwarenessRelay", () => {
           registerDevice: () => Effect.succeed({ pushAvailable: true }),
           unregisterDevice: () => Effect.succeed({}),
           sendTest: () => Effect.succeed({ sent: true }),
+          reportDeskPresence: () => Effect.succeed({}),
           publishThreadState: ({ threadId, state }) =>
             Effect.sync(() => void forwarded.push({ threadId, phase: state?.phase ?? null })),
         }),
@@ -401,6 +402,7 @@ describe("AgentAwarenessRelay", () => {
           registerDevice: () => Effect.succeed({ pushAvailable: true }),
           unregisterDevice: () => Effect.succeed({}),
           sendTest: () => Effect.succeed({ sent: true }),
+          reportDeskPresence: () => Effect.succeed({}),
           publishThreadState: ({ state }) =>
             Effect.sync(() => void forwarded.push(state?.phase ?? null)),
         }),
