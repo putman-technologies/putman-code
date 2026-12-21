@@ -92,7 +92,8 @@
     "--color-nav-bar": "#efe8dd",
     "--color-nav-bar-foreground": "#d23d0c",
     "--color-nav-bar-muted": "#6f675d",
-    "--color-nav-bar-indicator": "#e3d9cb"
+    "--color-nav-bar-indicator": "#e3d9cb",
+    "--color-status-working": "#c0380b"
   },
   "dark": {
     "--color-screen": "#0a0a0a",
@@ -187,6 +188,7 @@
     "--color-nav-bar": "#0c0c0b",
     "--color-nav-bar-foreground": "#ff5b23",
     "--color-nav-bar-muted": "#a29b92",
-    "--color-nav-bar-indicator": "#1c1a18"
+    "--color-nav-bar-indicator": "#1c1a18",
+    "--color-status-working": "#ff5b23"
   }
 }

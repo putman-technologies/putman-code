@@ -253,6 +253,9 @@ export function createMobileThemeVariables(
     "--color-nav-bar-foreground": c.sidebarForeground,
     "--color-nav-bar-muted": c.sidebarMutedForeground,
     "--color-nav-bar-indicator": c.sidebarRowActive,
+    // Live work ("Setting up", "Working") stays upstream's sky blue in other themes; PutmanCode
+    // turns it ember below. Tailwind's sky-600 and sky-400.
+    "--color-status-working": appearance === "dark" ? "#00bcff" : "#0084d1",
   };
 }
 
@@ -303,6 +306,7 @@ export function getMobileThemeVariables(
           "--color-nav-bar-foreground": navBar.foreground,
           "--color-nav-bar-muted": navBar.muted,
           "--color-nav-bar-indicator": navBar.indicator,
+          "--color-status-working": baseVariables["--color-primary-text"],
         }
       : baseVariables;
 
