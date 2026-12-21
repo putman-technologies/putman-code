@@ -1,6 +1,7 @@
 import {
   AntigravitySettings,
   ClaudeSettings,
+  CloudComputerSettings,
   CloudSpeechCredentials,
   CodexSettings,
   EasDeviceHostConfig,
@@ -44,6 +45,7 @@ const providerSecretFields = new Map([
 const usageLimitSecretFields = secretSettingsFields(UsageLimitSourceConfig);
 const textGeneratorSecretFields = secretSettingsFields(TextGeneratorConfig);
 const voiceSecretFields = secretSettingsFields(CloudSpeechCredentials);
+const cloudComputerSecretFields = secretSettingsFields(CloudComputerSettings);
 const easDeviceHostSecretFields = secretSettingsFields(EasDeviceHostConfig);
 const simlockDeviceHostSecretFields = secretSettingsFields(SimlockDeviceHostConfig);
 const secretProviderSecretFields = new Map(
@@ -279,6 +281,12 @@ function mapSecretFieldGroups(
       voiceSecretFields,
       (provider) => `voice-cloud-${provider}`,
     ) as ServerSettings["cloudSpeechCredentials"],
+    cloudComputer: mapFields(
+      settings.cloudComputer,
+      cloudComputerSecretFields,
+      (field, serverHost) =>
+        `cloud-computer-${encode(field)}` + (serverHost === null ? "" : `-${encode(serverHost)}`),
+    ) as ServerSettings["cloudComputer"],
     providerInstances,
     sourceControlHosts,
     usageLimitSources,

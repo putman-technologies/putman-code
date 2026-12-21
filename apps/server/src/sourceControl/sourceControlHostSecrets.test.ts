@@ -138,6 +138,7 @@ it.effect("reads a collected reference again once it is invalidated", () =>
     ];
     cache.set("cliproxy#key", "stale");
     cache.set("voice#key", "stale");
+    cache.set("computer#key", "stale");
     cache.set("expo#token", "stale");
     cache.set("simlock#token", "stale");
     assert.deepEqual((yield* read()).bitbucket, {
@@ -155,6 +156,11 @@ it.effect("reads a collected reference again once it is invalidated", () =>
           openrouter: "",
           elevenlabs: "",
         },
+        cloudComputer: {
+          instaboxApiKey: source("computer#key"),
+          machineName: "putmancode-computer",
+          idleMinutes: 10,
+        },
         usageLimitSources,
         textGenerators: {},
         easDeviceHosts,
@@ -163,6 +169,7 @@ it.effect("reads a collected reference again once it is invalidated", () =>
     );
     assert.isFalse(cache.has("cliproxy#key"));
     assert.isFalse(cache.has("voice#key"));
+    assert.isFalse(cache.has("computer#key"));
     assert.isFalse(cache.has("expo#token"));
     assert.isFalse(cache.has("simlock#token"));
     assert.deepEqual((yield* read()).bitbucket, {

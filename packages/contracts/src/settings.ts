@@ -1465,6 +1465,27 @@ export const CloudSpeechCredentials = Schema.Struct({
   elevenlabs: CloudSpeechCredential,
 });
 
+// PutmanCode: the cloud computer, an InstaBox Linux desktop that agents use instead of the Mac.
+const DEFAULT_CLOUD_COMPUTER_MACHINE_NAME = "putmancode-computer";
+/** An InstaBox machine name: 1 to 63 lowercase letters, digits or hyphens. */
+export const CloudComputerMachineName = TrimmedNonEmptyString.check(
+  Schema.isPattern(/^[a-z0-9-]{1,63}$/),
+);
+/** InstaBox pauses an idle machine after 5 to 30 minutes. */
+export const CloudComputerIdleMinutes = Schema.Int.check(
+  Schema.isBetween({ minimum: 5, maximum: 30 }),
+);
+export const CloudComputerSettings = Schema.Struct({
+  /** Empty turns the cloud computer off. Kept in the secret store, or read from a secret provider. */
+  instaboxApiKey: SettingsSecretValue.pipe(Schema.withDecodingDefaultKey(Effect.succeed(""))),
+  /** The machine agents use, made on first use. */
+  machineName: CloudComputerMachineName.pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed(DEFAULT_CLOUD_COMPUTER_MACHINE_NAME)),
+  ),
+  idleMinutes: CloudComputerIdleMinutes.pipe(Schema.withDecodingDefaultKey(Effect.succeed(10))),
+});
+export type CloudComputerSettings = typeof CloudComputerSettings.Type;
+
 export const ServerSettings = Schema.Struct({
   // Null means unmigrated; empty is authoritative and must not resurrect cleared preferences.
   favorites: Schema.NullOr(ModelFavorites).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
@@ -1507,6 +1528,9 @@ export const ServerSettings = Schema.Struct({
     Schema.withDecodingDefault(
       Effect.succeed({ openai: "", xai: "", openrouter: "", elevenlabs: "" }),
     ),
+  ),
+  cloudComputer: CloudComputerSettings.pipe(
+    Schema.withDecodingDefault(Effect.succeed(Schema.decodeSync(CloudComputerSettings)({}))),
   ),
   speechModelId: Schema.String.pipe(
     Schema.withDecodingDefault(Effect.succeed("handy-computer/parakeet-unified-en-0.6b-gguf")),
@@ -1777,6 +1801,7 @@ const SPARSE_NESTED_SETTINGS_KEYS: ReadonlySet<string> = new Set([
   "storageCleanup",
   "agentFeedback",
   "cloudSpeechCredentials",
+  "cloudComputer",
   "observability",
   "sourceControlWritingStyle",
 ]);
@@ -2259,6 +2284,13 @@ export const ServerSettingsPatch = Schema.Struct({
       xai: Schema.optionalKey(SettingsSecretValue),
       openrouter: Schema.optionalKey(SettingsSecretValue),
       elevenlabs: Schema.optionalKey(SettingsSecretValue),
+    }),
+  ),
+  cloudComputer: Schema.optionalKey(
+    Schema.Struct({
+      instaboxApiKey: Schema.optionalKey(SettingsSecretValue),
+      machineName: Schema.optionalKey(CloudComputerMachineName),
+      idleMinutes: Schema.optionalKey(CloudComputerIdleMinutes),
     }),
   ),
   speechModelId: Schema.optionalKey(Schema.String),

@@ -13,8 +13,28 @@ export const ComputerScreenshot = Schema.Struct({
 });
 export type ComputerScreenshot = typeof ComputerScreenshot.Type;
 
+/** `mac` is the user's Mac; `cloud` is PutmanCode's cloud computer, a Linux desktop of its own. */
+export const ComputerTarget = Schema.Literals(["mac", "cloud"]);
+export type ComputerTarget = typeof ComputerTarget.Type;
+
+const computerTarget = Schema.optional(
+  ComputerTarget.annotate({
+    description:
+      "mac (default), or cloud: a Linux desktop with a browser, for web work that needn't use the Mac.",
+  }),
+);
+
+const backgroundApp = Schema.optional(
+  Schema.String.annotate({
+    description:
+      "Mac background mode: use only this app's front window, such as Safari, while the user keeps the screen. Pixels are the window's.",
+  }),
+);
+
 export const ComputerToolScreenshotInput = Schema.Struct({
   environmentId: OrchestratorMcpEnvironmentTarget,
+  computer: computerTarget,
+  app: backgroundApp,
 });
 export type ComputerToolScreenshotInput = typeof ComputerToolScreenshotInput.Type;
 
@@ -26,7 +46,9 @@ export type ComputerModifier = typeof ComputerModifier.Type;
 /** One flat shape for every action, as `preview_act` takes, so every provider can send it. */
 export const ComputerToolActInput = Schema.Struct({
   environmentId: OrchestratorMcpEnvironmentTarget,
-  action: Schema.Literals(["click", "move", "drag", "scroll", "type", "key"]),
+  computer: computerTarget,
+  app: backgroundApp,
+  action: Schema.Literals(["click", "move", "drag", "scroll", "type", "key", "open"]),
   x: point("Pixel in the latest screenshot. click, move, drag start; scroll position."),
   y: point("Pixel in the latest screenshot. click, move, drag start; scroll position."),
   toX: point("drag: end pixel."),
@@ -50,13 +72,26 @@ export const ComputerToolActInput = Schema.Struct({
   ),
   deltaX: point("scroll: lines. Positive scrolls right."),
   deltaY: point("scroll: lines. Positive scrolls down."),
+  url: Schema.optional(
+    Schema.String.annotate({
+      description: "open: an http(s) address, in `app` if given. Without it, open starts `app`.",
+    }),
+  ),
 });
 export type ComputerToolActInput = typeof ComputerToolActInput.Type;
-export type ComputerAction = Omit<ComputerToolActInput, "environmentId">;
+export type ComputerAction = Omit<ComputerToolActInput, "environmentId" | "computer" | "app">;
 
 export const ComputerToolResult = Schema.Struct({
   screenshot: ComputerScreenshot,
   frontmostApp: Schema.optional(Schema.String),
+  /** The title of the window the screenshot shows, in background mode and on the cloud computer. */
+  window: Schema.optional(Schema.String),
+  /** Mac background mode: apps with a window, by the names `app` takes. */
+  apps: Schema.optional(Schema.Array(Schema.String)),
+  /** Cloud computer: a view-only link where the user can watch it live. */
+  watchUrl: Schema.optional(Schema.String),
+  /** Something the action may not have done, such as a shortcut a background app ignores. */
+  note: Schema.optional(Schema.String),
 });
 export type ComputerToolResult = typeof ComputerToolResult.Type;
 
@@ -66,6 +101,9 @@ export const ComputerToolErrorCode = Schema.Literals([
   "screen_recording_denied",
   "accessibility_denied",
   "invalid_action",
+  "app_not_found",
+  "not_configured",
+  "unavailable",
   "failed",
 ]);
 export type ComputerToolErrorCode = typeof ComputerToolErrorCode.Type;

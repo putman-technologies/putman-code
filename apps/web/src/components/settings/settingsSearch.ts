@@ -1277,6 +1277,24 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("device hub simulator emulator ios android install start version")],
   },
   {
+    id: "cloud-computer-key",
+    title: msg("InstaBox API key"),
+    to: "/settings/devices",
+    targetId: "cloud-computer",
+    environmentOnly: true,
+    searchTerms: [
+      msg("cloud computer instabox linux desktop browser computer use agents remote screen"),
+    ],
+  },
+  {
+    id: "cloud-computer-idle",
+    title: msg("Pause when idle for"),
+    to: "/settings/devices",
+    targetId: "cloud-computer",
+    environmentOnly: true,
+    searchTerms: [msg("cloud computer instabox suspend sleep idle minutes cost")],
+  },
+  {
     id: "device-platform-support",
     title: msg("Local simulators"),
     to: "/settings/devices",

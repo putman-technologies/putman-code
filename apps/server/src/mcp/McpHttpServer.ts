@@ -40,6 +40,7 @@ import * as SessionStore from "../auth/SessionStore.ts";
 import * as ServerConfig from "../config.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as ComputerControl from "../computer/ComputerControl.ts";
+import * as CloudComputer from "../computer/cloud/CloudComputer.ts";
 import * as DeviceService from "../device/DeviceService.ts";
 import * as HtmlRender from "../htmlRender/HtmlRender.ts";
 import * as MilestoneEvents from "../milestones/MilestoneEvents.ts";
@@ -1064,6 +1065,7 @@ const registerComputerTool = Effect.fn("McpHttpServer.registerComputerTool")(fun
   tool: typeof ComputerScreenshotTool | typeof ComputerActTool,
 ) {
   const computer = yield* ComputerControl.ComputerControl;
+  const cloudComputer = yield* CloudComputer.CloudComputer;
   const threads = yield* ThreadManagementService.ThreadManagementService;
   const built = yield* decodeAsAdvertised(ComputerToolkit);
   yield* registerImageTool(
@@ -1075,6 +1077,7 @@ const registerComputerTool = Effect.fn("McpHttpServer.registerComputerTool")(fun
     (effect) =>
       effect.pipe(
         Effect.provideService(ComputerControl.ComputerControl, computer),
+        Effect.provideService(CloudComputer.CloudComputer, cloudComputer),
         Effect.provideService(ThreadManagementService.ThreadManagementService, threads),
       ),
     tool.name === ComputerActTool.name ? "act" : "screenshot",

@@ -6,6 +6,7 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
+import * as CloudComputer from "../../../computer/cloud/CloudComputer.ts";
 import * as ComputerControl from "../../../computer/ComputerControl.ts";
 import * as CommandReceiptStore from "../../../orchestration-v2/CommandReceiptStore.ts";
 import * as ProjectionStore from "../../../orchestration-v2/ProjectionStore.ts";
@@ -29,13 +30,22 @@ const screen = {
   frontmostApp: "Finder",
 };
 
-// The Mac's screen is the only stand-in; access is checked by the real orchestration layers.
-const layerScreen = Layer.succeed(
-  ComputerControl.ComputerControl,
-  ComputerControl.ComputerControl.of({
-    screenshot: Effect.succeed(screen),
-    act: () => Effect.succeed(screen),
-  }),
+// The screens are the only stand-ins; access is checked by the real orchestration layers.
+const layerScreen = Layer.merge(
+  Layer.succeed(
+    ComputerControl.ComputerControl,
+    ComputerControl.ComputerControl.of({
+      screenshot: () => Effect.succeed(screen),
+      act: () => Effect.succeed(screen),
+    }),
+  ),
+  Layer.succeed(
+    CloudComputer.CloudComputer,
+    CloudComputer.CloudComputer.of({
+      screenshot: Effect.succeed(screen),
+      act: () => Effect.succeed(screen),
+    }),
+  ),
 );
 const layerDatabase = SqlitePersistence.layerMemory;
 const layerThreads = ThreadManagementService.layer.pipe(

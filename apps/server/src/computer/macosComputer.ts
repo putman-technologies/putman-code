@@ -390,6 +390,8 @@ export const planAction = (
         ]);
       });
     }
+    case "open":
+      return Result.fail("open is not an input action.");
   }
 };
 
@@ -440,11 +442,21 @@ for (const ev of ${JSON.stringify(events)}) {
 }
 'ok';`;
 
-const typeScript = (steps: ReadonlyArray<TypeStep>) => `ObjC.import('Foundation');
+/** Types the steps for the front app, or with `pid` posts them to that process alone. */
+export const typeScript = (
+  steps: ReadonlyArray<TypeStep>,
+  pid?: number,
+) => `ObjC.import('Foundation');
 ObjC.bindFunction('CGEventCreateKeyboardEvent', ['void *', ['void *', 'unsigned short', 'bool']]);
 ObjC.bindFunction('CGEventKeyboardSetUnicodeString', ['void', ['void *', 'unsigned long', 'void *']]);
 ObjC.bindFunction('CGEventSetFlags', ['void', ['void *', 'unsigned long long']]);
-ObjC.bindFunction('CGEventPost', ['void', ['unsigned int', 'void *']]);
+${
+  pid === undefined
+    ? `ObjC.bindFunction('CGEventPost', ['void', ['unsigned int', 'void *']]);
+function post(event) { $.CGEventPost(0, event); }`
+    : `ObjC.bindFunction('CGEventPostToPid', ['void', ['int', 'void *']]);
+function post(event) { $.CGEventPostToPid(${JSON.stringify(pid)}, event); }`
+}
 function press(code, text) {
   for (const down of [true, false]) {
     const event = $.CGEventCreateKeyboardEvent(null, code, down);
@@ -452,7 +464,7 @@ function press(code, text) {
     if (text !== undefined) {
       $.CGEventKeyboardSetUnicodeString(event, text.length, $(text).dataUsingEncoding($.NSUTF16LittleEndianStringEncoding).bytes);
     }
-    $.CGEventPost(0, event);
+    post(event);
   }
 }
 for (const step of ${JSON.stringify(steps)}) {

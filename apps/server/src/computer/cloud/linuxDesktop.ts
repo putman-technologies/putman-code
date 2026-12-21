@@ -1,0 +1,276 @@
+import { type ComputerAction, COMPUTER_TYPE_TEXT_MAX_LENGTH } from "@t3tools/contracts";
+import * as Result from "effect/Result";
+
+/**
+ * Input and screenshots on the cloud computer's Linux desktop (X display :1), as shell run
+ * through the machine's exec API. Every value placed in a script comes from a fixed table or is a
+ * finite number; typed text and addresses travel on stdin, never in the script.
+ */
+
+export interface ScreenSize {
+  readonly width: number;
+  readonly height: number;
+}
+
+/** The desktop size PutmanCode starts, close to what computer-use models are trained on. */
+export const CLOUD_SCREEN: ScreenSize = { width: 1280, height: 800 };
+
+export interface DesktopCommand {
+  readonly script: string;
+  readonly stdin?: string;
+}
+
+// The Linux habit for shortcuts is ctrl; agents raised on the Mac tools send cmd.
+const MODIFIERS: Record<string, string> = {
+  cmd: "ctrl",
+  command: "ctrl",
+  meta: "ctrl",
+  ctrl: "ctrl",
+  control: "ctrl",
+  super: "super",
+  shift: "shift",
+  alt: "alt",
+  option: "alt",
+  opt: "alt",
+};
+
+const NAMED_KEYS: Record<string, string> = {
+  return: "Return",
+  enter: "Return",
+  tab: "Tab",
+  space: "space",
+  delete: "BackSpace",
+  backspace: "BackSpace",
+  forwarddelete: "Delete",
+  escape: "Escape",
+  esc: "Escape",
+  home: "Home",
+  end: "End",
+  pageup: "Prior",
+  pagedown: "Next",
+  left: "Left",
+  right: "Right",
+  up: "Up",
+  down: "Down",
+  arrowleft: "Left",
+  arrowright: "Right",
+  arrowup: "Up",
+  arrowdown: "Down",
+  "=": "equal",
+  "-": "minus",
+  "]": "bracketright",
+  "[": "bracketleft",
+  "'": "apostrophe",
+  ";": "semicolon",
+  "\\": "backslash",
+  ",": "comma",
+  "/": "slash",
+  ".": "period",
+  "`": "grave",
+};
+
+/** A combo such as cmd+shift+t as an xdotool keysym chord, such as ctrl+shift+t. */
+export const xKeyCombo = (keys: string): Result.Result<string, string> => {
+  const parts = keys.trim() === "+" ? ["+"] : keys.trim().split("+");
+  if (parts.some((part) => part.trim() === "")) {
+    return Result.fail(`"${keys}" is not a key combo. Write it like ctrl+shift+t.`);
+  }
+  const chord: string[] = [];
+  for (const [index, raw] of parts.entries()) {
+    const part = raw.trim();
+    const name = part.length === 1 ? part.toLowerCase() : part.toLowerCase().replace(/[\s_-]/g, "");
+    const last = index === parts.length - 1;
+    const modifier = MODIFIERS[name];
+    if (modifier !== undefined) {
+      if (!chord.includes(modifier)) chord.push(modifier);
+      continue;
+    }
+    if (!last) {
+      return Result.fail(
+        `"${part}" in "${keys}" is not a modifier. Use ctrl, shift, alt or super.`,
+      );
+    }
+    const function_ = /^f([1-9]|1\d|2[0-4])$/.exec(name);
+    const key =
+      NAMED_KEYS[name] ??
+      (function_ ? `F${function_[1]}` : /^[a-z0-9]$/.test(name) ? name : undefined);
+    if (key === undefined) {
+      return Result.fail(
+        `Unknown key "${part}". Use return, escape, tab, space, delete, forwarddelete, up, down, left, right, home, end, pageup, pagedown, f1 to f24, or one US keyboard character. Use the type action for text.`,
+      );
+    }
+    chord.push(key);
+  }
+  return Result.succeed(chord.join("+"));
+};
+
+const BUTTONS = { left: 1, middle: 2, right: 3 } as const;
+const MAX_SCROLL_LINES = 100;
+const DRAG_STEPS = 12;
+
+/** Where the screenshot was taken, and the window in front. Printed before the image. */
+const REPORT = [
+  "printf 'WINDOW:%s\\n' \"$(xdotool getactivewindow getwindowname 2>/dev/null | head -c 300 | tr -d '\\n')\"",
+  "printf 'SIZE:%s\\n' \"$(xdotool getdisplaygeometry 2>/dev/null)\"",
+  'f="$(mktemp --suffix=.jpg)"',
+  'scrot -o -q 70 "$f" && base64 -w0 "$f"',
+  'status=$?; rm -f "$f"; exit "$status"',
+].join("\n");
+
+/** Lets a click's menu or page change draw before the screenshot, as on the Mac. */
+const SETTLE = "sleep 0.5";
+
+export const screenshotCommand: DesktopCommand = { script: REPORT };
+
+const holdKeys = (modifiers: ReadonlyArray<string>) =>
+  modifiers.length === 0 ? "" : ` keydown ${modifiers.join(" ")}`;
+const releaseKeys = (modifiers: ReadonlyArray<string>) =>
+  modifiers.length === 0 ? "" : ` keyup ${modifiers.toReversed().join(" ")}`;
+
+const modifierKeys = (modifiers: ComputerAction["modifiers"]) => [
+  ...new Set((modifiers ?? []).map((modifier) => MODIFIERS[modifier]!)),
+];
+
+const isWebAddress = (value: string) => {
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+};
+
+/** The script for one action followed by a screenshot. Pixels are screen pixels. */
+export const desktopActionCommand = (
+  action: ComputerAction,
+  screen: ScreenSize,
+): Result.Result<DesktopCommand, string> => {
+  const point = (
+    x: number | undefined,
+    y: number | undefined,
+    names: string,
+  ): Result.Result<string, string> => {
+    if (x === undefined || y === undefined) return Result.fail(`${action.action} needs ${names}.`);
+    if (x < 0 || y < 0 || x > screen.width || y > screen.height) {
+      return Result.fail(
+        `(${x}, ${y}) is outside the screenshot, which is ${screen.width}x${screen.height}. Take a new screenshot and use its pixels.`,
+      );
+    }
+    return Result.succeed(
+      `${Math.min(screen.width - 1, Math.round(x))} ${Math.min(screen.height - 1, Math.round(y))}`,
+    );
+  };
+  const then = (input: string, stdin?: string): Result.Result<DesktopCommand, string> =>
+    Result.succeed({
+      script: `${input}\n${SETTLE}\n${REPORT}`,
+      ...(stdin === undefined ? {} : { stdin }),
+    });
+
+  switch (action.action) {
+    case "move":
+      return Result.flatMap(point(action.x, action.y, "x and y"), (at) =>
+        then(`xdotool mousemove --sync ${at}`),
+      );
+    case "click": {
+      const clickCount = action.clickCount ?? 1;
+      if (!Number.isInteger(clickCount) || clickCount < 1 || clickCount > 3) {
+        return Result.fail("clickCount is 1, 2 or 3.");
+      }
+      const modifiers = modifierKeys(action.modifiers);
+      const button = BUTTONS[action.button ?? "left"];
+      return Result.flatMap(point(action.x, action.y, "x and y"), (at) =>
+        then(
+          `xdotool mousemove --sync ${at}${holdKeys(modifiers)} click --repeat ${clickCount} --delay 80 ${button}${releaseKeys(modifiers)}`,
+        ),
+      );
+    }
+    case "drag": {
+      const modifiers = modifierKeys(action.modifiers);
+      return Result.flatMap(point(action.x, action.y, "x and y"), (from) =>
+        Result.flatMap(point(action.toX, action.toY, "toX and toY"), () => {
+          const [x0, y0] = from.split(" ").map(Number) as [number, number];
+          const x1 = Math.min(screen.width - 1, Math.round(action.toX!));
+          const y1 = Math.min(screen.height - 1, Math.round(action.toY!));
+          const path = Array.from({ length: DRAG_STEPS }, (_, index) => {
+            const step = index + 1;
+            return `mousemove ${Math.round(x0 + ((x1 - x0) * step) / DRAG_STEPS)} ${Math.round(y0 + ((y1 - y0) * step) / DRAG_STEPS)} sleep 0.01`;
+          }).join(" ");
+          return then(
+            `xdotool mousemove --sync ${from}${holdKeys(modifiers)} mousedown 1 sleep 0.05 ${path} mouseup 1${releaseKeys(modifiers)}`,
+          );
+        }),
+      );
+    }
+    case "scroll": {
+      const clamp = (value: number | undefined) =>
+        Math.max(-MAX_SCROLL_LINES, Math.min(MAX_SCROLL_LINES, Math.round(value ?? 0)));
+      const lines = clamp(action.deltaY);
+      const columns = clamp(action.deltaX);
+      if (lines === 0 && columns === 0) {
+        return Result.fail("scroll needs deltaY or deltaX of at least one line.");
+      }
+      // X buttons 4 to 7 scroll up, down, left and right.
+      const wheel = [
+        lines === 0 ? "" : ` click --repeat ${Math.abs(lines)} --delay 20 ${lines > 0 ? 5 : 4}`,
+        columns === 0
+          ? ""
+          : ` click --repeat ${Math.abs(columns)} --delay 20 ${columns > 0 ? 7 : 6}`,
+      ].join("");
+      if (action.x === undefined && action.y === undefined) return then(`xdotool${wheel}`);
+      return Result.flatMap(point(action.x, action.y, "both x and y, or neither"), (at) =>
+        then(`xdotool mousemove --sync ${at}${wheel}`),
+      );
+    }
+    case "type": {
+      const text = action.text ?? "";
+      if (text === "") return Result.fail("type needs text.");
+      if (text.length > COMPUTER_TYPE_TEXT_MAX_LENGTH) {
+        return Result.fail(
+          `type takes at most ${COMPUTER_TYPE_TEXT_MAX_LENGTH} characters at once. Split the text.`,
+        );
+      }
+      return then("xdotool type --delay 8 --file -", text.replaceAll("\r\n", "\n"));
+    }
+    case "key": {
+      if (action.keys === undefined) return Result.fail("key needs keys, such as ctrl+c.");
+      return Result.flatMap(xKeyCombo(action.keys), (chord) =>
+        then(`xdotool key --clearmodifiers ${chord}`),
+      );
+    }
+    case "open": {
+      const url = action.url?.trim() ?? "";
+      if (!isWebAddress(url)) {
+        return Result.fail("open on the cloud computer needs url, an http or https address.");
+      }
+      // Waits for the page to start drawing before the screenshot.
+      return then(
+        'IFS= read -r url; setsid -f xdg-open "$url" >/dev/null 2>&1 </dev/null; sleep 2',
+        `${url}\n`,
+      );
+    }
+  }
+};
+
+export interface DesktopReport {
+  readonly window: string | undefined;
+  readonly size: ScreenSize | undefined;
+  readonly jpegBase64: string;
+}
+
+/** Reads what `REPORT` prints: the window and size lines, then the image. */
+export const parseDesktopReport = (stdout: string): Result.Result<DesktopReport, string> => {
+  const lines = stdout.trimEnd().split("\n");
+  const image = lines.at(-1)?.trim() ?? "";
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(image) || image.length < 100) {
+    return Result.fail("The cloud computer sent no screenshot.");
+  }
+  const field = (name: string) =>
+    lines.find((line) => line.startsWith(`${name}:`))?.slice(name.length + 1);
+  const window = field("WINDOW")?.trim();
+  const geometry = /^(\d+) (\d+)$/.exec(field("SIZE")?.trim() ?? "");
+  return Result.succeed({
+    window: window === undefined || window === "" ? undefined : window,
+    size: geometry ? { width: Number(geometry[1]), height: Number(geometry[2]) } : undefined,
+    jpegBase64: image,
+  });
+};
