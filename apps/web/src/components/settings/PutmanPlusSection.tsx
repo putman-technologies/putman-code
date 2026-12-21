@@ -12,8 +12,10 @@ import {
   usePutmanPlusStatus,
 } from "../../account/putmanPlus";
 import { useLocalServerReachable } from "../../account/putmanPlusServerLogins";
+import { useClientSettings } from "../../hooks/useSettings";
 import { useEnvironments } from "../../state/environments";
 import { PutmanPlusChats } from "./PutmanPlusChats";
+import { PutmanPlusDisplayName } from "./PutmanPlusDisplayName";
 import {
   AlertDialog,
   AlertDialogClose,
@@ -616,6 +618,7 @@ function SignedIn({
 }) {
   const gt = useGT();
   const status = usePutmanPlusStatus();
+  const displayName = useClientSettings((settings) => settings.accountDisplayName);
   const [changing, setChanging] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState("");
@@ -640,6 +643,8 @@ function SignedIn({
       <p role="status" className="text-sm text-muted-foreground">
         {label}
       </p>
+      {/* A name synced from another device replaces the field's text. */}
+      <PutmanPlusDisplayName key={displayName} saved={displayName} />
       <div className="flex flex-wrap gap-2">
         <Button size="sm" onClick={() => act(() => putmanPlus().sync())}>
           {gt`Sync now`}

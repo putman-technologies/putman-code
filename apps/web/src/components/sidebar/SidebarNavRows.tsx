@@ -1,13 +1,5 @@
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import {
-  BrainIcon,
-  ChartColumnIcon,
-  MessageCircleIcon,
-  PanelsTopLeftIcon,
-  ServerIcon,
-  SquarePenIcon,
-  type LucideIcon,
-} from "lucide-react";
+import { ChartColumnIcon, MessageCircleIcon, SquarePenIcon, type LucideIcon } from "lucide-react";
 import { useGT } from "gt-react";
 import type { ComponentProps, MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import { isElectron } from "../../env";
@@ -44,60 +36,46 @@ function NavRow({
 }
 
 /**
- * PutmanCode's labeled sidebar navigation: new thread, then the workspace pages that used to sit
- * in an icon rail beside the sidebar, and Usage from the old header icons.
+ * PutmanCode's labeled sidebar navigation: new thread, Usage, the projects without active chats,
+ * and Lyd in the desktop app. Server Status lives in the workspace card's menu at the top.
  */
 export function SidebarNavRows({
   onNewThread,
   newThreadDisabled,
   newThreadShortcutLabel,
   newThreadTooltip,
+  projectsRow,
 }: {
   onNewThread: (event: ReactMouseEvent) => void;
   newThreadDisabled: boolean;
   newThreadShortcutLabel: string | null | undefined;
   newThreadTooltip: ReactNode | null;
+  /** Sits above Lyd, as the user asked. */
+  projectsRow?: ReactNode;
 }) {
   const gt = useGT();
   const navigate = useNavigate();
   const { isMobile, setOpenMobile } = useSidebar();
   const path = useLocation({ select: (loc) => loc.pathname });
-  const linearIssues = useLocation({
-    select: (loc) => loc.pathname === "/issues" && loc.search.host === "linear.app",
-  });
   function follow(action: () => void) {
     if (isMobile) setOpenMobile(false);
     action();
   }
-  const pages = [
-    {
-      label: gt`Tasks`,
-      icon: PanelsTopLeftIcon,
-      active: path === "/tasks" || (!isElectron && linearIssues),
-      to: "/tasks",
-    },
-    {
-      label: gt`Second Brain`,
-      icon: BrainIcon,
-      active: path === "/second-brain",
-      to: "/second-brain",
-    },
-    {
-      label: gt`Usage`,
-      icon: ChartColumnIcon,
-      active: path === "/usage",
-      to: "/usage",
-    },
-    {
-      label: gt`Server Status`,
-      icon: ServerIcon,
-      active: path === "/server-status",
-      to: "/server-status",
-    },
-    ...(isElectron
-      ? [{ label: gt`Lyd`, icon: MessageCircleIcon, active: path === "/lyd", to: "/lyd" }]
-      : []),
-  ] as const;
+  const pageRow = (page: {
+    label: string;
+    icon: LucideIcon;
+    active: boolean;
+    to: "/usage" | "/lyd";
+  }) => (
+    <SidebarMenuItem key={page.to}>
+      <NavRow
+        icon={page.icon}
+        label={page.label}
+        active={page.active}
+        onClick={() => follow(() => void navigate({ to: page.to }))}
+      />
+    </SidebarMenuItem>
+  );
   const newThreadRow = (
     <NavRow
       icon={SquarePenIcon}
@@ -117,16 +95,21 @@ export function SidebarNavRows({
             newThreadRow
           )}
         </SidebarMenuItem>
-        {pages.map(({ label, icon, active, to }) => (
-          <SidebarMenuItem key={to}>
-            <NavRow
-              icon={icon}
-              label={label}
-              active={active}
-              onClick={() => follow(() => void navigate({ to }))}
-            />
-          </SidebarMenuItem>
-        ))}
+        {pageRow({
+          label: gt`Usage`,
+          icon: ChartColumnIcon,
+          active: path === "/usage",
+          to: "/usage",
+        })}
+        {projectsRow ? <SidebarMenuItem>{projectsRow}</SidebarMenuItem> : null}
+        {isElectron
+          ? pageRow({
+              label: gt`Lyd`,
+              icon: MessageCircleIcon,
+              active: path === "/lyd",
+              to: "/lyd",
+            })
+          : null}
       </SidebarMenu>
     </nav>
   );

@@ -19271,6 +19271,7 @@
   "f1e1dc74eb233c16": "Tarif",
   "16fa938101ab7dd1": "Datei geändert",
   "921e608e5fef7ef6": "Fehler",
+  "e57c7148fbe70011": "Wird in der Seitenleiste statt deiner E-Mail angezeigt, auf jedem Gerät, auf dem du angemeldet bist.",
   "e257846815106d39": ["Gib den Code ein, den wir an ", ["email"], " gesendet haben."],
   "2e75c8312e9eead3": [
     "Falls ",
@@ -22470,6 +22471,7 @@
   "8ecce321b138f497": "Für 1 Stunde",
   "ade891d044b9530c": "Bis morgen",
   "04d2c341dbf608ed": "Navigation im Arbeitsbereich",
+  "883cb1fd1467ce6f": "Nutzung",
   "7737f15cc36390b8": ", braucht dich",
   "47b0ec14afc8d78e": ", fehlgeschlagen",
   "d65c42826207b5ea": ", fertig",
@@ -22485,6 +22487,8 @@
   "e9df6c76bbde84ee": "Factory-Chats ausblenden",
   "2a75a0477e58f02c": ["Projekte: ", ["projects"]],
   "a39800db88f2d5c6": ["Projekteinstellungen für ", ["project"]],
+  "2068d0ecf1965558": "Keine aktiven Chats",
+  "03dfb63687386731": "Jedes Projekt hat aktive Chats.",
   "e2d530b6975f1016": "Hinweis zum Anbieter-Update schließen",
   "3cef7762c22f5fb1": "Ausblenden, bis sich der Anbieterstatus ändert",
   "079c938b15263152": [
@@ -23214,7 +23218,6 @@
   "8751a5e7387b6e20": "Nutzungsmetrik",
   "5261e23d30fab800": "Limits aktualisieren",
   "956bbf714c7aa12a": "Nutzung aktualisieren",
-  "883cb1fd1467ce6f": "Nutzung",
   "d2da9b34a4ad54f6": "Verbinde eine Umgebung, um Limits zu sehen.",
   "7c77c69eb7aa0d05": "Verbinde eine Umgebung, um die Nutzung zu sehen.",
   "748868c96e771b99": "Wähle eine Umgebung, um Limits zu sehen.",

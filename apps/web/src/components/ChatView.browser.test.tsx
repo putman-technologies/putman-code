@@ -1194,7 +1194,7 @@ it("opens the worktree base picker on Send while VPS refs are pending and preser
   await expect.element(editor).toHaveTextContent("Review purchasing");
 });
 
-it("keeps Server Status in the workspace rail without the retired Orchestrator", async () => {
+it("opens Server Status from the workspace card without the retired Orchestrator", async () => {
   using _environment = installFakeEnvironment([]);
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
@@ -1215,7 +1215,12 @@ it("keeps Server Status in the workspace rail without the retired Orchestrator",
   await expect
     .element(page.getByRole("button", { name: "Orchestrator", exact: true }))
     .not.toBeInTheDocument();
-  await page.getByRole("button", { name: "Server Status", exact: true }).click();
+  // The sidebar has no Server Status row; the workspace card's menu holds it.
+  await expect
+    .element(page.getByRole("button", { name: "Server Status", exact: true }))
+    .not.toBeInTheDocument();
+  await page.getByRole("button", { name: "Environments", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Server Status" }).click();
   await expect.element(page.getByRole("heading", { name: "Server connections" })).toBeVisible();
   await expect.element(page.getByText(/CPU 25%/)).toBeVisible();
 });

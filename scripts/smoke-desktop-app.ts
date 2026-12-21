@@ -191,18 +191,35 @@ try {
         NodePath.join(NodePath.dirname(executable), "resources");
       const worker = NodePath.join(resources, "assistant", "worker.py");
       if (!NodeFS.statSync(worker).isFile()) throw new Error("Assistant worker missing");
-      step = "opening Second Brain from the sidebar";
-      await page.getByRole("button", { name: "Second Brain", exact: true }).click();
+      // The sidebar has no Tasks, Second Brain or Server Status rows; the workspace card's menu
+      // holds Server Status, and Linear links open Tasks. The pages stay, hidden.
+      step = "checking the sidebar rows";
+      const sidebarNav = page.getByRole("navigation", { name: "Workspace navigation" });
+      await sidebarNav.getByRole("button", { name: "New thread", exact: true }).waitFor();
+      // Projects without active chats sit behind this row, above Lyd.
+      await sidebarNav.getByRole("button", { name: "Projects", exact: true }).waitFor();
+      if (
+        await sidebarNav
+          .getByRole("button", { name: /^(Tasks|Second Brain|Server Status)$/ })
+          .count()
+      ) {
+        throw new Error("The sidebar still shows Tasks, Second Brain or Server Status");
+      }
+      const openPage = (path: string) =>
+        page.evaluate((hash) => {
+          window.location.hash = hash;
+        }, path);
+      step = "opening Second Brain";
+      await openPage("/second-brain");
       await page.getByRole("heading", { name: "Second Brain", exact: true }).waitFor();
       step = "opening a saved board and a task inside the workspace";
-      const tasks = page.getByRole("button", { name: "Tasks", exact: true });
       const board = "https://linear.app/example/view/release-check";
       webviewRequests = await serveWebviewRequests(endpoint, (url) =>
         new URL(url).pathname.includes("/issue/")
           ? "<title>Task details</title>"
           : '<title>Task board</title><a href="/example/issue/QA-1" target="_blank">QA-1</a>',
       );
-      await tasks.click();
+      await openPage("/tasks");
       await page.getByRole("textbox", { name: "Linear board URL" }).fill(board);
       await page.getByRole("button", { name: "Save and open" }).click();
       const waitForBoardTitle = (title: string) =>
@@ -222,7 +239,7 @@ try {
         );
       await waitForBoardTitle("Task details");
       await thread.click();
-      await tasks.click();
+      await openPage("/tasks");
       await waitForBoardTitle("Task board");
       step = "opening Lyd from the sidebar";
       await page.getByRole("button", { name: "Lyd", exact: true }).click();

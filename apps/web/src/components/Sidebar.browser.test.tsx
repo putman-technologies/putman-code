@@ -386,6 +386,56 @@ function threadShell(projectId: ProjectId, index: number): EnvironmentThreadShel
   });
 }
 
+// PutmanCode: the tree lists only projects with active chats; the Projects row holds the rest.
+describe("sidebar project tree", () => {
+  it("moves projects without active chats into the Projects row", async () => {
+    using stack = new DisposableStack();
+    const previousSettings = getClientSettings();
+    stack.defer(() => __setClientSettingsForTests(previousSettings));
+    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, boringSidebarEnabled: true });
+    const busy = project("Busy");
+    const quiet = project("Quiet");
+    const startThread = vi.fn().mockResolvedValue(null);
+    vi.mocked(useProjects).mockReturnValue([busy, quiet]);
+    vi.mocked(useQuietThreadShells).mockReturnValue([threadShell(busy.id, 0)]);
+    vi.mocked(useHandleNewThread).mockReturnValue({
+      activeDraftThread: null,
+      activeThread: null,
+      defaultProjectRef: null,
+      defaultProjectFallbackReady: true,
+      handleNewThread: startThread,
+      routeDraftId: null,
+      routeThreadRef: null,
+    });
+    stack.defer(() => {
+      vi.mocked(useProjects).mockReset();
+      vi.mocked(useQuietThreadShells).mockReset();
+      vi.mocked(useHandleNewThread).mockReset();
+    });
+
+    await using screen = await render(
+      <SidebarProvider>
+        <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+      </SidebarProvider>,
+    );
+    const folders = screen.getByTestId("sidebar-project-folder");
+    await expect.element(folders.getByText("Busy", { exact: true })).toBeVisible();
+    await expect.element(folders.getByText("Quiet", { exact: true })).not.toBeInTheDocument();
+    expect(folders.elements()).toHaveLength(1);
+
+    const workspace = screen.getByRole("navigation", { name: "Workspace navigation" });
+    await userEvent.click(workspace.getByRole("button", { name: "Projects", exact: true }));
+    await expect
+      .element(page.getByRole("menuitem", { name: "Busy", exact: true }))
+      .not.toBeInTheDocument();
+    await userEvent.click(page.getByRole("menuitem", { name: "Quiet", exact: true }));
+    expect(startThread).toHaveBeenCalledExactlyOnceWith({
+      environmentId: quiet.environmentId,
+      projectId: quiet.id,
+    });
+  });
+});
+
 describe("sidebar render isolation", () => {
   // regression: #33100 Cmd+J re-rendered every sidebar row, which took hundreds of ms with many threads
   it("does not re-render thread rows when a quick Mod shortcut opens and focuses the terminal", async () => {

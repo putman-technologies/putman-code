@@ -19286,6 +19286,7 @@
   "f1e1dc74eb233c16": "Forfait",
   "16fa938101ab7dd1": "Fichier modifié",
   "921e608e5fef7ef6": "Erreur",
+  "e57c7148fbe70011": "Affiché dans la barre latérale à la place de votre e-mail, sur chaque appareil où vous êtes connecté.",
   "e257846815106d39": ["Saisissez le code envoyé à ", ["email"], "."],
   "2e75c8312e9eead3": [
     "Si ",
@@ -22507,6 +22508,7 @@
   "8ecce321b138f497": "Pendant 1 heure",
   "ade891d044b9530c": "Jusqu’à demain",
   "04d2c341dbf608ed": "Navigation de l’espace de travail",
+  "883cb1fd1467ce6f": "Utilisation",
   "7737f15cc36390b8": ", a besoin de vous",
   "47b0ec14afc8d78e": ", en échec",
   "d65c42826207b5ea": ", terminé",
@@ -22522,6 +22524,8 @@
   "e9df6c76bbde84ee": "Masquer les discussions Factory",
   "2a75a0477e58f02c": ["Projets : ", ["projects"]],
   "a39800db88f2d5c6": ["Paramètres du projet ", ["project"]],
+  "2068d0ecf1965558": "Aucune discussion active",
+  "03dfb63687386731": "Chaque projet a des discussions actives.",
   "e2d530b6975f1016": "Ignorer l’avis de mise à jour du fournisseur",
   "3cef7762c22f5fb1": "Ignorer jusqu’au prochain changement de statut du fournisseur",
   "079c938b15263152": [
@@ -23246,7 +23250,6 @@
   "8751a5e7387b6e20": "Métrique d’utilisation",
   "5261e23d30fab800": "Actualiser les limites",
   "956bbf714c7aa12a": "Actualiser l’utilisation",
-  "883cb1fd1467ce6f": "Utilisation",
   "d2da9b34a4ad54f6": "Connectez un environnement pour voir les limites.",
   "7c77c69eb7aa0d05": "Connectez un environnement pour voir l’utilisation.",
   "748868c96e771b99": "Sélectionnez un environnement pour voir les limites.",

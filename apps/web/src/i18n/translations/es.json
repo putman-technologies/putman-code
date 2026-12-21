@@ -19199,6 +19199,7 @@
   "f1e1dc74eb233c16": "Plan",
   "16fa938101ab7dd1": "Archivo modificado",
   "921e608e5fef7ef6": "Error",
+  "e57c7148fbe70011": "Se muestra en la barra lateral en lugar de tu correo, en todos los dispositivos en los que inicies sesión.",
   "e257846815106d39": ["Introduce el código que enviamos a ", ["email"], "."],
   "2e75c8312e9eead3": [
     "Si ",
@@ -22390,6 +22391,7 @@
   "8ecce321b138f497": "Durante 1 hora",
   "ade891d044b9530c": "Hasta mañana",
   "04d2c341dbf608ed": "Navegación del espacio de trabajo",
+  "883cb1fd1467ce6f": "Uso",
   "7737f15cc36390b8": ", te necesita",
   "47b0ec14afc8d78e": ", con errores",
   "d65c42826207b5ea": ", terminado",
@@ -22405,6 +22407,8 @@
   "e9df6c76bbde84ee": "Ocultar chats de Factory",
   "2a75a0477e58f02c": ["Proyectos: ", ["projects"]],
   "a39800db88f2d5c6": ["Ajustes del proyecto ", ["project"]],
+  "2068d0ecf1965558": "Sin chats activos",
+  "03dfb63687386731": "Todos los proyectos tienen chats activos.",
   "e2d530b6975f1016": "Descartar aviso de actualización del proveedor",
   "3cef7762c22f5fb1": "Descartar hasta que cambie el estado del proveedor",
   "079c938b15263152": [
@@ -23134,7 +23138,6 @@
   "8751a5e7387b6e20": "Métrica de uso",
   "5261e23d30fab800": "Actualizar límites",
   "956bbf714c7aa12a": "Actualizar uso",
-  "883cb1fd1467ce6f": "Uso",
   "d2da9b34a4ad54f6": "Conecta un entorno para ver los límites.",
   "7c77c69eb7aa0d05": "Conecta un entorno para ver el uso.",
   "748868c96e771b99": "Selecciona un entorno para ver los límites.",

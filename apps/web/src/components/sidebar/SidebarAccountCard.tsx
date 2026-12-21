@@ -2,18 +2,10 @@ import { useNavigate } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 import { ChevronsUpDownIcon, UserRoundIcon } from "lucide-react";
 import { usePutmanPlusStatus } from "../../account/putmanPlus";
+import { useClientSettings } from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
 import { useSidebarMobile } from "../ui/sidebar";
-
-function initialsOf(email: string): string {
-  const name = email.split("@")[0] ?? "";
-  const parts = name.split(/[._+-]+/).filter((part) => part.length > 0);
-  const letters =
-    parts.length > 1
-      ? `${parts[0]![0]}${parts[1]![0]}`
-      : name.replace(/[^a-z0-9]/gi, "").slice(0, 2);
-  return letters.toUpperCase();
-}
+import { initialsOf } from "./accountInitials";
 
 /** PutmanCode: who is signed in to PutmanPlus, at the foot of the sidebar. It opens the account. */
 export function SidebarAccountCard() {
@@ -21,6 +13,7 @@ export function SidebarAccountCard() {
   const navigate = useNavigate();
   const { isMobile, setOpenMobile } = useSidebarMobile();
   const status = usePutmanPlusStatus();
+  const displayName = useClientSettings((settings) => settings.accountDisplayName.trim());
   const signedIn = status.state !== "signedOut";
   const detail = !signedIn
     ? gt`Sign in`
@@ -45,11 +38,11 @@ export function SidebarAccountCard() {
         aria-hidden
         className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/12 text-xs font-semibold tracking-wide text-primary ring-1 ring-inset ring-primary/20"
       >
-        {signedIn ? initialsOf(status.email) : <UserRoundIcon className="size-4" />}
+        {signedIn ? initialsOf(displayName, status.email) : <UserRoundIcon className="size-4" />}
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-sm font-medium text-sidebar-foreground">
-          {signedIn ? status.email : gt`Account`}
+          {signedIn ? displayName || status.email : gt`Account`}
         </span>
         <span
           className={cn(
