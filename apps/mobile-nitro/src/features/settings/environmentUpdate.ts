@@ -3,6 +3,7 @@ import {
   CLI_RELEASES_PAGE_URL,
   cliReleaseChannelOf,
   cliReleaseIndexPageUrl,
+  cliReleaseLatestPageCovers,
 } from "@t3tools/shared/cliRelease";
 import * as Effect from "effect/Effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
@@ -34,8 +35,7 @@ const get = (url: string, accept: string) =>
 const findEnvironmentUpdate = Effect.fn("NitroSettings.findEnvironmentUpdate")(function* (
   currentVersion: string,
 ) {
-  const stable = cliReleaseChannelOf(currentVersion) === "stable";
-  const first = stable
+  const first = cliReleaseLatestPageCovers(currentVersion)
     ? [
         yield* get(`${CLI_RELEASES_PAGE_URL}/latest`, "application/json").pipe(
           Effect.flatMap(HttpClientResponse.schemaBodyJson(Release)),

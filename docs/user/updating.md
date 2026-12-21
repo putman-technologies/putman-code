@@ -29,6 +29,8 @@ Click the **Update** button at the bottom of the sidebar (web or desktop) to upd
 
 Each server checks npm/Homebrew/pnpm using its own local registry and proxy settings.
 
+`t3 update` and **Update server** download from [PutmanCode's releases](https://github.com/putman-technologies/putman-code/releases), which build servers for Linux (x64 and arm64). Set `T3CODE_RELEASE_BASE_URL` to use a mirror instead.
+
 ## Update providers
 
 Open **Settings → Providers** and click **Update now** on individual providers or **Update all** across connected environments. Running chats keep using their current CLI until they end; new sessions and model catalogs refresh automatically. (Provider update checks in **Settings → Maintenance** must be enabled to fetch model catalog updates.)

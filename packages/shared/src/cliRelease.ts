@@ -1,8 +1,15 @@
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-const CLI_RELEASE_REPOSITORY = "pingdotgg/t3code";
+/** Where `t3 update`, server self-updates and the apps' update checks find PutmanCode releases. */
+export const CLI_RELEASE_REPOSITORY = "putman-technologies/putman-code";
 export const CLI_RELEASES_PAGE_URL = `https://github.com/${CLI_RELEASE_REPOSITORY}/releases`;
+/**
+ * Upstream T3 Code's release downloads. PutmanCode publishes companions only for glibc Linux, so
+ * SSH hosts on macOS or musl Linux keep upstream's companion from here.
+ */
+export const UPSTREAM_CLI_RELEASE_BASE_URL =
+  "https://github.com/pingdotgg/t3code/releases/download";
 export const CLI_RELEASE_CHECKSUMS_FILE = "SHA256SUMS";
 export const CLI_RELEASE_BASE_URL_ENV = "T3CODE_RELEASE_BASE_URL";
 
@@ -94,6 +101,14 @@ export function crossesReleaseTrack(fromVersion: string, toVersion: string): boo
   const from = cliReleaseChannelOf(fromVersion);
   const to = cliReleaseChannelOf(toVersion);
   return from !== to && from !== "preview" && to !== "preview";
+}
+
+/**
+ * Whether GitHub's latest-release page can name `version`'s newest release. That page skips
+ * prereleases, so beta builds, like nightlies and previews, read the release feed instead.
+ */
+export function cliReleaseLatestPageCovers(version: string): boolean {
+  return cliReleaseChannelOf(version) === "stable" && !version.includes("-");
 }
 
 /** The desktop update track a build belongs to. Preview builds have no feed and read as Stable. */

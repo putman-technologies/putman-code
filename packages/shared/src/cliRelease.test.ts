@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { cliArchiveTarCommand, newestCliReleaseVersion, parseChecksums } from "./cliRelease.ts";
+import {
+  cliArchiveTarCommand,
+  cliReleaseAssetUrl,
+  cliReleaseIndexPageUrl,
+  cliReleaseLatestPageCovers,
+  newestCliReleaseVersion,
+  parseChecksums,
+} from "./cliRelease.ts";
 
 describe("cliRelease", () => {
   it("parses sha256sum output including binary-mode markers", () => {
@@ -41,5 +48,25 @@ describe("cliRelease", () => {
     expect(newestCliReleaseVersion(releases, "nightly")).toBe("1.2.4-nightly.20260912.7");
     expect(newestCliReleaseVersion(releases, "stable")).toBe("1.2.3");
     expect(newestCliReleaseVersion([{ tag_name: "v1.2.3" }], "preview")).toBeUndefined();
+  });
+
+  it("updates from PutmanCode's releases, where betas are the newest builds", () => {
+    expect(cliReleaseAssetUrl("1.0.0-beta.35", "SHA256SUMS")).toBe(
+      "https://github.com/putman-technologies/putman-code/releases/download/v1.0.0-beta.35/SHA256SUMS",
+    );
+    expect(cliReleaseIndexPageUrl(2)).toBe(
+      "https://api.github.com/repos/putman-technologies/putman-code/releases?per_page=100&page=2",
+    );
+    // Android builds share the release list but are not server releases.
+    expect(
+      newestCliReleaseVersion(
+        [{ tag_name: "android-v1.0.0-beta.18" }, { tag_name: "v1.0.0-beta.35" }],
+        "stable",
+      ),
+    ).toBe("1.0.0-beta.35");
+    // GitHub's latest-release page skips prereleases, so betas read the feed.
+    expect(cliReleaseLatestPageCovers("1.0.0")).toBe(true);
+    expect(cliReleaseLatestPageCovers("1.0.0-beta.34")).toBe(false);
+    expect(cliReleaseLatestPageCovers("1.0.0-nightly.20260101.1")).toBe(false);
   });
 });

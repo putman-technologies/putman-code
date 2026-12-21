@@ -8,7 +8,10 @@ import type {
   DesktopSshEnvironmentTarget,
 } from "@t3tools/contracts";
 import { waitForHttpReady as waitForHttpReadyShared } from "@t3tools/shared/httpReadiness";
-import { cliReleaseDownloadBaseUrl } from "@t3tools/shared/cliRelease";
+import {
+  cliReleaseDownloadBaseUrl,
+  UPSTREAM_CLI_RELEASE_BASE_URL,
+} from "@t3tools/shared/cliRelease";
 import { redactConfiguredUrl } from "@t3tools/shared/httpObservability";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import * as NetService from "@t3tools/shared/Net";
@@ -1276,10 +1279,11 @@ export function buildRemoteT3RunnerScript(input?: RemoteT3RunnerOptions): string
   if (linux && !EXACT_ARCHIVE_VERSION.test(linux.version)) {
     throw new SshInvalidArchiveVersionError({ archiveVersion: linux.version });
   }
-  const releaseBaseUrl = cliReleaseDownloadBaseUrl("", input?.releaseBaseUrl ?? undefined).replace(
-    /\/v$/u,
+  // Hosts the fork has no companion for keep upstream's unless a mirror is configured.
+  const releaseBaseUrl = cliReleaseDownloadBaseUrl(
     "",
-  );
+    input?.releaseBaseUrl?.trim() || UPSTREAM_CLI_RELEASE_BASE_URL,
+  ).replace(/\/v$/u, "");
   return stripTrailingNewlines(
     applyScriptPlaceholders(REMOTE_RUNNER_SCRIPT, {
       T3_NODE_SCRIPT_PATH: shellSingleQuote(nodeScriptPath),
