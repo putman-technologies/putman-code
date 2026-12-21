@@ -136,6 +136,8 @@ The repository must define these Actions secrets shared by relay deployments:
 - `PLANETSCALE_API_TOKEN`
 - `AXIOM_TOKEN`
 
+Set repository secrets in Infisical, not in GitHub; environment secrets aren't synced. See [Secrets and API keys](../../AGENTS.md#secrets-and-api-keys-infisical).
+
 The `production` GitHub environment must define these Actions variables:
 
 - `RELAY_API_ZONE_NAME`

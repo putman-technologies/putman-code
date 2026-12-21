@@ -75,6 +75,22 @@ See [00_development.md](docs/operations/00_development.md) for setup, ports, see
 - **Test data:** Always copy in (never symlink) and refresh `statev2.sqlite`, not `state.sqlite`. Bring `secrets` / `settings.json` only if the flow under test needs them.
 - **Extra checkouts:** Put `git worktree add` next to this worktree, not in `/tmp`, and remove it when done.
 
+## Secrets and API keys (Infisical)
+
+This repository's secrets and API keys live in Infisical (US cloud, [app.infisical.com](https://app.infisical.com), organization "Putman Technologies"), project **PutmanCode**, whose id is in `.infisical.json`. Environments are `dev` (local), `staging`, and `prod`. A synced folder copies each value to its destination.
+
+| Environment and folder       | Synced to                                           |
+| ---------------------------- | --------------------------------------------------- |
+| `prod` `/github-putman-code` | This repository's GitHub Actions repository secrets |
+
+- **Change keys in Infisical.** Add, change, or rotate a repository secret in that folder. Never use `gh secret set`, GitHub's secret settings, `wrangler secret put`, or the Cloudflare dashboard: a change made there is invisible in Infisical and is overwritten the next time the value changes in Infisical. A doc here that says to set or replace a GitHub repository secret means this folder.
+- **Values go live at once.** A value saved in a synced folder reaches GitHub within seconds, so paste carefully.
+- **Syncs never delete.** Removing a key from Infisical leaves it in GitHub; ask Austin to remove it there.
+- **Older secrets.** GitHub can't export values, so some secrets exist only in GitHub for now. When you replace one, save the new value in the folder.
+- **Repository secrets only.** GitHub environment secrets and EAS secrets aren't synced. Ask Austin before adding one, and ask him for any new folder or sync; don't create them yourself.
+- **Never commit** secrets, `.env`, or `.dev.vars` files.
+- **Local dev:** install the [Infisical CLI](https://infisical.com/docs/cli/overview), run `infisical login`, then `infisical run --env=dev -- vp run dev`. A gitignored `.env` keeps working.
+
 ## Verifying
 
 - Before you push, run `vp run check:changed`. **Do not run repo-wide checks** (`vp run -r test`) unless asked—CI owns the full suite.
