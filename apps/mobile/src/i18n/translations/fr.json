@@ -11978,6 +11978,7 @@
       ]
     }
   ],
+  "b7a6a8d6c37949f6": ["Déplacer ", ["name"], " vers une autre machine"],
   "da26d922c7e1895b": ["Forcer l’arrêt de ", ["name"]],
   "9d156464497ba55b": [
     "Il reste ",
@@ -13529,7 +13530,10 @@
   "c0a91279ab9b7a3e": "Envoyez-le à une personne. Il est à usage unique et expire dans 24 heures.",
   "356ec2ce33231586": "L'invité voit le fil comme vous, y compris les sorties des commandes et le raisonnement de l'agent. Chaque message qu'il envoie attend votre intervention.",
   "11bb30071c8d00e4": "Le lien est à usage unique et expire dans 24 heures.",
+  "49100847264e674a": "Ajouter le projet, arrêter et déplacer",
+  "04a9d614c5f42031": "Arrêter et déplacer",
   "f174b5d3c91658f9": "Le fil est déplacé avec sa conversation et son code, y compris les commits non poussés et les modifications non commitées. Cette copie passe en lecture seule.",
+  "8d116bf1c928be3a": "Le tour en cours s’arrête d’abord, puis le fil reprend là-bas où il s’était arrêté.",
   "a87c05459518cd4a": "Un message attend encore d’être envoyé depuis cet appareil. Envoyez-le ou supprimez-le d’abord.",
   "7fa8a4d836b4d075": "Cette machine n’a aucune machine associée. Associez-en une dans les Paramètres de l’app de bureau ou du web.",
   "195408eb265c7db4": "Fermer les fichiers",

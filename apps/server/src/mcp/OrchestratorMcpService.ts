@@ -161,6 +161,7 @@ import {
 import { WITHHELD, withoutWebhookUrlToken } from "../scheduledTasks/webhookUrlToken.ts";
 import * as SecretRequests from "../secrets/SecretRequests.ts";
 import * as PeerForwarding from "../peer/PeerForwarding.ts";
+import * as OverflowRouting from "../peer/OverflowRouting.ts";
 import * as RemoteDelegation from "../peer/RemoteDelegation.ts";
 
 const DEFAULT_SECRET_REQUEST_TIMEOUT_MS = 10 * 60 * 1_000;
@@ -1531,6 +1532,8 @@ const make = Effect.gen(function* () {
   const gitDriver = yield* GitVcsDriver.GitVcsDriver;
   const serverSettings = yield* ServerSettings.ServerSettingsService;
   const remoteDelegation = yield* RemoteDelegation.RemoteDelegation;
+  // Absent where no linked environment can take work, as in most tests.
+  const overflowRouting = yield* Effect.serviceOption(OverflowRouting.OverflowRouting);
 
   const requireProject = (projectId: ProjectId) =>
     projects.getById(projectId).pipe(
@@ -2546,6 +2549,90 @@ const make = Effect.gen(function* () {
       effect.pipe(Effect.timeoutOption(Duration.millis(timeoutMs)), Effect.map(Option.flatten)),
   );
 
+  /**
+   * Whether the parent's commit is already on its remote's default branch, as last fetched
+   * here. A task on another machine starts from that machine's fresh fetch of that branch, so
+   * only then does it see everything the parent's commit has.
+   */
+  const parentCommitIsPublished = Effect.fn("OrchestratorMcpService.parentCommitIsPublished")(
+    function* (parent: Pick<OrchestrationV2ThreadProjection, "thread">) {
+      if (yield* threadLaunch.isNonGitProject(parent.thread.projectId)) return false;
+      const { workspaceRoot } = yield* requireProject(parent.thread.projectId);
+      const head = yield* gitDriver.resolveCommit({
+        cwd: parent.thread.worktreePath ?? workspaceRoot,
+        revision: "HEAD",
+      });
+      const remoteName = yield* gitDriver.resolvePrimaryRemoteName(workspaceRoot);
+      const branch = yield* gitDriver.resolveDefaultBranchName(workspaceRoot, remoteName);
+      if (branch === null) return false;
+      const ancestor = yield* gitDriver.execute({
+        operation: "OrchestratorMcpService.parentCommitIsPublished",
+        cwd: workspaceRoot,
+        args: [
+          "merge-base",
+          "--is-ancestor",
+          head.commitSha,
+          `refs/remotes/${remoteName}/${branch}`,
+        ],
+        allowNonZeroExit: true,
+      });
+      return ancestor.exitCode === 0;
+    },
+    (effect) => effect.pipe(Effect.orElseSucceed(() => false)),
+  );
+
+  /**
+   * The linked environment a new task goes to instead of here, while this machine is busy:
+   * only a worktree task the caller left to run anywhere, with the parent's provider there and
+   * the parent's commit already published. Anything else, or any doubt, keeps it here.
+   */
+  const overflowTarget = Effect.fn("OrchestratorMcpService.overflowTarget")(function* (
+    scope: McpThreadInvocationScope,
+    parent: Pick<OrchestrationV2ThreadProjection, "thread">,
+    input: OrchestratorMcpDelegateTaskInput,
+  ) {
+    if (Option.isNone(overflowRouting)) return undefined;
+    const requested = input.target;
+    if (
+      input.isolation !== "worktree" ||
+      requested?.environmentId !== undefined ||
+      requested?.projectId !== undefined ||
+      requested?.providerInstanceId !== undefined
+    ) {
+      return undefined;
+    }
+    // A retry of a task already accepted here stays here.
+    if (
+      input.clientRequestId !== undefined &&
+      (yield* threadManagement.hasReceipt(
+        stableCommandId({
+          scope,
+          requestKey: input.clientRequestId,
+          operation: "delegate-task",
+        }),
+      ))
+    ) {
+      return undefined;
+    }
+    const picked = yield* overflowRouting.value.pickTarget;
+    if (Option.isNone(picked)) return undefined;
+    if (!(yield* parentCommitIsPublished(parent))) return undefined;
+    const inherited = parent.thread.modelSelection;
+    const inheritedDriver = (yield* loadProviders).find(
+      (provider) => provider.instanceId === inherited.instanceId,
+    )?.driver;
+    const driverKind = requested?.driverKind ?? inheritedDriver;
+    const model =
+      requested?.model ?? (driverKind === inheritedDriver ? inherited.model : undefined);
+    if (driverKind === undefined || model === undefined) return undefined;
+    return {
+      ...requested,
+      environmentId: picked.value.environmentId,
+      driverKind,
+      model,
+    };
+  });
+
   const refExists = (cwd: string, revision: string) =>
     gitDriver.resolveCommit({ cwd, revision }).pipe(
       Effect.as(true),
@@ -3268,6 +3355,40 @@ const make = Effect.gen(function* () {
           : readTask(scope, taskId, false, true);
       }
       const { scope, parent } = yield* loadThreadCaller(callerScope, "delegate_task");
+      // While this machine is busy, a task that can run anywhere starts on the linked machine
+      // Settings name. If that fails before anything can have started there, it runs here.
+      const overflow = yield* overflowTarget(scope, parent, input);
+      if (overflow !== undefined) {
+        const launchSent = yield* Ref.make(false);
+        const delegated = yield* remoteDelegation
+          .delegate(
+            scope,
+            { ...input, ...(title === undefined ? {} : { title }), target: overflow },
+            { provisionProject: true, launchSent },
+          )
+          .pipe(
+            Effect.asSome,
+            Effect.catch((error) =>
+              Ref.get(launchSent).pipe(
+                Effect.flatMap((sent) =>
+                  sent
+                    ? Effect.fail(error)
+                    : Effect.logWarning("A task meant for a linked environment runs here instead", {
+                        environmentId: overflow.environmentId,
+                        code: error.code,
+                        message: error.message,
+                      }).pipe(Effect.as(Option.none<{ readonly taskId: NodeId }>())),
+                ),
+              ),
+            ),
+          );
+        if (Option.isSome(delegated)) {
+          const { taskId } = delegated.value;
+          return yield* input.mode === "wait"
+            ? awaitTask(scope, taskId, taskId, input.timeoutMs)
+            : readTask(scope, taskId, false, true);
+        }
+      }
       if (
         input.target?.projectId !== undefined &&
         input.target.projectId !== parent.thread.projectId

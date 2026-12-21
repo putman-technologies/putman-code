@@ -1,4 +1,6 @@
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { threadRuntimeIsActive } from "@t3tools/client-runtime/state/models";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -17,6 +19,7 @@ import { AppText as Text } from "../../components/ui/AppText";
 import { ScreenContent } from "../../components/ui/ScreenContent";
 import { SheetHeader } from "../../components/ui/SheetHeader";
 import { scopedThreadKey } from "../../lib/scopedEntities";
+import { useQuietThreadShell } from "../../state/entities";
 import { NativeStackScreenOptions } from "../../native/StackHeader";
 import { useEnvironmentQuery } from "../../state/query";
 import { threadHandoffEnvironment } from "../../state/threadHandoff";
@@ -41,6 +44,10 @@ export function ThreadHandoffSheet({ route }: StaticScreenProps<HandoffTarget>) 
     threadHandoffEnvironment.options({ environmentId, input: { threadId } }),
   );
   const start = useAtomCommand(threadHandoffEnvironment.start, { reportFailure: false });
+  // A running turn is stopped first, and the thread picks up there where it left off.
+  const running = threadRuntimeIsActive(
+    useQuietThreadShell(scopeThreadRef(environmentId, threadId))?.runtime,
+  );
   const [picked, setPicked] = useState<EnvironmentId>();
   const [starting, setStarting] = useState<EnvironmentId | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -54,7 +61,12 @@ export function ThreadHandoffSheet({ route }: StaticScreenProps<HandoffTarget>) 
     setError(null);
     const result = await start({
       environmentId,
-      input: { threadId, environmentId: target, ...(projectId === undefined ? {} : { projectId }) },
+      input: {
+        threadId,
+        environmentId: target,
+        ...(projectId === undefined ? {} : { projectId }),
+        ...(running ? { stopTurn: true } : {}),
+      },
     });
     setStarting(null);
     if (result._tag === "Success") {
@@ -89,6 +101,12 @@ export function ThreadHandoffSheet({ route }: StaticScreenProps<HandoffTarget>) 
           The thread moves with its conversation and its code, including commits you have not pushed
           and uncommitted changes. This copy becomes read-only.
         </T>
+        {running ? (
+          <>
+            {" "}
+            <T>Its running turn stops first, then it picks up there where it left off.</T>
+          </>
+        ) : null}
       </Text>
       {outboxWaiting ? (
         <Text accessibilityRole="alert" className="pt-2 text-sm text-danger-foreground">
@@ -136,7 +154,15 @@ export function ThreadHandoffSheet({ route }: StaticScreenProps<HandoffTarget>) 
       {project.picker}
       {needsProject && picked !== undefined && (project.clone || project.projectId) ? (
         <Button
-          label={project.clone ? gt`Add project and move` : gt`Move`}
+          label={
+            project.clone
+              ? running
+                ? gt`Add project, stop and move`
+                : gt`Add project and move`
+              : running
+                ? gt`Stop and move`
+                : gt`Move`
+          }
           tone="primary"
           disabled={starting !== null || outboxWaiting}
           onPress={() => {

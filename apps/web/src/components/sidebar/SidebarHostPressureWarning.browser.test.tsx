@@ -13,6 +13,9 @@ const state = vi.hoisted(() => ({
   disconnected: new Set<string>(),
   presentationsAtom: Symbol("presentationsAtom"),
   hostPressureAtom: Symbol("hostPressureAtom"),
+  canMoveAtom: Symbol("canMoveAtom"),
+  canMove: false,
+  movedThreads: [] as Array<unknown>,
 }));
 vi.mock("../../state/presentation", () => ({
   environmentPresentations: { presentationsAtom: state.presentationsAtom },
@@ -34,6 +37,7 @@ vi.mock("@effect/atom-react", async (importOriginal) => {
       if (atom === state.hostPressureAtom) {
         return new Map([...state.configs].map(([id, config]) => [id, config.hostPressure]));
       }
+      if (atom === state.canMoveAtom) return state.canMove;
       return (actual.useAtomValue as (...args: ReadonlyArray<unknown>) => unknown)(atom, ...rest);
     },
   };
@@ -41,6 +45,10 @@ vi.mock("@effect/atom-react", async (importOriginal) => {
 vi.mock("../../state/entities", () => ({
   useServerConfigs: () => state.configs,
   useThreadShell: () => null,
+}));
+vi.mock("../../state/threadHandoff", () => ({
+  canMoveThreadsAtom: () => state.canMoveAtom,
+  openThreadHandoffDialog: (threadRef: unknown) => state.movedThreads.push(threadRef),
 }));
 vi.mock("../chat/useForceStopThread", () => ({
   useForceStopThread: () => ({
@@ -50,8 +58,14 @@ vi.mock("../chat/useForceStopThread", () => ({
   }),
 }));
 
-function setup(machines: Record<string, Partial<HostPressure>>, disconnected: string[] = []) {
+function setup(
+  machines: Record<string, Partial<HostPressure>>,
+  disconnected: string[] = [],
+  canMove = false,
+) {
   state.disconnected = new Set(disconnected);
+  state.canMove = canMove;
+  state.movedThreads = [];
   state.configs = new Map(
     Object.entries(machines).map(([label, pressure]) => [
       EnvironmentId.make(label),
@@ -91,6 +105,23 @@ describe("SidebarHostPressureWarning", () => {
       .element(page.getByRole("heading", { name: "cups is low on memory" }))
       .toBeVisible();
     await expect.element(page.getByRole("group", { name: "Dismiss notice" })).toBeVisible();
+  });
+
+  it("offers to move a heavy agent's thread to another machine where moving is allowed", async () => {
+    setup({ cups: { cpu: "severe" } }, [], true);
+    await using screen = await render(<SidebarProvider>{warning}</SidebarProvider>);
+    await screen.getByRole("button", { name: "cups is overloaded" }).click();
+    await page.getByRole("button", { name: "Move", exact: true }).click();
+    expect(state.movedThreads).toEqual([
+      { environmentId: EnvironmentId.make("cups"), threadId: ThreadId.make("cups-thread") },
+    ]);
+
+    setup({ cups: { cpu: "severe" } });
+    await screen.rerender(<SidebarProvider key="no-links">{warning}</SidebarProvider>);
+    await screen.getByRole("button", { name: "cups is overloaded" }).click();
+    await expect
+      .element(page.getByRole("button", { name: "Move", exact: true }))
+      .not.toBeInTheDocument();
   });
 
   it("stays hidden until the problem clears, then shows its return", async () => {

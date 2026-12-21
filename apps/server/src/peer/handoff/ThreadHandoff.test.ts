@@ -1518,6 +1518,58 @@ it.live(
     ).pipe(Effect.provide(layerTestHost)),
 );
 
+it.live("the user's stop-and-move stops the running turn, then moves the thread", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const { root, laptopRepo, boxRepo } = yield* makeRepos;
+      yield* git(boxRepo, ["remote", "remove", "origin"]);
+      const turns = yield* Ref.make<ReadonlyArray<CapturedTurn>>([]);
+      const b = yield* serveBox(boxRepo, path.join(root, "box-state"), turns);
+      const turnEnds = yield* Deferred.make<void>();
+      const a = yield* makeLaptop(laptopRepo, turns, Deferred.await(turnEnds));
+      yield* linkTo(a.links, b, "full-access");
+      yield* createThread(a, laptopRepo);
+      yield* a.orchestrator.dispatch({
+        type: "message.dispatch",
+        createdBy: "user",
+        creationSource: "web",
+        commandId: CommandId.make("command:send:stop-and-move"),
+        threadId,
+        messageId: MessageId.make("message:stop-and-move"),
+        text: "Run the whole suite.",
+        attachments: [],
+        dispatchMode: { type: "start_immediately" },
+      });
+      yield* until(a.orchestrator, threadId, (projection) =>
+        projection.runs.some((run) => run.status === "running"),
+      );
+      yield* a.handoff.start_();
+      const move = {
+        threadId,
+        environmentId: box.environmentId,
+        projectId: ProjectId.make("project:box"),
+      };
+
+      // Without asking for a stop, a running turn keeps the thread here.
+      const refused = yield* Effect.flip(a.handoff.start(move));
+      expect(refused.message).toContain("Stop it, then move it");
+
+      // It waits for the turn to end, unless the stop ended it at once, as it does here.
+      const moving = yield* a.handoff.start({ ...move, stopTurn: true });
+      expect(["pending", "departed"]).toContain(moving.state);
+      yield* until(
+        a.orchestrator,
+        threadId,
+        (projection) => projection.thread.handoff?.state === "departed",
+      );
+      const { runs } = yield* a.orchestrator.getThreadProjection(threadId);
+      expect(runs.map((run) => run.status)).toEqual(["interrupted"]);
+      yield* Deferred.succeed(turnEnds, undefined);
+    }),
+  ).pipe(Effect.provide(layerTestHost)),
+);
+
 it.live("a move accepted while startup recovery runs departs when its turn ends", () =>
   Effect.scoped(
     Effect.gen(function* () {

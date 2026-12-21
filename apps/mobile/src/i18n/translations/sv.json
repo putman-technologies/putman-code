@@ -11821,6 +11821,7 @@
       ]
     }
   ],
+  "b7a6a8d6c37949f6": ["Flytta ", ["name"], " till en annan dator"],
   "da26d922c7e1895b": ["Tvångsstoppa ", ["name"]],
   "9d156464497ba55b": [
     ["free"],
@@ -13352,7 +13353,10 @@
   "c0a91279ab9b7a3e": "Skicka den till en person. Länken kan användas en gång och går ut om 24 timmar.",
   "356ec2ce33231586": "Gästen ser tråden på samma sätt som du, inklusive kommandoutdata och agentens resonemang. Varje meddelande som gästen skickar väntar på att du hanterar det.",
   "11bb30071c8d00e4": "Länken kan användas en gång och går ut om 24 timmar.",
+  "49100847264e674a": "Lägg till projekt, stoppa och flytta",
+  "04a9d614c5f42031": "Stoppa och flytta",
   "f174b5d3c91658f9": "Tråden flyttas med sin konversation och sin kod, inklusive commits som du inte har pushat och ändringar som inte är committade. Den här kopian blir skrivskyddad.",
+  "8d116bf1c928be3a": "Den pågående turen stoppas först, sedan fortsätter tråden där den slutade.",
   "a87c05459518cd4a": "Ett meddelande väntar fortfarande på att skickas från den här enheten. Skicka eller ta bort det först.",
   "7fa8a4d836b4d075": "Den här datorn har inga länkade datorer. Länka en i Inställningar på datorn eller webben.",
   "195408eb265c7db4": "Stäng filer",

@@ -11966,6 +11966,7 @@
       ]
     }
   ],
+  "b7a6a8d6c37949f6": [["name"], " auf einen anderen Rechner verschieben"],
   "da26d922c7e1895b": ["Stopp für ", ["name"], " erzwingen"],
   "9d156464497ba55b": [
     "Noch ",
@@ -13533,7 +13534,10 @@
   "c0a91279ab9b7a3e": "Sende ihn an eine Person. Er kann einmal verwendet werden und läuft nach 24 Stunden ab.",
   "356ec2ce33231586": "Der Gast sieht den Thread genauso wie du, einschließlich Befehlsausgaben und der Überlegungen des Agenten. Jede Nachricht, die der Gast sendet, wartet auf dich.",
   "11bb30071c8d00e4": "Der Link kann einmal verwendet werden und läuft nach 24 Stunden ab.",
+  "49100847264e674a": "Projekt hinzufügen, stoppen und verschieben",
+  "04a9d614c5f42031": "Stoppen und verschieben",
   "f174b5d3c91658f9": "Der Thread zieht mit seiner Unterhaltung und seinem Code um, einschließlich nicht gepushter Commits und nicht committeter Änderungen. Diese Kopie wird schreibgeschützt.",
+  "8d116bf1c928be3a": "Der laufende Durchgang wird zuerst gestoppt, danach macht der Thread dort weiter, wo er aufgehört hat.",
   "a87c05459518cd4a": "Auf diesem Gerät wartet noch eine Nachricht auf den Versand. Sende oder verwirf sie zuerst.",
   "7fa8a4d836b4d075": "Dieser Rechner hat keine verknüpften Rechner. Verknüpfe einen in den Einstellungen der Desktop- oder Web-App.",
   "195408eb265c7db4": "Dateien schließen",

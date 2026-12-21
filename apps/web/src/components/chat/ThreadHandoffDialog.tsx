@@ -1,5 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { defaultHandoffTarget } from "@t3tools/client-runtime/state/peerLinks";
+import { threadRuntimeIsActive } from "@t3tools/client-runtime/state/models";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -10,6 +11,7 @@ import { T, useGT, Var } from "gt-react";
 import { useState } from "react";
 
 import { useOwnerWindow } from "~/lib/ownerWindow";
+import { useThreadShell } from "~/state/entities";
 import { useEnvironmentMachines } from "~/state/environments";
 import { useEnvironmentQuery } from "~/state/query";
 import { threadHandoffDialog, threadHandoffEnvironment } from "~/state/threadHandoff";
@@ -59,6 +61,8 @@ function ThreadHandoffDialog({
     }),
   );
   const start = useAtomCommand(threadHandoffEnvironment.start, { reportFailure: false });
+  // A running turn is stopped first, and the thread picks up there where it left off.
+  const running = threadRuntimeIsActive(useThreadShell(threadRef)?.runtime);
   const [picked, setPicked] = useState<EnvironmentId | null>(null);
   const options = targets.data?.options ?? [];
   const chosen = defaultHandoffTarget(options, picked);
@@ -81,6 +85,7 @@ function ThreadHandoffDialog({
         threadId: threadRef.threadId,
         environmentId: chosen.environmentId,
         ...(projectId === undefined ? {} : { projectId }),
+        ...(running ? { stopTurn: true } : {}),
       },
     }).then((result) => {
       if (result._tag !== "Failure" || isAtomCommandInterrupted(result)) return;
@@ -112,6 +117,12 @@ function ThreadHandoffDialog({
               The thread moves with its conversation and its code, including commits you have not
               pushed and uncommitted changes. This copy becomes read-only.
             </T>
+            {running ? (
+              <>
+                {" "}
+                <T>Its running turn stops first, then it picks up there where it left off.</T>
+              </>
+            ) : null}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
@@ -189,10 +200,16 @@ function ThreadHandoffDialog({
             }
           >
             {project.clone
-              ? gt`Add project and move`
+              ? running
+                ? gt`Add project, stop and move`
+                : gt`Add project and move`
               : chosen === undefined
-                ? gt`Move thread`
-                : gt`Move to ${{ machine: chosen.label }}`}
+                ? running
+                  ? gt`Stop and move thread`
+                  : gt`Move thread`
+                : running
+                  ? gt`Stop and move to ${{ machine: chosen.label }}`
+                  : gt`Move to ${{ machine: chosen.label }}`}
           </Button>
         </DialogFooter>
       </DialogPopup>

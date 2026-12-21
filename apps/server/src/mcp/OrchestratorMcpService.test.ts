@@ -10,6 +10,7 @@ import {
   MessageId,
   NodeId,
   ORCHESTRATOR_MCP_RUNNING_TASK_NEXT,
+  OrchestratorMcpFailure,
   type OrchestratorMcpCapabilitiesResult,
   type Project,
   OrchestratorMcpTarget,
@@ -72,6 +73,7 @@ import * as ProjectService from "../project/ProjectService.ts";
 import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as SecretRequests from "../secrets/SecretRequests.ts";
+import * as OverflowRouting from "../peer/OverflowRouting.ts";
 import * as RemoteDelegation from "../peer/RemoteDelegation.ts";
 import type { McpInvocationScope } from "./McpInvocationContext.ts";
 import { liveThreadShell } from "./McpToolAccess.testkit.ts";
@@ -2506,6 +2508,179 @@ describe("OrchestratorMcpService provider resolution", () => {
         ),
         Effect.scoped,
       ),
+  );
+
+  // docs/user/remote-access.md: while this machine is busy, a worktree task starts on the
+  // linked machine Settings name, which starts from its own fetch of the default branch.
+  it.live("sends a worktree task to the overflow machine only when nothing would be lost", () =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const git = yield* GitVcsDriver.GitVcsDriver;
+      const workspaceRoot = yield* fileSystem.realPath(
+        yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-mcp-overflow-" }),
+      );
+      const gitHere = (...args: ReadonlyArray<string>) =>
+        git.execute({ operation: "overflow-test", cwd: workspaceRoot, args });
+      for (const args of [
+        ["init", "-b", "main"],
+        ["config", "user.email", "overflow@example.test"],
+        ["config", "user.name", "Overflow"],
+        ["commit", "--allow-empty", "-m", "published"],
+        ["remote", "add", "origin", "https://example.invalid/acme/app.git"],
+        ["update-ref", "refs/remotes/origin/main", "HEAD"],
+        ["symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main"],
+      ]) {
+        yield* gitHere(...args);
+      }
+      const server1 = EnvironmentId.make("environment:server1");
+      const commands: Array<unknown> = [];
+      const sentThere: Array<{ readonly target: unknown; readonly provisionProject: unknown }> = [];
+      // How the linked machine answers: takes the task, refuses before starting anything, or
+      // loses the reply to a launch that may have started it.
+      let there: "takes" | "refuses" | "loses reply" = "takes";
+      const task = {
+        id: taskId,
+        threadId: parentThreadId,
+        origin: "app_owned",
+        childThreadId,
+        providerInstanceId: codexInstanceId,
+        model: "gpt-5.4",
+        status: "running",
+        result: null,
+      };
+      const dependencies = Layer.mergeAll(
+        Layer.mock(ThreadManagementService.ThreadManagementService)({
+          hasReceipt: () => Effect.succeed(false),
+          getThreadRecords: (threadId) =>
+            Effect.succeed(
+              threadId === parentThreadId
+                ? (() => {
+                    const parent = parentProjection(
+                      commands.length + sentThere.length > 0 ? [task] : [],
+                    );
+                    return {
+                      ...parent,
+                      thread: { ...parent.thread, worktreePath: null, branch: "main" },
+                    } as OrchestrationV2ThreadProjection;
+                  })()
+                : childProjection,
+            ),
+          dispatch: (command) =>
+            Effect.sync(() => {
+              commands.push(command);
+              return {
+                sequence: 1,
+                storedEvents: [{ event: { type: "subagent.updated", payload: task } }],
+              } as never;
+            }),
+        }),
+        ServerSettings.layerTest(),
+        providerRegistryLayer([
+          providerSnapshot({
+            instanceId: codexInstanceId,
+            driver: ProviderDriverKind.make("codex"),
+            model: "gpt-5.4",
+          }),
+        ]),
+        adapterRegistryLayer([codexInstanceId]),
+        Layer.mock(ProjectService.ProjectService)({
+          getById: () =>
+            Effect.succeedSome({ id: projectId, title: "parent", workspaceRoot } as never),
+        }),
+        Layer.mock(SecretRequests.SecretRequests)({}),
+        Layer.mock(RemoteDelegation.RemoteDelegation)({
+          delegate: (_scope, input, options) =>
+            Effect.gen(function* () {
+              if (there === "refuses") {
+                return yield* new OrchestratorMcpFailure({
+                  code: "invalid_request",
+                  message: "No project there has this repository.",
+                });
+              }
+              if (there === "loses reply") {
+                yield* Ref.set(options!.launchSent!, true);
+                return yield* new OrchestratorMcpFailure({
+                  code: "orchestration_error",
+                  message: "The connection dropped before its reply arrived.",
+                });
+              }
+              sentThere.push({ target: input.target, provisionProject: options?.provisionProject });
+              return { taskId };
+            }),
+        }),
+        Layer.succeed(
+          OverflowRouting.OverflowRouting,
+          OverflowRouting.OverflowRouting.of({
+            pickTarget: Effect.succeedSome({ environmentId: server1, label: "server1" }),
+          }),
+        ),
+        Layer.mock(ScheduledTaskService.ScheduledTaskService)({}),
+        Layer.mock(ThreadLaunchService.ThreadLaunchService)({
+          isNonGitProject: () => Effect.succeed(false),
+        }),
+        Layer.succeed(GitVcsDriver.GitVcsDriver, git),
+      );
+      yield* Effect.gen(function* () {
+        const service = yield* OrchestratorMcpService.OrchestratorMcpService;
+        const delegate = (clientRequestId: string, isolation?: "worktree") =>
+          service.delegateTask(scope, {
+            task: "Run the suite.",
+            ...(isolation === undefined ? {} : { isolation }),
+            mode: "async",
+            clientRequestId,
+          });
+
+        // Published: it goes there with the parent's provider and model, bringing the project.
+        yield* delegate("published", "worktree");
+        assert.deepEqual(sentThere, [
+          {
+            target: {
+              environmentId: server1,
+              driverKind: ProviderDriverKind.make("codex"),
+              model: "gpt-5.4",
+            },
+            provisionProject: true,
+          },
+        ]);
+        assert.lengthOf(commands, 0);
+
+        // A task in the parent's own checkout needs that checkout, so it stays.
+        yield* delegate("shared");
+        assert.lengthOf(commands, 1);
+
+        // A commit the other machine cannot fetch keeps the task here.
+        yield* gitHere("commit", "--allow-empty", "-m", "not pushed");
+        yield* delegate("unpublished", "worktree");
+        assert.lengthOf(commands, 2);
+
+        // Refused there before anything started: it runs here instead.
+        yield* gitHere("update-ref", "refs/remotes/origin/main", "HEAD");
+        there = "refuses";
+        yield* delegate("refused", "worktree");
+        assert.lengthOf(commands, 3);
+
+        // A launch that may have started there is never run here too.
+        there = "loses reply";
+        const lost = yield* delegate("lost", "worktree").pipe(Effect.flip);
+        assert.equal(lost.code, "orchestration_error");
+        assert.lengthOf(commands, 3);
+        assert.lengthOf(sentThere, 1);
+      }).pipe(Effect.provide(OrchestratorMcpService.layer.pipe(Layer.provide(dependencies))));
+    }).pipe(
+      Effect.provide(
+        Layer.mergeAll(
+          NodeServices.layer,
+          NodeCrypto.layer,
+          GitVcsDriver.layer.pipe(
+            Layer.provideMerge(
+              ServerConfig.layerTest(process.cwd(), { prefix: "t3-mcp-overflow-" }),
+            ),
+            Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+          ),
+        ),
+      ),
+      Effect.scoped,
+    ),
   );
 
   it.effect("driver-only delegation skips an instance the project turned off", () =>

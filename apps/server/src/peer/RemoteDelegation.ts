@@ -16,6 +16,7 @@ import {
   type ProjectId,
   type ProviderInstanceId,
   ProviderDriverKind,
+  type RepositoryIdentity,
   type RunId,
   type ThreadId,
 } from "@t3tools/contracts";
@@ -27,11 +28,15 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Ref from "effect/Ref";
 import * as Schedule from "effect/Schedule";
+import * as Semaphore from "effect/Semaphore";
 import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import * as Tool from "effect/ai/Tool";
 import { withExecutedModelNote } from "@t3tools/provider-core/server/subagentProjection";
+import { withoutRemoteUrlCredentials } from "@t3tools/shared/cloneUrl";
+import { normalizeProjectPathForComparison } from "@t3tools/shared/path";
 
 import type * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
 import { ProjectToolkit } from "../mcp/toolkits/project/tools.ts";
@@ -98,6 +103,18 @@ export class RemoteDelegation extends Context.Service<
         readonly target: NonNullable<OrchestratorMcpDelegateTaskInput["target"]> & {
           readonly environmentId: EnvironmentId;
         };
+      },
+      options?: {
+        /**
+         * A machine with no project for this repository clones it and registers it, instead
+         * of refusing. Overflow uses it: the user picked that machine to take work as it comes.
+         */
+        readonly provisionProject?: boolean;
+        /**
+         * Set once the task may have started there: the launch went out, whatever came back.
+         * Until then a caller may run the task elsewhere without running it twice.
+         */
+        readonly launchSent?: Ref.Ref<boolean>;
       },
     ) => Effect.Effect<{ readonly taskId: NodeId }, OrchestratorMcpFailure>;
     /**
@@ -171,6 +188,8 @@ const make = Effect.gen(function* () {
   );
   // Followers live as long as this service, so shutting down stops them.
   const followers = yield* Scope.Scope;
+  // Bringing a project to another machine is rare and slow; one at a time avoids two copies.
+  const provisioning = yield* Semaphore.make(1);
 
   // One follower runs per open task and holds what it read across a wait of
   // up to FOLLOW_WAIT_MS, so it reads its own task, never the parent's whole
@@ -181,30 +200,62 @@ const make = Effect.gen(function* () {
       .getThreadRecords(parentThreadId, ["subagents"], { subagentIds: [taskId] })
       .pipe(Effect.map(({ thread, subagents }) => ({ thread, task: subagents[0] })));
 
-  /** The peer's project with this thread's repository, or the one the caller named. */
-  const resolveRemoteProject = Effect.fn("RemoteDelegation.resolveRemoteProject")(function* (
+  /**
+   * Clones this project's repository there and registers it, for a machine that takes work
+   * as it comes. Only a project at its repository's root is brought over, and a folder already
+   * there is never adopted, so a taken name tries one other before giving up. Ignored files,
+   * such as `.env`, stay here.
+   */
+  const provisionRemoteProject = Effect.fn("RemoteDelegation.provisionRemoteProject")(function* (
     scope: ThreadScope,
     environmentId: EnvironmentId,
-    parentProjectId: ProjectId,
-    requested: ProjectId | undefined,
+    here: { readonly title: string; readonly workspaceRoot: string },
+    identity: RepositoryIdentity,
   ) {
-    if (requested !== undefined) return requested;
-    const here = yield* projects.getById(parentProjectId).pipe(
-      Effect.map(Option.getOrUndefined),
-      Effect.orElseSucceed(() => undefined),
-    );
-    // The project's own identity is a one-minute cache that reads blank when
-    // cold, so resolve it here, as the other side's t3_project_list does.
-    const key =
-      here === undefined
-        ? undefined
-        : (yield* repositoryIdentities.resolve(here.workspaceRoot))?.canonicalKey;
-    if (key === undefined) {
-      return yield* new OrchestratorMcpFailure({
-        code: "target_required",
-        message: "Pass target.projectId: this thread's project has no repository to match there.",
-      });
+    if (
+      identity.rootPath !== undefined &&
+      normalizeProjectPathForComparison(identity.rootPath) !==
+        normalizeProjectPathForComparison(here.workspaceRoot)
+    ) {
+      return undefined;
     }
+    const remoteUrl = withoutRemoteUrlCredentials(
+      identity.origin?.remoteUrl ?? identity.locator.remoteUrl,
+    );
+    const name = (identity.name ?? identity.canonicalKey.split("/").at(-1) ?? "project").replace(
+      /[^\w.-]+/g,
+      "-",
+    );
+    for (const folder of [name, `${name}-overflow`]) {
+      const cloned = yield* forwarding
+        .call(scope, ProjectToolkit.tools.t3_project_clone, environmentId, {
+          remoteUrl,
+          destinationPath: `~/.putman-code/projects/${folder}`,
+        })
+        .pipe(Effect.option);
+      if (Option.isNone(cloned)) continue;
+      const created = yield* forwarding.call(
+        scope,
+        ProjectToolkit.tools.t3_project_create,
+        environmentId,
+        { title: here.title, workspaceRoot: cloned.value.cwd },
+      );
+      yield* Effect.logInfo("Brought a project to a linked environment for overflow work", {
+        environmentId,
+        projectId: created.id,
+        workspaceRoot: cloned.value.cwd,
+      });
+      return created.id;
+    }
+    return undefined;
+  });
+
+  /** The peer's projects whose repository has this key. */
+  const projectsWithRepository = Effect.fn("RemoteDelegation.projectsWithRepository")(function* (
+    scope: ThreadScope,
+    environmentId: EnvironmentId,
+    key: string,
+  ) {
     const matches: Array<{ readonly id: ProjectId; readonly title: string }> = [];
     let cursor: number | null = 0;
     while (cursor !== null) {
@@ -218,7 +269,48 @@ const make = Effect.gen(function* () {
       );
       cursor = listed.nextCursor;
     }
+    return matches;
+  });
+
+  /** The peer's project with this thread's repository, or the one the caller named. */
+  const resolveRemoteProject = Effect.fn("RemoteDelegation.resolveRemoteProject")(function* (
+    scope: ThreadScope,
+    environmentId: EnvironmentId,
+    parentProjectId: ProjectId,
+    requested: ProjectId | undefined,
+    provision = false,
+  ) {
+    if (requested !== undefined) return requested;
+    const here = yield* projects.getById(parentProjectId).pipe(
+      Effect.map(Option.getOrUndefined),
+      Effect.orElseSucceed(() => undefined),
+    );
+    // The project's own identity is a one-minute cache that reads blank when
+    // cold, so resolve it here, as the other side's t3_project_list does.
+    const identity =
+      here === undefined ? null : yield* repositoryIdentities.resolve(here.workspaceRoot);
+    const key = identity?.canonicalKey;
+    if (here === undefined || identity === null || key === undefined) {
+      return yield* new OrchestratorMcpFailure({
+        code: "target_required",
+        message: "Pass target.projectId: this thread's project has no repository to match there.",
+      });
+    }
+    const matches = yield* projectsWithRepository(scope, environmentId, key);
     if (matches.length === 1) return matches[0]!.id;
+    if (matches.length === 0 && provision) {
+      // Tasks that overflow together bring the repository there once: the second finds the first's.
+      const provisioned = yield* provisioning.withPermit(
+        projectsWithRepository(scope, environmentId, key).pipe(
+          Effect.flatMap((again) =>
+            again.length === 0
+              ? provisionRemoteProject(scope, environmentId, here, identity)
+              : Effect.succeed(again.length === 1 ? again[0]!.id : undefined),
+          ),
+        ),
+      );
+      if (provisioned !== undefined) return provisioned;
+    }
     return yield* new OrchestratorMcpFailure({
       code: "invalid_request",
       message:
@@ -268,7 +360,7 @@ const make = Effect.gen(function* () {
   });
 
   const delegate: RemoteDelegation["Service"]["delegate"] = Effect.fn("RemoteDelegation.delegate")(
-    function* (scope, input) {
+    function* (scope, input, delegateOptions) {
       const parent = yield* threads.getThreadRecords(scope.thread.threadId, ["runs"]).pipe(
         Effect.mapError(
           () =>
@@ -352,6 +444,7 @@ const make = Effect.gen(function* () {
         target.environmentId,
         parent.thread.projectId,
         target.projectId,
+        delegateOptions?.provisionProject === true,
       );
       // One key for the launch there and the record here, so a retry finds both.
       // Both are scoped to the provider session, as every key a caller passes is:
@@ -359,6 +452,11 @@ const make = Effect.gen(function* () {
       const key = input.clientRequestId ?? (yield* random.uuidV4());
       const task = taskPrompt(input);
       const title = input.title ?? parent.thread.title;
+      // A refusal there started nothing; a lost reply may have.
+      const markLaunchSent =
+        delegateOptions?.launchSent === undefined
+          ? Effect.void
+          : Ref.set(delegateOptions.launchSent, true);
       const launched = yield* forwarding
         .call(scope, ProjectToolkit.tools.t3_thread_launch, target.environmentId, {
           projectId,
@@ -380,6 +478,10 @@ const make = Effect.gen(function* () {
           },
         })
         .pipe(
+          Effect.tap(() => markLaunchSent),
+          Effect.tapError((error) =>
+            error.code === "orchestration_error" ? markLaunchSent : Effect.void,
+          ),
           Effect.catchIf(
             (error) =>
               input.isolation === "worktree" &&

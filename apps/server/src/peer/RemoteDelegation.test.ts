@@ -112,6 +112,10 @@ interface BoxThread {
   readonly delegatedFrom: Ref.Ref<ThreadLaunch.ThreadLaunchInput["delegatedFrom"] | null>;
   /** The model and modes it was launched with. */
   readonly launchedWith: Ref.Ref<LaunchedWith | null>;
+  /** The project the launch named there. */
+  readonly launchedIn: Ref.Ref<ProjectId | null>;
+  /** What was brought there for overflow work: each clone, then each project registered. */
+  readonly provisioned: Ref.Ref<ReadonlyArray<string>>;
   /** The first message the thread there was launched with. */
   readonly message: Ref.Ref<string | null>;
   readonly status: Ref.Ref<OrchestrationV2Run["status"]>;
@@ -177,6 +181,8 @@ const makeBoxThread = Effect.gen(function* () {
     ),
     delegatedFrom: yield* Ref.make<ThreadLaunch.ThreadLaunchInput["delegatedFrom"] | null>(null),
     launchedWith: yield* Ref.make<LaunchedWith | null>(null),
+    launchedIn: yield* Ref.make<ProjectId | null>(null),
+    provisioned: yield* Ref.make<ReadonlyArray<string>>([]),
     message: yield* Ref.make<string | null>(null),
     status: yield* Ref.make<OrchestrationV2Run["status"]>("running"),
     reply: yield* Ref.make<string | null>("Working…"),
@@ -256,6 +262,8 @@ const continuationOf = (runId: RunId) => RunId.make(`${runId}:restarted`);
 
 const boxToolkitLayer = (thread: BoxThread) => {
   const runId = boxRunId;
+  // Projects registered there during the test, as overflow work brings them.
+  const createdProjects = new Map<ProjectId, Project>();
   const interrupts = new Set<string>();
   const shellOf = (threadId: ThreadId) =>
     Effect.gen(function* () {
@@ -630,6 +638,7 @@ const boxToolkitLayer = (thread: BoxThread) => {
           Ref.set(thread.launched, input.threadId!).pipe(
             Effect.andThen(Ref.set(thread.linkOrigin, input.linkOrigin ?? null)),
             Effect.andThen(Ref.set(thread.delegatedFrom, input.delegatedFrom ?? null)),
+            Effect.andThen(Ref.set(thread.launchedIn, input.projectId ?? null)),
             Effect.andThen(Ref.set(thread.message, input.initialMessage?.text ?? null)),
             Effect.andThen(
               Ref.set(thread.launchedWith, {
@@ -690,7 +699,17 @@ const boxToolkitLayer = (thread: BoxThread) => {
       Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({ namedProjectsRoot: "/p" }),
     ),
     Layer.provide(Layer.mock(GitVcsDriver.GitVcsDriver)({})),
-    Layer.provide(Layer.mock(SourceControlRepositoryService.SourceControlRepositoryService)({})),
+    Layer.provide(
+      Layer.mock(SourceControlRepositoryService.SourceControlRepositoryService)({
+        cloneRepository: (input) =>
+          Ref.update(thread.provisioned, (seen) => [
+            ...seen,
+            `clone ${input.remoteUrl} ${input.destinationPath}`,
+          ]).pipe(
+            Effect.as({ cwd: "/srv/tools", remoteUrl: input.remoteUrl ?? "", repository: null }),
+          ),
+      }),
+    ),
     Layer.provide(
       ServerConfig.layerTest(process.cwd(), { prefix: "t3-remote-delegation-box-" }).pipe(
         Layer.provide(NodeServices.layer),
@@ -715,7 +734,29 @@ const boxToolkitLayer = (thread: BoxThread) => {
     Layer.provide(
       Layer.mock(ProjectService.ProjectService)({
         getById: (id) =>
-          Effect.succeed(Option.fromNullishOr(boxProjects.find((project) => project.id === id))),
+          Effect.succeed(
+            Option.fromNullishOr(
+              boxProjects.find((project) => project.id === id) ?? createdProjects.get(id),
+            ),
+          ),
+        create: (input) => {
+          const project: Project = {
+            id: input.projectId,
+            title: input.title,
+            workspaceRoot: input.workspaceRoot,
+            repositoryIdentity: null,
+            defaultModelSelection: null,
+            scripts: [],
+            createdAt: "2026-12-21T00:00:00.000Z",
+            updatedAt: "2026-12-21T00:00:00.000Z",
+            deletedAt: null,
+          };
+          createdProjects.set(project.id, project);
+          return Ref.update(thread.provisioned, (seen) => [
+            ...seen,
+            `create ${input.title} ${input.workspaceRoot}`,
+          ]).pipe(Effect.as(project));
+        },
         // More than a page, so finding the project with this repository pages.
         listPage: ({ cursor, limit }) =>
           Effect.succeed({
@@ -784,6 +825,8 @@ const makeLaptop = (
   kept?: Context.Context<Layer.Success<ReturnType<typeof layerLinkingEnvironment>>>,
   /** Runs as each follow attempt here starts, on its follower's fiber. */
   beforeFollow: Effect.Effect<void, Orchestrator.OrchestratorV2Error> = Effect.void,
+  /** The repository of the parent's project. */
+  repository: RepositoryIdentity = { canonicalKey: "github.com/acme/app" } as RepositoryIdentity,
 ) =>
   Effect.gen(function* () {
     const linking = kept ?? (yield* layerLinkingEnvironment(laptop).pipe(Layer.build));
@@ -834,6 +877,7 @@ const makeLaptop = (
               // A cold enrichment cache: the project itself reports no identity yet.
               getById: () =>
                 Effect.succeedSome({
+                  title: "app",
                   workspaceRoot: "/home/me/app",
                   repositoryIdentity: null,
                 } as never),
@@ -841,12 +885,7 @@ const makeLaptop = (
           ),
           Layer.provide(
             Layer.mock(RepositoryIdentityResolver.RepositoryIdentityResolver)({
-              resolve: (cwd) =>
-                Effect.succeed(
-                  cwd === "/home/me/app"
-                    ? ({ canonicalKey: "github.com/acme/app" } as RepositoryIdentity)
-                    : null,
-                ),
+              resolve: (cwd) => Effect.succeed(cwd === "/home/me/app" ? repository : null),
             }),
           ),
         ),
@@ -1444,6 +1483,55 @@ it.effect("a task naming another driver there never runs its model on the parent
       expect((yield* Ref.get(thread.launchedWith))?.modelSelection.instanceId).toBe(
         boxClaude.instanceId,
       );
+    }),
+  ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+);
+
+it.effect("an overflow task brings its repository to a box without it, then runs there", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const thread = yield* makeBoxThread;
+      const b = yield* serveBox(thread);
+      const offers = yield* SubscriptionRef.make<
+        ReadonlyArray<ProviderContinuationRequests.ProviderContinuationRequest>
+      >([]);
+      const database = yield* SqlitePersistence.layerMemory.pipe(Layer.build);
+      const a = yield* makeLaptop(database, offers, undefined, Effect.void, {
+        canonicalKey: "github.com/acme/tools",
+        locator: {
+          source: "git-remote",
+          remoteName: "origin",
+          remoteUrl: "https://me:token@github.com/acme/tools.git",
+        },
+        name: "tools",
+      });
+      yield* linkTo(a.links, b, "full-access");
+      yield* seedParent(a);
+      const delegate = (provisionProject: boolean, key: string) =>
+        a.remote.delegate(
+          parentScope as McpInvocationContext.McpThreadInvocationScope,
+          {
+            task: "Run the suite on the box.",
+            target: { environmentId: box.environmentId },
+            clientRequestId: key,
+          },
+          { provisionProject },
+        );
+
+      // Asked for by name, a machine without the repository still refuses.
+      const refused = yield* Effect.flip(delegate(false, "named"));
+      expect(refused.message).toContain("No project there has this repository");
+      expect(yield* Ref.get(thread.provisioned)).toEqual([]);
+
+      // Overflow clones it there, without the login in its address, and registers it.
+      yield* delegate(true, "overflow");
+      expect(yield* Ref.get(thread.provisioned)).toEqual([
+        "clone https://github.com/acme/tools.git ~/.putman-code/projects/tools",
+        "create app /srv/tools",
+      ]);
+      const launchedIn = yield* Ref.get(thread.launchedIn);
+      expect(launchedIn).not.toBeNull();
+      expect(launchedIn).not.toBe(boxProject);
     }),
   ).pipe(Effect.provide(NodeHttpServer.layerTest)),
 );

@@ -1,4 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
+import { useNavigation } from "@react-navigation/native";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   canHideHostPressureUntilClear,
@@ -14,6 +15,7 @@ import {
   type HostPressureAgent,
   type HostPressureKind,
   type RunId,
+  type ThreadId,
   hostPressureRanking,
 } from "@t3tools/contracts";
 import { formatBytes } from "@t3tools/shared/formatBytes";
@@ -30,6 +32,7 @@ import { useQuietThreadShell, useServerConfigs } from "../../state/entities";
 import { orchestrationEnvironment } from "../../state/orchestration";
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
 import { environmentPresentations } from "../../state/presentation";
+import { useCanMoveThreads } from "../../state/threadHandoff";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { hostPressureAgentUsage } from "./hostPressureAgentUsage";
 
@@ -57,6 +60,7 @@ export function HostPressurePill(props: {
   readonly onCollapsedHeightChange: (height: number) => void;
 }) {
   const gt = useGT();
+  const navigation = useNavigation();
   const configs = useServerConfigs();
   const presentations = useAtomValue(environmentPresentations.presentationsAtom);
   const preferences = useAtomValue(mobilePreferencesAtom);
@@ -128,6 +132,13 @@ export function HostPressurePill(props: {
           setExpanded(false);
           props.onOpenThread(target);
         }}
+        onMoveThread={(target) => {
+          setExpanded(false);
+          navigation.navigate("ThreadHandoff", {
+            environmentId: target.environmentId as EnvironmentId,
+            threadId: target.threadId as ThreadId,
+          });
+        }}
       />
     </Toast>
   );
@@ -139,6 +150,7 @@ function Details(props: {
   readonly canHideUntilClear: boolean;
   readonly onHide: (choice: HostPressureHide) => void;
   readonly onOpenThread: OpenThread;
+  readonly onMoveThread: OpenThread;
 }) {
   const gt = useGT();
   const { height } = useWindowDimensions();
@@ -148,12 +160,17 @@ function Details(props: {
       {/* Several machines can outgrow the screen; the pill stays clear of the header. */}
       <ScrollView style={{ maxHeight: height * 0.45 }} contentContainerClassName="gap-3">
         {only === null ? (
-          <MachinesDetails strained={props.strained} onOpenThread={props.onOpenThread} />
+          <MachinesDetails
+            strained={props.strained}
+            onOpenThread={props.onOpenThread}
+            onMoveThread={props.onMoveThread}
+          />
         ) : (
           <SingleMachineDetails
             entry={only}
             machineName={props.machineName}
             onOpenThread={props.onOpenThread}
+            onMoveThread={props.onMoveThread}
           />
         )}
       </ScrollView>
@@ -240,6 +257,7 @@ function SingleMachineDetails(props: {
   readonly entry: Strained;
   readonly machineName: string | null;
   readonly onOpenThread: OpenThread;
+  readonly onMoveThread: OpenThread;
 }) {
   const gt = useGT();
   const { pressure } = props.entry;
@@ -257,7 +275,11 @@ function SingleMachineDetails(props: {
           </AppText>
         </View>
       ))}
-      <AgentRows entry={props.entry} onOpenThread={props.onOpenThread} />
+      <AgentRows
+        entry={props.entry}
+        onOpenThread={props.onOpenThread}
+        onMoveThread={props.onMoveThread}
+      />
     </>
   );
 }
@@ -266,6 +288,7 @@ function SingleMachineDetails(props: {
 function MachinesDetails(props: {
   readonly strained: ReadonlyArray<Strained>;
   readonly onOpenThread: OpenThread;
+  readonly onMoveThread: OpenThread;
 }) {
   const gt = useGT();
   const kinds = HOST_PRESSURE_KINDS.filter((kind) =>
@@ -297,14 +320,22 @@ function MachinesDetails(props: {
               </AppText>
             ) : null}
           </View>
-          <AgentRows entry={entry} onOpenThread={props.onOpenThread} />
+          <AgentRows
+            entry={entry}
+            onOpenThread={props.onOpenThread}
+            onMoveThread={props.onMoveThread}
+          />
         </View>
       ))}
     </>
   );
 }
 
-function AgentRows(props: { readonly entry: Strained; readonly onOpenThread: OpenThread }) {
+function AgentRows(props: {
+  readonly entry: Strained;
+  readonly onOpenThread: OpenThread;
+  readonly onMoveThread: OpenThread;
+}) {
   const rankedBy = hostPressureRanking(props.entry.pressure);
   return props.entry.pressure.heaviestAgents.map((agent, index) => (
     <HostPressureAgentRow
@@ -314,6 +345,7 @@ function AgentRows(props: { readonly entry: Strained; readonly onOpenThread: Ope
       rankedBy={rankedBy}
       canForceStop={props.entry.canForceStop}
       onOpenThread={props.onOpenThread}
+      onMoveThread={props.onMoveThread}
     />
   ));
 }
@@ -324,9 +356,12 @@ function HostPressureAgentRow(props: {
   readonly rankedBy: "memory" | "cpu";
   readonly canForceStop: boolean;
   readonly onOpenThread: OpenThread;
+  readonly onMoveThread: OpenThread;
 }) {
   const gt = useGT();
   const threadId = props.agent.threadId;
+  // Moving it to a calmer linked machine stops its turn there and picks up where it left off.
+  const canMove = useCanMoveThreads(props.environmentId);
   const thread = useQuietThreadShell(
     threadId === null ? null : scopeThreadRef(props.environmentId, threadId),
   );
@@ -371,6 +406,19 @@ function HostPressureAgentRow(props: {
       <AppText textRole="footnote" className="text-foreground-muted tabular-nums">
         {usage}
       </AppText>
+      {threadId !== null && canMove ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={gt`Move ${{ name }} to another machine`}
+          hitSlop={8}
+          onPress={() => props.onMoveThread({ environmentId: props.environmentId, threadId })}
+          className="active:opacity-70"
+        >
+          <AppText textRole="footnote" className="font-t3-medium text-foreground">
+            {gt`Move`}
+          </AppText>
+        </Pressable>
+      ) : null}
       {threadId !== null && props.canForceStop && permitted ? (
         <Pressable
           accessibilityRole="button"

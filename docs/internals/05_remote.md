@@ -41,6 +41,15 @@ side lists and revokes it in Sharing & access like any other session, and owns i
   [`TaskFolders`](../../apps/server/src/workspace/TaskFolders.ts) at every run.
 - **Namespace idempotency keys.** All callers on the linking side share one session on the receiving
   side, so idempotency keys must be hashed with the caller's namespace before forwarding.
+- **Overflow is server-side and conservative.**
+  [`OverflowRouting`](../../apps/server/src/peer/OverflowRouting.ts) picks `overflowEnvironmentId`
+  only while local CPU or memory pressure is `elevated` or worse, the link is unexpired, and the
+  peer reports calm pressure through `t3_environment_read` (cached for 30 s). `delegate_task` uses
+  it only for unpinned `isolation: "worktree"` tasks whose parent commit is an ancestor of the
+  primary remote's default branch, because the remote worktree starts from the peer's fresh fetch.
+  The remote path may clone and register a missing project there. Any failure before the launch is
+  sent falls back to a local task. After the launch is sent, the error is returned, so the task
+  never runs twice.
 - **Clients read linked threads as standard thread streams.**
   [`PeerThreadRelay`](../../apps/server/src/peer/PeerThreadRelay.ts) proxies the same stream format
   read-only so there is no second transcript schema to maintain.

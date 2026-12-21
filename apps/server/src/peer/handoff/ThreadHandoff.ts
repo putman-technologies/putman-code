@@ -87,14 +87,16 @@ export class ThreadHandoff extends Context.Service<
     >;
     /**
      * Moves `threadId` to `environmentId`, for its user. With `turnItemId` it accepts that
-     * request, and while the asking turn still runs the thread moves once it ends. Returns the
-     * state the move is in.
+     * request, and while the asking turn still runs the thread moves once it ends. With
+     * `stopTurn` a running turn is stopped and the thread moves once it has, continuing there.
+     * Returns the state the move is in.
      */
     readonly start: (input: {
       readonly threadId: ThreadId;
       readonly environmentId: EnvironmentId;
       readonly projectId?: ProjectId | undefined;
       readonly turnItemId?: TurnItemId | undefined;
+      readonly stopTurn?: boolean | undefined;
     }) => Effect.Effect<OrchestrationV2ThreadHandoff, ThreadHandoffError>;
     /**
      * Declines the request `turnItemId`, cancels a move still waiting for its turn to end, or
@@ -1111,8 +1113,9 @@ const make = Effect.gen(function* () {
       // Once the move starts, the server owns it even if the client stops waiting.
       return yield* Effect.gen(function* () {
         if (busy) {
-          // The agent that asked is still in its turn; anything else the user stops first.
-          if (request === undefined) {
+          // The agent that asked is still in its turn; anything else the user stops first,
+          // or asks to have stopped here.
+          if (request === undefined && input.stopTurn !== true) {
             return yield* new ThreadHandoffError({
               reason: "refused",
               message: "The thread is running a turn. Stop it, then move it.",
@@ -1123,7 +1126,34 @@ const make = Effect.gen(function* () {
             ...base,
             acceptedAt: DateTime.formatIso(yield* DateTime.now),
           };
-          yield* setHandoff(input.threadId, current, pending, "pending", undefined, request.id);
+          yield* setHandoff(input.threadId, current, pending, "pending", undefined, request?.id);
+          // The move waits for the turn to end, as an agent's own does, so stopping it here
+          // lets the follower carry it out. The thread continues there with its work so far.
+          if (request === undefined) {
+            yield* threads
+              .interruptThread({
+                projectId: thread.projectId,
+                threadId: input.threadId,
+                commandId: CommandId.make(
+                  `command:handoff:${input.threadId}:${handoffId}:stop-turn`,
+                ),
+                reason: "Stopped to move the thread to another machine",
+              })
+              .pipe(
+                Effect.catch((error) =>
+                  setHandoff(input.threadId, "pending", null, "cancel-stop-failed", handoffId).pipe(
+                    Effect.andThen(
+                      Effect.fail(
+                        new ThreadHandoffError({
+                          reason: "refused",
+                          message: `The turn could not be stopped, so the thread stays here: ${error.message}`,
+                        }),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+          }
           // The turn may have ended while the other machine was asked about its projects.
           yield* settle(input.threadId);
           const settled = yield* threads

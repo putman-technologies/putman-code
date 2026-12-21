@@ -13,6 +13,7 @@ import {
 } from "@t3tools/client-runtime/link-request";
 import {
   AuthAccessWriteScope,
+  AuthSettingsWriteScope,
   type AuthMcpClientAccess,
   type EnvironmentId,
   type PeerLinkSummary,
@@ -63,6 +64,7 @@ import {
   DialogTrigger,
 } from "../ui/dialog";
 import { Input } from "../ui/input";
+import { Switch } from "../ui/switch";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { ITEM_ROW_CLASSNAME, ITEM_ROW_INNER_CLASSNAME } from "./itemRows";
 import { LinkAccessPicker } from "./LinkAccessPicker";
@@ -70,6 +72,7 @@ import { LinkAddressWarning, LinkMachineSelect, LinkPairingWait } from "./LinkMa
 import { LinkSeveralEnvironmentsAction } from "./LinkSeveralEnvironments";
 import { SettingsRow, SettingsSection } from "./settingsLayout";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
+import { useEnvironmentSettings, useUpdateEnvironmentSettings } from "../../hooks/useSettings";
 import { m as resolveMessage } from "../../i18n/messages";
 import { useNowMinute } from "../../hooks/useNowMinute";
 import { useSearchableSetting } from "./settingsSearch";
@@ -171,6 +174,7 @@ export function LinkedEnvironmentsSettings({
           <LinkedEnvironmentRow
             key={link.environmentId}
             environmentId={environmentId}
+            environmentLabel={environmentLabel}
             link={link}
           />
         ))
@@ -181,9 +185,11 @@ export function LinkedEnvironmentsSettings({
 
 function LinkedEnvironmentRow({
   environmentId,
+  environmentLabel,
   link,
 }: {
   readonly environmentId: EnvironmentId;
+  readonly environmentLabel: string | null;
   readonly link: PeerLinkSummary;
 }) {
   const gt = useGT();
@@ -193,6 +199,17 @@ function LinkedEnvironmentRow({
   const canUnlink = useAtomValue(peerLinkEnvironment.unlink.permissionAtom(environmentId));
   const { busy, forget } = useForgetPeerLink(environmentId, link);
   const status = peerLinkStatusText(health, gt);
+  // One linked machine at a time takes this one's new worktree tasks while it is busy.
+  const takesOverflow = useEnvironmentSettings(
+    environmentId,
+    (settings) => settings.overflowEnvironmentId === link.environmentId,
+  );
+  const canChangeOverflow = useEnvironmentScope(environmentId, AuthSettingsWriteScope);
+  const updateSettings = useUpdateEnvironmentSettings(environmentId);
+  const overflowLabel =
+    environmentLabel === null
+      ? gt`Take new worktree tasks while this machine is busy`
+      : gt`Take new worktree tasks while ${{ machine: environmentLabel }} is busy`;
   return (
     <div className={ITEM_ROW_CLASSNAME}>
       <div className={ITEM_ROW_INNER_CLASSNAME}>
@@ -219,6 +236,19 @@ function LinkedEnvironmentRow({
             {m(accessConfig[link.access].label)} · {status}
           </p>
           <p className="truncate text-xs text-muted-foreground/80">{link.urls.join(", ")}</p>
+          {canChangeOverflow || takesOverflow ? (
+            <label className="flex items-center gap-2 pt-1 text-xs text-muted-foreground">
+              <Switch
+                size="sm"
+                checked={takesOverflow}
+                disabled={!canChangeOverflow}
+                onCheckedChange={(checked) =>
+                  updateSettings({ overflowEnvironmentId: checked ? link.environmentId : null })
+                }
+              />
+              <span>{overflowLabel}</span>
+            </label>
+          ) : null}
         </div>
         {canUnlink ? (
           <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto sm:justify-end">
