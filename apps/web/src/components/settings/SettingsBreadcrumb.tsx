@@ -33,11 +33,7 @@ export function SettingsBreadcrumb({ pathname }: { pathname: string }) {
           <WorkspaceBreadcrumbSeparator />
         </>
       ) : null}
-      {/* PutmanCode: the page name is set in the Ember display serif. */}
-      <WorkspaceBreadcrumbItem
-        current
-        className="truncate font-display text-lg font-normal tracking-display"
-      >
+      <WorkspaceBreadcrumbItem current className="truncate">
         {m(sectionLabel ?? SETTINGS_LABEL)}
       </WorkspaceBreadcrumbItem>
     </WorkspaceBreadcrumb>

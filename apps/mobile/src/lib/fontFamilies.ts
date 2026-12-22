@@ -37,15 +37,6 @@ export const MOBILE_MONO_FONT_FAMILIES: Readonly<Record<MobileMonoFontId, string
   meslo: "MesloLGS-NF-Regular",
 };
 
-// PutmanCode: Newsreader, the serif for display text only (screen titles and the draft greeting),
-// whatever the body font. iOS resolves a face by PostScript name and then picks the nearest
-// fontWeight, so pair each face with its own weight. Bundled by app.config.ts; global.css names
-// the regular face --font-display.
-export const MOBILE_DISPLAY_FONT = {
-  regular: { fontFamily: "Newsreader-Regular", fontWeight: "400" },
-  medium: { fontFamily: "Newsreader-Medium", fontWeight: "500" },
-} as const;
-
 export const DEFAULT_MOBILE_FONT_ID: MobileFontId = Platform.OS === "ios" ? "system" : "dm-sans";
 export const DEFAULT_MOBILE_MONO_FONT_ID: MobileMonoFontId = "system";
 
