@@ -11783,7 +11783,7 @@
   "e91d7f236678f00d": ["Roteamento de pull requests de ", ["environment"]],
   "db1e3734340dd332": "Não foi possível salvar a permissão de roteamento de pull requests",
   "f7b7925a1f069786": "Tente novamente antes de sair desta tela.",
-  "126e9cbfa92cec84": "Escolha os ambientes em que você confia para compartilhar dados de PRs e usar o acesso ao controle de versão uns dos outros. Ative nos dois ambientes. Isso vale só para este cliente.",
+  "4ee6e1bc06aaefbe": "Escolha os ambientes em que você confia para compartilhar dados de PRs e usar o acesso ao controle de versão uns dos outros. O roteamento só funciona entre ambientes que estejam com ele ativado nos dois lados. Isso vale só para este cliente.",
   "98ea6718b81be04d": ["As permissões de ", ["environment"], " mudaram"],
   "84e3d9146dd3e79f": "Esta conexão ainda usa as permissões antigas, então algumas ações podem não estar mais disponíveis. Pareie novamente usando um novo link com as permissões de que você precisa.",
   "c3aeaa45820bf6e8": "Entendi",

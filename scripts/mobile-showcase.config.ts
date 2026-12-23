@@ -88,7 +88,7 @@ const config: ShowcaseConfig = {
       platform: "ios",
       simulator: "T3 Showcase iPhone 17 Pro Max",
       simulatorDeviceType: "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max",
-      appearance: "dark",
+      appearance: "light",
       theme: DEFAULT_SHOWCASE_THEME,
       scenes: ["thread", "terminal", "review", "threads", "environments"],
       storeAsset: {
@@ -105,7 +105,7 @@ const config: ShowcaseConfig = {
       platform: "ios",
       simulator: "T3 Showcase iPhone 14 Plus",
       simulatorDeviceType: "com.apple.CoreSimulator.SimDeviceType.iPhone-14-Plus",
-      appearance: "dark",
+      appearance: "light",
       theme: DEFAULT_SHOWCASE_THEME,
       scenes: ["thread", "terminal", "review", "threads", "environments"],
       storeAsset: {
@@ -122,7 +122,7 @@ const config: ShowcaseConfig = {
       platform: "ios",
       simulator: `T3 Showcase iPhone Duo ${fold}`,
       simulatorDeviceType: "com.apple.CoreSimulator.SimDeviceType.iPhone-Duo",
-      appearance: "dark",
+      appearance: "light",
       theme: DEFAULT_SHOWCASE_THEME,
       orientation: fold === "closed" ? "portrait" : "landscape",
       fold,
@@ -142,7 +142,7 @@ const config: ShowcaseConfig = {
       platform: "ios",
       simulator: "iPad Pro 13-inch (M5)",
       simulatorDeviceType: "com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M5-16GB",
-      appearance: "dark",
+      appearance: "light",
       theme: DEFAULT_SHOWCASE_THEME,
       orientation: "landscape",
       // Lock screens ignore app rotation; headless landscape captures would be sideways.
@@ -162,7 +162,7 @@ const config: ShowcaseConfig = {
       avd: "Pixel_10_Pro",
       // Apple Silicon defaults to ARM64; Blacksmith Linux CI overrides to x86_64 for KVM.
       abi: resolveShowcaseAndroidAbi(process.env.T3_SHOWCASE_ANDROID_ABI),
-      appearance: "dark",
+      appearance: "light",
       theme: DEFAULT_SHOWCASE_THEME,
       viewport: {
         width: 1080,
@@ -185,7 +185,7 @@ const config: ShowcaseConfig = {
       platform: "android",
       avd: "Pixel_10_Pro",
       abi: resolveShowcaseAndroidAbi(process.env.T3_SHOWCASE_ANDROID_ABI),
-      appearance: "dark",
+      appearance: "light",
       theme: DEFAULT_SHOWCASE_THEME,
       viewport: {
         width: 1080,
@@ -208,7 +208,7 @@ const config: ShowcaseConfig = {
       platform: "android",
       avd: "Pixel_10_Pro",
       abi: resolveShowcaseAndroidAbi(process.env.T3_SHOWCASE_ANDROID_ABI),
-      appearance: "dark",
+      appearance: "light",
       theme: DEFAULT_SHOWCASE_THEME,
       viewport: {
         width: 1440,

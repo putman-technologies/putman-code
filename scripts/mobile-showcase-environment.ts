@@ -13,7 +13,7 @@ const SHOWCASE_THREAD_ID = "remote-command-center";
 export const SHOWCASE_SCENES = ["threads", "thread", "terminal", "review", "environments"] as const;
 export type ShowcaseScene = (typeof SHOWCASE_SCENES)[number];
 
-const MODEL_SELECTION = JSON.stringify({ instanceId: "codex", model: "gpt-5.4" });
+const MODEL_SELECTION = JSON.stringify({ instanceId: "claudeAgent", model: "claude-opus-5-5" });
 const PROJECT_SCRIPTS = JSON.stringify([
   {
     id: "dev",
@@ -379,7 +379,7 @@ function insertThread(
       `INSERT INTO projection_thread_sessions (
         thread_id, status, provider_name, provider_instance_id, provider_session_id,
         provider_thread_id, runtime_mode, active_turn_id, last_error, updated_at
-      ) VALUES (?, ?, 'Codex', 'codex', NULL, NULL, 'full-access', ?, NULL, ?)`,
+      ) VALUES (?, ?, 'Claude', 'claudeAgent', NULL, NULL, 'full-access', ?, NULL, ?)`,
     )
     .run(input.id, isWorking ? "running" : "ready", isWorking ? turnId : null, updatedAt);
 }

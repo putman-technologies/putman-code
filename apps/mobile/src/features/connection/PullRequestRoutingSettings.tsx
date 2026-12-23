@@ -14,8 +14,16 @@ import { Pressable, View } from "react-native";
 import { AppText as Text } from "../../components/ui/AppText";
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { environmentCatalog } from "../../connection/catalog";
+import { showcaseEnvironmentDisplayUrl } from "../showcase/showcaseEnvironmentRows";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { SettingsSection } from "../settings/components/SettingsSection";
+
+const SHOWCASE_ENABLED = process.env.EXPO_PUBLIC_SHOWCASE === "1";
+
+function routingDisplayUrl(label: string, displayUrl: string | null): string {
+  const url = displayUrl ?? "PutmanCode Connect";
+  return SHOWCASE_ENABLED ? showcaseEnvironmentDisplayUrl(label, url) : url;
+}
 
 const options: ReadonlyArray<{
   value: PullRequestRoutingPermission;
@@ -73,7 +81,7 @@ export function PullRequestRoutingSettings() {
                     {entry.target.label}
                   </Text>
                   <Text className="text-xs text-foreground-muted" numberOfLines={1}>
-                    {connectionCatalogDisplayUrl(entry) ?? "PutmanCode Connect"}
+                    {routingDisplayUrl(entry.target.label, connectionCatalogDisplayUrl(entry))}
                   </Text>
                 </View>
                 <Text className="text-sm text-foreground-muted">
@@ -112,7 +120,7 @@ export function PullRequestRoutingSettings() {
         })}
       </SettingsSection>
       <Text className="px-2 text-sm text-foreground-muted">
-        {gt`Choose environments you trust to share PR data and use each other's source control access. Enable both environments. This applies only to this client.`}
+        {gt`Choose environments you trust to share PR data and use each other's source control access. Routing works only between environments that both have it turned on. This applies only to this client.`}
       </Text>
     </View>
   );

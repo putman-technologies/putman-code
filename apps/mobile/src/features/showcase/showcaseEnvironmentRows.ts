@@ -2,8 +2,8 @@ import type { ConnectedEnvironmentSummary } from "../../state/remote-runtime-typ
 
 const SHOWCASE_LOCAL_ENVIRONMENT_DISPLAY_URLS: Readonly<Record<string, string>> = {
   "Moonbase Terminal": "https://moonbase.tail9f3a.ts.net/",
-  "Suspense Station": "https://suspense-vps.hel1.t3.sh/",
-  "Kernel Cabin": "http://100.82.16.5:3773/",
+  "Summit Station": "https://summit-vps.tail9f3a.ts.net/",
+  "Ledger Cabin": "http://100.82.16.5:3773/",
 };
 
 export function applyShowcaseLocalEnvironmentDisplayUrls(
@@ -11,10 +11,13 @@ export function applyShowcaseLocalEnvironmentDisplayUrls(
 ): ReadonlyArray<ConnectedEnvironmentSummary> {
   return environments.map((environment) => ({
     ...environment,
-    displayUrl:
-      SHOWCASE_LOCAL_ENVIRONMENT_DISPLAY_URLS[environment.environmentLabel] ??
-      environment.displayUrl,
+    displayUrl: showcaseEnvironmentDisplayUrl(environment.environmentLabel, environment.displayUrl),
   }));
+}
+
+/** The address a store capture shows for an environment, instead of its local fixture port. */
+export function showcaseEnvironmentDisplayUrl(label: string, displayUrl: string): string {
+  return SHOWCASE_LOCAL_ENVIRONMENT_DISPLAY_URLS[label] ?? displayUrl;
 }
 
 export function resolveShowcaseEnvironmentUpdateDisplayUrl(input: {

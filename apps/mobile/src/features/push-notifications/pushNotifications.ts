@@ -92,6 +92,8 @@ const sendTestCommand = createEnvironmentRpcCommand(connectionAtomRuntime, {
 // Shorter than a user would wait on the test button; a live connection that never answers
 // must not hold up the next registration.
 const RPC_TIMEOUT_MS = 20_000;
+// Store screenshot builds must not stop on the system notification prompt.
+const SHOWCASE_CAPTURE = process.env.EXPO_PUBLIC_SHOWCASE === "1";
 
 type RpcOutcome<A> =
   | { readonly ok: true; readonly value: A }
@@ -385,6 +387,7 @@ async function syncOnce(): Promise<void> {
     permission = (await refreshPermission()) ?? permission;
   }
   if (
+    !SHOWCASE_CAPTURE &&
     shouldAskForPushPermission({
       enabled: preferences.enabled,
       permission,
