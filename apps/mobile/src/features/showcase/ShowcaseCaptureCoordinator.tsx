@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { Appearance, Keyboard, Platform, View } from "react-native";
+import { Appearance, Keyboard, View } from "react-native";
 import {
   CommonActions,
   StackActions,
@@ -358,8 +358,7 @@ export function installShowcaseCapture(
 /** The capture harness waits for this marker before taking a screenshot. */
 export function ShowcaseReadyMarker() {
   const scene = useSyncExternalStore(subscribeToReadyScene, getReadyScene, getReadyScene);
-  // iOS captures read readiness from a file; there this 1pt view drew a dot in the iPhone corner.
-  if (scene === null || Platform.OS === "ios") return null;
+  if (scene === null) return null;
   return (
     <View
       pointerEvents="none"

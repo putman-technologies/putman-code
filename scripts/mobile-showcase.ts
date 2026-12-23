@@ -168,8 +168,35 @@ export function readPngDimensions(bytes: Uint8Array): {
   return { width, height };
 }
 
+// iOS 26.5 iPhone simulators put an opaque 3x3 black dot, with a darker edge row and column,
+// in the top-left corner of every screenshot (the bare home screen too). Paint that corner from
+// the pixels just right of it; other captures are left alone.
+const SIMULATOR_CORNER_DOT = 3;
+const SIMULATOR_CORNER_PATCH = SIMULATOR_CORNER_DOT + 1;
+
+export function clearSimulatorCornerDot(png: PNG): boolean {
+  if (png.width <= SIMULATOR_CORNER_PATCH || png.height < SIMULATOR_CORNER_PATCH) return false;
+  const offset = (x: number, y: number) => (y * png.width + x) * 4;
+  for (let y = 0; y < SIMULATOR_CORNER_DOT; y += 1) {
+    for (let x = 0; x < SIMULATOR_CORNER_DOT; x += 1) {
+      const index = offset(x, y);
+      if (png.data[index] !== 0 || png.data[index + 1] !== 0 || png.data[index + 2] !== 0) {
+        return false;
+      }
+    }
+  }
+  for (let y = 0; y < SIMULATOR_CORNER_PATCH; y += 1) {
+    const source = offset(SIMULATOR_CORNER_PATCH, y);
+    for (let x = 0; x < SIMULATOR_CORNER_PATCH; x += 1) {
+      png.data.copy(png.data, offset(x, y), source, source + 4);
+    }
+  }
+  return true;
+}
+
 export function normalizeStorePng(bytes: Uint8Array): Buffer {
   const png = PNG.sync.read(Buffer.from(bytes));
+  clearSimulatorCornerDot(png);
   return PNG.sync.write(png, {
     bitDepth: 8,
     colorType: 2,
