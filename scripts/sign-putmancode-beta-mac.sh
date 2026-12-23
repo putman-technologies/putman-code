@@ -6,12 +6,12 @@ set -euo pipefail
 : "${PUTMANCODE_APPLE_TEAM_ID:?Set the Apple Developer Team ID of that identity}"
 input=${1:?Pass the GitHub build ZIP}
 output=${2:?Pass the release directory}
-version=${3:?Pass the expected beta version}
+version=${3:?Pass the expected version, a beta (1.0.0-beta.37) or a stable release (1.0.0)}
 fail() {
   echo "sign-putmancode-beta-mac: $*" >&2
   exit 1
 }
-[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]] || fail "'$version' is not a beta version"
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]] || fail "'$version' is not a beta or stable version"
 [[ "$PUTMANCODE_MAC_SIGNING_ID" =~ ^[[:xdigit:]]{40}$ ]] || fail "PUTMANCODE_MAC_SIGNING_ID is not a SHA-1"
 [[ "$PUTMANCODE_APPLE_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]] || fail "PUTMANCODE_APPLE_TEAM_ID is not a Team ID"
 # Notarization signs in with an App Store Connect API key file, or else a notarytool keychain
@@ -124,7 +124,12 @@ with archive.open('rb') as stream:
 checksum=base64.b64encode(digest.digest()).decode()
 manifest=dict(version=sys.argv[2],files=[dict(url=archive.name,sha512=checksum,size=archive.stat().st_size)],
               path=archive.name,sha512=checksum,releaseDate=datetime.now(timezone.utc).isoformat())
-(archive.parent/'beta-mac.yml').write_text(json.dumps(manifest,indent=2)+'\n')
+text=json.dumps(manifest,indent=2)+'\n'
+# Beta installs read beta-mac.yml. A stable release also writes latest-mac.yml, and keeps a
+# beta-mac.yml copy so installs still on a beta find it without the updater's fallback.
+names=['beta-mac.yml'] if '-beta.' in sys.argv[2] else ['latest-mac.yml','beta-mac.yml']
+for name in names:
+    (archive.parent/name).write_text(text)
 PY
 
 # A fresh install opens the disk image first, so it is signed, notarized and stapled too.

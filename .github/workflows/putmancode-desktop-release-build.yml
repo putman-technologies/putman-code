@@ -71,7 +71,9 @@ jobs:
           APP_VERSION="$RELEASE_VERSION" vp run build:desktop:bundle
           python3 scripts/verify-putmancode-privacy.py apps/desktop/dist-electron apps/server/dist
           vp run dist:desktop:artifact --skip-build --platform win --target nsis --arch x64 --build-version "$RELEASE_VERSION" --output-dir "$RUNNER_TEMP/installer"
-          test -s "$RUNNER_TEMP/installer/beta.yml"
+          # A beta writes beta.yml; a stable version writes latest.yml.
+          if [[ "$RELEASE_VERSION" == *-beta.* ]]; then feed=beta; else feed=latest; fi
+          test -s "$RUNNER_TEMP/installer/$feed.yml"
           test -s "$RUNNER_TEMP/installer/Putman-Code-$RELEASE_VERSION-x64.exe.blockmap"
       - name: Bundle the existing Windows runtime checks
         run: |
@@ -87,7 +89,7 @@ jobs:
           path: |
             ${{ runner.temp }}/installer/*.exe
             ${{ runner.temp }}/installer/*.exe.blockmap
-            ${{ runner.temp }}/installer/beta.yml
+            ${{ runner.temp }}/installer/*.yml
           if-no-files-found: error
           compression-level: 0
           retention-days: 1
@@ -155,7 +157,7 @@ jobs:
           path: |
             installer/*.exe
             installer/*.exe.blockmap
-            installer/beta.yml
+            installer/*.yml
           compression-level: 0
           if-no-files-found: error
           retention-days: 30
