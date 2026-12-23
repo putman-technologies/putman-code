@@ -13,11 +13,15 @@ import {
   pickAppWindow,
   planBackgroundAction,
   remainingTypeSteps,
+  backgroundNotes,
+  CLICK_AS_EVENTS,
+  CLICK_AS_EVENTS_NOTE,
   SHORTCUT_AS_EVENTS,
+  SHORTCUT_AS_EVENTS_NOTE,
   windowPoint,
   windowScreenshotSize,
 } from "./macosBackground.ts";
-import { typeScript } from "./macosComputer.ts";
+import { CLICK_HOLD_SECONDS, typeScript } from "./macosComputer.ts";
 
 // A Safari window on a second display to the right, bigger than one screenshot.
 const safari: AppWindow = {
@@ -331,6 +335,91 @@ describe("background ⌘ shortcuts", () => {
       done: [SHORTCUT_AS_EVENTS],
     });
     expect(runKey("ctrl+a", field).report).toEqual({ done: ["events:key"] });
+  });
+});
+
+/**
+ * Runs a background click against a stand-in for JXA's bridge: the element under the point has
+ * the given actions and no parent, and the mouse events and pauses are recorded in order.
+ */
+const runClick = (elementActions: ReadonlyArray<string>) => {
+  const wrap = (plain: string) => ({ plain, isNil: () => false });
+  const element = { role: "AXGroup" };
+  const timeline: Array<string> = [];
+  const bridge = Object.assign((plain: string) => wrap(plain), {
+    AXUIElementCreateApplication: () => ({ role: "AXApplication" }),
+    AXUIElementCopyElementAtPosition: (_app: unknown, _x: number, _y: number, out: unknown[]) => {
+      out[0] = element;
+      return 0;
+    },
+    AXUIElementCopyAttributeValue: (
+      el: unknown,
+      attribute: { readonly plain: string },
+      out: unknown[],
+    ) => {
+      if (el !== element || attribute.plain !== "AXRole") return -25212;
+      out[0] = wrap(element.role);
+      return 0;
+    },
+    AXUIElementCopyActionNames: (_el: unknown, out: unknown[]) => {
+      out[0] = elementActions;
+      return 0;
+    },
+    AXUIElementIsAttributeSettable: (_el: unknown, _attribute: unknown, out: unknown[]) => {
+      out[0] = false;
+      return 0;
+    },
+    AXUIElementPerformAction: (_el: unknown, action: { readonly plain: string }) => {
+      timeline.push(`ax:${action.plain}`);
+      return 0;
+    },
+    CGPointMake: (x: number, y: number) => ({ x, y }),
+    CGEventCreateMouseEvent: (_source: null, type: number) => ({ type }),
+    CGEventSetIntegerValueField: () => undefined,
+    CGEventSetFlags: () => undefined,
+    CGEventPostToPid: (_pid: number, event: { readonly type: number }) =>
+      timeline.push(`mouse:${event.type}`),
+  });
+  const ObjC = {
+    import: () => undefined,
+    bindFunction: () => undefined,
+    unwrap: (value: unknown) =>
+      typeof value === "object" && value !== null && "plain" in value ? value.plain : value,
+    deepUnwrap: (value: unknown) => value,
+  };
+  const output: unknown = NodeVM.runInNewContext(
+    backgroundScript(812, steps({ action: "click", x: 640, y: 400 })),
+    {
+      $: bridge,
+      ObjC,
+      Ref: () => [],
+      delay: (seconds: number) => timeline.push(`wait:${seconds}`),
+    },
+  );
+  return { report: JSON.parse(String(output)), timeline };
+};
+
+describe("background clicks", () => {
+  it("presses the element when accessibility offers AXPress, without posting events", () => {
+    const run = runClick(["AXShowMenu", "AXPress"]);
+    expect(run.report).toEqual({ done: ["ax-press:AXGroup"] });
+    expect(run.timeline).toEqual(["ax:AXPress"]);
+  });
+
+  // Web pages often draw controls as plain elements with no press action, as App Store Connect does.
+  it("otherwise posts the press with a short hold, and says it was only events", () => {
+    const run = runClick(["AXShowMenu"]);
+    expect(run.report).toEqual({ done: [CLICK_AS_EVENTS] });
+    expect(run.timeline.slice(0, 3)).toEqual(["mouse:1", `wait:${CLICK_HOLD_SECONDS}`, "mouse:2"]);
+    expect(backgroundNotes(run.report)).toEqual([CLICK_AS_EVENTS_NOTE]);
+  });
+
+  it("adds no note when every step went through accessibility", () => {
+    expect(backgroundNotes({ done: ["ax-press:AXButton", "ax-insert"] })).toEqual([]);
+    expect(backgroundNotes({ done: [SHORTCUT_AS_EVENTS, CLICK_AS_EVENTS] })).toEqual([
+      SHORTCUT_AS_EVENTS_NOTE,
+      CLICK_AS_EVENTS_NOTE,
+    ]);
   });
 });
 

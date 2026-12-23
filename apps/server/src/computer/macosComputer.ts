@@ -222,6 +222,11 @@ const BUTTONS = {
 } as const;
 const DRAG_STEPS = 12;
 const MAX_SCROLL_LINES = 100;
+// Chrome drops a button-up posted in the same instant as its button-down: the press lands (focus
+// moves, a link starts dragging) but the click never fires. A short hold, like a finger's, fixes it.
+export const CLICK_HOLD_SECONDS = 0.05;
+// Between the pointer arriving and pressing, and between the presses of a double click.
+export const CLICK_GAP_SECONDS = 0.03;
 
 const flagsOf = (modifiers: ReadonlyArray<ComputerModifier>) =>
   modifiers.reduce((flags, modifier) => flags | MODIFIERS[modifier].flag, 0);
@@ -299,19 +304,24 @@ export const planAction = (
       return Result.flatMap(point(action.x, action.y, "x and y"), (at) => {
         const clicks: InputEvent[] = [];
         for (let count = 1; count <= clickCount; count++) {
-          for (const type of [button.down, button.up]) {
-            clicks.push({
-              kind: "mouse",
-              type,
-              ...at,
-              button: button.button,
-              clicks: count,
-              flags,
-            });
-          }
+          if (count > 1) clicks.push({ kind: "wait", seconds: CLICK_GAP_SECONDS });
+          const press = (type: number): InputEvent => ({
+            kind: "mouse",
+            type,
+            ...at,
+            button: button.button,
+            clicks: count,
+            flags,
+          });
+          clicks.push(
+            press(button.down),
+            { kind: "wait", seconds: CLICK_HOLD_SECONDS },
+            press(button.up),
+          );
         }
         return events([
           move(at),
+          { kind: "wait", seconds: CLICK_GAP_SECONDS },
           ...holdModifiers(modifiers),
           ...clicks,
           ...releaseModifiers(modifiers),

@@ -2,7 +2,14 @@ import { describe, expect, it } from "@effect/vitest";
 import type { ComputerAction } from "@t3tools/contracts";
 import * as Result from "effect/Result";
 
-import { parseKeyCombo, planAction, screenshotSize, typeSteps } from "./macosComputer.ts";
+import {
+  CLICK_GAP_SECONDS,
+  CLICK_HOLD_SECONDS,
+  parseKeyCombo,
+  planAction,
+  screenshotSize,
+  typeSteps,
+} from "./macosComputer.ts";
 
 // A 16-inch MacBook Pro's built-in display at its default scale, in points.
 const display = { width: 1728, height: 1117 };
@@ -89,10 +96,14 @@ describe("planAction", () => {
     const planned = events({ action: "click", x: 0, y: 0, clickCount: 2, modifiers: ["cmd"] });
     expect(planned.map((event) => [event.kind, "type" in event ? event.type : event])).toEqual([
       ["mouse", 5],
+      ["wait", { kind: "wait", seconds: CLICK_GAP_SECONDS }],
       ["key", { kind: "key", code: 0x37, down: true, flags: 0x100000 }],
       ["mouse", 1],
+      ["wait", { kind: "wait", seconds: CLICK_HOLD_SECONDS }],
       ["mouse", 2],
+      ["wait", { kind: "wait", seconds: CLICK_GAP_SECONDS }],
       ["mouse", 1],
+      ["wait", { kind: "wait", seconds: CLICK_HOLD_SECONDS }],
       ["mouse", 2],
       ["key", { kind: "key", code: 0x37, down: false, flags: 0 }],
     ]);
@@ -104,11 +115,25 @@ describe("planAction", () => {
   });
 
   it("right-clicks with the right button", () => {
-    const [, down, up] = events({ action: "click", x: 10, y: 10, button: "right" });
+    const [down, up] = events({ action: "click", x: 10, y: 10, button: "right" }).filter(
+      (event) => event.kind === "mouse" && event.type !== 5,
+    );
     expect([down, up]).toMatchObject([
       { type: 3, button: 1 },
       { type: 4, button: 1 },
     ]);
+  });
+
+  // Chrome loses a button-up that arrives with its button-down, so the click never happens.
+  it("holds the button down briefly before letting go", () => {
+    expect(events({ action: "click", x: 10, y: 10 }).map((event) => event.kind)).toEqual([
+      "mouse",
+      "wait",
+      "mouse",
+      "wait",
+      "mouse",
+    ]);
+    expect(CLICK_HOLD_SECONDS).toBeGreaterThanOrEqual(0.03);
   });
 
   it("scrolls down with a negative wheel delta, as CoreGraphics counts it", () => {

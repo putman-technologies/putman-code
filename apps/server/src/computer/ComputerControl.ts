@@ -329,9 +329,8 @@ const make = Effect.gen(function* () {
     }
     yield* Effect.sleep(SETTLE);
     const result = yield* captureWindow(yield* ready(false), app);
-    return report.done.includes(MacosBackground.SHORTCUT_AS_EVENTS)
-      ? { ...result, note: MacosBackground.SHORTCUT_AS_EVENTS_NOTE }
-      : result;
+    const notes = MacosBackground.backgroundNotes(report);
+    return notes.length === 0 ? result : { ...result, note: notes.join(" ") };
   });
 
   return ComputerControl.of({ screenshot, act });

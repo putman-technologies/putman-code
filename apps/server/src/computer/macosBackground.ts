@@ -6,6 +6,8 @@ import {
 import * as Result from "effect/Result";
 
 import {
+  CLICK_GAP_SECONDS,
+  CLICK_HOLD_SECONDS,
   parseKeyCombo,
   screenshotSize,
   typeSteps,
@@ -327,6 +329,19 @@ export const SHORTCUT_AS_EVENTS = "events:shortcut";
 export const SHORTCUT_AS_EVENTS_NOTE =
   "An app in the background ignores most ⌘ shortcuts. Background mode does cmd+a, c, x and v itself, on the focused text. This shortcut was sent as key events and may have done nothing: check the screenshot. If nothing changed, click the control that does it, or leave out app to use the whole screen, which brings the app forward.";
 
+/** In a report's `done`: a click with no accessibility object to press, posted as mouse events. */
+export const CLICK_AS_EVENTS = "events:click";
+
+/** Told to the agent alongside the screenshot when a step was `CLICK_AS_EVENTS`. */
+export const CLICK_AS_EVENTS_NOTE =
+  "Nothing under that point could be pressed through accessibility, so the click was posted to the app as mouse events, which an app in the background often ignores: check the screenshot. If nothing changed, focus the control with a click and press space or return, or leave out app to use the whole screen.";
+
+/** The notes for what a background script reported, if any. */
+export const backgroundNotes = (report: BackgroundReport): ReadonlyArray<string> => [
+  ...(report.done.includes(SHORTCUT_AS_EVENTS) ? [SHORTCUT_AS_EVENTS_NOTE] : []),
+  ...(report.done.includes(CLICK_AS_EVENTS) ? [CLICK_AS_EVENTS_NOTE] : []),
+];
+
 /**
  * What `backgroundScript` did: how each step went and, when the focused element took no inserted
  * text, the step to go on typing from with `typeScript` (JXA can't send text in this script).
@@ -498,10 +513,12 @@ for (let index = 0; index < steps.length; index++) {
     const pressed = step.pressable ? axClick(step.x, step.y) : null;
     if (pressed) { done.push(pressed); continue; }
     for (let count = 1; count <= step.clicks; count++) {
+      if (count > 1) delay(${CLICK_GAP_SECONDS});
       mouse(step.down, step.x, step.y, step.button, count, step.flags);
+      delay(${CLICK_HOLD_SECONDS});
       mouse(step.up, step.x, step.y, step.button, count, step.flags);
     }
-    done.push('events:click');
+    done.push(${JSON.stringify(CLICK_AS_EVENTS)});
   } else if (step.kind === 'mouse') {
     mouse(step.type, step.x, step.y, step.button, step.clicks, step.flags);
     done.push('events:mouse');
