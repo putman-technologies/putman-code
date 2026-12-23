@@ -55,6 +55,12 @@ export const SecondBrainSaveNoteInput = Schema.Struct({
   noteId: Schema.NullOr(NoteId),
   title: Schema.String.check(Schema.isMaxLength(1_000)),
   body: Schema.String.check(Schema.isMaxLength(200_000)),
+  /**
+   * The `updatedAt` of the note the edit started from. When given, the save is refused with
+   * `conflict` if the note changed since, so two editors never silently overwrite each other.
+   * Left out, the save overwrites whatever is stored.
+   */
+  baseUpdatedAt: Schema.optional(Schema.String.check(Schema.isMaxLength(64))),
 });
 export const SecondBrainDeleteEntryInput = Schema.Struct({
   projectId: ProjectId,
@@ -92,11 +98,14 @@ export const SecondBrainErrorReason = Schema.Literals([
   "invalid-title",
   "title-taken",
   "unavailable",
+  "conflict",
 ]);
 export type SecondBrainErrorReason = typeof SecondBrainErrorReason.Type;
 
 export class SecondBrainError extends Schema.TaggedError<SecondBrainError>()("SecondBrainError", {
   reason: SecondBrainErrorReason,
+  /** With `conflict`: the note as it is stored now, to reload it or to save over it. */
+  current: Schema.optional(SecondBrainNote),
 }) {
   override get message(): string {
     return `Second Brain request failed: ${this.reason}.`;

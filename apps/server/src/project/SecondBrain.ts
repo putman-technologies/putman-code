@@ -3,6 +3,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as Schema from "effect/Schema";
 import {
@@ -310,6 +311,18 @@ const isSecondBrainError = Schema.is(SecondBrainError);
 const storageFailure = (cause: unknown): Failure =>
   isSecondBrainError(cause) ? cause : new SecondBrainStorageError({ cause });
 
+/**
+ * A note's next `updatedAt`: now, or just after the stored time when the clock has not moved past
+ * it, so every save reads as a new version to an editor's stale-write check.
+ */
+function nextNoteVersion(stored: string, now: DateTime.Utc): string {
+  const previous = DateTime.make(stored);
+  return Option.isSome(previous) &&
+    DateTime.toEpochMillis(previous.value) >= DateTime.toEpochMillis(now)
+    ? DateTime.formatIso(DateTime.add(previous.value, { milliseconds: 1 }))
+    : DateTime.formatIso(now);
+}
+
 const NOTE_LIMIT = 2_000;
 const CHAT_LIMIT = 300;
 const FILE_LIMIT = 600;
@@ -545,17 +558,29 @@ const make = Effect.gen(function* () {
       return yield* new SecondBrainError({ reason: "invalid-title" });
     const title = normalizeSecondBrainTitle(input.title);
     const key = secondBrainKey(title);
-    const now = DateTime.formatIso(yield* DateTime.now);
+    const nowAt = yield* DateTime.now;
+    const now = DateTime.formatIso(nowAt);
     return yield* sql.withTransaction(
       Effect.gen(function* () {
         const [existing] =
           input.noteId === null
             ? []
-            : yield* sql<{ titleKey: string; createdAt: string }>`
-                SELECT title_key AS titleKey, created_at AS createdAt FROM second_brain_notes
+            : yield* sql<SecondBrainNote & { titleKey: string }>`
+                SELECT note_id AS noteId, title, title_key AS titleKey, body,
+                  created_at AS createdAt, updated_at AS updatedAt FROM second_brain_notes
                 WHERE project_id=${input.projectId} AND note_id=${input.noteId}`;
         if (input.noteId !== null && !existing)
           return yield* new SecondBrainError({ reason: "not-found" });
+        // Another window, device or agent saved since this edit began: hand back what is stored.
+        if (
+          existing &&
+          input.baseUpdatedAt !== undefined &&
+          existing.updatedAt !== input.baseUpdatedAt
+        ) {
+          const { titleKey: _titleKey, ...current } = existing;
+          return yield* new SecondBrainError({ reason: "conflict", current });
+        }
+        const updatedAt = existing ? nextNoteVersion(existing.updatedAt, nowAt) : now;
         const noteId = input.noteId ?? newNoteId();
         const [taken] = yield* sql`SELECT 1 FROM second_brain_notes
             WHERE project_id=${input.projectId} AND title_key=${key} AND note_id<>${noteId}`;
@@ -563,25 +588,26 @@ const make = Effect.gen(function* () {
         let body = input.body;
         if (existing && existing.titleKey !== key) {
           body = renameSecondBrainNoteLinks(body, existing.titleKey, title);
-          const linking = yield* sql<{ noteId: string; body: string }>`
-              SELECT note_id AS noteId, body FROM second_brain_notes
+          const linking = yield* sql<{ noteId: string; body: string; updatedAt: string }>`
+              SELECT note_id AS noteId, body, updated_at AS updatedAt FROM second_brain_notes
               WHERE project_id=${input.projectId} AND note_id<>${noteId} AND note_id IN (
                 SELECT note_id FROM second_brain_links
                 WHERE project_id=${input.projectId} AND kind='note' AND target=${existing.titleKey})`;
           for (const other of linking) {
             const renamed = renameSecondBrainNoteLinks(other.body, existing.titleKey, title);
-            yield* sql`UPDATE second_brain_notes SET body=${renamed}, updated_at=${now}
+            yield* sql`UPDATE second_brain_notes
+                SET body=${renamed}, updated_at=${nextNoteVersion(other.updatedAt, nowAt)}
                 WHERE project_id=${input.projectId} AND note_id=${other.noteId}`;
             yield* writeLinks(input.projectId, other.noteId, renamed);
           }
         }
         const createdAt = existing?.createdAt ?? now;
         yield* sql`INSERT INTO second_brain_notes(project_id,note_id,title,title_key,body,created_at,updated_at)
-            VALUES(${input.projectId},${noteId},${title},${key},${body},${createdAt},${now})
+            VALUES(${input.projectId},${noteId},${title},${key},${body},${createdAt},${updatedAt})
             ON CONFLICT(project_id,note_id) DO UPDATE SET title=excluded.title, title_key=excluded.title_key,
               body=excluded.body, updated_at=excluded.updated_at`;
         yield* writeLinks(input.projectId, noteId, body);
-        return { noteId, title, body, createdAt, updatedAt: now };
+        return { noteId, title, body, createdAt, updatedAt };
       }),
     );
   }, Effect.mapError(storageFailure));

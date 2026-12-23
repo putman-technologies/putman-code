@@ -1,5 +1,9 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import { secondBrainErrorMessage } from "@t3tools/client-runtime/state/second-brain";
+import {
+  secondBrainDraftKey,
+  secondBrainDrafts,
+  secondBrainErrorMessage,
+} from "@t3tools/client-runtime/state/second-brain";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -10,7 +14,7 @@ import { useNavigate } from "@tanstack/react-router";
 import * as Cause from "effect/Cause";
 import { useGT, useMessages } from "gt-react";
 import { BrainIcon, SearchIcon, Trash2Icon } from "lucide-react";
-import { useContext, useRef, useState } from "react";
+import { useContext, useState } from "react";
 
 import { isElectron } from "../../env";
 import { ensureLocalApi } from "../../localApi";
@@ -45,11 +49,21 @@ export default function BrainPage() {
   const [view, setView] = useState<"library" | "map">("library");
   const [draft, setDraft] = useState("");
   const [query, setQuery] = useState("");
-  // A ref, not state: the editor reports a save and navigates in the same handler.
-  const dirty = useRef(false);
   const clearBrain = useAtomCommand(secondBrain.clear, { reportFailure: false });
   const project = projects.find((p) => projectKey(p) === selection.project) ?? projects[0];
   const item = project && projectKey(project) === selection.project ? selection.item : null;
+  const current = project ? projectKey(project) : "";
+  // Where the open note's unsaved edits wait in `secondBrainDrafts`. The editor keeps them there
+  // as they are typed and drops them on save, so a save that navigates finds none.
+  const openDraftKey =
+    project && (item?.kind === "note" || item?.kind === "new")
+      ? secondBrainDraftKey({
+          environmentId: project.environmentId,
+          projectId: project.id,
+          noteId: item.kind === "note" ? item.noteId : null,
+          title: item.kind === "new" ? item.title : "",
+        })
+      : null;
   const canClear = useAtomValue(secondBrain.clear.permissionAtom(project?.environmentId ?? null));
   const supportsNotes = (p: EnvironmentProject) =>
     environments.find((e) => e.environmentId === p.environmentId)?.serverConfig?.environment
@@ -69,21 +83,21 @@ export default function BrainPage() {
     next: { readonly project: string; readonly item: BrainItem | null },
     nextView: "library" | "map" = "library",
   ) => {
-    if (
-      dirty.current &&
-      !(await ensureLocalApi().dialogs.confirm(
+    // The map, a search, or the same note again keeps the edits: its editor restores the draft.
+    const sameNote = next.project === current && JSON.stringify(next.item) === JSON.stringify(item);
+    if (openDraftKey !== null && secondBrainDrafts.get(openDraftKey) !== null && !sameNote) {
+      const confirmed = await ensureLocalApi().dialogs.confirm(
         [gt`Discard unsaved changes?`, gt`Your edits to this note are not saved.`].join("\n"),
         { variant: "destructive" },
-      ))
-    )
-      return;
-    dirty.current = false;
+      );
+      if (!confirmed) return;
+      secondBrainDrafts.discard(openDraftKey);
+    }
     setSelection(next);
     setView(nextView);
     setQuery("");
     setDraft("");
   };
-  const current = project ? projectKey(project) : "";
   const select = (next: BrainItem | null) => void go({ project: current, item: next });
   const openHit = (target: EnvironmentProject, hit: SecondBrainSearchHit) =>
     void go({
@@ -120,7 +134,7 @@ export default function BrainPage() {
         );
       return;
     }
-    dirty.current = false;
+    if (openDraftKey !== null) secondBrainDrafts.discard(openDraftKey);
     setSelection({ project: current, item: null });
   };
 
@@ -208,9 +222,6 @@ export default function BrainPage() {
               view={view}
               item={item}
               onSelect={select}
-              onDirtyChange={(value) => {
-                dirty.current = value;
-              }}
               onShowMap={() => void go({ project: current, item }, "map")}
               supportsNotes={supportsNotes(project)}
             />
@@ -241,7 +252,6 @@ interface ProjectBrainProps {
   readonly view: "library" | "map";
   readonly item: BrainItem | null;
   readonly onSelect: (item: BrainItem | null) => void;
-  readonly onDirtyChange: (dirty: boolean) => void;
   readonly onShowMap: () => void;
 }
 
@@ -263,14 +273,7 @@ function ProjectBrain({
   );
 }
 
-function ProjectBrainGraph({
-  project,
-  view,
-  item,
-  onSelect,
-  onDirtyChange,
-  onShowMap,
-}: ProjectBrainProps) {
+function ProjectBrainGraph({ project, view, item, onSelect, onShowMap }: ProjectBrainProps) {
   const gt = useGT();
   const m = useMessages();
   const registry = useContext(RegistryContext);
@@ -311,7 +314,6 @@ function ProjectBrainGraph({
       graph={graph}
       item={item}
       onSelect={onSelect}
-      onDirtyChange={onDirtyChange}
       onShowMap={onShowMap}
     />
   );

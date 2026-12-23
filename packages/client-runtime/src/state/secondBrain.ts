@@ -3,6 +3,7 @@ import {
   type SecondBrainErrorReason,
   type SecondBrainGraph,
   type SecondBrainGraphNode,
+  type SecondBrainNote,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import { Atom } from "effect/reactivity";
@@ -74,6 +75,7 @@ const errorMessages = {
   ),
   "title-taken": msg("Another note already has this title."),
   unavailable: msg("Second Brain could not save or load this. Try again."),
+  conflict: msg("This note changed somewhere else since you started editing it."),
 } satisfies Record<SecondBrainErrorReason, string>;
 
 /** The sentence for a Second Brain failure; any other error reads as `unavailable`. */
@@ -86,6 +88,59 @@ export function secondBrainErrorMessage(error: unknown, resolve: M = mFallback):
       : errorMessages.unavailable,
   );
 }
+
+/**
+ * The note as stored now when a save was refused because it changed after the edit began (in
+ * another window, on another device, or by an agent); null for any other failure.
+ */
+export function secondBrainConflictNote(error: unknown): SecondBrainNote | null {
+  if (typeof error !== "object" || error === null) return null;
+  const { reason, current } = error as { reason?: unknown; current?: SecondBrainNote };
+  return reason === "conflict" && current !== undefined ? current : null;
+}
+
+/** Unsaved edits to one note, kept while its editor is closed. */
+export interface SecondBrainDraft {
+  readonly title: string;
+  readonly body: string;
+  /** The stored version the edits started from, or null for a note not created yet. */
+  readonly baseUpdatedAt: string | null;
+}
+
+/** Which note a draft belongs to. A note not created yet is told apart by its starting title. */
+export function secondBrainDraftKey(input: {
+  readonly environmentId: string;
+  readonly projectId: string;
+  readonly noteId: string | null;
+  readonly title: string;
+}): string {
+  return JSON.stringify(
+    input.noteId
+      ? [input.environmentId, input.projectId, input.noteId]
+      : [input.environmentId, input.projectId, null, input.title],
+  );
+}
+
+/**
+ * Unsaved note edits by draft key. A note editor closes when the person searches, switches
+ * project or leaves the page; its edits wait here until they are saved or discarded, and the
+ * editor restores them when the note opens again.
+ */
+function createSecondBrainDrafts() {
+  const drafts = new Map<string, SecondBrainDraft>();
+  return {
+    get: (key: string): SecondBrainDraft | null => drafts.get(key) ?? null,
+    set: (key: string, draft: SecondBrainDraft): void => {
+      drafts.set(key, draft);
+    },
+    discard: (key: string): void => {
+      drafts.delete(key);
+    },
+  };
+}
+
+/** The drafts of every note editor in this app. */
+export const secondBrainDrafts = createSecondBrainDrafts();
 
 /** Notes and chats whose links point at `nodeId`. */
 export function secondBrainBacklinks(

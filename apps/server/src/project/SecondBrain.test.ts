@@ -235,6 +235,65 @@ it.layer(
       }),
   );
 
+  it.effect("refuses a note save made from a version that changed since", () =>
+    Effect.gen(function* () {
+      const brain = yield* Brain.SecondBrain;
+      const projectId = ProjectId.make("versions");
+      yield* addProject(projectId);
+      const opened = yield* brain.saveNote({ projectId, noteId: null, title: "Plan", body: "v1" });
+      const linking = yield* brain.saveNote({
+        projectId,
+        noteId: null,
+        title: "Index",
+        body: "See [[Plan]]",
+      });
+      const edit = (body: string, baseUpdatedAt?: string) =>
+        brain.saveNote({
+          projectId,
+          noteId: opened.noteId,
+          title: "Plan",
+          body,
+          ...(baseUpdatedAt === undefined ? {} : { baseUpdatedAt }),
+        });
+
+      // Two windows open the note; the first saves. The clock has not moved, yet the version did.
+      const first = yield* edit("from window A", opened.updatedAt);
+      assert.notStrictEqual(first.updatedAt, opened.updatedAt);
+      const refused = yield* Effect.flip(edit("from window B", opened.updatedAt));
+      assert.deepStrictEqual(
+        isSecondBrainError(refused)
+          ? { reason: refused.reason, current: refused.current }
+          : refused,
+        { reason: "conflict", current: first },
+      );
+      assert.strictEqual(
+        (yield* brain.note({ projectId, noteId: opened.noteId })).body,
+        "from window A",
+      );
+
+      // Keeping window B's version saves over the version the conflict reported.
+      const kept = yield* edit("from window B", first.updatedAt);
+      assert.strictEqual(kept.body, "from window B");
+      // A save without a base (an agent, or an older app) still overwrites.
+      assert.strictEqual((yield* edit("from an agent")).body, "from an agent");
+
+      // Renaming a note rewrites links in other notes, which counts as a change to them.
+      yield* brain.saveNote({ projectId, noteId: opened.noteId, title: "Roadmap", body: "" });
+      assert.strictEqual(
+        yield* failure(
+          brain.saveNote({
+            projectId,
+            noteId: linking.noteId,
+            title: "Index",
+            body: "See [[Plan]] again",
+            baseUpdatedAt: linking.updatedAt,
+          }),
+        ),
+        "conflict",
+      );
+    }),
+  );
+
   it.effect("searches notes and saved chats across every enabled project", () =>
     Effect.gen(function* () {
       const brain = yield* Brain.SecondBrain;

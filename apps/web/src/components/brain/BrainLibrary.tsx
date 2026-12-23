@@ -94,7 +94,6 @@ interface LibraryProps {
   readonly graph: SecondBrainGraph;
   readonly item: BrainItem | null;
   readonly onSelect: (item: BrainItem | null) => void;
-  readonly onDirtyChange: (dirty: boolean) => void;
   readonly onShowMap: () => void;
 }
 
@@ -181,7 +180,6 @@ function BrainPane({
     onDeleted: () => props.onSelect(null),
     onOpenLink: (link: SecondBrainLink) => props.onSelect(brainItemForLink(props.graph, link)),
     onOpenNode: open,
-    onDirtyChange: props.onDirtyChange,
   };
   switch (item?.kind) {
     case "note":

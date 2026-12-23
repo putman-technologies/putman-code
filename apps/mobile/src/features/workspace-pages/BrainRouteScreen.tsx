@@ -1,6 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
 import {
   secondBrainBacklinks,
+  secondBrainConflictNote,
+  secondBrainDraftKey,
+  secondBrainDrafts,
   secondBrainErrorMessage,
   secondBrainNoteNodeId,
 } from "@t3tools/client-runtime/state/second-brain";
@@ -21,7 +24,7 @@ import { secondBrainLinks } from "@t3tools/shared/secondBrainLinks";
 import { StackActions, useNavigation } from "@react-navigation/native";
 import * as Cause from "effect/Cause";
 import { useGT, useMessages } from "gt-react-native";
-import { use, useState } from "react";
+import { use, useRef, useState } from "react";
 import { NativeWorkspaceTabActivityContext } from "../../native/v5-workspace-context";
 import { Pressable, View } from "react-native";
 import { AppText, AppTextInput } from "../../components/ui/AppText";
@@ -318,6 +321,12 @@ function NoteLoader({
   return <NoteForm saved={result.value} {...props} />;
 }
 
+interface NoteVersion {
+  readonly title: string;
+  readonly body: string;
+  readonly updatedAt: string | null;
+}
+
 function NoteForm({
   saved,
   environmentId,
@@ -326,7 +335,9 @@ function NoteForm({
   onClose,
   onOpenNote,
 }: {
-  readonly saved: Pick<SecondBrainNote, "noteId" | "title" | "body">;
+  /** The stored note, or one with an empty id for a note not created yet. */
+  readonly saved: Pick<SecondBrainNote, "noteId" | "title" | "body"> &
+    Partial<Pick<SecondBrainNote, "updatedAt">>;
   readonly environmentId: EnvironmentId;
   readonly projectId: ProjectId;
   readonly graph: SecondBrainGraph;
@@ -336,24 +347,108 @@ function NoteForm({
   const gt = useGT();
   const m = useMessages();
   const navigation = useNavigation();
-  const [title, setTitle] = useState(saved.title);
-  const [body, setBody] = useState(saved.body);
-  const [busy, setBusy] = useState(false);
   const isNew = saved.noteId === "";
-  const save = async () => {
+  const draftKeyFor = (noteId: string | null) =>
+    secondBrainDraftKey({ environmentId, projectId, noteId, title: saved.title });
+  const draftKey = draftKeyFor(isNew ? null : saved.noteId);
+  // Edits left unsaved when this note was last closed: going back keeps them for next time.
+  const [restored] = useState(() => secondBrainDrafts.get(draftKey));
+  // What is stored, and the version the edits build on: a restored draft keeps its own, so a
+  // note that changed elsewhere meanwhile is caught by the save instead of overwritten.
+  const [base, setBase] = useState<NoteVersion>({
+    title: saved.title,
+    body: saved.body,
+    updatedAt: restored ? restored.baseUpdatedAt : (saved.updatedAt ?? null),
+  });
+  const [title, setTitle] = useState(restored?.title ?? saved.title);
+  const [body, setBody] = useState(restored?.body ?? saved.body);
+  const [busy, setBusy] = useState(false);
+  const [showRestored, setShowRestored] = useState(restored !== null);
+  // What the fields hold now, for a save that resolves after more typing.
+  const latest = useRef({ title, body });
+  /** Keeps unsaved fields as a draft, or drops the draft once they match what is stored. */
+  const keepDraft = (
+    fields: { readonly title: string; readonly body: string },
+    against: NoteVersion,
+  ) => {
+    const unsaved = isNew
+      ? fields.title.trim() !== "" || fields.body !== ""
+      : fields.title !== against.title || fields.body !== against.body;
+    if (unsaved) secondBrainDrafts.set(draftKey, { ...fields, baseUpdatedAt: against.updatedAt });
+    else secondBrainDrafts.discard(draftKey);
+  };
+  const edit = (next: { readonly title?: string; readonly body?: string }) => {
+    latest.current = { title: next.title ?? title, body: next.body ?? body };
+    if (next.title !== undefined) setTitle(next.title);
+    if (next.body !== undefined) setBody(next.body);
+    keepDraft(latest.current, base);
+  };
+  /** Shows `note` as stored and forgets the edits, after a conflict or on Discard. */
+  const resetTo = (note: NoteVersion) => {
+    setBase(note);
+    setTitle(note.title);
+    setBody(note.body);
+    latest.current = { title: note.title, body: note.body };
+    setShowRestored(false);
+    secondBrainDrafts.discard(draftKey);
+  };
+  /** Saves the fields. `over` is the stored note a conflict reported, to save over it on purpose. */
+  const save = async (over?: SecondBrainNote) => {
     setBusy(true);
-    const stored = await run(
+    const sent = { title, body };
+    const baseUpdatedAt = over ? over.updatedAt : base.updatedAt;
+    const result = await runAtomCommand(
+      appAtomRegistry,
       secondBrain.saveNote,
-      { environmentId, input: { projectId, noteId: isNew ? null : saved.noteId, title, body } },
-      gt`Could not save the note`,
-      m,
+      {
+        environmentId,
+        input: {
+          projectId,
+          noteId: isNew ? null : saved.noteId,
+          ...sent,
+          ...(isNew || baseUpdatedAt === null ? {} : { baseUpdatedAt }),
+        },
+      },
+      { reportFailure: false },
     );
     setBusy(false);
-    if (stored) {
+    if (result._tag === "Failure") {
+      if (isAtomCommandInterrupted(result)) return;
+      const error = squashAtomCommandFailure(result);
+      const current = secondBrainConflictNote(error);
+      if (current === null) {
+        Dialog.alert(gt`Could not save the note`, secondBrainErrorMessage(error, m));
+        return;
+      }
+      Dialog.alert(gt`This note changed somewhere else`, secondBrainErrorMessage(error, m), [
+        { text: gt`Keep my version`, onPress: () => void save(current) },
+        { text: gt`Use the saved version`, style: "destructive", onPress: () => resetTo(current) },
+        { text: gt`Not now`, style: "cancel" },
+      ]);
+      return;
+    }
+    const stored = result.value;
+    const typedSince = latest.current.title !== sent.title || latest.current.body !== sent.body;
+    setShowRestored(false);
+    setBase(stored);
+    if (!typedSince) {
+      // The server may have normalized the title or rewritten a link to this note.
       setTitle(stored.title);
       setBody(stored.body);
-      if (isNew) onOpenNote(stored.noteId, stored.title);
+      latest.current = { title: stored.title, body: stored.body };
     }
+    if (isNew) {
+      // The created note opens in its own editor, which picks up anything typed meanwhile.
+      secondBrainDrafts.discard(draftKey);
+      if (typedSince)
+        secondBrainDrafts.set(draftKeyFor(stored.noteId), {
+          ...latest.current,
+          baseUpdatedAt: stored.updatedAt,
+        });
+      onOpenNote(stored.noteId, stored.title);
+      return;
+    }
+    keepDraft(latest.current, stored);
   };
   const remove = () =>
     Dialog.confirm({
@@ -368,7 +463,9 @@ function NoteForm({
           gt`Could not delete the note`,
           m,
         ).then((deleted) => {
-          if (deleted !== null) onClose();
+          if (deleted === null) return;
+          secondBrainDrafts.discard(draftKey);
+          onClose();
         }),
     });
   const links = secondBrainLinks(body).filter((link) => link.kind !== "file");
@@ -389,12 +486,28 @@ function NoteForm({
           {gt`This note does not exist yet. Create it to keep it.`}
         </AppText>
       ) : null}
+      {showRestored ? (
+        <View className="flex-row flex-wrap items-center gap-2">
+          <AppText className="flex-1 text-foreground-muted">
+            {gt`Your unsaved edits to this note are back.`}
+          </AppText>
+          <Button
+            size="compact"
+            tone="secondary"
+            label={gt`Discard edits`}
+            disabled={busy}
+            onPress={() =>
+              resetTo({ title: saved.title, body: saved.body, updatedAt: saved.updatedAt ?? null })
+            }
+          />
+        </View>
+      ) : null}
       <AppTextInput
         accessibilityLabel={gt`Note title`}
         placeholder={gt`Note title`}
         maxLength={200}
         value={title}
-        onChangeText={setTitle}
+        onChangeText={(value) => edit({ title: value })}
       />
       <AppTextInput
         accessibilityLabel={gt`Note text`}
@@ -403,13 +516,13 @@ function NoteForm({
         textAlignVertical="top"
         className="min-h-64"
         value={body}
-        onChangeText={setBody}
+        onChangeText={(value) => edit({ body: value })}
       />
       <View className="flex-row gap-2">
         <Button
           tone="primary"
           loading={busy}
-          disabled={!title.trim() || (!isNew && title === saved.title && body === saved.body)}
+          disabled={!title.trim() || (!isNew && title === base.title && body === base.body)}
           label={isNew ? gt`Create note` : gt`Save`}
           onPress={() => void save()}
         />

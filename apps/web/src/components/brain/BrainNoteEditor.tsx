@@ -1,6 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
 import {
   secondBrainBacklinks,
+  secondBrainConflictNote,
+  secondBrainDraftKey,
+  secondBrainDrafts,
   secondBrainErrorMessage,
   secondBrainNoteNodeId,
 } from "@t3tools/client-runtime/state/second-brain";
@@ -43,7 +46,6 @@ export interface BrainNoteEditorProps extends Target {
   readonly onDeleted: () => void;
   readonly onOpenLink: (link: SecondBrainLink) => void;
   readonly onOpenNode: (node: SecondBrainGraphNode) => void;
-  readonly onDirtyChange: (dirty: boolean) => void;
 }
 
 export function BrainNoteLoader({
@@ -82,39 +84,80 @@ export function BrainNoteForm({
   onDeleted,
   onOpenLink,
   onOpenNode,
-  onDirtyChange,
 }: BrainNoteEditorProps & {
   /** The stored note, or a draft with an empty id for a note not created yet. */
-  readonly saved: Pick<SecondBrainNote, "noteId" | "title" | "body">;
+  readonly saved: Pick<SecondBrainNote, "noteId" | "title" | "body"> &
+    Partial<Pick<SecondBrainNote, "updatedAt">>;
 }) {
   const gt = useGT();
   const m = useMessages();
-  const [base, setBase] = useState({ title: saved.title, body: saved.body });
-  const [title, setTitle] = useState(saved.title);
-  const [body, setBody] = useState(saved.body);
+  const isNew = saved.noteId === "";
+  const draftKeyFor = (noteId: string | null) =>
+    secondBrainDraftKey({ environmentId, projectId, noteId, title: saved.title });
+  const draftKey = draftKeyFor(isNew ? null : saved.noteId);
+  // Edits left unsaved when this note's editor last closed (a search, another page, the map).
+  const [restored] = useState(() => secondBrainDrafts.get(draftKey));
+  // What is stored, and the version the edits build on: a restored draft keeps its own, so a
+  // note that changed elsewhere meanwhile is caught by the save instead of overwritten.
+  const [base, setBase] = useState({
+    title: saved.title,
+    body: saved.body,
+    updatedAt: restored ? restored.baseUpdatedAt : (saved.updatedAt ?? null),
+  });
+  const [title, setTitle] = useState(restored?.title ?? saved.title);
+  const [body, setBody] = useState(restored?.body ?? saved.body);
   const [mode, setMode] = useState<"write" | "preview">(
-    saved.noteId && saved.body ? "preview" : "write",
+    saved.noteId && saved.body && !restored ? "preview" : "write",
   );
   const [busy, setBusy] = useState(false);
+  const [showRestored, setShowRestored] = useState(restored !== null);
+  // The stored note, when a save found it changed since these edits began.
+  const [conflict, setConflict] = useState<SecondBrainNote | null>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
   // What the fields hold now, for a save that resolves after more typing.
-  const latest = useRef({ title: saved.title, body: saved.body });
+  const latest = useRef({
+    title: restored?.title ?? saved.title,
+    body: restored?.body ?? saved.body,
+  });
   const saveNote = useAtomCommand(secondBrain.saveNote, { reportFailure: false });
   const canEdit = useAtomValue(secondBrain.saveNote.permissionAtom(environmentId));
   const deleteNote = useAtomCommand(secondBrain.deleteNote, { reportFailure: false });
-  const isNew = saved.noteId === "";
   const dirty = isNew || title !== base.title || body !== base.body;
+  /**
+   * Keeps unsaved fields as a draft, or drops the draft once they match what is stored. The draft
+   * outlives this editor; whoever closes it decides whether to discard it.
+   */
+  const keepDraft = (
+    fields: { readonly title: string; readonly body: string },
+    against: { readonly title: string; readonly body: string; readonly updatedAt: string | null },
+  ) => {
+    const unsaved = isNew
+      ? fields.title.trim() !== "" || fields.body !== ""
+      : fields.title !== against.title || fields.body !== against.body;
+    if (unsaved) secondBrainDrafts.set(draftKey, { ...fields, baseUpdatedAt: against.updatedAt });
+    else secondBrainDrafts.discard(draftKey);
+  };
   const edit = (next: { title?: string; body?: string }) => {
     const nextTitle = next.title ?? title;
     const nextBody = next.body ?? body;
     if (next.title !== undefined) setTitle(nextTitle);
     if (next.body !== undefined) setBody(nextBody);
     latest.current = { title: nextTitle, body: nextBody };
-    onDirtyChange(
-      isNew
-        ? nextTitle.trim() !== "" || nextBody !== ""
-        : nextTitle !== base.title || nextBody !== base.body,
-    );
+    keepDraft(latest.current, base);
+  };
+  /** Shows `note` as stored and forgets the edits, after a conflict or on Discard. */
+  const resetTo = (note: {
+    readonly title: string;
+    readonly body: string;
+    readonly updatedAt: string | null;
+  }) => {
+    setBase(note);
+    setTitle(note.title);
+    setBody(note.body);
+    latest.current = { title: note.title, body: note.body };
+    setConflict(null);
+    setShowRestored(false);
+    secondBrainDrafts.discard(draftKey);
   };
   const fail = (heading: string, result: Parameters<typeof squashAtomCommandFailure>[0]) =>
     toastManager.add(
@@ -125,33 +168,58 @@ export function BrainNoteForm({
       }),
     );
 
-  const save = async () => {
-    if (busy || !canEdit || !dirty) return;
+  /** Saves the fields. `over` is the stored note a conflict reported, to save over it on purpose. */
+  const save = async (over?: SecondBrainNote) => {
+    if (busy || !canEdit || (!dirty && !over)) return;
     setBusy(true);
     const sent = { title, body };
+    const baseUpdatedAt = over ? over.updatedAt : base.updatedAt;
     const result = await saveNote({
       environmentId,
-      input: { projectId, noteId: isNew ? null : saved.noteId, ...sent },
+      input: {
+        projectId,
+        noteId: isNew ? null : saved.noteId,
+        ...sent,
+        ...(isNew || baseUpdatedAt === null ? {} : { baseUpdatedAt }),
+      },
     });
     setBusy(false);
     if (result._tag === "Failure") {
-      if (!isAtomCommandInterrupted(result)) fail(gt`Could not save the note`, result);
+      if (isAtomCommandInterrupted(result)) return;
+      const current = secondBrainConflictNote(squashAtomCommandFailure(result));
+      if (current) setConflict(current);
+      else fail(gt`Could not save the note`, result);
       return;
     }
     const stored = result.value;
     const typedSince = latest.current.title !== sent.title || latest.current.body !== sent.body;
-    setBase({ title: stored.title, body: stored.body });
+    setConflict(null);
+    setShowRestored(false);
+    setBase({ title: stored.title, body: stored.body, updatedAt: stored.updatedAt });
     if (!typedSince) {
       // The server may have normalized the title or rewritten a link to this note.
       setTitle(stored.title);
       setBody(stored.body);
       latest.current = { title: stored.title, body: stored.body };
     }
-    onDirtyChange(typedSince);
-    if (isNew) onSaved(stored.noteId);
+    if (isNew) {
+      // The created note opens in its own editor, which picks up anything typed meanwhile.
+      secondBrainDrafts.discard(draftKey);
+      if (typedSince)
+        secondBrainDrafts.set(draftKeyFor(stored.noteId), {
+          ...latest.current,
+          baseUpdatedAt: stored.updatedAt,
+        });
+      onSaved(stored.noteId);
+      return;
+    }
+    keepDraft(latest.current, stored);
   };
   const remove = async () => {
-    if (isNew) return onDeleted();
+    if (isNew) {
+      secondBrainDrafts.discard(draftKey);
+      return onDeleted();
+    }
     const confirmed = await ensureLocalApi().dialogs.confirm(
       [
         gt`Delete “${{ title: base.title }}”?`,
@@ -167,7 +235,7 @@ export function BrainNoteForm({
       if (!isAtomCommandInterrupted(result)) fail(gt`Could not delete the note`, result);
       return;
     }
-    onDirtyChange(false);
+    secondBrainDrafts.discard(draftKey);
     onDeleted();
   };
   const insert = (markup: string) => {
@@ -290,6 +358,39 @@ export function BrainNoteForm({
           <Trash2Icon />
         </Button>
       </div>
+      {conflict ? (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-2 border-b border-border bg-warning/10 px-4 py-2 text-sm"
+        >
+          <p className="me-auto min-w-0">
+            {gt`This note changed somewhere else since you started editing it. Keep your version, or use the saved one and lose your edits.`}
+          </p>
+          <Button size="sm" variant="outline" disabled={busy} onClick={() => resetTo(conflict)}>
+            {gt`Use the saved version`}
+          </Button>
+          <Button size="sm" disabled={busy || !canEdit} onClick={() => void save(conflict)}>
+            {gt`Keep my version`}
+          </Button>
+        </div>
+      ) : showRestored ? (
+        <div
+          role="status"
+          className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2 text-sm text-muted-foreground"
+        >
+          <p className="me-auto min-w-0">{gt`Your unsaved edits to this note are back.`}</p>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={busy}
+            onClick={() =>
+              resetTo({ title: saved.title, body: saved.body, updatedAt: saved.updatedAt ?? null })
+            }
+          >
+            {gt`Discard edits`}
+          </Button>
+        </div>
+      ) : null}
       <div className="min-h-0 flex-1 overflow-auto scrollbar-gutter-both">
         <div className="mx-auto grid w-full max-w-3xl gap-6 px-5 py-5">
           {isNew ? (
