@@ -86,7 +86,7 @@ const config: ShowcaseConfig = {
     {
       id: "iphone-6.9",
       platform: "ios",
-      simulator: "T3 Showcase iPhone 17 Pro Max",
+      simulator: "PutmanCode Showcase iPhone 17 Pro Max",
       simulatorDeviceType: "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max",
       appearance: "light",
       theme: DEFAULT_SHOWCASE_THEME,
@@ -103,7 +103,7 @@ const config: ShowcaseConfig = {
     {
       id: "iphone-6.5",
       platform: "ios",
-      simulator: "T3 Showcase iPhone 14 Plus",
+      simulator: "PutmanCode Showcase iPhone 14 Plus",
       simulatorDeviceType: "com.apple.CoreSimulator.SimDeviceType.iPhone-14-Plus",
       appearance: "light",
       theme: DEFAULT_SHOWCASE_THEME,
@@ -120,7 +120,7 @@ const config: ShowcaseConfig = {
     ...(["closed", "open"] as const).map((fold): ShowcaseIosDevice => ({
       id: `iphone-duo-${fold}`,
       platform: "ios",
-      simulator: `T3 Showcase iPhone Duo ${fold}`,
+      simulator: `PutmanCode Showcase iPhone Duo ${fold}`,
       simulatorDeviceType: "com.apple.CoreSimulator.SimDeviceType.iPhone-Duo",
       appearance: "light",
       theme: DEFAULT_SHOWCASE_THEME,
@@ -140,7 +140,8 @@ const config: ShowcaseConfig = {
     {
       id: "ipad-13",
       platform: "ios",
-      simulator: "iPad Pro 13-inch (M5)",
+      // A simulator of its own, made and deleted per run, so no earlier app state leaks into captures.
+      simulator: "PutmanCode Showcase iPad Pro 13-inch (M5)",
       simulatorDeviceType: "com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M5-16GB",
       appearance: "light",
       theme: DEFAULT_SHOWCASE_THEME,
