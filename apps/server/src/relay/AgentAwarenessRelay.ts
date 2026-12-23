@@ -1138,8 +1138,16 @@ export const make = Effect.gen(function* () {
       yield* forkParked(
         Stream.runForEach(threads.streamDomainEvents, (event) => {
           const threadId = eventThreadId(event);
+          // PutmanCode: opening a chat makes a phone alert held for it stale (push/DirectPush.ts).
+          const visit =
+            event.type === "thread.visit-recorded" && event.payload.lastVisitedAt !== null
+              ? directPush.noteThreadVisit({
+                  threadId,
+                  lastVisitedAt: DateTime.formatIso(event.payload.lastVisitedAt),
+                })
+              : Effect.void;
           if (!shouldPublishAgentAwarenessEvent(event, isForegroundItem(event))) {
-            return Effect.void;
+            return visit;
           }
           return Effect.logDebug("agent activity publishing queued thread publish", {
             eventType: event.type,

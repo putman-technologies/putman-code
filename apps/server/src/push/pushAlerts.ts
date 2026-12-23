@@ -99,6 +99,70 @@ export function agentAlert(state: RelayAgentActivityState): PhoneAlert {
   };
 }
 
+/**
+ * PutmanCode: a phone alert held back while PutmanCode was in use on a computer. It is sent once
+ * no computer reports being in use, if its chat still needs the person by then.
+ */
+export interface HeldThreadAlert {
+  readonly kind: ThreadAlertKind;
+  readonly state: RelayAgentActivityState;
+}
+
+/**
+ * Whether a held alert still describes its chat, judged by the latest state published for it: the
+ * same wait is still open, or the run is still finished. An answer, a new run, settling,
+ * archiving or deleting the chat all end it.
+ */
+export function heldAlertStillDue(
+  held: HeldThreadAlert,
+  current: ThreadAlertMemory | undefined,
+): boolean {
+  if (current === undefined) return false;
+  if (held.kind === "attention") {
+    return current.phase === held.state.phase && current.updatedAt === held.state.updatedAt;
+  }
+  return isTerminalPhase(current.phase);
+}
+
+/**
+ * Whether the chat was opened since the alert's news: the thread's read watermark (its
+ * `lastVisitedAt`, which apps set to the thread time they showed) reached the alert's time.
+ */
+export function heldAlertSeen(held: HeldThreadAlert, lastVisitedAtMs: number | undefined): boolean {
+  const newsAtMs = Date.parse(held.state.updatedAt);
+  return lastVisitedAtMs !== undefined && Number.isFinite(newsAtMs) && lastVisitedAtMs >= newsAtMs;
+}
+
+/** Up to this many held alerts go out one per chat; past it, one summary alert replaces them. */
+export const MAX_SEPARATE_HELD_ALERTS = 3;
+const SUMMARY_TITLES_SHOWN = 3;
+
+/** One alert in place of many held ones, so stepping away from the computer buzzes once. */
+export function heldAlertsSummary(states: ReadonlyArray<RelayAgentActivityState>): PhoneAlert {
+  const waiting = states.filter((state) => isAttentionPhase(state.phase));
+  // Chats waiting on the person are named first.
+  const ordered = [...waiting, ...states.filter((state) => !isAttentionPhase(state.phase))];
+  const named = ordered
+    .slice(0, SUMMARY_TITLES_SHOWN)
+    .map((state) => oneLine(state.threadTitle).slice(0, 60));
+  const more = ordered.length - named.length;
+  const count = states.length;
+  const title =
+    waiting.length === count
+      ? `${count} chats need you`
+      : states.every((state) => state.phase === "completed")
+        ? `${count} chats finished`
+        : `${count} chat updates`;
+  return {
+    title,
+    body: (more > 0 ? [...named, `+${more} more`] : named).join(" · ").slice(0, 240),
+    // No chat to open, so a tap opens the app.
+    data: { [PUSH_DATA_KIND_KEY]: PUSH_KIND_AGENT_ALERT, count: String(count) },
+    tag: "agent-alert-summary",
+    ttlSeconds: ALERT_TTL_SECONDS,
+  };
+}
+
 export const testAlert: PhoneAlert = {
   title: "PutmanCode notifications work",
   body: "You'll get an alert here when a chat finishes or needs you.",

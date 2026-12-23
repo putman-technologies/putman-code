@@ -21,6 +21,7 @@ import * as Config from "effect/Config";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -51,8 +52,13 @@ import {
   apnsNotification,
   decideThreadAlert,
   fcmMessage,
+  heldAlertSeen,
+  heldAlertStillDue,
+  heldAlertsSummary,
+  MAX_SEPARATE_HELD_ALERTS,
   nextThreadAlertMemory,
   testAlert,
+  type HeldThreadAlert,
   type PhoneAlert,
   type ThreadAlertMemory,
 } from "./pushAlerts.ts";
@@ -77,11 +83,20 @@ export class DirectPush extends Context.Service<
     readonly sendTest: (input: SendTestPushInput) => Effect.Effect<SendTestPushResult>;
     /**
      * PutmanCode: a computer's PutmanCode window reports whether its owner is using it. Phone
-     * alerts wait while one is, since the owner sees the chat there.
+     * alerts wait while one is, since the owner sees the chat there, and go out once none is,
+     * unless their chat was answered, settled or opened meanwhile.
      */
     readonly reportDeskPresence: (
       input: ReportDeskPresenceInput,
     ) => Effect.Effect<ReportDeskPresenceResult>;
+    /**
+     * PutmanCode: a chat's read watermark moved (`thread.visit-recorded`). A held alert for news
+     * at or before it was seen on the computer and is dropped.
+     */
+    readonly noteThreadVisit: (input: {
+      readonly threadId: ThreadId;
+      readonly lastVisitedAt: string;
+    }) => Effect.Effect<void>;
     /** Called with each newly published thread state; alerts only on real transitions. */
     readonly publishThreadState: (input: {
       readonly threadId: ThreadId;
@@ -167,6 +182,7 @@ export const make = Effect.gen(function* () {
   const platform = yield* HostProcess.Platform;
   const httpClient = yield* HttpClient.HttpClient;
   const apnsTransport = yield* ApnsTransport;
+  const scope = yield* Effect.scope;
 
   const pushDir = path.join(config.stateDir, "push");
   const devicesPath = path.join(pushDir, "devices.json");
@@ -347,15 +363,130 @@ export const make = Effect.gen(function* () {
 
   const memoryByThread = new Map<ThreadId, ThreadAlertMemory>();
 
+  /** Delivers one alert to every phone that can get it, and forgets phones their service dropped. */
+  const sendToPhones = Effect.fnUntraced(function* (
+    alert: PhoneAlert,
+    details: Readonly<Record<string, unknown>>,
+  ) {
+    const senders = yield* cachedSenders;
+    const targets = (yield* loadDevices).filter((device) => canReach(senders, device.platform));
+    if (targets.length === 0) return;
+    const gone = new Set<string>();
+    yield* Effect.forEach(
+      targets,
+      (device) =>
+        deliver(senders, device, alert).pipe(
+          Effect.tap((outcome) =>
+            outcome === "unregistered" ? Effect.sync(() => gone.add(device.token)) : Effect.void,
+          ),
+          Effect.catchCause((cause) =>
+            Effect.logWarning("phone alert delivery failed", {
+              ...details,
+              device: tokenHint(device.token),
+              platform: device.platform,
+              cause: Cause.pretty(cause),
+            }),
+          ),
+        ),
+      { concurrency: 4, discard: true },
+    );
+    yield* Effect.logInfo("phone alert sent", { ...details, devices: targets.length - gone.size });
+    if (gone.size > 0) {
+      yield* Effect.logInfo("forgetting phones their push service no longer knows", {
+        count: gone.size,
+      });
+      yield* removeTokens(gone).pipe(Effect.ignore({ log: true }));
+    }
+  });
+
   // PutmanCode: the latest report from each PutmanCode window on a computer.
   const deskReports = new Map<string, { readonly active: boolean; readonly atMs: number }>();
-  const ownerAtDesk = (nowMs: number) => {
+  /** When the newest "in use" report runs out, or null when no computer is in use now. */
+  const deskInUseUntil = (nowMs: number): number | null => {
+    let newestMs: number | null = null;
     for (const [clientId, report] of deskReports) {
       if (nowMs - report.atMs > DESK_PRESENCE_TTL_MS) deskReports.delete(clientId);
-      else if (report.active) return true;
+      else if (report.active) newestMs = Math.max(newestMs ?? report.atMs, report.atMs);
     }
-    return false;
+    return newestMs === null ? null : newestMs + DESK_PRESENCE_TTL_MS;
   };
+  const ownerAtDesk = (nowMs: number) => deskInUseUntil(nowMs) !== null;
+
+  // PutmanCode: alerts held back while the owner is at a computer, the latest per chat. They are
+  // delayed, not dropped: once no computer reports being in use they go out, unless their chat was
+  // answered, settled or opened meanwhile.
+  const heldByThread = new Map<ThreadId, HeldThreadAlert>();
+  // Each chat's read watermark (`lastVisitedAt`), kept for chats with live state or a held alert.
+  const visitedAtByThread = new Map<ThreadId, number>();
+  let flushTimer: Fiber.Fiber<void> | undefined;
+
+  const flushHeldAlerts: Effect.Effect<void> = Effect.gen(function* () {
+    const nowMs = yield* Clock.currentTimeMillis;
+    // A window reported in use after this flush was planned.
+    if (ownerAtDesk(nowMs)) return yield* scheduleHeldFlush(nowMs);
+    const candidates = [...heldByThread];
+    heldByThread.clear();
+    const due: Array<HeldThreadAlert> = [];
+    for (const [threadId, held] of candidates) {
+      // Re-checked now against the latest state published for the chat and its read watermark.
+      const reason = !heldAlertStillDue(held, memoryByThread.get(threadId))
+        ? "resolved"
+        : heldAlertSeen(held, visitedAtByThread.get(threadId))
+          ? "opened"
+          : null;
+      if (reason === null) due.push(held);
+      else yield* Effect.logInfo("held phone alert dropped", { threadId, reason });
+    }
+    if (due.length === 0) return;
+    if (due.length <= MAX_SEPARATE_HELD_ALERTS) {
+      yield* Effect.forEach(
+        due,
+        (held) =>
+          sendToPhones(agentAlert(held.state), {
+            threadId: held.state.threadId,
+            kind: held.kind,
+            phase: held.state.phase,
+            held: true,
+          }),
+        { discard: true },
+      );
+      return;
+    }
+    yield* sendToPhones(heldAlertsSummary(due.map((held) => held.state)), {
+      kind: "summary",
+      chats: due.length,
+      held: true,
+    });
+  }).pipe(
+    Effect.catchCause((cause) =>
+      Effect.logWarning("held phone alerts could not be sent", { cause: Cause.pretty(cause) }),
+    ),
+  );
+
+  /** Sends held alerts once the last "in use" report runs out; re-planned on every report. */
+  const scheduleHeldFlush = Effect.fn("DirectPush.scheduleHeldFlush")(function* (nowMs: number) {
+    const previous = flushTimer;
+    flushTimer = undefined;
+    if (previous !== undefined) yield* Fiber.interrupt(previous);
+    if (heldByThread.size === 0) return;
+    const untilMs = deskInUseUntil(nowMs);
+    // Forked into the service's scope, so a window that closes mid-flush can't cut it short;
+    // the report that ended the hold still waits for it.
+    if (untilMs === null) {
+      yield* Fiber.join(yield* flushHeldAlerts.pipe(Effect.forkIn(scope)));
+      return;
+    }
+    flushTimer = yield* Effect.sleep(untilMs - nowMs + 1).pipe(
+      Effect.andThen(
+        Effect.suspend(() => {
+          flushTimer = undefined;
+          return flushHeldAlerts;
+        }),
+      ),
+      Effect.forkIn(scope),
+    );
+  });
+
   const reportDeskPresence: DirectPush["Service"]["reportDeskPresence"] = Effect.fn(
     "DirectPush.reportDeskPresence",
   )(function* (input) {
@@ -375,9 +506,26 @@ export const make = Effect.gen(function* () {
         atDesk
           ? "PutmanCode is in use on a computer; holding phone alerts"
           : "PutmanCode is no longer in use on a computer; phone alerts resume",
+        { heldAlerts: heldByThread.size },
       );
     }
+    // Leaving sends what was held at once; another "in use" report pushes the send back.
+    if (heldByThread.size > 0) yield* scheduleHeldFlush(nowMs);
     return {};
+  });
+
+  const noteThreadVisit: DirectPush["Service"]["noteThreadVisit"] = Effect.fn(
+    "DirectPush.noteThreadVisit",
+  )(function* ({ threadId, lastVisitedAt }) {
+    const visitedAtMs = Date.parse(lastVisitedAt);
+    if (!Number.isFinite(visitedAtMs)) return;
+    if (!memoryByThread.has(threadId) && !heldByThread.has(threadId)) return;
+    visitedAtByThread.set(threadId, Math.max(visitedAtByThread.get(threadId) ?? 0, visitedAtMs));
+    const held = heldByThread.get(threadId);
+    if (held !== undefined && heldAlertSeen(held, visitedAtByThread.get(threadId))) {
+      heldByThread.delete(threadId);
+      yield* Effect.logInfo("held phone alert dropped", { threadId, reason: "opened" });
+    }
   });
 
   const publishThreadState: DirectPush["Service"]["publishThreadState"] = Effect.fn(
@@ -386,56 +534,36 @@ export const make = Effect.gen(function* () {
     function* ({ threadId, state }) {
       const previous = memoryByThread.get(threadId);
       const memory = nextThreadAlertMemory(state);
-      if (memory === undefined) memoryByThread.delete(threadId);
-      else memoryByThread.set(threadId, memory);
+      if (memory === undefined) {
+        memoryByThread.delete(threadId);
+        visitedAtByThread.delete(threadId);
+      } else memoryByThread.set(threadId, memory);
 
       const nowMs = yield* Clock.currentTimeMillis;
       const kind = decideThreadAlert({ previous, next: state, nowMs });
-      if (kind === null || state === null) return;
-      // The owner is looking at PutmanCode on a computer, so the phone stays quiet.
+      const held = heldByThread.get(threadId);
+      if (kind === null || state === null) {
+        // The wait was answered, a new run began, or the chat was settled, archived or deleted.
+        if (held !== undefined && !heldAlertStillDue(held, memory)) {
+          heldByThread.delete(threadId);
+          yield* Effect.logInfo("held phone alert dropped", { threadId, reason: "resolved" });
+        }
+        return;
+      }
+      // The owner is looking at PutmanCode on a computer, so the phone waits. A newer alert for
+      // the chat replaces the one held before it.
       if (ownerAtDesk(nowMs)) {
+        heldByThread.set(threadId, { kind, state });
         yield* Effect.logInfo("phone alert held back: PutmanCode is in use on a computer", {
           threadId,
           kind,
         });
+        yield* scheduleHeldFlush(nowMs);
         return;
       }
-      const senders = yield* cachedSenders;
-      const targets = (yield* loadDevices).filter((device) => canReach(senders, device.platform));
-      if (targets.length === 0) return;
-
-      const alert = agentAlert(state);
-      const gone = new Set<string>();
-      yield* Effect.forEach(
-        targets,
-        (device) =>
-          deliver(senders, device, alert).pipe(
-            Effect.tap((outcome) =>
-              outcome === "unregistered" ? Effect.sync(() => gone.add(device.token)) : Effect.void,
-            ),
-            Effect.catchCause((cause) =>
-              Effect.logWarning("phone alert delivery failed", {
-                threadId,
-                device: tokenHint(device.token),
-                platform: device.platform,
-                cause: Cause.pretty(cause),
-              }),
-            ),
-          ),
-        { concurrency: 4, discard: true },
-      );
-      yield* Effect.logInfo("phone alert sent", {
-        threadId,
-        kind,
-        phase: state.phase,
-        devices: targets.length - gone.size,
-      });
-      if (gone.size > 0) {
-        yield* Effect.logInfo("forgetting phones their push service no longer knows", {
-          count: gone.size,
-        });
-        yield* removeTokens(gone).pipe(Effect.ignore({ log: true }));
-      }
+      // Newer news replaces an alert still waiting for its flush.
+      heldByThread.delete(threadId);
+      yield* sendToPhones(agentAlert(state), { threadId, kind, phase: state.phase });
     },
     (effect, { threadId }) =>
       effect.pipe(
@@ -533,6 +661,7 @@ export const make = Effect.gen(function* () {
     unregisterDevice,
     sendTest,
     reportDeskPresence,
+    noteThreadVisit,
     publishThreadState,
   });
 });
@@ -552,6 +681,7 @@ export const layerDisabled = Layer.succeed(
       Effect.succeed({ sent: false, reason: "Phone alerts are off on this server." }),
     ),
     reportDeskPresence: Effect.fn("DirectPush.reportDeskPresence")(() => Effect.succeed({})),
+    noteThreadVisit: Effect.fn("DirectPush.noteThreadVisit")(() => Effect.void),
     publishThreadState: Effect.fn("DirectPush.publishThreadState")(() => Effect.void),
   }),
 );

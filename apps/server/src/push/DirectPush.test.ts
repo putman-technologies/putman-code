@@ -5,6 +5,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import type { RelayAgentActivityState } from "@t3tools/contracts/relay";
 import { describe, expect, it } from "@effect/vitest";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -28,17 +29,25 @@ const apnsKeyPair = NodeCrypto.generateKeyPairSync("ec", { namedCurve: "prime256
 const apnsKeyPem = apnsKeyPair.privateKey.export({ type: "pkcs8", format: "pem" }).toString();
 
 /** A stand-in for Apple: records alerts and answers 410 for tokens it calls unregistered. */
-function fakeApple(options: { readonly unregistered?: ReadonlySet<string> } = {}) {
+function fakeApple(
+  options: {
+    readonly unregistered?: ReadonlySet<string>;
+    /** Told about each alert Apple accepts, for alerts sent from a background timer. */
+    readonly onSent?: (request: ApnsRequest) => Effect.Effect<unknown>;
+  } = {},
+) {
   const sent: ApnsRequest[] = [];
   const transport = ApnsTransport.of({
     post: (request) =>
-      Effect.sync(() => {
+      Effect.suspend(() => {
         const token = decodeURIComponent(request.path.replace("/3/device/", ""));
         if (options.unregistered?.has(token)) {
-          return { status: 410, body: JSON.stringify({ reason: "Unregistered" }) };
+          return Effect.succeed({ status: 410, body: JSON.stringify({ reason: "Unregistered" }) });
         }
         sent.push(request);
-        return { status: 200, body: "" };
+        return (options.onSent?.(request) ?? Effect.void).pipe(
+          Effect.as({ status: 200, body: "" }),
+        );
       }),
   });
   return { sent, transport };
@@ -97,10 +106,13 @@ function fakeGoogle(options: { readonly unregistered?: ReadonlySet<string> } = {
   return { sent, client };
 }
 
-function activity(phase: RelayAgentActivityState["phase"]): RelayAgentActivityState {
+function activity(
+  phase: RelayAgentActivityState["phase"],
+  thread = "thread-1",
+): RelayAgentActivityState {
   return {
     environmentId: EnvironmentId.make("env-1"),
-    threadId: ThreadId.make("thread-1"),
+    threadId: ThreadId.make(thread),
     projectTitle: "PutmanCode",
     threadTitle: "Fix Android notifications",
     phase,
@@ -324,24 +336,39 @@ describe("DirectPush", () => {
     }).pipe(Effect.scoped),
   );
 
-  // PutmanCode: no phone alerts while the owner is using PutmanCode on a computer.
+  // PutmanCode: phone alerts wait while the owner is using PutmanCode on a computer.
   describe("while PutmanCode is in use on a computer", () => {
+    const publish = (
+      service: DirectPush.DirectPush["Service"],
+      thread: string,
+      phase: RelayAgentActivityState["phase"] | null,
+    ) =>
+      service.publishThreadState({
+        threadId: ThreadId.make(thread),
+        state: phase === null ? null : activity(phase, thread),
+      });
     const finish = (service: DirectPush.DirectPush["Service"], thread: string) =>
       Effect.gen(function* () {
-        const threadId = ThreadId.make(thread);
-        yield* service.publishThreadState({ threadId, state: activity("running") });
-        yield* service.publishThreadState({ threadId, state: activity("completed") });
+        yield* publish(service, thread, "running");
+        yield* publish(service, thread, "completed");
       });
-
-    it.effect("holds phone alerts, and sends them again once the window is idle", () =>
+    const collapseIds = (sent: ReadonlyArray<ApnsRequest>) =>
+      sent.map((request) => request.headers["apns-collapse-id"]);
+    const iphoneService = (apple: ReturnType<typeof fakeApple>) =>
       Effect.gen(function* () {
-        const apple = fakeApple();
         const { service, installAppleKey } = yield* makeService(
           fakeGoogle().client,
           apple.transport,
         );
         yield* installAppleKey;
         yield* registerIphone(service, "iphone-1");
+        return service;
+      });
+
+    it.effect("holds phone alerts, and sends them when the window goes idle", () =>
+      Effect.gen(function* () {
+        const apple = fakeApple();
+        const service = yield* iphoneService(apple);
 
         yield* service.reportDeskPresence({ clientId: "mac-window", active: true });
         yield* finish(service, "thread-1");
@@ -349,11 +376,14 @@ describe("DirectPush", () => {
         // A test alert is asked for on purpose, so it still goes out.
         expect(yield* service.sendTest({ token: "iphone-1" })).toEqual({ sent: true });
 
+        // Leaving the window sends the held alert at once: delayed, not dropped.
         yield* service.reportDeskPresence({ clientId: "mac-window", active: false });
+        expect(collapseIds(apple.sent)).toEqual(["putman-test", "agent-alert:thread-1"]);
         yield* finish(service, "thread-2");
-        expect(apple.sent.map((request) => request.headers["apns-collapse-id"])).toEqual([
+        expect(collapseIds(apple.sent)).toEqual([
           "putman-test",
           "agent-alert:thread-1",
+          "agent-alert:thread-2",
         ]);
       }).pipe(Effect.scoped),
     );
@@ -361,12 +391,7 @@ describe("DirectPush", () => {
     it.effect("keeps holding alerts while any window is in use", () =>
       Effect.gen(function* () {
         const apple = fakeApple();
-        const { service, installAppleKey } = yield* makeService(
-          fakeGoogle().client,
-          apple.transport,
-        );
-        yield* installAppleKey;
-        yield* registerIphone(service, "iphone-1");
+        const service = yield* iphoneService(apple);
 
         yield* service.reportDeskPresence({ clientId: "mac-window", active: true });
         yield* service.reportDeskPresence({ clientId: "laptop-browser", active: false });
@@ -375,25 +400,86 @@ describe("DirectPush", () => {
       }).pipe(Effect.scoped),
     );
 
-    it.effect("stops holding alerts when the computer stops reporting", () =>
+    it.effect("sends held alerts when the computer stops reporting", () =>
       Effect.gen(function* () {
-        const apple = fakeApple();
-        const { service, installAppleKey } = yield* makeService(
-          fakeGoogle().client,
-          apple.transport,
-        );
-        yield* installAppleKey;
-        yield* registerIphone(service, "iphone-1");
+        const delivered = yield* Deferred.make<void>();
+        const apple = fakeApple({ onSent: () => Deferred.succeed(delivered, undefined) });
+        const service = yield* iphoneService(apple);
 
         yield* service.reportDeskPresence({ clientId: "mac-window", active: true });
-        yield* TestClock.adjust("60 seconds");
         yield* finish(service, "thread-1");
+        // The window still reports in use every 30 seconds, so its report keeps counting.
+        yield* TestClock.adjust("60 seconds");
+        yield* service.reportDeskPresence({ clientId: "mac-window", active: true });
+        yield* TestClock.adjust("89 seconds");
         expect(apple.sent).toEqual([]);
 
         // The laptop slept or lost its connection, so its last report runs out.
-        yield* TestClock.adjust("31 seconds");
-        yield* finish(service, "thread-2");
-        expect(apple.sent).toHaveLength(1);
+        yield* TestClock.adjust("2 seconds");
+        yield* Deferred.await(delivered);
+        expect(collapseIds(apple.sent)).toEqual(["agent-alert:thread-1"]);
+      }).pipe(Effect.scoped),
+    );
+
+    it.effect("drops a held alert whose chat was answered, settled or opened meanwhile", () =>
+      Effect.gen(function* () {
+        const apple = fakeApple();
+        const service = yield* iphoneService(apple);
+        yield* service.reportDeskPresence({ clientId: "mac-window", active: true });
+
+        // Answered: the approval was given, so the agent runs again.
+        yield* publish(service, "answered", "running");
+        yield* publish(service, "answered", "waiting_for_approval");
+        yield* publish(service, "answered", "running");
+        // Settled: the result was dismissed, so the chat has no live state.
+        yield* finish(service, "settled");
+        yield* publish(service, "settled", null);
+        // Opened: the chat was viewed on the computer after it finished.
+        yield* finish(service, "opened");
+        yield* service.noteThreadVisit({
+          threadId: ThreadId.make("opened"),
+          lastVisitedAt: "1970-01-01T00:00:00.000Z",
+        });
+        // Opened before its completion was published, which waits a few seconds to confirm.
+        yield* publish(service, "opened-first", "running");
+        yield* service.noteThreadVisit({
+          threadId: ThreadId.make("opened-first"),
+          lastVisitedAt: "1970-01-01T00:00:00.000Z",
+        });
+        yield* publish(service, "opened-first", "completed");
+        // Still waiting on the person, so it goes out.
+        yield* publish(service, "waiting", "running");
+        yield* publish(service, "waiting", "waiting_for_input");
+
+        yield* service.reportDeskPresence({ clientId: "mac-window", active: false });
+        expect(collapseIds(apple.sent)).toEqual(["agent-alert:waiting"]);
+      }).pipe(Effect.scoped),
+    );
+
+    it.effect("sends one alert per chat, and one summary for many chats", () =>
+      Effect.gen(function* () {
+        const apple = fakeApple();
+        const service = yield* iphoneService(apple);
+        yield* service.reportDeskPresence({ clientId: "mac-window", active: true });
+
+        // The chat asked for input, then finished: only its latest news goes out.
+        yield* publish(service, "thread-1", "running");
+        yield* publish(service, "thread-1", "waiting_for_input");
+        yield* publish(service, "thread-1", "completed");
+        yield* service.reportDeskPresence({ clientId: "mac-window", active: false });
+        expect(collapseIds(apple.sent)).toEqual(["agent-alert:thread-1"]);
+        expect(JSON.parse(apple.sent[0]?.body ?? "{}")).toMatchObject({
+          aps: { alert: { body: "Agent finished · PutmanCode" } },
+        });
+
+        yield* service.reportDeskPresence({ clientId: "mac-window", active: true });
+        for (const thread of ["a", "b", "c", "d"]) yield* finish(service, thread);
+        yield* service.reportDeskPresence({ clientId: "mac-window", active: false });
+        expect(collapseIds(apple.sent)).toEqual(["agent-alert:thread-1", "agent-alert-summary"]);
+        expect(JSON.parse(apple.sent[1]?.body ?? "{}")).toMatchObject({
+          aps: { alert: { title: "4 chats finished" } },
+          body: { putman_kind: "agent_alert", count: "4" },
+        });
       }).pipe(Effect.scoped),
     );
   });
