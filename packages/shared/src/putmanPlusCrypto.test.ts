@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  boxPublicKey,
   createAccountKeys,
+  createBoxKeyPair,
   decryptValue,
   encryptValue,
   formatRecoveryKey,
+  openBox,
   parseRecoveryKey,
   replaceRecoveryKey,
   rewrapForPassword,
+  sealToBox,
   unlockWithPassword,
   unlockWithRecoveryKey,
 } from "./putmanPlusCrypto.ts";
@@ -44,5 +48,24 @@ describe("PutmanPlus end-to-end keys", () => {
     const sealed = encryptValue(accountKey, "secret#provider:claude:apiKey", '"sk-test"');
     expect(decryptValue(accountKey, "secret#provider:claude:apiKey", sealed)).toBe('"sk-test"');
     expect(() => decryptValue(accountKey, "secret#provider:codex:apiKey", sealed)).toThrow();
+  });
+});
+
+describe("device boxes", () => {
+  it("opens only with the device's secret key and only under the label it was sealed for", () => {
+    const phone = createBoxKeyPair();
+    const other = createBoxKeyPair();
+    expect(boxPublicKey(phone.secretKey)).toBe(phone.publicKey);
+    const sealed = sealToBox(phone.publicKey, "secret#connect-grant:a:b", "pairing link");
+    expect(openBox(phone.secretKey, "secret#connect-grant:a:b", sealed)).toBe("pairing link");
+    expect(() => openBox(other.secretKey, "secret#connect-grant:a:b", sealed)).toThrow();
+    expect(() => openBox(phone.secretKey, "secret#connect-grant:a:c", sealed)).toThrow();
+  });
+
+  it("refuses keys that are not X25519 public keys", () => {
+    expect(() => sealToBox(btoa("short"), "label", "x")).toThrow();
+    expect(() =>
+      sealToBox(btoa(String.fromCharCode(...new Uint8Array(32))), "label", "x"),
+    ).toThrow();
   });
 });

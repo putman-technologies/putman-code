@@ -95,6 +95,10 @@ export type PutmanPlusAuthErrorCode =
   | "InvalidPassword"
   | "LimitExceeded"
   | "Network"
+  /** The minutes Cognito allows between the password and the authenticator code ran out. */
+  | "SessionExpired"
+  /** The user pool doesn't offer authenticator apps yet, or this account hasn't set one up. */
+  | "TwoStepUnavailable"
   | "Unknown";
 
 export class PutmanPlusAuthError extends Error {
@@ -117,6 +121,9 @@ const errorCodes: Record<string, PutmanPlusAuthErrorCode> = {
   TooManyRequestsException: "LimitExceeded",
   TooManyFailedAttemptsException: "LimitExceeded",
   CodeDeliveryFailureException: "Unknown",
+  // VerifySoftwareToken's answer to a wrong code.
+  EnableSoftwareTokenMFAException: "CodeMismatch",
+  SoftwareTokenMFANotFoundException: "TwoStepUnavailable",
 };
 
 export interface PutmanPlusTokens {
@@ -125,6 +132,38 @@ export interface PutmanPlusTokens {
   /** Epoch milliseconds, already shortened to leave room for clock skew. */
   readonly expiresAt: number;
 }
+
+/** The second step Cognito asks for after the password when the account has 2-step sign-in. */
+export interface PutmanPlusTotpChallenge {
+  readonly session: string;
+  /** Cognito's internal user name, which the second step must repeat. */
+  readonly username: string;
+}
+
+export type PutmanPlusSignInStep =
+  | { readonly kind: "signedIn"; readonly tokens: PutmanPlusTokens }
+  | { readonly kind: "totp"; readonly challenge: PutmanPlusTotpChallenge };
+
+const ISSUER = "PutmanPlus";
+
+/**
+ * The otpauth:// link authenticator apps read from a QR code. Cognito's codes are the defaults:
+ * HMAC-SHA1, six digits, every 30 seconds.
+ */
+export function totpSetupUri(email: string, secret: string) {
+  const label = `${encodeURIComponent(ISSUER)}:${encodeURIComponent(email.trim().toLowerCase())}`;
+  const query = new URLSearchParams({
+    secret,
+    issuer: ISSUER,
+    algorithm: "SHA1",
+    digits: "6",
+    period: "30",
+  });
+  return `otpauth://totp/${label}?${query.toString()}`;
+}
+
+/** Keeps the six digits from a pasted or spaced code. */
+export const cleanTotpCode = (code: string) => code.replace(/\D/g, "");
 
 interface Options {
   readonly region: string;
@@ -164,7 +203,11 @@ export function createPutmanPlusAuth(options: Options) {
         String(data.__type ?? "")
           .split("#")
           .pop() ?? "";
-      throw new PutmanPlusAuthError(errorCodes[type] ?? "Unknown", String(data.message ?? type));
+      const message = String(data.message ?? type);
+      // Cognito's answer when the pool doesn't offer authenticator apps (yet).
+      if (type === "InvalidParameterException" && /mfa|software token/i.test(message))
+        throw new PutmanPlusAuthError("TwoStepUnavailable", message);
+      throw new PutmanPlusAuthError(errorCodes[type] ?? "Unknown", message);
     }
     return data;
   }
@@ -199,7 +242,11 @@ export function createPutmanPlusAuth(options: Options) {
       call("ResendConfirmationCode", { ClientId: clientId, Username: email(address) }).then(
         () => undefined,
       ),
-    async signIn(address: string, password: string) {
+    /**
+     * Checks the password over SRP. Accounts with 2-step sign-in get a challenge to answer with
+     * `answerTotp` instead of tokens.
+     */
+    async signIn(address: string, password: string): Promise<PutmanPlusSignInStep> {
       const a = BigInt("0x" + bytesToHex(randomBytes(128))) % N;
       const started = await call("InitiateAuth", {
         AuthFlow: "USER_SRP_AUTH",
@@ -233,7 +280,86 @@ export function createPutmanPlusAuth(options: Options) {
           TIMESTAMP: timestamp,
         },
       });
-      return tokens(answered);
+      if (answered.ChallengeName === "SOFTWARE_TOKEN_MFA") {
+        const next = answered.ChallengeParameters as Record<string, string> | undefined;
+        if (typeof answered.Session !== "string")
+          throw new PutmanPlusAuthError("Unknown", "PutmanPlus returned an incomplete sign-in.");
+        return {
+          kind: "totp",
+          challenge: {
+            session: answered.Session,
+            username: next?.USER_ID_FOR_SRP ?? challenge.USER_ID_FOR_SRP ?? "",
+          },
+        };
+      }
+      if (answered.ChallengeName !== undefined)
+        throw new PutmanPlusAuthError(
+          "Unknown",
+          "PutmanPlus asked for an unsupported sign-in step.",
+        );
+      return { kind: "signedIn", tokens: tokens(answered) };
+    },
+    /** The second step: the six-digit code from the account's authenticator app. */
+    async answerTotp(challenge: PutmanPlusTotpChallenge, code: string) {
+      try {
+        const answered = await call("RespondToAuthChallenge", {
+          ChallengeName: "SOFTWARE_TOKEN_MFA",
+          ClientId: clientId,
+          Session: challenge.session,
+          ChallengeResponses: {
+            USERNAME: challenge.username,
+            SOFTWARE_TOKEN_MFA_CODE: cleanTotpCode(code),
+          },
+        });
+        if (answered.ChallengeName !== undefined)
+          throw new PutmanPlusAuthError(
+            "Unknown",
+            "PutmanPlus asked for an unsupported sign-in step.",
+          );
+        return tokens(answered);
+      } catch (error) {
+        // Cognito answers an expired or spent session with NotAuthorized; the password was right.
+        if (
+          error instanceof PutmanPlusAuthError &&
+          error.code === "NotAuthorized" &&
+          /session/i.test(error.message)
+        )
+          throw new PutmanPlusAuthError("SessionExpired", error.message);
+        throw error;
+      }
+    },
+    /** Whether the signed-in account asks for an authenticator code at sign-in. */
+    async twoStepEnabled(accessToken: string) {
+      const user = await call("GetUser", { AccessToken: accessToken });
+      const list = Array.isArray(user.UserMFASettingList) ? user.UserMFASettingList : [];
+      return list.includes("SOFTWARE_TOKEN_MFA");
+    },
+    /** Starts authenticator setup; returns the shared secret for the QR code. */
+    async associateTotp(accessToken: string) {
+      const result = await call("AssociateSoftwareToken", { AccessToken: accessToken });
+      if (typeof result.SecretCode !== "string")
+        throw new PutmanPlusAuthError("Unknown", "PutmanPlus returned no setup key.");
+      return result.SecretCode;
+    },
+    /** Proves the authenticator works, then makes it required at every sign-in. */
+    async enableTotp(accessToken: string, code: string) {
+      const verified = await call("VerifySoftwareToken", {
+        AccessToken: accessToken,
+        UserCode: cleanTotpCode(code),
+        FriendlyDeviceName: "Authenticator app",
+      });
+      if (verified.Status !== "SUCCESS")
+        throw new PutmanPlusAuthError("CodeMismatch", "The code did not match.");
+      await call("SetUserMFAPreference", {
+        AccessToken: accessToken,
+        SoftwareTokenMfaSettings: { Enabled: true, PreferredMfa: true },
+      });
+    },
+    async disableTotp(accessToken: string) {
+      await call("SetUserMFAPreference", {
+        AccessToken: accessToken,
+        SoftwareTokenMfaSettings: { Enabled: false, PreferredMfa: false },
+      });
     },
     refresh: async (refreshToken: string) =>
       tokens(

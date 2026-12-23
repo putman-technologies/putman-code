@@ -23,7 +23,10 @@ export const Users = Effect.gen(function* () {
       requireSymbols: false,
     },
     accountRecovery: [{ name: "verified_email", priority: 1 }],
-    mfaConfiguration: "OFF",
+    // Each user may turn on an authenticator app (TOTP); never SMS. Alchemy can't enable TOTP
+    // itself, so `scripts/enable-totp-mfa.ts` runs first on each pool. This updates the pool in
+    // place: only the pool name, sign-in attributes, case sensitivity or schema force a new pool.
+    mfaConfiguration: "OPTIONAL",
     deletionProtection: true,
     tier: "LITE",
     emailConfiguration: {

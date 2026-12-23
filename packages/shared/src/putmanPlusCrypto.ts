@@ -1,6 +1,7 @@
 // oxlint-disable effecttsgo/extends-native-error -- Thrown from plain functions that web and mobile await outside an Effect runtime.
 import type { PutmanPlusKeyEnvelope } from "@t3tools/contracts";
 import { xchacha20poly1305 } from "@noble/ciphers/chacha";
+import { x25519 } from "@noble/curves/ed25519";
 import { hkdf } from "@noble/hashes/hkdf";
 import { hmac } from "@noble/hashes/hmac";
 import { scryptAsync } from "@noble/hashes/scrypt";
@@ -181,3 +182,63 @@ export function decryptValue(accountKey: Uint8Array, key: string, value: string)
 /** A stable stand-in for a secret in local sync state, so plaintext never lands there. */
 export const fingerprint = (accountKey: Uint8Array, key: string, plaintext: string) =>
   "fp." + toBase64(hmac(sha256, accountKey, utf8ToBytes(`${key}\n${plaintext}`)));
+
+const BOX_PREFIX = "b1.";
+const BOX_INFO = "putmanplus device box v1";
+
+/**
+ * A device's own X25519 key pair, kept on that device only. The account key opens everything in
+ * the account, and the password opens the account key, so data meant for one device is sealed to
+ * its public key instead: someone holding only the password can't read it.
+ */
+export function createBoxKeyPair() {
+  const secretKey = x25519.utils.randomPrivateKey();
+  return { secretKey: toBase64(secretKey), publicKey: toBase64(x25519.getPublicKey(secretKey)) };
+}
+
+export const boxPublicKey = (secretKey: string) =>
+  toBase64(x25519.getPublicKey(fromBase64(secretKey)));
+
+/** Whether text is a base64 X25519 public key, before anything is sealed to it. */
+export function isBoxPublicKey(value: string) {
+  try {
+    return fromBase64(value).length === 32;
+  } catch {
+    return false;
+  }
+}
+
+const boxKey = (shared: Uint8Array, ephemeral: Uint8Array, recipient: Uint8Array) =>
+  hkdf(sha256, shared, concatBytes(ephemeral, recipient), BOX_INFO, 32);
+
+/** Seals text so only the holder of `publicKey`'s secret key opens it; `label` binds where it lives. */
+export function sealToBox(publicKey: string, label: string, plaintext: string) {
+  const recipient = fromBase64(publicKey);
+  if (recipient.length !== 32) throw new PutmanPlusKeyError("Not a device key.");
+  const ephemeralSecret = x25519.utils.randomPrivateKey();
+  const ephemeral = x25519.getPublicKey(ephemeralSecret);
+  let shared: Uint8Array;
+  try {
+    shared = x25519.getSharedSecret(ephemeralSecret, recipient);
+  } catch {
+    throw new PutmanPlusKeyError("Not a device key.");
+  }
+  const sealed = seal(boxKey(shared, ephemeral, recipient), utf8ToBytes(plaintext), itemAad(label));
+  return BOX_PREFIX + toBase64(concatBytes(ephemeral, sealed));
+}
+
+export function openBox(secretKey: string, label: string, value: string) {
+  if (!value.startsWith(BOX_PREFIX)) throw new PutmanPlusKeyError("Not a sealed value.");
+  const bytes = fromBase64(value.slice(BOX_PREFIX.length));
+  if (bytes.length < 32) throw new PutmanPlusKeyError("Sealed data is too short.");
+  const secret = fromBase64(secretKey);
+  const ephemeral = bytes.subarray(0, 32);
+  let shared: Uint8Array;
+  try {
+    shared = x25519.getSharedSecret(secret, ephemeral);
+  } catch {
+    throw new PutmanPlusKeyError("The key does not match.");
+  }
+  const key = boxKey(shared, ephemeral, x25519.getPublicKey(secret));
+  return new TextDecoder().decode(open(key, bytes.subarray(32), itemAad(label)));
+}

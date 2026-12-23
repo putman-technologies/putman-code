@@ -46,3 +46,23 @@ Until AWS grants SES production access for the account, Cognito can only email v
 addresses, so public sign-up needs that request approved first.
 
 The table and user pool have deletion protection on; `alchemy destroy` will not remove user data.
+
+## Two-step sign-in
+
+Users can turn on an authenticator app (TOTP, never SMS) in PutmanPlus settings. The pool's MFA mode
+is `OPTIONAL`, which Alchemy changes in place (`updateUserPool`; its UserPool provider replaces a
+pool only when the name, sign-in attributes, case sensitivity or schema change). Alchemy has no
+TOTP switch, so enable it with the script first, then deploy:
+
+```sh
+node scripts/enable-totp-mfa.ts us-east-1_4WgrJIn1j          # dry run: prints the change
+node scripts/enable-totp-mfa.ts us-east-1_4WgrJIn1j --apply  # SetUserPoolMfaConfig
+npx alchemy deploy --stage prod
+aws cognito-idp get-user-pool-mfa-config --user-pool-id us-east-1_4WgrJIn1j
+# expect MfaConfiguration OPTIONAL and SoftwareTokenMfaConfiguration.Enabled true
+```
+
+For a brand-new stage, deploy once with `mfaConfiguration: "OFF"`, run the script on the new pool,
+then deploy with `"OPTIONAL"`. Cognito has no self-service reset for a lost authenticator: an admin
+clears it with `aws cognito-idp admin-set-user-mfa-preference --user-pool-id … --username … \
+--software-token-mfa-settings Enabled=false,PreferredMfa=false`.

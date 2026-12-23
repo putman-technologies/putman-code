@@ -2,7 +2,7 @@ import type { EnvironmentId, PutmanPlusDevice } from "@t3tools/contracts";
 import { PutmanPlusAuthError, type PutmanPlusAuthErrorCode } from "@t3tools/shared/putmanPlusAuth";
 import { PutmanPlusKeyError } from "@t3tools/shared/putmanPlusCrypto";
 import { useGT } from "gt-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   cloneSyncedProject,
   forgetSyncedProject,
@@ -11,7 +11,14 @@ import {
   usePutmanPlusProjectSuggestions,
   usePutmanPlusStatus,
 } from "../../account/putmanPlus";
-import { useLocalServerReachable } from "../../account/putmanPlusServerLogins";
+import {
+  forgetAllowedPhone,
+  setServerLoginMode,
+  undoPhoneDenial,
+  useAllowedPhones,
+  useLocalServerReachable,
+  usePhoneApprovals,
+} from "../../account/putmanPlusServerLogins";
 import { useClientSettings } from "../../hooks/useSettings";
 import { useEnvironments } from "../../state/environments";
 import { PutmanPlusChats } from "./PutmanPlusChats";
@@ -27,21 +34,31 @@ import {
 } from "../ui/alert-dialog";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import { QRCodeSvg } from "../ui/qr-code";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 
-type Mode = "signIn" | "signUp" | "confirm" | "forgot" | "reset";
+type Mode = "signIn" | "signUp" | "confirm" | "forgot" | "reset" | "code";
 type Gt = ReturnType<typeof useGT>;
 
-function describe(gt: Gt, error: unknown) {
+/** `authenticator`: the code being checked came from an authenticator app, not an email. */
+function describe(gt: Gt, error: unknown, authenticator = false) {
   const code: PutmanPlusAuthErrorCode | "Other" =
     error instanceof PutmanPlusAuthError ? error.code : "Other";
   switch (code) {
     case "NotAuthorized":
-      return gt`The email or password is incorrect.`;
+      return authenticator
+        ? gt`That password is not right.`
+        : gt`The email or password is incorrect.`;
     case "UsernameExists":
       return gt`An account with this email already exists. Sign in instead.`;
     case "CodeMismatch":
-      return gt`That code is not right. Check the email and try again.`;
+      return authenticator
+        ? gt`That code is not right. Use the current code from your authenticator app.`
+        : gt`That code is not right. Check the email and try again.`;
+    case "SessionExpired":
+      return gt`Sign-in took too long. Enter your password again.`;
+    case "TwoStepUnavailable":
+      return gt`Two-step sign-in is not available yet. Try again later.`;
     case "ExpiredCode":
       return gt`That code expired. Send a new one.`;
     case "InvalidPassword":
@@ -88,7 +105,13 @@ function SignedOut({
           .catch(() => undefined);
         setMode("confirm");
         setNotice(gt`Enter the code we emailed to ${{ email }}.`);
-      } else setError(describe(gt, cause));
+      } else {
+        if (cause instanceof PutmanPlusAuthError && cause.code === "SessionExpired") {
+          putmanPlus().cancelSignIn();
+          setMode("signIn");
+        }
+        setError(describe(gt, cause, mode === "code"));
+      }
     }
     setBusy(false);
   }
@@ -96,8 +119,16 @@ function SignedOut({
   function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
-    const signIn = async () => onSignedIn(await putmanPlus().signIn(email, password), password);
+    const signIn = async () => {
+      const result = await putmanPlus().signIn(email, password);
+      if (!result.needsCode) return onSignedIn(result, password);
+      setCode("");
+      setMode("code");
+      setNotice(gt`Enter the 6-digit code from your authenticator app.`);
+    };
     if (mode === "signIn") void run(signIn);
+    if (mode === "code")
+      void run(async () => onSignedIn(await putmanPlus().confirmSignInCode(code), password));
     if (mode === "signUp")
       void run(async () => {
         await putmanPlus().auth.signUp(email, password);
@@ -125,19 +156,22 @@ function SignedOut({
   }
 
   const switchTo = (next: Mode) => {
+    if (mode === "code") putmanPlus().cancelSignIn();
     setMode(next);
     setError("");
     setNotice("");
   };
   const needsPassword = mode === "signIn" || mode === "signUp" || mode === "reset";
-  const needsCode = mode === "confirm" || mode === "reset";
+  const needsCode = mode === "confirm" || mode === "reset" || mode === "code";
   const submitLabel = {
     signIn: gt`Sign in`,
     signUp: gt`Create account`,
     confirm: gt`Verify email`,
     forgot: gt`Send reset code`,
     reset: gt`Set new password`,
+    code: gt`Sign in`,
   }[mode];
+  const codeLabel = mode === "code" ? gt`Authenticator code` : gt`Code from the email`;
 
   return (
     <form className="grid gap-3" onSubmit={submit}>
@@ -146,7 +180,7 @@ function SignedOut({
           ? gt`Optional: sign in to keep your settings, servers and themes in sync on every device.`
           : gt`Sign in to keep your settings, servers and themes in sync on every device.`}
       </p>
-      {mode !== "confirm" && (
+      {mode !== "confirm" && mode !== "code" && (
         <Input
           type="email"
           autoComplete="email"
@@ -164,8 +198,8 @@ function SignedOut({
           required
           value={code}
           onChange={(event) => setCode(event.currentTarget.value)}
-          placeholder={gt`Code from the email`}
-          aria-label={gt`Code from the email`}
+          placeholder={codeLabel}
+          aria-label={codeLabel}
         />
       )}
       {needsPassword && (
@@ -588,20 +622,265 @@ function UnlockKeys({
   );
 }
 
+/** Authenticator-app codes at sign-in, so the password alone can't open the account. */
+function TwoStepSignIn() {
+  const gt = useGT();
+  const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [setup, setSetup] = useState<{ readonly secret: string; readonly uri: string } | null>(
+    null,
+  );
+  const [turningOff, setTurningOff] = useState(false);
+  const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- whether 2-step sign-in is on lives in Cognito; read it when the section opens.
+  useEffect(() => {
+    let live = true;
+    putmanPlus()
+      .twoStep.enabled()
+      .then(
+        (on) => {
+          if (live) setEnabled(on);
+        },
+        () => undefined,
+      );
+    return () => {
+      live = false;
+    };
+  }, []);
+  const run = (action: () => Promise<void>) => {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    action().then(
+      () => setBusy(false),
+      (cause: unknown) => {
+        setError(describe(gt, cause, true));
+        setBusy(false);
+      },
+    );
+  };
+  const close = () => {
+    setSetup(null);
+    setTurningOff(false);
+    setCode("");
+    setPassword("");
+    setError("");
+  };
+  return (
+    <div className="grid gap-2">
+      <h3 className="text-sm font-medium">{gt`Two-step sign-in`}</h3>
+      <p className="text-sm text-muted-foreground">
+        {enabled
+          ? gt`On. Signing in on a new device takes your password and a code from your authenticator app.`
+          : gt`Ask for a code from an authenticator app when you sign in on a new device, so your password alone can't open your account, its API keys or your servers.`}
+      </p>
+      {setup ? (
+        <form
+          className="grid gap-2 rounded-md border p-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            run(async () => {
+              await putmanPlus().twoStep.finish(code);
+              close();
+              setEnabled(true);
+              setNotice(
+                gt`Two-step sign-in is on. Devices already signed in stay signed in; use Sign out everywhere to sign them out.`,
+              );
+            });
+          }}
+        >
+          <p className="text-sm">
+            {gt`Scan this with an authenticator app, or enter the setup key by hand. Then enter the 6-digit code it shows.`}
+          </p>
+          <div className="w-fit rounded-md bg-white p-2">
+            <QRCodeSvg
+              value={setup.uri}
+              size={168}
+              level="M"
+              marginSize={1}
+              title={gt`QR code for your authenticator app`}
+            />
+          </div>
+          <code className="rounded bg-muted px-2 py-1.5 font-mono text-sm break-all select-all">
+            {setup.secret}
+          </code>
+          <p className="text-xs text-muted-foreground">
+            {gt`Keep the setup key somewhere safe, like a password manager. If you lose your authenticator, it adds your account to a new one.`}
+          </p>
+          <Input
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            required
+            value={code}
+            onChange={(event) => setCode(event.currentTarget.value)}
+            placeholder={gt`Authenticator code`}
+            aria-label={gt`Authenticator code`}
+          />
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" size="sm" disabled={busy}>
+              {gt`Turn on`}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => void navigator.clipboard.writeText(setup.secret)}
+            >
+              {gt`Copy setup key`}
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={close}>
+              {gt`Cancel`}
+            </Button>
+          </div>
+        </form>
+      ) : turningOff ? (
+        <form
+          className="grid gap-2 rounded-md border p-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            run(async () => {
+              await putmanPlus().twoStep.turnOff(password);
+              close();
+              setEnabled(false);
+            });
+          }}
+        >
+          <p className="text-sm">{gt`Enter your password to turn off two-step sign-in.`}</p>
+          <Input
+            type="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(event) => setPassword(event.currentTarget.value)}
+            placeholder={gt`Password`}
+            aria-label={gt`Password`}
+          />
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" size="sm" variant="destructive" disabled={busy}>
+              {gt`Turn off`}
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={close}>
+              {gt`Cancel`}
+            </Button>
+          </div>
+        </form>
+      ) : enabled === null ? null : (
+        <div>
+          <Button
+            size="sm"
+            variant={enabled ? "ghost-destructive" : "outline"}
+            disabled={busy}
+            onClick={() =>
+              enabled
+                ? setTurningOff(true)
+                : run(async () => setSetup(await putmanPlus().twoStep.begin()))
+            }
+          >
+            {enabled ? gt`Turn off two-step sign-in` : gt`Turn on two-step sign-in`}
+          </Button>
+        </div>
+      )}
+      {notice && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {notice}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** How other devices signed in to PutmanPlus get onto your servers. */
 function ServerSignIn() {
   const gt = useGT();
   const localReachable = useLocalServerReachable();
+  const { mode, denied, automaticElsewhere } = usePhoneApprovals();
+  const allowed = useAllowedPhones();
+  const modes = [
+    { value: "ask", label: gt`Ask on this computer` },
+    { value: "automatic", label: gt`Allow automatically` },
+  ] as const;
   return (
-    <div className="grid gap-1">
+    <div className="grid gap-2">
       <h3 className="text-sm font-medium">{gt`Server sign-in`}</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm">{gt`New phones`}</span>
+        <Select
+          value={mode}
+          onValueChange={(value) => {
+            if (value === "ask" || value === "automatic") setServerLoginMode(value);
+          }}
+          items={modes.map((option) => ({ value: option.value, label: option.label }))}
+        >
+          <SelectTrigger size="sm" aria-label={gt`New phones`}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectPopup>
+            {modes.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectPopup>
+        </Select>
+      </div>
       <p className="text-sm text-muted-foreground">
-        {gt`Phones and tablets signed in to PutmanPlus connect to your servers automatically while PutmanCode is open here.`}
+        {mode === "ask"
+          ? gt`A phone or tablet signed in to PutmanPlus connects to your servers after you allow it here. Each phone asks once per computer.`
+          : gt`Phones and tablets signed in to PutmanPlus connect to your servers automatically while PutmanCode is open here, without asking. Anyone who knows your password could too, unless two-step sign-in is on.`}
       </p>
+      {automaticElsewhere && (
+        <p className="text-sm text-muted-foreground">
+          {gt`${{ computer: automaticElsewhere }} lets new phones in automatically. This computer still asks: automatic is chosen on each computer.`}
+        </p>
+      )}
       {localReachable === false && (
         <p className="text-sm text-muted-foreground">
           {gt`This computer's own server only accepts connections from this computer, so they skip it. To include it, turn on network access or Tailscale HTTPS under Connections.`}
         </p>
+      )}
+      {allowed.length > 0 && (
+        <ul className="grid gap-1 text-sm">
+          {allowed.map((phone) => (
+            <li key={phone.deviceId} className="flex items-center justify-between gap-2">
+              <span>
+                {phone.deviceName}
+                <span className="text-muted-foreground">
+                  {" · "}
+                  {gt`Allowed ${{ date: new Date(phone.allowedAt).toLocaleDateString() }}`}
+                </span>
+              </span>
+              <Button size="sm" variant="ghost" onClick={() => forgetAllowedPhone(phone.deviceId)}>
+                {gt({ context: "verb, removes an item from a list" })`Forget`}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {denied.length > 0 && (
+        <ul className="grid gap-1 text-sm">
+          {denied.map((phone) => (
+            <li key={phone.deviceId} className="flex items-center justify-between gap-2">
+              <span>
+                {phone.deviceName}
+                <span className="text-muted-foreground">
+                  {" · "}
+                  {gt`Denied on ${{ computer: phone.computer }}`}
+                </span>
+              </span>
+              <Button size="sm" variant="ghost" onClick={() => undoPhoneDenial(phone.deviceId)}>
+                {gt`Ask again`}
+              </Button>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );
@@ -683,6 +962,7 @@ function SignedIn({
         />
       )}
       {changing && <ChangePassword onDone={() => setChanging(false)} />}
+      <TwoStepSignIn />
       <SyncedProjects />
       {state?.keys === "ready" && <ServerSignIn />}
       {state?.keys === "ready" && <PutmanPlusChats />}

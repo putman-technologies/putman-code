@@ -23,7 +23,10 @@ import { cloneUrlRepositoryPath } from "./cloneUrl.ts";
 import {
   createPutmanPlusAuth,
   PutmanPlusAuthError,
+  totpSetupUri,
+  type PutmanPlusSignInStep,
   type PutmanPlusTokens,
+  type PutmanPlusTotpChallenge,
 } from "./putmanPlusAuth.ts";
 import { randomBytes } from "@noble/hashes/utils";
 import {
@@ -220,6 +223,11 @@ export type PutmanPlusStatus =
       readonly error?: string;
     };
 
+/** `needsCode`: the account has 2-step sign-in; finish with `confirmSignInCode`. */
+export type PutmanPlusSignInResult =
+  | { readonly needsCode: false; readonly recoveryKey?: string }
+  | { readonly needsCode: true };
+
 interface ClientOptions {
   readonly deviceId: string;
   readonly device: PutmanPlusDeviceRegistration;
@@ -261,6 +269,13 @@ export function createPutmanPlusClient(options: ClientOptions) {
   let keyEpoch = 0;
   let accountKey: Uint8Array | null = null;
   let keys: "ready" | "locked" | "missing" = "missing";
+  // A sign-in waiting for its authenticator code. The password stays in memory only until then:
+  // it opens the account key afterwards, and lets an expired Cognito session start over.
+  let pendingSignIn: {
+    readonly email: string;
+    readonly password: string;
+    challenge: PutmanPlusTotpChallenge;
+  } | null = null;
   const encryptedCollections = new Set(
     options.adapters.filter((adapter) => adapter.encrypted).map((adapter) => adapter.collection),
   );
@@ -609,6 +624,7 @@ export function createPutmanPlusClient(options: ClientOptions) {
 
   async function signOutLocally() {
     stop();
+    pendingSignIn = null;
     session = null;
     tokens = null;
     lastSyncedAt = null;
@@ -654,8 +670,59 @@ export function createPutmanPlusClient(options: ClientOptions) {
       start();
     },
     /** Returns the recovery key when this sign-in created the account key; show it once. */
-    async signIn(email: string, password: string) {
-      return begin(email, await auth.signIn(email, password), password);
+    async signIn(email: string, password: string): Promise<PutmanPlusSignInResult> {
+      pendingSignIn = null;
+      const step: PutmanPlusSignInStep = await auth.signIn(email, password);
+      if (step.kind === "totp") {
+        pendingSignIn = { email, password, challenge: step.challenge };
+        return { needsCode: true };
+      }
+      return { needsCode: false, ...(await begin(email, step.tokens, password)) };
+    },
+    /** Finishes a 2-step sign-in with the authenticator's current code. */
+    async confirmSignInCode(code: string): Promise<{ recoveryKey?: string }> {
+      const pending = pendingSignIn;
+      if (!pending) throw new PutmanPlusAuthError("SessionExpired", "Sign in again.");
+      let next: PutmanPlusTokens;
+      try {
+        next = await auth.answerTotp(pending.challenge, code);
+      } catch (error) {
+        if (!(error instanceof PutmanPlusAuthError && error.code === "SessionExpired")) throw error;
+        // Cognito gives the second step a few minutes. The code is still good, so run the
+        // password step again and answer the new challenge with it.
+        const step = await auth.signIn(pending.email, pending.password);
+        if (step.kind === "signedIn") next = step.tokens;
+        else {
+          pending.challenge = step.challenge;
+          next = await auth.answerTotp(step.challenge, code);
+        }
+      }
+      pendingSignIn = null;
+      return begin(pending.email, next, pending.password);
+    },
+    /** Drops a sign-in that was waiting for its code. */
+    cancelSignIn() {
+      pendingSignIn = null;
+    },
+    /** 2-step sign-in with an authenticator app (TOTP), for the signed-in account. */
+    twoStep: {
+      enabled: async () => auth.twoStepEnabled(await accessToken()),
+      /** The secret and otpauth:// link to show as a QR code. Nothing changes until `finish`. */
+      async begin() {
+        if (!session) throw new PutmanPlusApiError(401, "Sign in to PutmanPlus.");
+        const secret = await auth.associateTotp(await accessToken());
+        return { secret, uri: totpSetupUri(session.email, secret) };
+      },
+      finish: async (code: string) => auth.enableTotp(await accessToken(), code),
+      /** Turning it off takes the password again, checked by Cognito, not just this session. */
+      async turnOff(password: string) {
+        if (!session) throw new PutmanPlusApiError(401, "Sign in to PutmanPlus.");
+        const step = await auth.signIn(session.email, password);
+        // An account without 2-step gets a whole new session from the check; end it right away.
+        if (step.kind === "signedIn")
+          await auth.revoke(step.tokens.refreshToken).catch(() => undefined);
+        await auth.disableTotp(await accessToken());
+      },
     },
     /** The account key, for data sealed outside the item sync such as chat transcripts. */
     accountKey: () => accountKey,

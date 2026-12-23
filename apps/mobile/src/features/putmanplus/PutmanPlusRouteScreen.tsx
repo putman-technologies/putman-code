@@ -6,7 +6,7 @@ import { useNavigation } from "@react-navigation/native";
 import * as Clipboard from "expo-clipboard";
 import { useGT } from "gt-react-native";
 import { useEffect, useState } from "react";
-import { View } from "react-native";
+import { Linking, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText as Text, AppTextInput as TextInput } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
@@ -16,7 +16,12 @@ import { SettingsRow } from "../settings/components/SettingsRow";
 import { SettingsScreen } from "../settings/components/SettingsScreen";
 import { SettingsSection } from "../settings/components/SettingsSection";
 import { environmentCatalog } from "../../connection/catalog";
-import { connectMyServers, useServerLoginStatus } from "./putmanPlusServerLogins";
+import {
+  connectMyServers,
+  useServerLoginApproval,
+  useServerLoginStatus,
+} from "./putmanPlusServerLogins";
+import { TotpQrCode } from "./TotpQrCode";
 import {
   phoneDeviceId,
   putmanPlus,
@@ -27,17 +32,28 @@ import {
 } from "./putmanPlus";
 
 type Gt = ReturnType<typeof useGT>;
-type Mode = "signIn" | "signUp" | "confirm" | "forgot" | "reset";
+type Mode = "signIn" | "signUp" | "confirm" | "forgot" | "reset" | "code";
 
-function describe(gt: Gt, error: unknown) {
+const TWO_STEP_SYMBOL = { ios: "lock.shield", android: "lock" } as const;
+
+/** `authenticator`: the code being checked came from an authenticator app, not an email. */
+function describe(gt: Gt, error: unknown, authenticator = false) {
   const code = error instanceof PutmanPlusAuthError ? error.code : "Other";
   switch (code) {
     case "NotAuthorized":
-      return gt`The email or password is incorrect.`;
+      return authenticator
+        ? gt`That password is not right.`
+        : gt`The email or password is incorrect.`;
     case "UsernameExists":
       return gt`An account with this email already exists. Sign in instead.`;
     case "CodeMismatch":
-      return gt`That code is not right. Check the email and try again.`;
+      return authenticator
+        ? gt`That code is not right. Use the current code from your authenticator app.`
+        : gt`That code is not right. Check the email and try again.`;
+    case "SessionExpired":
+      return gt`Sign-in took too long. Enter your password again.`;
+    case "TwoStepUnavailable":
+      return gt`Two-step sign-in is not available yet. Try again later.`;
     case "ExpiredCode":
       return gt`That code expired. Send a new one.`;
     case "InvalidPassword":
@@ -149,18 +165,35 @@ function SignedOut(props: { readonly onRecoveryKey: (recoveryKey: string) => voi
           .catch(() => undefined);
         setMode("confirm");
         setNotice(gt`Enter the code we emailed to ${{ email }}.`);
-      } else setError(describe(gt, cause));
+      } else {
+        if (cause instanceof PutmanPlusAuthError && cause.code === "SessionExpired") {
+          putmanPlus().cancelSignIn();
+          setMode("signIn");
+        }
+        setError(describe(gt, cause, mode === "code"));
+      }
     }
     setBusy(false);
   };
 
   const signIn = async () => {
     const result = await withKeyProgress(() => putmanPlus().signIn(email.trim(), password));
+    if (result.needsCode) {
+      setCode("");
+      setMode("code");
+      setNotice(gt`Enter the 6-digit code from your authenticator app.`);
+      return;
+    }
     if (result.recoveryKey) props.onRecoveryKey(result.recoveryKey);
   };
   const submit = () => {
     if (busy) return;
     if (mode === "signIn") void run(signIn);
+    if (mode === "code")
+      void run(async () => {
+        const result = await withKeyProgress(() => putmanPlus().confirmSignInCode(code));
+        if (result.recoveryKey) props.onRecoveryKey(result.recoveryKey);
+      });
     if (mode === "signUp")
       void run(async () => {
         await putmanPlus().auth.signUp(email.trim(), password);
@@ -187,18 +220,20 @@ function SignedOut(props: { readonly onRecoveryKey: (recoveryKey: string) => voi
       });
   };
   const switchTo = (next: Mode) => {
+    if (mode === "code") putmanPlus().cancelSignIn();
     setMode(next);
     setError("");
     setNotice("");
   };
   const needsPassword = mode === "signIn" || mode === "signUp" || mode === "reset";
-  const needsCode = mode === "confirm" || mode === "reset";
+  const needsCode = mode === "confirm" || mode === "reset" || mode === "code";
   const submitLabel = {
     signIn: gt`Sign in`,
     signUp: gt`Create account`,
     confirm: gt`Verify email`,
     forgot: gt`Send reset code`,
     reset: gt`Set new password`,
+    code: gt`Sign in`,
   }[mode];
 
   return (
@@ -206,15 +241,23 @@ function SignedOut(props: { readonly onRecoveryKey: (recoveryKey: string) => voi
       <Text className="text-sm text-foreground-muted">
         {gt`Sign in to keep your settings, servers and chat backups the same on your phone, tablet and computers.`}
       </Text>
-      <Field
-        label={gt`Email`}
-        kind="email"
-        value={email}
-        onChangeText={setEmail}
-        editable={!busy}
-      />
+      {mode === "code" ? null : (
+        <Field
+          label={gt`Email`}
+          kind="email"
+          value={email}
+          onChangeText={setEmail}
+          editable={!busy}
+        />
+      )}
       {needsCode ? (
-        <Field label={gt`Code`} kind="code" value={code} onChangeText={setCode} editable={!busy} />
+        <Field
+          label={mode === "code" ? gt`Authenticator code` : gt`Code`}
+          kind="code"
+          value={code}
+          onChangeText={setCode}
+          editable={!busy}
+        />
       ) : null}
       {needsPassword ? (
         <Field
@@ -461,6 +504,7 @@ function Devices() {
 function Servers() {
   const gt = useGT();
   const login = useServerLoginStatus();
+  const approval = useServerLoginApproval();
   const connected = useAtomValue(environmentCatalog.catalogValueAtom).entries.size;
   const note =
     login.state === "connecting"
@@ -469,27 +513,206 @@ function Servers() {
         ? login.tailnet
           ? gt`Couldn't reach ${{ server: login.server }}. It's on your Tailscale network, so turn on Tailscale on this phone, then tap Connect my servers.`
           : gt`Couldn't reach ${{ server: login.server }}. Check that this phone can reach it, then tap Connect my servers.`
-        : gt`Your computer signs this phone in to your servers by itself while PutmanCode is open on it.`;
+        : approval.state === "waiting"
+          ? gt`Waiting for approval on your computer (${{ computers: approval.computers.join(", ") }}). Choose Allow in PutmanCode there.`
+          : approval.state === "denied"
+            ? gt`Denied on ${{ computer: approval.computer }}. If that was a mistake, tap Ask again.`
+            : gt`Your computer signs this phone in to your servers while PutmanCode is open on it, once you allow this phone there.`;
   return (
     <View className="gap-2">
       <SettingsSection title={gt`Servers`}>
         <SettingsRow icon="server.rack" label={gt`Connected servers`} value={String(connected)} />
         <SettingsRow
           icon="arrow.clockwise"
-          label={gt`Connect my servers`}
+          label={approval.state === "denied" ? gt`Ask again` : gt`Connect my servers`}
           disabled={login.state === "connecting"}
           onPress={connectMyServers}
         />
       </SettingsSection>
       <Text
         className={
-          login.state === "failed"
+          login.state === "failed" || approval.state === "denied"
             ? "px-2 text-sm leading-normal text-danger-foreground"
             : "px-2 text-sm leading-normal text-foreground-muted"
         }
       >
         {note}
       </Text>
+    </View>
+  );
+}
+
+/** Authenticator-app codes at sign-in, so the password alone can't open the account. */
+function TwoStepSignIn() {
+  const gt = useGT();
+  const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [setup, setSetup] = useState<{ readonly secret: string; readonly uri: string } | null>(
+    null,
+  );
+  const [turningOff, setTurningOff] = useState(false);
+  const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- whether 2-step sign-in is on lives in Cognito; read it when the screen opens.
+  useEffect(() => {
+    let live = true;
+    putmanPlus()
+      .twoStep.enabled()
+      .then(
+        (on) => {
+          if (live) setEnabled(on);
+        },
+        () => undefined,
+      );
+    return () => {
+      live = false;
+    };
+  }, []);
+  const run = (action: () => Promise<void>) => {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    action().then(
+      () => setBusy(false),
+      (cause: unknown) => {
+        setError(describe(gt, cause, true));
+        setBusy(false);
+      },
+    );
+  };
+  const close = () => {
+    setSetup(null);
+    setTurningOff(false);
+    setCode("");
+    setPassword("");
+    setError("");
+  };
+  return (
+    <View className="gap-2">
+      <SettingsSection title={gt`Two-step sign-in`}>
+        <SettingsRow
+          icon={TWO_STEP_SYMBOL}
+          label={gt`Two-step sign-in`}
+          value={enabled === null ? undefined : enabled ? gt`On` : gt`Off`}
+          disabled={enabled === null || busy || setup !== null || turningOff}
+          onPress={() =>
+            enabled
+              ? setTurningOff(true)
+              : run(async () => setSetup(await putmanPlus().twoStep.begin()))
+          }
+        />
+      </SettingsSection>
+      {setup ? (
+        <View className="gap-3 rounded-2xl border border-border-subtle p-4">
+          <Text className="text-sm text-foreground">
+            {gt`Add PutmanPlus to your authenticator app: open the link below on this phone, or scan the code from another device. Then enter the 6-digit code it shows.`}
+          </Text>
+          <View className="items-center">
+            <View className="rounded-lg bg-white p-2">
+              <TotpQrCode
+                value={setup.uri}
+                size={168}
+                label={gt`QR code for your authenticator app`}
+              />
+            </View>
+          </View>
+          <Text selectable className="font-mono text-sm text-foreground">
+            {setup.secret}
+          </Text>
+          <Text className="text-xs text-foreground-muted">
+            {gt`Keep the setup key somewhere safe, like a password manager. If you lose your authenticator, it adds your account to a new one.`}
+          </Text>
+          <View className="flex-row flex-wrap gap-2">
+            <Button
+              label={gt`Open authenticator app`}
+              tone="secondary"
+              size="compact"
+              onPress={() =>
+                void Linking.openURL(setup.uri).catch(() =>
+                  setError(gt`No authenticator app on this phone opened the link.`),
+                )
+              }
+            />
+            <Button
+              label={gt`Copy setup key`}
+              tone="secondary"
+              size="compact"
+              onPress={() => void Clipboard.setStringAsync(setup.secret).catch(() => undefined)}
+            />
+          </View>
+          <Field
+            label={gt`Authenticator code`}
+            kind="code"
+            value={code}
+            onChangeText={setCode}
+            editable={!busy}
+          />
+          <Message tone="error" text={error} />
+          <View className="flex-row flex-wrap justify-end gap-2">
+            <Button label={gt`Cancel`} tone="text" size="compact" onPress={close} />
+            <Button
+              label={gt`Turn on`}
+              tone="primary"
+              size="compact"
+              loading={busy}
+              disabled={busy || !code.trim()}
+              onPress={() =>
+                run(async () => {
+                  await putmanPlus().twoStep.finish(code);
+                  close();
+                  setEnabled(true);
+                  setNotice(
+                    gt`Two-step sign-in is on. Devices already signed in stay signed in; use Sign out everywhere to sign them out.`,
+                  );
+                })
+              }
+            />
+          </View>
+        </View>
+      ) : turningOff ? (
+        <View className="gap-3 rounded-2xl border border-border-subtle p-4">
+          <Text className="text-sm text-foreground">
+            {gt`Enter your password to turn off two-step sign-in.`}
+          </Text>
+          <Field
+            label={gt`Password`}
+            kind="password"
+            value={password}
+            onChangeText={setPassword}
+            editable={!busy}
+          />
+          <Message tone="error" text={error} />
+          <View className="flex-row flex-wrap justify-end gap-2">
+            <Button label={gt`Cancel`} tone="text" size="compact" onPress={close} />
+            <Button
+              label={gt`Turn off`}
+              tone="danger"
+              size="compact"
+              loading={busy}
+              disabled={busy || !password}
+              onPress={() =>
+                run(async () => {
+                  await putmanPlus().twoStep.turnOff(password);
+                  close();
+                  setEnabled(false);
+                })
+              }
+            />
+          </View>
+        </View>
+      ) : (
+        <>
+          <Text className="px-2 text-sm leading-normal text-foreground-muted">
+            {enabled
+              ? gt`Signing in on a new device takes your password and a code from your authenticator app.`
+              : gt`Ask for a code from an authenticator app when you sign in on a new device, so your password alone can't open your account or reach your servers.`}
+          </Text>
+          <Message tone="notice" text={notice} />
+          <Message tone="error" text={error} />
+        </>
+      )}
     </View>
   );
 }
@@ -526,6 +749,7 @@ function SignedIn(props: { readonly onRecoveryKey: (recoveryKey: string) => void
           onPress={() => void putmanPlus().sync()}
         />
       </SettingsSection>
+      <TwoStepSignIn />
       {status.keys === "ready" ? (
         <>
           <Servers />

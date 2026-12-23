@@ -4,7 +4,12 @@ import {
   type ChatBackup,
   type ChatBackupSummary,
 } from "@t3tools/shared/putmanPlusChats";
-import { decryptValue, encryptValue } from "@t3tools/shared/putmanPlusCrypto";
+import {
+  boxPublicKey,
+  createBoxKeyPair,
+  decryptValue,
+  encryptValue,
+} from "@t3tools/shared/putmanPlusCrypto";
 import { ownsServerLoginItem } from "@t3tools/shared/putmanPlusServerLogins";
 import {
   createPutmanPlusClient,
@@ -41,6 +46,7 @@ import {
 
 const sessionKey = "putmancode.putmanplus.session";
 const deviceIdKey = "putmancode.putmanplus.device-id";
+const boxKeyKey = "putmancode.putmanplus.box-key";
 // Kept out of device backups; readable after the first unlock so foreground syncs never stall.
 const keychain = { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY };
 
@@ -134,6 +140,30 @@ export function phoneDeviceId() {
     SecureStore.setItem(deviceIdKey, cachedDeviceId, keychain);
   }
   return cachedDeviceId;
+}
+
+let cachedBoxKey: { readonly secretKey: string; readonly publicKey: string } | null = null;
+
+/**
+ * This phone's own key pair. Computers seal server links to the public key and remember an
+ * allowed phone by it; the secret key never leaves this phone's keychain, so someone with only
+ * the account password can neither read the links nor pass for this phone.
+ */
+export function phoneBoxKey() {
+  if (cachedBoxKey) return cachedBoxKey;
+  const saved = SecureStore.getItem(boxKeyKey, keychain);
+  if (saved) {
+    try {
+      cachedBoxKey = { secretKey: saved, publicKey: boxPublicKey(saved) };
+      return cachedBoxKey;
+    } catch {
+      // Unreadable; replace it below. Computers then ask once more about this phone.
+    }
+  }
+  const created = createBoxKeyPair();
+  SecureStore.setItem(boxKeyKey, created.secretKey, keychain);
+  cachedBoxKey = created;
+  return created;
 }
 
 export function describeDevice(): PutmanPlusDeviceRegistration {
