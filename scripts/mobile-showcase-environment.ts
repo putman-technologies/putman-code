@@ -32,7 +32,7 @@ const PROJECT_SCRIPTS = JSON.stringify([
 ]);
 
 const SHOWCASE_TERMINAL_PROMPT =
-  "\u001b[1;32m→\u001b[0m \u001b[1;36mt3code\u001b[0m \u001b[1;34mgit:(\u001b[1;31mfeat/remote-command-center\u001b[1;34m)\u001b[0m \u001b[1;33m✗\u001b[0m ";
+  "\u001b[1;32m→\u001b[0m \u001b[1;36mputmancode\u001b[0m \u001b[1;34mgit:(\u001b[1;31mfeat/remote-command-center\u001b[1;34m)\u001b[0m \u001b[1;33m✗\u001b[0m ";
 
 const SHOWCASE_TERMINAL_BUFFER = [
   `${SHOWCASE_TERMINAL_PROMPT}vpr dev`,
@@ -41,7 +41,7 @@ const SHOWCASE_TERMINAL_BUFFER = [
   "",
   "  \u001b[32m→\u001b[0m  \u001b[2mLocal:\u001b[0m    \u001b[4;36mhttp://127.0.0.1:5173/\u001b[0m",
   "  \u001b[32m→\u001b[0m  \u001b[2mNetwork:\u001b[0m  \u001b[4;36mhttp://192.168.1.24:5173/\u001b[0m",
-  "  \u001b[32m→\u001b[0m  \u001b[2mProject:\u001b[0m  \u001b[1mt3code\u001b[0m \u001b[2m(~/Code/t3code)\u001b[0m",
+  "  \u001b[32m→\u001b[0m  \u001b[2mProject:\u001b[0m  \u001b[1mputmancode\u001b[0m \u001b[2m(~/Code/putmancode)\u001b[0m",
   "",
   "  \u001b[32m✓ 612 passed\u001b[0m   \u001b[33m△ 2 warnings\u001b[0m   \u001b[31m✗ 0 failed\u001b[0m",
   "",
@@ -78,45 +78,45 @@ export function RemoteHandoffCard(props: { machine: string; latencyMs: number })
 `;
 
 const PROJECT_FAVICONS = {
-  t3code: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <rect width="128" height="128" rx="10" fill="#000"/>
-  <path d="M33.4509 93V47.56H15.5309V37H64.3309V47.56H46.4109V93H33.4509ZM86.7253 93.96C82.832 93.96 78.9653 93.4533 75.1253 92.44C71.2853 91.3733 68.032 89.88 65.3653 87.96L70.4053 78.04C72.5386 79.5867 75.0186 80.8133 77.8453 81.72C80.672 82.6267 83.5253 83.08 86.4053 83.08C89.6586 83.08 92.2186 82.44 94.0853 81.16C95.952 79.88 96.8853 78.12 96.8853 75.88C96.8853 73.7467 96.0586 72.0667 94.4053 70.84C92.752 69.6133 90.0853 69 86.4053 69H80.4853V60.44L96.0853 42.76L97.5253 47.4H68.1653V37H107.365V45.4L91.8453 63.08L85.2853 59.32H89.0453C95.9253 59.32 101.125 60.8667 104.645 63.96C108.165 67.0533 109.925 71.0267 109.925 75.88C109.925 79.0267 109.099 81.9867 107.445 84.76C105.792 87.48 103.259 89.6933 99.8453 91.4C96.432 93.1067 92.0586 93.96 86.7253 93.96Z" fill="#fff"/>
+  t3code: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#0a0a0a"/>
+  <path d="M20 48V16h14.5c7.2 0 11.5 4.1 11.5 10.4S41.7 37 34.5 37H27.5v11z" fill="#ff5b23"/>
+  <path d="M27.5 22.5v8h6.6c2.8 0 4.4-1.5 4.4-4s-1.6-4-4.4-4z" fill="#0a0a0a"/>
 </svg>`,
   react: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="15" fill="#20232a"/>
-  <g fill="none" stroke="#61dafb" stroke-width="2.8"><ellipse cx="32" cy="32" rx="25" ry="9"/><ellipse cx="32" cy="32" rx="25" ry="9" transform="rotate(60 32 32)"/><ellipse cx="32" cy="32" rx="25" ry="9" transform="rotate(120 32 32)"/></g>
-  <circle cx="32" cy="32" r="4.8" fill="#61dafb"/>
+  <rect width="64" height="64" rx="15" fill="#1f6f4a"/>
+  <path d="M8 50l16-24 9 13 7-9 16 20z" fill="#e8f5e9"/>
+  <path d="M24 26l5 7.5-5-2-5 2z" fill="#a5d6a7"/>
+  <circle cx="46" cy="17" r="5" fill="#ffd54f"/>
 </svg>`,
   linux: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="15" fill="#f7c948"/>
-  <ellipse cx="32" cy="35" rx="17" ry="22" fill="#202124"/>
-  <ellipse cx="32" cy="40" rx="12" ry="14" fill="#f5f5f2"/>
-  <circle cx="27" cy="24" r="5" fill="white"/><circle cx="37" cy="24" r="5" fill="white"/>
-  <circle cx="28" cy="25" r="2"/><circle cx="36" cy="25" r="2"/>
-  <path d="M27 31l5-4 5 4-5 4z" fill="#f28c28"/><path d="M16 55h14l-7-5zM34 55h14l-7-5z" fill="#f28c28"/>
+  <rect width="64" height="64" rx="15" fill="#1e3a8a"/>
+  <rect x="14" y="34" width="8" height="16" rx="2" fill="#93c5fd"/>
+  <rect x="28" y="24" width="8" height="26" rx="2" fill="#bfdbfe"/>
+  <rect x="42" y="14" width="8" height="36" rx="2" fill="#eff6ff"/>
 </svg>`,
 } as const;
 
 export const SHOWCASE_PROJECTS = [
   {
     id: "t3code",
-    title: "T3 Code",
-    directory: "t3code",
-    repositoryUrl: "https://github.com/pingdotgg/t3code.git",
+    title: "PutmanCode",
+    directory: "putmancode",
+    repositoryUrl: "https://github.com/putman-technologies/putman-code.git",
     favicon: PROJECT_FAVICONS.t3code,
   },
   {
     id: "react",
-    title: "React",
-    directory: "react",
-    repositoryUrl: "https://github.com/facebook/react.git",
+    title: "Trailhead",
+    directory: "trailhead",
+    repositoryUrl: "https://git.example.com/lumen/trailhead.git",
     favicon: PROJECT_FAVICONS.react,
   },
   {
     id: "linux",
-    title: "Linux",
-    directory: "linux",
-    repositoryUrl: "https://github.com/torvalds/linux.git",
+    title: "Ledger API",
+    directory: "ledger-api",
+    repositoryUrl: "https://git.example.com/lumen/ledger-api.git",
     favicon: PROJECT_FAVICONS.linux,
   },
 ] as const;
@@ -129,12 +129,12 @@ export const SHOWCASE_ENVIRONMENTS = [
   },
   {
     id: "suspense-station",
-    label: "Suspense Station",
+    label: "Summit Station",
     projectIds: ["react"],
   },
   {
     id: "kernel-cabin",
-    label: "Kernel Cabin",
+    label: "Ledger Cabin",
     projectIds: ["linux"],
   },
 ] as const;
@@ -147,9 +147,9 @@ export const SHOWCASE_THREADS = [
     branch: "feat/remote-command-center",
     minutesAgo: 3,
     request:
-      "Give T3 Code a remote-first command center. Make three machines feel one tap away, keep agent work in sync, and make every handoff feel instant.",
+      "Give PutmanCode a remote-first command center. Make three machines feel one tap away, keep agent work in sync, and make every handoff feel instant.",
     response:
-      "T3 Code now treats every machine like it is right here in the room. ✦\n\n- Moonbase, Suspense Station, and Kernel Cabin stay live together\n- Terminal state follows you without losing a single line\n- Agent work remains perfectly in sync across devices\n- Handoffs land before your train of thought can wander\n\nI also ran the changed workspace: **612 tests passed**.",
+      "PutmanCode now treats every machine like it is right here in the room. ✦\n\n- Moonbase, Summit Station, and Ledger Cabin stay live together\n- Terminal state follows you without losing a single line\n- Agent work remains perfectly in sync across devices\n- Handoffs land before your train of thought can wander\n\nI also ran the changed workspace: **612 tests passed**.",
   },
   {
     id: "pocket-command-center",
@@ -165,47 +165,46 @@ export const SHOWCASE_THREADS = [
   {
     id: "buttery-suspense",
     projectId: "react",
-    title: "Make Suspense transitions buttery",
-    branch: "perf/buttery-suspense",
+    title: "Make trail map transitions buttery",
+    branch: "perf/smooth-trail-map",
     minutesAgo: 12,
     state: "working" as const,
     request:
-      "Trace the last few dropped frames in nested Suspense transitions and make them disappear.",
+      "Trace the last few dropped frames in the trail map transitions and make them disappear.",
     response: null,
   },
   {
     id: "hydration-haikus",
     projectId: "react",
-    title: "Turn hydration warnings into haikus",
-    branch: "dev/hydration-haikus",
+    title: "Turn sync warnings into haikus",
+    branch: "dev/sync-haikus",
     minutesAgo: 44,
-    request:
-      "Keep hydration errors precise, but make the development copy unexpectedly delightful.",
+    request: "Keep sync errors precise, but make the development copy unexpectedly delightful.",
     response:
-      "The diagnostics still lead with the exact mismatch and component stack. A tiny optional haiku now closes the expanded explanation.",
+      "The diagnostics still lead with the exact conflict and the record that caused it. A tiny optional haiku now closes the expanded explanation.",
     snoozeMinutes: 90,
   },
   {
     id: "beautiful-boot",
     projectId: "linux",
-    title: "Make boot logs oddly beautiful",
-    branch: "feat/beautiful-boot",
+    title: "Make deploy logs oddly beautiful",
+    branch: "feat/beautiful-deploys",
     minutesAgo: 34,
     state: "plan" as const,
     request:
-      "Design a clearer boot timeline that remains useful over serial and never hides kernel detail.",
+      "Design a clearer deploy timeline that stays useful in plain-text logs and never hides detail.",
     response:
       "The plan groups milestones without changing the underlying log stream, preserves plain-text output, and adds zero work to the hot path.",
   },
   {
     id: "patient-penguins",
     projectId: "linux",
-    title: "Teach penguins to wait patiently",
-    branch: "feat/patient-penguins",
+    title: "Teach the job queue to wait patiently",
+    branch: "feat/patient-job-queue",
     minutesAgo: 52,
-    request: "Make delayed work easier to follow without adding noise to the scheduler trace.",
+    request: "Make delayed jobs easier to follow without adding noise to the trace.",
     response:
-      "Delayed work now carries a concise reason through the trace, so the wait is legible without changing scheduling behavior.",
+      "Delayed jobs now carry a concise reason through the trace, so the wait is legible without changing scheduling behavior.",
     snoozeMinutes: 8 * 60,
   },
   {
@@ -233,13 +232,14 @@ export const SHOWCASE_THREADS = [
   {
     id: "quieter-oom",
     projectId: "linux",
-    title: "Make the OOM killer explain itself",
+    title: "Make out-of-memory crashes explain themselves",
     branch: "feat/quieter-oom",
     minutesAgo: 2 * 24 * 60,
     settled: true,
-    request: "Make out-of-memory kills legible without adding a single allocation to the hot path.",
+    request:
+      "Make out-of-memory crashes legible without adding a single allocation to the hot path.",
     response:
-      "Kills now report the winning heuristic and the runner-up alongside the usual dump, assembled entirely from data the path already had.",
+      "Crash reports now name the largest allocations alongside the usual dump, assembled entirely from data the path already had.",
   },
 ] as const;
 
@@ -277,7 +277,7 @@ async function seedT3CodeWorkspace(workspaceRoot: string): Promise<void> {
   });
   await NodeFSP.writeFile(
     NodePath.join(workspaceRoot, "package.json"),
-    `${JSON.stringify({ name: "t3code", private: true, scripts: { test: "vp test" } }, null, 2)}\n`,
+    `${JSON.stringify({ name: "putmancode", private: true, scripts: { test: "vp test" } }, null, 2)}\n`,
   );
   await NodeFSP.writeFile(NodePath.join(workspaceRoot, "favicon.svg"), PROJECT_FAVICONS.t3code);
   await NodeFSP.writeFile(
@@ -286,7 +286,7 @@ async function seedT3CodeWorkspace(workspaceRoot: string): Promise<void> {
   );
   await initializeRepository({
     workspaceRoot,
-    repositoryUrl: "https://github.com/pingdotgg/t3code.git",
+    repositoryUrl: "https://github.com/putman-technologies/putman-code.git",
     commitMessage: "Show connected environments",
   });
   await runGit(workspaceRoot, ["checkout", "-b", "feat/remote-command-center"]);
@@ -310,7 +310,7 @@ async function seedCompanionWorkspace(input: {
   await NodeFSP.writeFile(NodePath.join(input.workspaceRoot, "favicon.svg"), input.favicon);
   await NodeFSP.writeFile(
     NodePath.join(input.workspaceRoot, "README.md"),
-    `# ${input.title}\n\nSeeded by the T3 Code mobile screenshot harness.\n`,
+    `# ${input.title}\n\nSeeded by the PutmanCode mobile screenshot harness.\n`,
   );
   await initializeRepository({
     workspaceRoot: input.workspaceRoot,
