@@ -1,6 +1,6 @@
 {
   "eb28e5eb58539c43": "Échec du démarrage de PutmanCode",
-  "eb7a98801da6a8d7": "Ce home T3 n’est pas disponible",
+  "edca06b78d404619": "Ce dossier PutmanCode home est indisponible",
   "a296e790f9a214aa": ["Passer à ", ["requestedApp"], " ?"],
   "0ce4afa127b42905": [
     "Le changement fermera ",
@@ -60,38 +60,38 @@
   "eb28493c503f43d1": "PutmanCode utilisera le backend Windows pour ce lancement et réessaiera WSL au prochain démarrage de l’app.",
   "1d2cdba7f33a334f": "Le backend WSL n’a pas pu démarrer",
   "33c2f9ea942a2c67": "Retour au backend Windows pour que PutmanCode puisse s’ouvrir. Réactivez le backend WSL depuis Paramètres > Partage et accès une fois la distribution WSL réparée.",
-  "ceb987ecca9ca85e": "Un autre serveur PutmanCode, comme le service en arrière-plan, utilise ce répertoire de données, ou un ancien service en arrière-plan est configuré pour lui. Arrêtez ce serveur ou essayez `t3 update`. Si l’ancien lanceur ne peut pas se mettre à jour, exécutez `t3 service uninstall` puis, si besoin, réinstallez avec `t3 service install` depuis une CLI à jour. Utilisez `npx t3@latest` si `t3` est absent ou obsolète, et passez `--base-dir` avec le home T3 du service à chaque commande. Rouvrez ensuite PutmanCode. Vous pouvez aussi définir un PUTMANCODE_HOME distinct et vous appairer avec le serveur en cours d’exécution.",
-  "386bcdb44b9b7c12": [
-    "Le service en arrière-plan de PutmanCode utilise ce home T3 (PID ",
+  "24f178eaaf006bd9": "Un autre serveur PutmanCode, comme le service en arrière-plan, utilise ce répertoire de données, ou un ancien service en arrière-plan est configuré pour lui. Arrêtez ce serveur ou essayez `t3 update`. Si l’ancien lanceur ne peut pas se mettre à jour, exécutez `t3 service uninstall` puis, si vous le souhaitez, réinstallez avec `t3 service install` depuis une CLI à jour. Utilisez `npx t3@latest` si `t3` est absent ou obsolète, et passez `--base-dir` avec le dossier PutmanCode home du service à chaque commande. Rouvrez ensuite PutmanCode. Vous pouvez aussi définir un PUTMANCODE_HOME distinct et vous appairer avec le serveur en cours d’exécution.",
+  "66f4867948c7914e": [
+    "Le service en arrière-plan PutmanCode utilise ce dossier PutmanCode home (PID ",
     ["pid"],
     ", port ",
     ["port"],
     ", version ",
     ["version"],
-    "). Arrêtez-le avec `t3 service uninstall` en passant `--base-dir` avec ce home T3, puis rouvrez PutmanCode. Vous pouvez aussi définir un PUTMANCODE_HOME distinct et vous appairer avec le serveur en cours d’exécution."
+    "). Arrêtez-le avec `t3 service uninstall`, en passant `--base-dir` avec ce dossier PutmanCode home, puis rouvrez PutmanCode. Vous pouvez aussi définir un PUTMANCODE_HOME distinct et vous appairer avec le serveur en cours d’exécution."
   ],
-  "1fb6917e8ee85016": [
-    "Le service en arrière-plan de PutmanCode utilise ce home T3 (PID ",
+  "a4281be7fb5aed7b": [
+    "Le service en arrière-plan PutmanCode utilise ce dossier PutmanCode home (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). Arrêtez-le avec `t3 service uninstall` en passant `--base-dir` avec ce home T3, puis rouvrez PutmanCode. Vous pouvez aussi définir un PUTMANCODE_HOME distinct et vous appairer avec le serveur en cours d’exécution."
+    "). Arrêtez-le avec `t3 service uninstall`, en passant `--base-dir` avec ce dossier PutmanCode home, puis rouvrez PutmanCode. Vous pouvez aussi définir un PUTMANCODE_HOME distinct et vous appairer avec le serveur en cours d’exécution."
   ],
-  "87646164ede0502d": [
-    "Un autre serveur PutmanCode (par exemple `t3 serve`, ou un serveur démarré via SSH) utilise ce home T3 (PID ",
+  "f01f79e2e9d24f7c": [
+    "Un autre serveur PutmanCode (par exemple `t3 serve`, ou un serveur lancé via SSH) utilise ce dossier PutmanCode home (PID ",
     ["pid"],
     ", port ",
     ["port"],
     ", version ",
     ["version"],
-    "). Si une app PutmanCode sur une autre machine l’a démarré via SSH, cette app le redémarre : supprimez ou déconnectez-y cet environnement SSH, ou quittez cette app. Arrêtez ensuite le serveur et rouvrez PutmanCode. Vous pouvez aussi définir un PUTMANCODE_HOME distinct et vous appairer avec le serveur en cours d’exécution."
+    "). Si une application PutmanCode sur une autre machine l’a lancé via SSH, cette application le relance : supprimez ou déconnectez l’environnement SSH là-bas, ou quittez cette application. Arrêtez ensuite le serveur et rouvrez PutmanCode. Vous pouvez aussi définir un PUTMANCODE_HOME distinct et vous appairer avec le serveur en cours d’exécution."
   ],
-  "427f1d19c03ed758": [
-    "Un autre serveur PutmanCode (par exemple `t3 serve`, ou un serveur démarré via SSH) utilise ce home T3 (PID ",
+  "f28720f969cac135": [
+    "Un autre serveur PutmanCode (par exemple `t3 serve`, ou un serveur lancé via SSH) utilise ce dossier PutmanCode home (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). Si une app PutmanCode sur une autre machine l’a démarré via SSH, cette app le redémarre : supprimez ou déconnectez-y cet environnement SSH, ou quittez cette app. Arrêtez ensuite le serveur et rouvrez PutmanCode. Vous pouvez aussi définir un PUTMANCODE_HOME distinct et vous appairer avec le serveur en cours d’exécution."
+    "). Si une application PutmanCode sur une autre machine l’a lancé via SSH, cette application le relance : supprimez ou déconnectez l’environnement SSH là-bas, ou quittez cette application. Arrêtez ensuite le serveur et rouvrez PutmanCode. Vous pouvez aussi définir un PUTMANCODE_HOME distinct et vous appairer avec le serveur en cours d’exécution."
   ],
   "90ccaf218f2b1927": "Configurer l’enregistrement de l’écran",
   "bec9cd92b8557fb9": "Configurer l’accessibilité",

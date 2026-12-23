@@ -1,6 +1,6 @@
 {
   "eb28e5eb58539c43": "PutmanCode の起動に失敗しました",
-  "eb7a98801da6a8d7": "この T3 ホームは利用できません",
+  "edca06b78d404619": "この PutmanCode ホームは使用できません",
   "a296e790f9a214aa": [["requestedApp"], " に切り替えますか？"],
   "0ce4afa127b42905": [
     "切り替えると ",
@@ -58,38 +58,38 @@
   "eb28493c503f43d1": "今回の起動では Windows バックエンドを使用し、次回アプリの起動時に WSL を再試行します。",
   "1d2cdba7f33a334f": "WSL バックエンドを起動できませんでした",
   "33c2f9ea942a2c67": "PutmanCode を開けるように Windows バックエンドに切り替えます。WSL ディストリビューションを修正したら、設定 > 共有とアクセスで WSL バックエンドを再度有効にしてください。",
-  "ceb987ecca9ca85e": "バックグラウンドサービスなどの別の PutmanCode サーバーがこのデータディレクトリを使用しているか、古いバックグラウンドサービスがこのディレクトリ用に設定されています。そのサーバーを停止するか、`t3 update` を試してください。古いランチャーが更新できない場合は、`t3 service uninstall` を実行し、必要に応じて最新の CLI から `t3 service install` で再インストールしてください。`t3` がない、または古い場合は `npx t3@latest` を使い、各コマンドにサービスの T3 ホームを指定した `--base-dir` を渡してください。その後、PutmanCode を開き直してください。別の PUTMANCODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。",
-  "386bcdb44b9b7c12": [
-    "PutmanCode のバックグラウンドサービスがこの T3 ホームを使用しています (PID ",
+  "24f178eaaf006bd9": "バックグラウンドサービスなど、別の PutmanCode サーバーがこのデータディレクトリを使用しているか、古いバックグラウンドサービスが設定されています。そのサーバーを停止するか、`t3 update` を試してください。古いランチャーが更新できない場合は、`t3 service uninstall` を実行し、必要であれば最新の CLI から `t3 service install` で再インストールしてください。`t3` がない、または古い場合は `npx t3@latest` を使い、各コマンドにサービスの PutmanCode ホームを指定した `--base-dir` を渡してください。そのあと PutmanCode を開き直してください。別の PUTMANCODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。",
+  "66f4867948c7914e": [
+    "PutmanCode のバックグラウンドサービスがこの PutmanCode ホームを使用しています (PID ",
     ["pid"],
     "、ポート ",
     ["port"],
     "、バージョン ",
     ["version"],
-    ")。この T3 ホームを指定した `--base-dir` を付けて `t3 service uninstall` で停止し、PutmanCode を開き直してください。別の PUTMANCODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。"
+    ")。この PutmanCode ホームを指定した `--base-dir` を付けて `t3 service uninstall` で停止し、PutmanCode を開き直してください。別の PUTMANCODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。"
   ],
-  "1fb6917e8ee85016": [
-    "PutmanCode のバックグラウンドサービスがこの T3 ホームを使用しています (PID ",
+  "a4281be7fb5aed7b": [
+    "PutmanCode のバックグラウンドサービスがこの PutmanCode ホームを使用しています (PID ",
     ["pid"],
     "、ポート ",
     ["port"],
-    ")。この T3 ホームを指定した `--base-dir` を付けて `t3 service uninstall` で停止し、PutmanCode を開き直してください。別の PUTMANCODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。"
+    ")。この PutmanCode ホームを指定した `--base-dir` を付けて `t3 service uninstall` で停止し、PutmanCode を開き直してください。別の PUTMANCODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。"
   ],
-  "87646164ede0502d": [
-    "別の PutmanCode サーバー (`t3 serve` や SSH 経由で起動したものなど) がこの T3 ホームを使用しています (PID ",
+  "f01f79e2e9d24f7c": [
+    "別の PutmanCode サーバー (たとえば `t3 serve`、または SSH 経由で起動されたもの) がこの PutmanCode ホームを使用しています (PID ",
     ["pid"],
     "、ポート ",
     ["port"],
     "、バージョン ",
     ["version"],
-    ")。別のマシンの PutmanCode アプリが SSH 経由で起動した場合、そのアプリが再起動します。そのアプリで SSH 環境を削除するか切断するか、アプリを終了してください。その後サーバーを停止し、PutmanCode を開き直してください。別の PUTMANCODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。"
+    ")。別のマシンの PutmanCode アプリが SSH 経由で起動した場合、そのアプリが再起動します。そちらで SSH 環境を削除または切断するか、そのアプリを終了してください。そのあとサーバーを停止し、PutmanCode を開き直してください。別の PUTMANCODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。"
   ],
-  "427f1d19c03ed758": [
-    "別の PutmanCode サーバー (`t3 serve` や SSH 経由で起動したものなど) がこの T3 ホームを使用しています (PID ",
+  "f28720f969cac135": [
+    "別の PutmanCode サーバー (たとえば `t3 serve`、または SSH 経由で起動されたもの) がこの PutmanCode ホームを使用しています (PID ",
     ["pid"],
     "、ポート ",
     ["port"],
-    ")。別のマシンの PutmanCode アプリが SSH 経由で起動した場合、そのアプリが再起動します。そのアプリで SSH 環境を削除するか切断するか、アプリを終了してください。その後サーバーを停止し、PutmanCode を開き直してください。別の PUTMANCODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。"
+    ")。別のマシンの PutmanCode アプリが SSH 経由で起動した場合、そのアプリが再起動します。そちらで SSH 環境を削除または切断するか、そのアプリを終了してください。そのあとサーバーを停止し、PutmanCode を開き直してください。別の PUTMANCODE_HOME を設定して、実行中のサーバーとペアリングすることもできます。"
   ],
   "90ccaf218f2b1927": "画面収録を設定",
   "bec9cd92b8557fb9": "アクセシビリティを設定",

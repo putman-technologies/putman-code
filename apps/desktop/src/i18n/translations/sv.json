@@ -1,6 +1,6 @@
 {
   "eb28e5eb58539c43": "PutmanCode kunde inte starta",
-  "eb7a98801da6a8d7": "Den här T3-hemkatalogen är inte tillgänglig",
+  "edca06b78d404619": "Den här PutmanCode-hemmappen är inte tillgänglig",
   "a296e790f9a214aa": ["Byt till ", ["requestedApp"], "?"],
   "0ce4afa127b42905": [
     "Vid bytet stängs ",
@@ -60,38 +60,38 @@
   "eb28493c503f43d1": "PutmanCode använder Windows-backend för den här starten och försöker med WSL igen nästa gång appen startar.",
   "1d2cdba7f33a334f": "WSL-backend kunde inte starta",
   "33c2f9ea942a2c67": "Faller tillbaka på Windows-backend så att PutmanCode kan öppnas. Aktivera WSL-backend igen i Inställningar > Delning och åtkomst när WSL-distributionen är åtgärdad.",
-  "ceb987ecca9ca85e": "En annan PutmanCode-server, till exempel bakgrundstjänsten, använder den här datakatalogen, eller så är en äldre bakgrundstjänst konfigurerad för den. Stoppa den servern eller prova `t3 update`. Om den äldre startaren inte kan uppdatera kör du `t3 service uninstall` och installerar eventuellt om med `t3 service install` från ett aktuellt CLI. Använd `npx t3@latest` om `t3` saknas eller är inaktuellt, och skicka med `--base-dir` med tjänstens T3-hemkatalog till varje kommando. Öppna sedan PutmanCode igen. Du kan också ange en separat PUTMANCODE_HOME och parkoppla med servern som körs.",
-  "386bcdb44b9b7c12": [
-    "PutmanCodes bakgrundstjänst använder den här T3-hemkatalogen (PID ",
+  "24f178eaaf006bd9": "En annan PutmanCode-server, till exempel bakgrundstjänsten, använder den här datakatalogen, eller så är en äldre bakgrundstjänst inställd för den. Stoppa den servern eller prova `t3 update`. Om den äldre startaren inte kan uppdateras kör du `t3 service uninstall` och installerar eventuellt om med `t3 service install` från en aktuell CLI. Använd `npx t3@latest` om `t3` saknas eller är föråldrad, och skicka `--base-dir` med tjänstens PutmanCode-hemmapp till varje kommando. Öppna sedan PutmanCode igen. Du kan också ange en separat PUTMANCODE_HOME och parkoppla med den körande servern.",
+  "66f4867948c7914e": [
+    "PutmanCode-bakgrundstjänsten använder den här PutmanCode-hemmappen (PID ",
     ["pid"],
     ", port ",
     ["port"],
     ", version ",
     ["version"],
-    "). Stoppa den med `t3 service uninstall`, med `--base-dir` satt till den här T3-hemkatalogen, och öppna PutmanCode igen. Du kan också ange en separat PUTMANCODE_HOME och parkoppla med servern som körs."
+    "). Stoppa den med `t3 service uninstall` och skicka `--base-dir` med den här PutmanCode-hemmappen, och öppna sedan PutmanCode igen. Du kan också ange en separat PUTMANCODE_HOME och parkoppla med den körande servern."
   ],
-  "1fb6917e8ee85016": [
-    "PutmanCodes bakgrundstjänst använder den här T3-hemkatalogen (PID ",
+  "a4281be7fb5aed7b": [
+    "PutmanCode-bakgrundstjänsten använder den här PutmanCode-hemmappen (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). Stoppa den med `t3 service uninstall`, med `--base-dir` satt till den här T3-hemkatalogen, och öppna PutmanCode igen. Du kan också ange en separat PUTMANCODE_HOME och parkoppla med servern som körs."
+    "). Stoppa den med `t3 service uninstall` och skicka `--base-dir` med den här PutmanCode-hemmappen, och öppna sedan PutmanCode igen. Du kan också ange en separat PUTMANCODE_HOME och parkoppla med den körande servern."
   ],
-  "87646164ede0502d": [
-    "En annan PutmanCode-server (till exempel `t3 serve` eller en som startats över SSH) använder den här T3-hemkatalogen (PID ",
+  "f01f79e2e9d24f7c": [
+    "En annan PutmanCode-server (till exempel `t3 serve`, eller en som startats över SSH) använder den här PutmanCode-hemmappen (PID ",
     ["pid"],
     ", port ",
     ["port"],
     ", version ",
     ["version"],
-    "). Om en PutmanCode-app på en annan dator startade den över SSH startar den appen om den: ta bort eller koppla från SSH-miljön där, eller avsluta appen. Stoppa sedan servern och öppna PutmanCode igen. Du kan också ange en separat PUTMANCODE_HOME och parkoppla med servern som körs."
+    "). Om en PutmanCode-app på en annan maskin startade den över SSH startar den appen om den: ta bort eller koppla från SSH-miljön där, eller avsluta den appen. Stoppa sedan servern och öppna PutmanCode igen. Du kan också ange en separat PUTMANCODE_HOME och parkoppla med den körande servern."
   ],
-  "427f1d19c03ed758": [
-    "En annan PutmanCode-server (till exempel `t3 serve` eller en som startats över SSH) använder den här T3-hemkatalogen (PID ",
+  "f28720f969cac135": [
+    "En annan PutmanCode-server (till exempel `t3 serve`, eller en som startats över SSH) använder den här PutmanCode-hemmappen (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). Om en PutmanCode-app på en annan dator startade den över SSH startar den appen om den: ta bort eller koppla från SSH-miljön där, eller avsluta appen. Stoppa sedan servern och öppna PutmanCode igen. Du kan också ange en separat PUTMANCODE_HOME och parkoppla med servern som körs."
+    "). Om en PutmanCode-app på en annan maskin startade den över SSH startar den appen om den: ta bort eller koppla från SSH-miljön där, eller avsluta den appen. Stoppa sedan servern och öppna PutmanCode igen. Du kan också ange en separat PUTMANCODE_HOME och parkoppla med den körande servern."
   ],
   "90ccaf218f2b1927": "Konfigurera skärminspelning",
   "bec9cd92b8557fb9": "Konfigurera hjälpmedel",

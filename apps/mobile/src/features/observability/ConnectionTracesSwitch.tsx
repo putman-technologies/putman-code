@@ -5,12 +5,16 @@ import { useState } from "react";
 
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
 import { useAtomCommand } from "../../state/use-atom-command";
+import { hasCloudPublicConfig } from "../cloud/publicConfig";
 import { SettingsSwitchRow } from "../settings/components/SettingsSwitchRow";
 import { setConnectionTracesEnabled } from "./diagnosticsSetting";
 import { resolveTracingConfig } from "./tracing";
 
-/** False in builds without relay tracing configured, where there is nothing to turn off. */
-export const connectionTracesAvailable = resolveTracingConfig() !== null;
+/**
+ * False in builds without relay tracing configured, where there is nothing to turn off. The traces
+ * cover only Connect connections, so a build without Connect has none to send either.
+ */
+export const connectionTracesAvailable = resolveTracingConfig() !== null && hasCloudPublicConfig();
 
 // Shared by every switch, so a save that finishes after a newer change cannot turn sending back on.
 let latestChange = 0;

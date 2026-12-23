@@ -1,6 +1,6 @@
 {
   "eb28e5eb58539c43": "Nie udało się uruchomić PutmanCode",
-  "eb7a98801da6a8d7": "Ten katalog domowy T3 jest niedostępny",
+  "edca06b78d404619": "Ten folder domowy PutmanCode jest niedostępny",
   "a296e790f9a214aa": ["Przełączyć na ", ["requestedApp"], "?"],
   "0ce4afa127b42905": [
     "Przełączenie zamknie ",
@@ -56,38 +56,38 @@
   "eb28493c503f43d1": "Przy tym uruchomieniu PutmanCode użyje backendu Windows i spróbuje ponownie z WSL przy następnym starcie aplikacji.",
   "1d2cdba7f33a334f": "Nie udało się uruchomić backendu WSL",
   "33c2f9ea942a2c67": "Przechodzimy na backend Windows, aby PutmanCode mógł się otworzyć. Po naprawieniu dystrybucji WSL włącz ponownie backend WSL w Ustawienia > Udostępnianie i dostęp.",
-  "ceb987ecca9ca85e": "Another PutmanCode server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `t3 update`. If the older launcher cannot update, run `t3 service uninstall` and optionally reinstall with `t3 service install` from a current CLI. Use `npx t3@latest` if `t3` is missing or outdated, and pass `--base-dir` with the service's T3 home to each command. Then reopen PutmanCode. You can also set a separate PUTMANCODE_HOME and pair with the running server.",
-  "386bcdb44b9b7c12": [
-    "Usługa w tle PutmanCode korzysta z tego katalogu domowego T3 (PID ",
+  "24f178eaaf006bd9": "Inny serwer PutmanCode, na przykład usługa w tle, używa tego katalogu danych albo skonfigurowano dla niego starszą usługę w tle. Zatrzymaj ten serwer lub spróbuj `t3 update`. Jeśli starszy launcher nie może się zaktualizować, uruchom `t3 service uninstall` i opcjonalnie zainstaluj ponownie przez `t3 service install` z aktualnego CLI. Użyj `npx t3@latest`, jeśli `t3` brakuje lub jest przestarzałe, i przekaż w każdym poleceniu `--base-dir` z folderem domowym PutmanCode usługi. Potem otwórz PutmanCode ponownie. Możesz też ustawić osobny PUTMANCODE_HOME i sparować się z działającym serwerem.",
+  "66f4867948c7914e": [
+    "Usługa PutmanCode w tle używa tego folderu domowego PutmanCode (PID ",
     ["pid"],
     ", port ",
     ["port"],
     ", wersja ",
     ["version"],
-    "). Zatrzymaj ją poleceniem `t3 service uninstall`, przekazując `--base-dir` z tym katalogiem domowym T3, a następnie otwórz PutmanCode ponownie. Możesz też ustawić oddzielne PUTMANCODE_HOME i sparować się z uruchomionym serwerem."
+    "). Zatrzymaj ją poleceniem `t3 service uninstall`, przekazując `--base-dir` z tym folderem domowym PutmanCode, i otwórz PutmanCode ponownie. Możesz też ustawić osobny PUTMANCODE_HOME i sparować się z działającym serwerem."
   ],
-  "1fb6917e8ee85016": [
-    "Usługa w tle PutmanCode korzysta z tego katalogu domowego T3 (PID ",
+  "a4281be7fb5aed7b": [
+    "Usługa PutmanCode w tle używa tego folderu domowego PutmanCode (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). Zatrzymaj ją poleceniem `t3 service uninstall`, przekazując `--base-dir` z tym katalogiem domowym T3, a następnie otwórz PutmanCode ponownie. Możesz też ustawić oddzielne PUTMANCODE_HOME i sparować się z uruchomionym serwerem."
+    "). Zatrzymaj ją poleceniem `t3 service uninstall`, przekazując `--base-dir` z tym folderem domowym PutmanCode, i otwórz PutmanCode ponownie. Możesz też ustawić osobny PUTMANCODE_HOME i sparować się z działającym serwerem."
   ],
-  "87646164ede0502d": [
-    "Inny serwer PutmanCode (na przykład `t3 serve` albo serwer uruchomiony przez SSH) korzysta z tego katalogu domowego T3 (PID ",
+  "f01f79e2e9d24f7c": [
+    "Inny serwer PutmanCode (na przykład `t3 serve` lub uruchomiony przez SSH) używa tego folderu domowego PutmanCode (PID ",
     ["pid"],
     ", port ",
     ["port"],
     ", wersja ",
     ["version"],
-    "). Jeśli aplikacja PutmanCode na innym komputerze uruchomiła go przez SSH, ta aplikacja zrestartuje go ponownie: usuń lub rozłącz tam to środowisko SSH albo zamknij tę aplikację. Następnie zatrzymaj serwer i otwórz PutmanCode ponownie. Możesz też ustawić oddzielne PUTMANCODE_HOME i sparować się z uruchomionym serwerem."
+    "). Jeśli uruchomiła go przez SSH aplikacja PutmanCode na innym komputerze, ta aplikacja uruchamia go ponownie: usuń lub rozłącz tam środowisko SSH albo zamknij tę aplikację. Potem zatrzymaj serwer i otwórz PutmanCode ponownie. Możesz też ustawić osobny PUTMANCODE_HOME i sparować się z działającym serwerem."
   ],
-  "427f1d19c03ed758": [
-    "Inny serwer PutmanCode (na przykład `t3 serve` albo serwer uruchomiony przez SSH) korzysta z tego katalogu domowego T3 (PID ",
+  "f28720f969cac135": [
+    "Inny serwer PutmanCode (na przykład `t3 serve` lub uruchomiony przez SSH) używa tego folderu domowego PutmanCode (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). Jeśli aplikacja PutmanCode na innym komputerze uruchomiła go przez SSH, ta aplikacja zrestartuje go ponownie: usuń lub rozłącz tam to środowisko SSH albo zamknij tę aplikację. Następnie zatrzymaj serwer i otwórz PutmanCode ponownie. Możesz też ustawić oddzielne PUTMANCODE_HOME i sparować się z uruchomionym serwerem."
+    "). Jeśli uruchomiła go przez SSH aplikacja PutmanCode na innym komputerze, ta aplikacja uruchamia go ponownie: usuń lub rozłącz tam środowisko SSH albo zamknij tę aplikację. Potem zatrzymaj serwer i otwórz PutmanCode ponownie. Możesz też ustawić osobny PUTMANCODE_HOME i sparować się z działającym serwerem."
   ],
   "90ccaf218f2b1927": "Skonfiguruj nagrywanie ekranu",
   "bec9cd92b8557fb9": "Skonfiguruj dostępność",

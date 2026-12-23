@@ -2,11 +2,7 @@ import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
-import { DEFAULT_HOSTED_APP_URL } from "@t3tools/shared/connectAuth";
 import { afterEach, expect, it, vi } from "vite-plus/test";
-
-import appleAppSiteAssociation from "../web/public/.well-known/apple-app-site-association.json";
-import assetLinks from "../web/public/.well-known/assetlinks.json";
 
 // Keep config parsing independent of local env files and build credentials.
 vi.mock("../../scripts/lib/public-config.ts", () => ({
@@ -42,20 +38,18 @@ it.each([
   const config = await loadConfig(value);
   expect(config.ios?.bundleIdentifier).toBe(identifier);
   expect(config.android?.package).toBe(identifier);
-  // Copied thread links open this app only while app.t3.codes lists it.
-  const host = new URL(DEFAULT_HOSTED_APP_URL).host;
-  expect(config.ios?.associatedDomains).toContain(`applinks:${host}`);
-  expect(appleAppSiteAssociation.applinks.details[0]?.appIDs).toContain(
-    `${config.ios?.appleTeamId}.${identifier}`,
-  );
-  expect(config.android?.intentFilters?.[0]?.data).toEqual([
-    { scheme: "https", host, pathPrefix: "/threads/" },
-  ]);
-  // Only the release key has a published fingerprint; Dev and Preview builds use debug keys.
-  if (identifier === "com.putmantechnologies.putmancode") {
-    expect(assetLinks.map((link) => link.target.package_name)).toContain(identifier);
-  }
 });
+
+it.each(["development", "preview", "production"])(
+  "claims none of upstream T3's domains for APP_VARIANT=%j",
+  async (value) => {
+    const config = await loadConfig(value);
+    // clerk.t3.codes and app.t3.codes list upstream's Apple team and keys, never PutmanCode's.
+    expect(config.ios?.associatedDomains ?? []).toEqual([]);
+    expect(config.android?.intentFilters ?? []).toEqual([]);
+    expect(JSON.stringify(config)).not.toContain("t3.codes");
+  },
+);
 
 it("signs iOS builds with the Putman Technologies team", async () => {
   const config = await loadConfig("production");

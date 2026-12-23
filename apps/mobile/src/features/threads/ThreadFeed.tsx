@@ -100,12 +100,7 @@ import {
 } from "@t3tools/contracts";
 import type { ToolCallVisibility } from "@t3tools/contracts/settings";
 import { encodeComposerContextFragment } from "@t3tools/shared/composerContextClipboard";
-import {
-  hasThreadLinks,
-  hostedThreadLink,
-  parseThreadLinkHref,
-  threadLinkRefs,
-} from "@t3tools/shared/threadLinks";
+import { hasThreadLinks, parseThreadLinkHref, threadLinkRefs } from "@t3tools/shared/threadLinks";
 import { PROMPT_LINK_MAX_PROMPT_LENGTH, sanitizeLinkedPrompt } from "@t3tools/shared/promptLinks";
 import { parseWorkflowRunHref } from "@t3tools/shared/workflowRunLinks";
 import {
@@ -3913,10 +3908,8 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
           title:
             appAtomRegistry.get(environmentThreadShells.threadShellAtom(thread))?.title ??
             gt`Thread`,
-          actions: [
-            { id: "open-thread", title: gt`Open thread` },
-            { id: "copy-thread-link", title: gt`Copy link` },
-          ],
+          // PutmanCode: no Copy link. Upstream copies an app.t3.codes link, a site PutmanCode doesn't run.
+          actions: [{ id: "open-thread", title: gt`Open thread` }],
         };
       }
       // The environment's localhost, which this device can only reach through the tunnel.
@@ -3946,10 +3939,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
       const thread = resolveLinkedThread(href);
       if (thread) {
         if (actionId === "open-thread") onMarkdownLinkPress(href);
-        else if (actionId === "copy-thread-link") {
-          cancelPendingWorkRowCopy();
-          copyTextWithHaptic(hostedThreadLink(thread));
-        }
         return;
       }
       const deviceUrl = deviceLoopbackUrl(href);

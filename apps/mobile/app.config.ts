@@ -64,7 +64,6 @@ const VARIANT_CONFIG = {
     legacyScheme: "t3code-dev",
     iosBundleIdentifier: "com.putmantechnologies.putmancode.dev",
     androidPackage: "com.putmantechnologies.putmancode.dev",
-    relyingParty: "clerk.t3.codes",
     assets: DEVELOPMENT_ASSETS,
   },
   preview: {
@@ -73,7 +72,6 @@ const VARIANT_CONFIG = {
     legacyScheme: "t3code-preview",
     iosBundleIdentifier: "com.putmantechnologies.putmancode.preview",
     androidPackage: "com.putmantechnologies.putmancode.preview",
-    relyingParty: "clerk.t3.codes",
     assets: PREVIEW_ASSETS,
   },
   production: {
@@ -82,7 +80,6 @@ const VARIANT_CONFIG = {
     legacyScheme: "t3code",
     iosBundleIdentifier: "com.putmantechnologies.putmancode",
     androidPackage: "com.putmantechnologies.putmancode",
-    relyingParty: "clerk.t3.codes",
     assets: RELEASE_ASSETS,
   },
 } as const;
@@ -127,8 +124,8 @@ function resolveGoogleServicesFile(): string | undefined {
 const googleServicesFile = resolveGoogleServicesFile();
 
 const variant = VARIANT_CONFIG[APP_VARIANT];
-// Copied thread links open the app. app.t3.codes/.well-known lists every variant's identifiers.
-const HOSTED_APP_HOST = "app.t3.codes";
+// No associated domains or https app links: upstream T3's clerk.t3.codes and app.t3.codes serve
+// association files for upstream's Apple team and keys, never PutmanCode's, so they can't verify.
 const iosBundleIdentifier = isIosPersonalTeamBuild
   ? personalTeamBundleIdentifier!
   : variant.iosBundleIdentifier;
@@ -181,11 +178,6 @@ const config: ExpoConfig = {
     bundleIdentifier: iosBundleIdentifier,
     // Putman Technologies, LLC. Personal Teams cannot sign App Groups, Apple sign-in or push.
     appleTeamId: PUTMANCODE_APPLE_TEAM_ID,
-    associatedDomains: [
-      `applinks:${variant.relyingParty}`,
-      `webcredentials:${variant.relyingParty}`,
-      `applinks:${HOSTED_APP_HOST}`,
-    ],
     entitlements: {
       "keychain-access-groups": [`$(AppIdentifierPrefix)${variant.iosBundleIdentifier}`],
     },
@@ -237,14 +229,6 @@ const config: ExpoConfig = {
     predictiveBackGestureEnabled: true,
     // expo-sensors declares this for its pedometer, which the app does not use.
     blockedPermissions: ["android.permission.ACTIVITY_RECOGNITION"],
-    intentFilters: [
-      {
-        action: "VIEW",
-        autoVerify: true,
-        data: [{ scheme: "https", host: HOSTED_APP_HOST, pathPrefix: "/threads/" }],
-        category: ["BROWSABLE", "DEFAULT"],
-      },
-    ],
   },
   web: {
     favicon: variant.assets.appIcon,
@@ -318,6 +302,8 @@ const config: ExpoConfig = {
         enableRemoteNotifications: true,
       },
     ],
+    // Kept although PutmanCode sets no Clerk key: @clerk/expo and its native components stay autolinked,
+    // and this plugin gives them the Android packaging exclusions and iOS setup they build with.
     // Gate Clerk here: withoutIosPersonalTeamCapabilities runs too early to strip its entitlement.
     ["@clerk/expo", { theme: "./clerk-theme.json", appleSignIn: !isIosPersonalTeamBuild }],
     "expo-web-browser",
