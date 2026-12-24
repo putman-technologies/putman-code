@@ -93,6 +93,18 @@
     ["port"],
     "). Om en PutmanCode-app på en annan maskin startade den över SSH startar den appen om den: ta bort eller koppla från SSH-miljön där, eller avsluta den appen. Stoppa sedan servern och öppna PutmanCode igen. Du kan också ange en separat PUTMANCODE_HOME och parkoppla med den körande servern."
   ],
+  "9a65fa87f47839b8": [["agent"], " använder skärmen"],
+  "234adbcce9b14ab9": [["agent"], " använder ", ["app"]],
+  "5f18fd247181dd9e": "Stoppa",
+  "d27f9e73af1660c6": ["Låta ", ["agent"], " använda ", ["app"], "?"],
+  "c1e85a74ad548ea4": [
+    "Chatten vill se och styra ",
+    ["app"],
+    ". Du kan ändra det under Inställningar → Enheter → Datoranvändning."
+  ],
+  "47e42d183b693f86": "Tillåt en gång",
+  "bb83060b761c8f25": "Tillåt alltid",
+  "25c7d7571a5d3ccf": "Tillåt inte",
   "90ccaf218f2b1927": "Konfigurera skärminspelning",
   "bec9cd92b8557fb9": "Konfigurera hjälpmedel",
   "b4083a48aa3b4572": "Konfigurera Full skivåtkomst",

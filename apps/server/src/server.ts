@@ -131,6 +131,8 @@ import * as McpGatewayHttp from "./mcp/McpGatewayHttp.ts";
 import * as PreviewAutomationBroker from "./mcp/PreviewAutomationBroker.ts";
 import * as ComputerControl from "./computer/ComputerControl.ts";
 import * as CloudComputer from "./computer/cloud/CloudComputer.ts";
+import * as ComputerSession from "./computer/ComputerSession.ts";
+import * as DesktopComputerChannel from "./computer/DesktopComputerChannel.ts";
 import * as PasswordVault from "./passwords/PasswordVault.ts";
 import * as DeviceService from "./device/DeviceService.ts";
 import * as DeviceHubProxy from "./device/DeviceHubProxy.ts";
@@ -598,8 +600,16 @@ const layerPreview = Layer.empty.pipe(
   Layer.provideMerge(layerPortScanner),
 );
 
+const layerComputerSession = ComputerSession.layer.pipe(
+  Layer.provide(DesktopComputerChannel.layer),
+  Layer.provide(layerServerSettings),
+);
+
 const layerComputer = Layer.mergeAll(
-  ComputerControl.layer.pipe(Layer.provide(ProcessRunner.layer)),
+  ComputerControl.layer.pipe(
+    Layer.provide(ProcessRunner.layer),
+    Layer.provideMerge(layerComputerSession),
+  ),
   CloudComputer.layer.pipe(Layer.provide(SecretResolver.layer), Layer.provide(layerServerSettings)),
 );
 

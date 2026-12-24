@@ -1,6 +1,6 @@
 import { NodeHttpServer } from "@effect/platform-node";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
-import { expect, it } from "@effect/vitest";
+import { describe, expect, it } from "@effect/vitest";
 import { ComputerToolResult } from "@t3tools/contracts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -24,6 +24,8 @@ import {
   servePeer,
 } from "../../../peer/PeerLinks.testkit.ts";
 import * as McpHttpServer from "../../McpHttpServer.ts";
+import type { Caller } from "../../threadAccess.ts";
+import { agentOf, stepsOf } from "./handlers.ts";
 
 const screen = {
   screenshot: { mimeType: "image/jpeg" as const, data: "c2NyZWVu", width: 1238, height: 800 },
@@ -109,3 +111,61 @@ it.effect("a link below full access may not control the Mac, and is told why", (
     }),
   ).pipe(Effect.provide(NodeHttpServer.layerTest)),
 );
+
+describe("stepsOf", () => {
+  it.effect("turns one action into one step, and passes steps through", () =>
+    Effect.gen(function* () {
+      expect(yield* stepsOf({ action: "click", ref: "e3", app: "Mail" })).toEqual([
+        { action: "click", ref: "e3" },
+      ]);
+      const steps = [
+        { action: "click" as const, ref: "e2" },
+        { action: "type" as const, text: "hello", replace: true },
+        { action: "key" as const, keys: "return" },
+      ];
+      expect(yield* stepsOf({ steps })).toEqual(steps);
+    }),
+  );
+
+  it.effect("refuses both action and steps, or neither", () =>
+    Effect.gen(function* () {
+      const both = yield* stepsOf({ action: "click", steps: [{ action: "wait" }] }).pipe(
+        Effect.flip,
+      );
+      expect(both.reason).toBe("Give action or steps, not both.");
+      const neither = yield* stepsOf({}).pipe(Effect.flip);
+      expect(neither.reason).toBe("Give action, or steps.");
+    }),
+  );
+});
+
+describe("agentOf", () => {
+  const caller = (parts: { readonly caller?: unknown; readonly client?: unknown }) =>
+    ({ scope: { client: parts.client }, caller: parts.caller }) as unknown as Caller;
+
+  it("names a chat here by its title, so Stop can stop its turn", () => {
+    expect(
+      agentOf(
+        caller({ caller: { id: "thread-1", projectId: "project-1", title: "Book flights" } }),
+      ),
+    ).toEqual({
+      key: "thread:thread-1",
+      label: "Book flights",
+      thread: { threadId: "thread-1", projectId: "project-1" },
+    });
+  });
+
+  it("names a linked machine's chat by its title", () => {
+    expect(
+      agentOf(
+        caller({
+          client: {
+            sessionId: "s",
+            label: "VPS",
+            senderThread: { environmentId: "env-1", threadId: "thread-9", title: "" },
+          },
+        }),
+      ),
+    ).toEqual({ key: "linked:env-1:thread-9", label: "A chat on VPS" });
+  });
+});

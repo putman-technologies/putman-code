@@ -91,6 +91,18 @@
     ["port"],
     "). Wenn eine PutmanCode-App auf einem anderen Rechner ihn über SSH gestartet hat, startet diese App ihn neu: Entferne oder trenne dort die SSH-Umgebung oder beende diese App. Beende dann den Server und öffne PutmanCode erneut. Du kannst auch ein separates PUTMANCODE_HOME festlegen und dich mit dem laufenden Server koppeln."
   ],
+  "9a65fa87f47839b8": [["agent"], " verwendet den Bildschirm"],
+  "234adbcce9b14ab9": [["agent"], " verwendet ", ["app"]],
+  "5f18fd247181dd9e": "Stoppen",
+  "d27f9e73af1660c6": ["Darf ", ["agent"], " ", ["app"], " verwenden?"],
+  "c1e85a74ad548ea4": [
+    "Der Chat möchte ",
+    ["app"],
+    " sehen und steuern. Du kannst das unter Einstellungen → Geräte → Computersteuerung ändern."
+  ],
+  "47e42d183b693f86": "Einmal erlauben",
+  "bb83060b761c8f25": "Immer erlauben",
+  "25c7d7571a5d3ccf": "Nicht erlauben",
   "90ccaf218f2b1927": "Bildschirmaufnahme einrichten",
   "bec9cd92b8557fb9": "Bedienungshilfen einrichten",
   "b4083a48aa3b4572": "Festplattenvollzugriff einrichten",

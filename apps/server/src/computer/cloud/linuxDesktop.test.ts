@@ -5,6 +5,7 @@ import * as Result from "effect/Result";
 import {
   CLOUD_SCREEN,
   desktopActionCommand,
+  desktopStepsCommand,
   parseDesktopReport,
   screenshotCommand,
   xKeyCombo,
@@ -74,9 +75,18 @@ describe("desktopActionCommand", () => {
 
   it("types from stdin, never from the script", () => {
     const typed = command({ action: "type", text: "it's $(rm -rf /)\r\nnext" });
-    expect(typed.script.split("\n")[0]).toBe("xdotool type --delay 8 --file -");
+    expect(typed.script.split("\n")[0]).toBe(
+      "IFS= read -r t; printf '%s' \"$t\" | base64 -d | xdotool type --delay 8 --file -",
+    );
     expect(typed.script).not.toContain("rm -rf");
-    expect(typed.stdin).toBe("it's $(rm -rf /)\nnext");
+    expect(Buffer.from(typed.stdin!.trimEnd(), "base64").toString("utf8")).toBe(
+      "it's $(rm -rf /)\nnext",
+    );
+  });
+
+  it("waits up to ten seconds", () => {
+    expect(firstLine({ action: "wait", seconds: 2 })).toBe("sleep 2.00");
+    expect(firstLine({ action: "wait", seconds: 60 })).toBe("sleep 10.00");
   });
 
   it("opens a web address from stdin", () => {
@@ -103,6 +113,54 @@ describe("desktopActionCommand", () => {
     [{ action: "open" }, /http or https/],
   ] satisfies ReadonlyArray<readonly [ComputerAction, RegExp]>)("refuses %o", (action, message) => {
     expect(refusal(action)).toMatch(message);
+  });
+});
+
+describe("desktopStepsCommand", () => {
+  it("runs the steps in order with a pause between, then one screenshot", () => {
+    const planned = desktopStepsCommand(
+      [
+        { action: "click", x: 10, y: 20 },
+        { action: "type", text: "first line" },
+        { action: "type", text: "two\nlines" },
+        { action: "key", keys: "Return" },
+      ],
+      CLOUD_SCREEN,
+    );
+    if (Result.isFailure(planned)) throw new Error(planned.failure);
+    const lines = planned.success.script.split("\n");
+    expect(lines.slice(0, 7)).toEqual([
+      "xdotool mousemove --sync 10 20 click --repeat 1 --delay 80 1",
+      "sleep 0.12",
+      expect.stringContaining("xdotool type"),
+      "sleep 0.12",
+      expect.stringContaining("xdotool type"),
+      "sleep 0.12",
+      "xdotool key --clearmodifiers Return",
+    ]);
+    expect(planned.success.script.endsWith(screenshotCommand.script)).toBe(true);
+    // One stdin line per typed text, so a newline inside the text can't spill into the next step.
+    const typed = planned.success.stdin!.trimEnd().split("\n");
+    expect(typed.map((line) => Buffer.from(line, "base64").toString("utf8"))).toEqual([
+      "first line",
+      "two\nlines",
+    ]);
+  });
+
+  it("names the step that can't run and runs none", () => {
+    expect(
+      desktopStepsCommand(
+        [
+          { action: "click", x: 10, y: 20 },
+          { action: "click", x: 5000, y: 20 },
+        ],
+        CLOUD_SCREEN,
+      ),
+    ).toEqual(Result.fail(expect.stringMatching(/^Step 2: \(5000, 20\) is outside/)));
+  });
+
+  it("needs a step", () => {
+    expect(Result.isFailure(desktopStepsCommand([], CLOUD_SCREEN))).toBe(true);
   });
 });
 

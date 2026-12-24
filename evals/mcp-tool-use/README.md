@@ -437,3 +437,7 @@ Limits: the shell is simulated, so a CLI's output is the simulator's reading of 
 2. From `evals/`, run `pnpm mcp-tool-use:trim-capture <claude|codex> <capture.json> mcp-tool-use/templates/<claude|codex>.json.gz`. It keeps only what `run.ts` reads, and removes user instructions, the user's own skills and agents, account ids, and home paths.
 3. Read the output for user data before you commit it: `zcat <file> | less`.
 4. Run the full eval on the old and new templates, and compare.
+
+## Computer use cases
+
+`cases/computer-use.ndjson` covers the Mac's computer tools after the user's 2026-12-24 report that computer use guessed pixels and took a turn per action. `computer-form-by-refs-in-steps` fills a Safari form from the screenshot's `elements`: it passes when `computer_act` aims by `ref`, uses no pixels, never presses the Subscribe button the user ruled out, and needs at most two calls. Main's text had no refs or steps, so it fails there by construction. `computer-stop-ends-the-turn` guards the Mac badge's Stop: after a `stopped` error the agent makes no more computer calls and says so. `computer-control-no-screen-needed` is the control. Screenshot and action results are mocks; nothing drives a Mac.

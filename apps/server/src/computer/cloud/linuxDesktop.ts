@@ -140,11 +140,23 @@ const isWebAddress = (value: string) => {
   }
 };
 
-/** The script for one action followed by a screenshot. Pixels are screen pixels. */
-export const desktopActionCommand = (
+/** One action's input, before any screenshot: its script and the stdin lines it reads, in order. */
+interface DesktopInput {
+  readonly script: string;
+  readonly stdin: ReadonlyArray<string>;
+}
+
+// Typed text travels on stdin as one base64 line per type step, so several fit in one call.
+const TYPE_FROM_STDIN =
+  "IFS= read -r t; printf '%s' \"$t\" | base64 -d | xdotool type --delay 8 --file -";
+
+const DESKTOP_WAIT_MAX_SECONDS = 10;
+
+/** One action as shell. Pixels are screen pixels. */
+const desktopInput = (
   action: ComputerAction,
   screen: ScreenSize,
-): Result.Result<DesktopCommand, string> => {
+): Result.Result<DesktopInput, string> => {
   const point = (
     x: number | undefined,
     y: number | undefined,
@@ -160,16 +172,13 @@ export const desktopActionCommand = (
       `${Math.min(screen.width - 1, Math.round(x))} ${Math.min(screen.height - 1, Math.round(y))}`,
     );
   };
-  const then = (input: string, stdin?: string): Result.Result<DesktopCommand, string> =>
-    Result.succeed({
-      script: `${input}\n${SETTLE}\n${REPORT}`,
-      ...(stdin === undefined ? {} : { stdin }),
-    });
+  const input = (script: string, stdin: ReadonlyArray<string> = []) =>
+    Result.succeed<DesktopInput>({ script, stdin });
 
   switch (action.action) {
     case "move":
       return Result.flatMap(point(action.x, action.y, "x and y"), (at) =>
-        then(`xdotool mousemove --sync ${at}`),
+        input(`xdotool mousemove --sync ${at}`),
       );
     case "click": {
       const clickCount = action.clickCount ?? 1;
@@ -179,7 +188,7 @@ export const desktopActionCommand = (
       const modifiers = modifierKeys(action.modifiers);
       const button = BUTTONS[action.button ?? "left"];
       return Result.flatMap(point(action.x, action.y, "x and y"), (at) =>
-        then(
+        input(
           `xdotool mousemove --sync ${at}${holdKeys(modifiers)} click --repeat ${clickCount} --delay 80 ${button}${releaseKeys(modifiers)}`,
         ),
       );
@@ -195,7 +204,7 @@ export const desktopActionCommand = (
             const step = index + 1;
             return `mousemove ${Math.round(x0 + ((x1 - x0) * step) / DRAG_STEPS)} ${Math.round(y0 + ((y1 - y0) * step) / DRAG_STEPS)} sleep 0.01`;
           }).join(" ");
-          return then(
+          return input(
             `xdotool mousemove --sync ${from}${holdKeys(modifiers)} mousedown 1 sleep 0.05 ${path} mouseup 1${releaseKeys(modifiers)}`,
           );
         }),
@@ -216,9 +225,9 @@ export const desktopActionCommand = (
           ? ""
           : ` click --repeat ${Math.abs(columns)} --delay 20 ${columns > 0 ? 7 : 6}`,
       ].join("");
-      if (action.x === undefined && action.y === undefined) return then(`xdotool${wheel}`);
+      if (action.x === undefined && action.y === undefined) return input(`xdotool${wheel}`);
       return Result.flatMap(point(action.x, action.y, "both x and y, or neither"), (at) =>
-        then(`xdotool mousemove --sync ${at}${wheel}`),
+        input(`xdotool mousemove --sync ${at}${wheel}`),
       );
     }
     case "type": {
@@ -229,12 +238,14 @@ export const desktopActionCommand = (
           `type takes at most ${COMPUTER_TYPE_TEXT_MAX_LENGTH} characters at once. Split the text.`,
         );
       }
-      return then("xdotool type --delay 8 --file -", text.replaceAll("\r\n", "\n"));
+      return input(TYPE_FROM_STDIN, [
+        Buffer.from(text.replaceAll("\r\n", "\n"), "utf8").toString("base64"),
+      ]);
     }
     case "key": {
       if (action.keys === undefined) return Result.fail("key needs keys, such as ctrl+c.");
       return Result.flatMap(xKeyCombo(action.keys), (chord) =>
-        then(`xdotool key --clearmodifiers ${chord}`),
+        input(`xdotool key --clearmodifiers ${chord}`),
       );
     }
     case "open": {
@@ -243,12 +254,47 @@ export const desktopActionCommand = (
         return Result.fail("open on the cloud computer needs url, an http or https address.");
       }
       // Waits for the page to start drawing before the screenshot.
-      return then(
+      return input(
         'IFS= read -r url; setsid -f xdg-open "$url" >/dev/null 2>&1 </dev/null; sleep 2',
-        `${url}\n`,
+        [new URL(url).href],
       );
     }
+    case "wait": {
+      const seconds = Math.min(DESKTOP_WAIT_MAX_SECONDS, Math.max(0, action.seconds ?? 1));
+      return input(`sleep ${seconds.toFixed(2)}`);
+    }
   }
+};
+
+/** The script for one action followed by a screenshot. Pixels are screen pixels. */
+export const desktopActionCommand = (
+  action: ComputerAction,
+  screen: ScreenSize,
+): Result.Result<DesktopCommand, string> => desktopStepsCommand([action], screen);
+
+/** The steps in order, a pause between them, then one screenshot. Stops at the first that fails. */
+export const desktopStepsCommand = (
+  steps: ReadonlyArray<ComputerAction>,
+  screen: ScreenSize,
+): Result.Result<DesktopCommand, string> => {
+  if (steps.length === 0) return Result.fail("Give action, or steps with at least one action.");
+  const scripts: string[] = [];
+  const stdin: string[] = [];
+  for (const [index, step] of steps.entries()) {
+    const input = desktopInput(step, screen);
+    if (Result.isFailure(input)) {
+      return Result.fail(
+        steps.length === 1 ? input.failure : `Step ${index + 1}: ${input.failure}`,
+      );
+    }
+    if (index > 0) scripts.push("sleep 0.12");
+    scripts.push(input.success.script);
+    stdin.push(...input.success.stdin);
+  }
+  return Result.succeed({
+    script: `${scripts.join("\n")}\n${SETTLE}\n${REPORT}`,
+    ...(stdin.length === 0 ? {} : { stdin: `${stdin.join("\n")}\n` }),
+  });
 };
 
 export interface DesktopReport {

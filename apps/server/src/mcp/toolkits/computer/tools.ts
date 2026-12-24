@@ -24,7 +24,7 @@ const ComputerToolFailure = Schema.Union([ComputerToolError, OrchestratorMcpFail
 
 export const ComputerScreenshotTool = Tool.make("computer_screenshot", {
   description:
-    "See the screen of the user's Mac, or one app's window with `app` (prefer it: the user keeps working), or the cloud computer. Its pixels are the coordinates `computer_act` takes. Running on another machine, such as a server: pass the Mac's `environmentId` from `t3_environment_links`; leave it out for `computer: cloud`, whose `watchUrl` the user can open to watch.",
+    "See the user's Mac, or one app's window with `app` (prefer it: the user keeps working), or the cloud computer. On the Mac it also returns `elements`: the window's controls and text, each with a ref (e12), role, name, state and center pixel (@x,y), and in a browser the page's links, buttons and fields. `zoom` shows part of the screenshot at full detail. From another machine, such as a server, pass the Mac's `environmentId` from `t3_environment_links`; leave it out for `computer: cloud`, whose `watchUrl` the user can open to watch.",
   parameters: ComputerToolScreenshotInput,
   success: ComputerToolResult,
   failure: ComputerToolFailure,
@@ -38,7 +38,7 @@ export const ComputerScreenshotTool = Tool.make("computer_screenshot", {
 
 export const ComputerActTool = Tool.make("computer_act", {
   description:
-    "Click, move, drag, scroll, type, press keys or open an app or address, then see the screen again. Take `computer_screenshot` first; x and y are pixels in the latest screenshot. Pass the same `environmentId`, `computer` and `app`. Ask the user before you send, buy, delete or sign in to anything.",
+    "Act on the computer, then see it again. Take `computer_screenshot` first. Aim by `ref` from your latest elements: click presses it, type fills it (`replace: true` swaps its text; typing an option's text into a popup picks it), scroll brings it into view. Use x and y pixels only for what has no ref. Do several actions in one call with `steps`, such as filling a form and clicking Continue. Pass the same `environmentId`, `computer` and `app`. Ask the user before you send, buy, delete or sign in to anything.",
   parameters: ComputerToolActInput,
   success: ComputerToolResult,
   failure: ComputerToolFailure,

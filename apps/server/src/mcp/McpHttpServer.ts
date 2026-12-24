@@ -40,6 +40,7 @@ import * as SessionStore from "../auth/SessionStore.ts";
 import * as ServerConfig from "../config.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as ComputerControl from "../computer/ComputerControl.ts";
+import * as ComputerSession from "../computer/ComputerSession.ts";
 import * as CloudComputer from "../computer/cloud/CloudComputer.ts";
 import * as DeviceService from "../device/DeviceService.ts";
 import * as HtmlRender from "../htmlRender/HtmlRender.ts";
@@ -1664,7 +1665,11 @@ export const layerDeviceToolkit = Layer.mergeAll(
 );
 
 export const layerComputerToolkit = imageToolRegistration(
-  Effect.all([registerComputerTool(ComputerScreenshotTool), registerComputerTool(ComputerActTool)]),
+  Effect.all([
+    registerComputerTool(ComputerScreenshotTool),
+    registerComputerTool(ComputerActTool),
+    ComputerSession.interruptOnStop,
+  ]),
   ComputerHandlers.layer,
 );
 

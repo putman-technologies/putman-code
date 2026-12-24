@@ -88,6 +88,18 @@
     ["port"],
     "). If a PutmanCode app on another machine started it over SSH, that app restarts it: remove or disconnect that SSH environment there, or quit that app. Then stop the server, and reopen PutmanCode. You can also set a separate PUTMANCODE_HOME and pair with the running server."
   ],
+  "9a65fa87f47839b8": [["agent"], " is using the screen"],
+  "234adbcce9b14ab9": [["agent"], " is using ", ["app"]],
+  "5f18fd247181dd9e": "Stop",
+  "d27f9e73af1660c6": ["Let ", ["agent"], " use ", ["app"], "?"],
+  "c1e85a74ad548ea4": [
+    "The chat wants to see and control ",
+    ["app"],
+    ". You can change this in Settings → Devices → Computer use."
+  ],
+  "47e42d183b693f86": "Allow once",
+  "bb83060b761c8f25": "Always allow",
+  "25c7d7571a5d3ccf": "Don't allow",
   "90ccaf218f2b1927": "Set up Screen Recording",
   "bec9cd92b8557fb9": "Set up Accessibility",
   "b4083a48aa3b4572": "Set up Full Disk Access",

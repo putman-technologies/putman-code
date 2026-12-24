@@ -16,6 +16,12 @@ export interface DisplayPoints {
   readonly height: number;
 }
 
+/** A display in global points: the main display's top-left corner is 0,0. */
+export interface DisplayFrame extends DisplayPoints {
+  readonly x: number;
+  readonly y: number;
+}
+
 // Near the size computer-use models are trained on; larger images are downscaled by providers anyway.
 const SCREENSHOT_MAX_WIDTH = 1280;
 const SCREENSHOT_MAX_HEIGHT = 800;
@@ -258,9 +264,11 @@ export type PlannedAction =
 /** The events an action posts, with screenshot pixels mapped to display points. */
 export const planAction = (
   action: ComputerAction,
-  display: DisplayPoints,
+  display: DisplayPoints | DisplayFrame,
 ): Result.Result<PlannedAction, string> => {
   const size = screenshotSize(display);
+  const originX = "x" in display ? display.x : 0;
+  const originY = "y" in display ? display.y : 0;
   const point = (
     x: number | undefined,
     y: number | undefined,
@@ -275,8 +283,8 @@ export const planAction = (
       );
     }
     return Result.succeed({
-      x: Math.min(display.width - 1, (x * display.width) / size.width),
-      y: Math.min(display.height - 1, (y * display.height) / size.height),
+      x: originX + Math.min(display.width - 1, (x * display.width) / size.width),
+      y: originY + Math.min(display.height - 1, (y * display.height) / size.height),
     });
   };
   const events = (list: ReadonlyArray<InputEvent>) =>
@@ -402,24 +410,46 @@ export const planAction = (
     }
     case "open":
       return Result.fail("open is not an input action.");
+    case "wait":
+      return Result.fail("wait is not an input action.");
   }
 };
 
-/** Main display size in points, lock and sleep state, the Accessibility grant, and the front app. */
+/**
+ * Main display size in points, every display (main first, in global points with y down from the
+ * main display's top, as CoreGraphics counts), lock and sleep state, the Accessibility grant, and
+ * the front app.
+ */
 export const STATE_SCRIPT = `ObjC.import('CoreGraphics'); ObjC.import('AppKit'); ObjC.import('ApplicationServices');
 const id = $.CGMainDisplayID();
 const bounds = $.CGDisplayBounds(id);
 let session = {};
 try { session = ObjC.deepUnwrap(ObjC.castRefToObject($.CGSessionCopyCurrentDictionary())) || {}; } catch (e) {}
 const app = $.NSWorkspace.sharedWorkspace.frontmostApplication;
+const displays = [];
+try {
+  const screens = $.NSScreen.screens;
+  const mainHeight = Number(screens.objectAtIndex(0).frame.size.height);
+  for (let i = 0; i < Number(screens.count); i++) {
+    const screen = screens.objectAtIndex(i);
+    const f = screen.frame;
+    displays.push({
+      name: screen.localizedName && !screen.localizedName.isNil() ? screen.localizedName.js : 'Display ' + (i + 1),
+      x: Number(f.origin.x), y: mainHeight - (Number(f.origin.y) + Number(f.size.height)),
+      width: Number(f.size.width), height: Number(f.size.height),
+    });
+  }
+} catch (e) {}
 JSON.stringify({
   width: Number(bounds.size.width),
   height: Number(bounds.size.height),
+  displays,
   locked: session.CGSSessionScreenIsLocked === true,
   onConsole: session.kCGSSessionOnConsoleKey !== false,
   asleep: Number($.CGDisplayIsAsleep(id)) !== 0,
   accessibility: $.AXIsProcessTrusted() === true,
   frontmostApp: app.isNil() ? null : app.localizedName.js,
+  frontmostPid: app.isNil() ? null : Number(app.processIdentifier),
 });`;
 
 /** Shows macOS's own Accessibility prompt for PutmanCode, once. */

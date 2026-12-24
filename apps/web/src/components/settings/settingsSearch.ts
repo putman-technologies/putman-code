@@ -1277,6 +1277,32 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("device hub simulator emulator ios android install start version")],
   },
   {
+    id: "computer-use-access",
+    title: msg("Apps agents may use"),
+    to: "/settings/devices",
+    targetId: "computer-use",
+    environmentOnly: true,
+    searchTerms: [
+      msg("computer use mac screen apps allow ask permission agents control badge stop shortcut"),
+    ],
+  },
+  {
+    id: "computer-use-allowed",
+    title: msg("Allowed apps"),
+    to: "/settings/devices",
+    targetId: "computer-use",
+    environmentOnly: true,
+    searchTerms: [msg("computer use allow list apps always allow mac")],
+  },
+  {
+    id: "computer-use-blocked",
+    title: msg("Blocked apps"),
+    to: "/settings/devices",
+    targetId: "computer-use",
+    environmentOnly: true,
+    searchTerms: [msg("computer use block deny apps never mac privacy")],
+  },
+  {
     id: "cloud-computer-key",
     title: msg("InstaBox API key"),
     to: "/settings/devices",

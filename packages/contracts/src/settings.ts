@@ -1486,6 +1486,22 @@ export const CloudComputerSettings = Schema.Struct({
 });
 export type CloudComputerSettings = typeof CloudComputerSettings.Type;
 
+// PutmanCode: which Mac apps agents may use with computer_act.
+/** all: any app except blocked ones. ask: allowed apps, and the Mac asks the user about others. */
+export const ComputerAppAccess = Schema.Literals(["all", "ask"]);
+export type ComputerAppAccess = typeof ComputerAppAccess.Type;
+export const ComputerAppName = TrimmedNonEmptyString.check(Schema.isMaxLength(200));
+export const ComputerUseSettings = Schema.Struct({
+  appAccess: ComputerAppAccess.pipe(Schema.withDecodingDefaultKey(Effect.succeed("all" as const))),
+  allowedApps: Schema.Array(ComputerAppName).pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed([])),
+  ),
+  blockedApps: Schema.Array(ComputerAppName).pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed([])),
+  ),
+});
+export type ComputerUseSettings = typeof ComputerUseSettings.Type;
+
 export const ServerSettings = Schema.Struct({
   // Null means unmigrated; empty is authoritative and must not resurrect cleared preferences.
   favorites: Schema.NullOr(ModelFavorites).pipe(Schema.withDecodingDefault(Effect.succeed(null))),
@@ -1538,6 +1554,9 @@ export const ServerSettings = Schema.Struct({
   ),
   cloudComputer: CloudComputerSettings.pipe(
     Schema.withDecodingDefault(Effect.succeed(Schema.decodeSync(CloudComputerSettings)({}))),
+  ),
+  computerUse: ComputerUseSettings.pipe(
+    Schema.withDecodingDefault(Effect.succeed(Schema.decodeSync(ComputerUseSettings)({}))),
   ),
   speechModelId: Schema.String.pipe(
     Schema.withDecodingDefault(Effect.succeed("handy-computer/parakeet-unified-en-0.6b-gguf")),
@@ -1809,6 +1828,7 @@ const SPARSE_NESTED_SETTINGS_KEYS: ReadonlySet<string> = new Set([
   "agentFeedback",
   "cloudSpeechCredentials",
   "cloudComputer",
+  "computerUse",
   "observability",
   "sourceControlWritingStyle",
 ]);
@@ -2299,6 +2319,13 @@ export const ServerSettingsPatch = Schema.Struct({
       instaboxApiKey: Schema.optionalKey(SettingsSecretValue),
       machineName: Schema.optionalKey(CloudComputerMachineName),
       idleMinutes: Schema.optionalKey(CloudComputerIdleMinutes),
+    }),
+  ),
+  computerUse: Schema.optionalKey(
+    Schema.Struct({
+      appAccess: Schema.optionalKey(ComputerAppAccess),
+      allowedApps: Schema.optionalKey(Schema.Array(ComputerAppName)),
+      blockedApps: Schema.optionalKey(Schema.Array(ComputerAppName)),
     }),
   ),
   speechModelId: Schema.optionalKey(Schema.String),

@@ -93,6 +93,18 @@
     ["port"],
     "). Si una app de PutmanCode de otra máquina lo inició por SSH, esa app lo reinicia: elimina o desconecta allí ese entorno SSH, o cierra esa app. Después detén el servidor y vuelve a abrir PutmanCode. También puedes definir un PUTMANCODE_HOME distinto y emparejarte con el servidor en ejecución."
   ],
+  "9a65fa87f47839b8": [["agent"], " está usando la pantalla"],
+  "234adbcce9b14ab9": [["agent"], " está usando ", ["app"]],
+  "5f18fd247181dd9e": "Detener",
+  "d27f9e73af1660c6": ["¿Permitir que ", ["agent"], " use ", ["app"], "?"],
+  "c1e85a74ad548ea4": [
+    "El chat quiere ver y controlar ",
+    ["app"],
+    ". Puedes cambiarlo en Ajustes → Dispositivos → Uso del ordenador."
+  ],
+  "47e42d183b693f86": "Permitir una vez",
+  "bb83060b761c8f25": "Permitir siempre",
+  "25c7d7571a5d3ccf": "No permitir",
   "90ccaf218f2b1927": "Configurar Grabación de pantalla",
   "bec9cd92b8557fb9": "Configurar Accesibilidad",
   "b4083a48aa3b4572": "Configurar Acceso total al disco",

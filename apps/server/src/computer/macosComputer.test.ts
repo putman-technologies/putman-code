@@ -166,3 +166,17 @@ describe("planAction", () => {
     expect(refusal(action)).toMatch(message);
   });
 });
+
+describe("planAction on another display", () => {
+  it("maps the display's screenshot pixels into global points from its corner", () => {
+    // A 1920x1080 display to the right of the built-in one, its top 100 points higher.
+    const planned = planAction(
+      { action: "click", x: 640, y: 360 },
+      { x: 1728, y: -100, width: 1920, height: 1080 },
+    );
+    if (Result.isFailure(planned) || planned.success.kind !== "events") {
+      throw new Error("expected events");
+    }
+    expect(planned.success.events[0]).toMatchObject({ x: 1728 + 960, y: -100 + 540 });
+  });
+});

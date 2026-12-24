@@ -89,6 +89,18 @@
     ["port"],
     "). Jeśli uruchomiła go przez SSH aplikacja PutmanCode na innym komputerze, ta aplikacja uruchamia go ponownie: usuń lub rozłącz tam środowisko SSH albo zamknij tę aplikację. Potem zatrzymaj serwer i otwórz PutmanCode ponownie. Możesz też ustawić osobny PUTMANCODE_HOME i sparować się z działającym serwerem."
   ],
+  "9a65fa87f47839b8": [["agent"], " używa ekranu"],
+  "234adbcce9b14ab9": [["agent"], " używa aplikacji ", ["app"]],
+  "5f18fd247181dd9e": "Zatrzymaj",
+  "d27f9e73af1660c6": ["Zezwolić czatowi ", ["agent"], " na używanie aplikacji ", ["app"], "?"],
+  "c1e85a74ad548ea4": [
+    "Czat chce widzieć aplikację ",
+    ["app"],
+    " i nią sterować. Możesz to zmienić w Ustawienia → Urządzenia → Sterowanie komputerem."
+  ],
+  "47e42d183b693f86": "Zezwól raz",
+  "bb83060b761c8f25": "Zawsze zezwalaj",
+  "25c7d7571a5d3ccf": "Nie zezwalaj",
   "90ccaf218f2b1927": "Skonfiguruj nagrywanie ekranu",
   "bec9cd92b8557fb9": "Skonfiguruj dostępność",
   "b4083a48aa3b4572": "Skonfiguruj pełny dostęp do dysku",

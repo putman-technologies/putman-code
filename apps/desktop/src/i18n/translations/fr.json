@@ -93,6 +93,18 @@
     ["port"],
     "). Si une application PutmanCode sur une autre machine l’a lancé via SSH, cette application le relance : supprimez ou déconnectez l’environnement SSH là-bas, ou quittez cette application. Arrêtez ensuite le serveur et rouvrez PutmanCode. Vous pouvez aussi définir un PUTMANCODE_HOME distinct et vous appairer avec le serveur en cours d’exécution."
   ],
+  "9a65fa87f47839b8": [["agent"], " utilise l’écran"],
+  "234adbcce9b14ab9": [["agent"], " utilise ", ["app"]],
+  "5f18fd247181dd9e": "Arrêter",
+  "d27f9e73af1660c6": ["Autoriser ", ["agent"], " à utiliser ", ["app"], " ?"],
+  "c1e85a74ad548ea4": [
+    "Le chat veut voir et contrôler ",
+    ["app"],
+    ". Vous pouvez modifier ce choix dans Paramètres → Appareils → Contrôle de l’ordinateur."
+  ],
+  "47e42d183b693f86": "Autoriser une fois",
+  "bb83060b761c8f25": "Toujours autoriser",
+  "25c7d7571a5d3ccf": "Ne pas autoriser",
   "90ccaf218f2b1927": "Configurer l’enregistrement de l’écran",
   "bec9cd92b8557fb9": "Configurer l’accessibilité",
   "b4083a48aa3b4572": "Configurer l’accès complet au disque",

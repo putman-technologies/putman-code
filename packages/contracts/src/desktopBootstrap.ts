@@ -34,6 +34,9 @@ export const DesktopBackendBootstrap = Schema.Struct({
   desktopAppUpdate: Schema.optionalKey(Schema.Boolean),
   desktopBrowserFd: Schema.optionalKey(PositiveInt),
   desktopBrowserControlFd: Schema.optionalKey(PositiveInt),
+  // PutmanCode: agents' computer use on this Mac. Desktop to server (Stop, app answers) and back.
+  desktopComputerFd: Schema.optionalKey(PositiveInt),
+  desktopComputerControlFd: Schema.optionalKey(PositiveInt),
   resourceMonitorPath: Schema.optionalKey(TrimmedNonEmptyString),
 });
 

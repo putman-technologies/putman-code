@@ -30,7 +30,10 @@ export class CloudComputer extends Context.Service<
   CloudComputer,
   {
     readonly screenshot: Effect.Effect<ComputerToolResult, ComputerToolError>;
-    readonly act: (action: ComputerAction) => Effect.Effect<ComputerToolResult, ComputerToolError>;
+    /** Runs the steps in order in one call, then takes one screenshot. */
+    readonly act: (
+      steps: ReadonlyArray<ComputerAction>,
+    ) => Effect.Effect<ComputerToolResult, ComputerToolError>;
   }
 >()("t3/computer/cloud/CloudComputer") {}
 
@@ -298,12 +301,15 @@ const make = Effect.gen(function* () {
     Effect.withSpan("CloudComputer.screenshot"),
   );
 
-  const act = Effect.fn("CloudComputer.act")(function* (action: ComputerAction) {
-    const command = LinuxDesktop.desktopActionCommand(action, screen);
+  const act = Effect.fn("CloudComputer.act")(function* (steps: ReadonlyArray<ComputerAction>) {
+    const command = LinuxDesktop.desktopStepsCommand(steps, screen);
     if (Result.isFailure(command)) {
       return yield* new ComputerToolError({ code: "invalid_action", reason: command.failure });
     }
-    return yield* guarded(run(command.success));
+    const result = yield* guarded(run(command.success));
+    return steps.length > 1
+      ? { ...result, done: steps.map((step, index) => `${index + 1}. ${step.action}`) }
+      : result;
   });
 
   return CloudComputer.of({ screenshot, act });

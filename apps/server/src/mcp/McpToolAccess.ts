@@ -225,15 +225,18 @@ const computerControlRequired =
 /**
  * Sees or drives this machine's screen, mouse and keyboard. No runtime mode can ask the user
  * about each action, so only a full-access caller may, and a link below full access is named.
+ * The handler gets the caller, which names the agent at work to the user.
  */
-export const controlsComputer = <P, A, E, R>(handle: (params: P) => Effect.Effect<A, E, R>) => {
+export const controlsComputer = <P, A, E, R>(
+  handle: (params: P, caller: Caller) => Effect.Effect<A, E, R>,
+) => {
   const check = writingCaller.pipe(
     Effect.tap((caller) =>
       assertFullAccessNamingLink(caller, computerControlRequired, "control this computer"),
     ),
   );
   return declare(
-    (params: P) => check.pipe(Effect.flatMap(() => handle(params))),
+    (params: P) => check.pipe(Effect.flatMap((caller) => handle(params, caller))),
     () => check,
   );
 };

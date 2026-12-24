@@ -296,6 +296,8 @@ export const planBackgroundAction = (
     }
     case "open":
       return Result.fail("open is not an input action.");
+    case "wait":
+      return Result.fail("wait is not an input action.");
   }
 };
 
