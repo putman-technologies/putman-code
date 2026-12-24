@@ -637,7 +637,9 @@ describe("SERVER_SETTINGS_DEFAULTS_DIGEST", () => {
       defaults: encodedDefaults,
       nested: [
         "agentFeedback",
+        "cloudComputer",
         "cloudSpeechCredentials",
+        "computerUse",
         "observability",
         "sourceControlWritingStyle",
         "storageCleanup",
