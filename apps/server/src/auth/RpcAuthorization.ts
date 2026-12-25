@@ -77,6 +77,7 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.serverUnregisterPushDevice]: AuthOrchestrationReadScope,
   [WS_METHODS.serverSendTestPush]: AuthOrchestrationReadScope,
   [WS_METHODS.serverReportDeskPresence]: AuthOrchestrationReadScope,
+  [WS_METHODS.serverReportLiveActivities]: AuthOrchestrationReadScope,
   [WS_METHODS.serverGetConfig]: AuthOrchestrationReadScope,
   [WS_METHODS.serverGetNpmRelease]: AuthOrchestrationReadScope,
   [WS_METHODS.serverRefreshProviders]: AuthOrchestrationReadScope,

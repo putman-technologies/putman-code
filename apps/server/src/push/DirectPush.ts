@@ -6,6 +6,8 @@ import {
   type RegisterPushDeviceResult,
   type ReportDeskPresenceInput,
   type ReportDeskPresenceResult,
+  type ReportLiveActivitiesInput,
+  type ReportLiveActivitiesResult,
   type SendTestPushInput,
   type SendTestPushResult,
   type ThreadId,
@@ -89,6 +91,10 @@ export class DirectPush extends Context.Service<
     readonly reportDeskPresence: (
       input: ReportDeskPresenceInput,
     ) => Effect.Effect<ReportDeskPresenceResult>;
+    /** PutmanCode: an iPhone lists the Live Activity cards it shows for this server. */
+    readonly reportLiveActivities: (
+      input: ReportLiveActivitiesInput,
+    ) => Effect.Effect<ReportLiveActivitiesResult, PushDeviceError>;
     /**
      * PutmanCode: a chat's read watermark moved (`thread.visit-recorded`). A held alert for news
      * at or before it was seen on the computer and is dropped.
@@ -655,12 +661,16 @@ export const make = Effect.gen(function* () {
     return (yield* loadDevices).some((device) => canReach(senders, device.platform));
   }).pipe(Effect.orElseSucceed(() => false));
 
+  const reportLiveActivities: DirectPush["Service"]["reportLiveActivities"] = () =>
+    Effect.succeed({ liveActivities: false });
+
   return DirectPush.of({
     isActive,
     registerDevice,
     unregisterDevice,
     sendTest,
     reportDeskPresence,
+    reportLiveActivities,
     noteThreadVisit,
     publishThreadState,
   });
@@ -681,6 +691,9 @@ export const layerDisabled = Layer.succeed(
       Effect.succeed({ sent: false, reason: "Phone alerts are off on this server." }),
     ),
     reportDeskPresence: Effect.fn("DirectPush.reportDeskPresence")(() => Effect.succeed({})),
+    reportLiveActivities: Effect.fn("DirectPush.reportLiveActivities")(() =>
+      Effect.succeed({ liveActivities: false }),
+    ),
     noteThreadVisit: Effect.fn("DirectPush.noteThreadVisit")(() => Effect.void),
     publishThreadState: Effect.fn("DirectPush.publishThreadState")(() => Effect.void),
   }),

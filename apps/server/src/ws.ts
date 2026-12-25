@@ -3318,6 +3318,7 @@ export const layerWsRpc = (
         [WS_METHODS.serverUnregisterPushDevice]: (input) => directPush.unregisterDevice(input),
         [WS_METHODS.serverSendTestPush]: (input) => directPush.sendTest(input),
         [WS_METHODS.serverReportDeskPresence]: (input) => directPush.reportDeskPresence(input),
+        [WS_METHODS.serverReportLiveActivities]: (input) => directPush.reportLiveActivities(input),
         [WS_METHODS.serverGetConfig]: (_input) =>
           loadServerConfig({
             usageLimitsCommand: false,

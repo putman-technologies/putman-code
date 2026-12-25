@@ -78,6 +78,8 @@ import {
   ReportDeskPresenceInput,
   ReportDeskPresenceResult,
   RegisterPushDeviceResult,
+  ReportLiveActivitiesInput,
+  ReportLiveActivitiesResult,
   SendTestPushInput,
   SendTestPushResult,
   UnregisterPushDeviceInput,
@@ -668,6 +670,7 @@ export const WS_METHODS = {
   serverUnregisterPushDevice: "server.unregisterPushDevice",
   serverSendTestPush: "server.sendTestPush",
   serverReportDeskPresence: "server.reportDeskPresence",
+  serverReportLiveActivities: "server.reportLiveActivities",
   serverGetConfig: "server.getConfig",
   serverGetNpmRelease: "server.getNpmRelease",
   serverRefreshProviders: "server.refreshProviders",
@@ -888,6 +891,12 @@ const WsServerReportDeskPresenceRpc = Rpc.make(WS_METHODS.serverReportDeskPresen
   payload: ReportDeskPresenceInput,
   success: ReportDeskPresenceResult,
   error: EnvironmentAuthorizationError,
+});
+
+const WsServerReportLiveActivitiesRpc = Rpc.make(WS_METHODS.serverReportLiveActivities, {
+  payload: ReportLiveActivitiesInput,
+  success: ReportLiveActivitiesResult,
+  error: Schema.Union([PushDeviceError, EnvironmentAuthorizationError]),
 });
 
 const WsServerGetConfigRpc = Rpc.make(WS_METHODS.serverGetConfig, {
@@ -2880,6 +2889,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsServerUnregisterPushDeviceRpc,
   WsServerSendTestPushRpc,
   WsServerReportDeskPresenceRpc,
+  WsServerReportLiveActivitiesRpc,
   WsServerGetConfigRpc,
   WsServerRefreshProvidersRpc,
   WsToolsListRpc,
