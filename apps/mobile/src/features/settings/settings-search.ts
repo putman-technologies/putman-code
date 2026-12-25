@@ -206,12 +206,20 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`sync`,
     msg({ context: "settings search keyword" })`chat backups`,
   ],
+  SettingsPlaybook: [
+    msg({ context: "settings search keyword" })`prompts`,
+    msg({ context: "settings search keyword" })`workflows`,
+    msg({ context: "settings search keyword" })`audits`,
+    msg({ context: "settings search keyword" })`assessments`,
+    msg({ context: "settings search keyword" })`findings`,
+    msg({ context: "settings search keyword" })`library`,
+  ],
   SettingsAbout: [
     msg({ context: "settings search keyword" })`version`,
     msg({ context: "settings search keyword" })`diagnostics`,
     msg({ context: "settings search keyword" })`open source licenses`,
   ],
-} satisfies Partial<Record<SettingsPageTarget, readonly (string | Msg)[]>>;
+} satisfies Partial<Record<SettingsPageTarget | "SettingsPlaybook", readonly (string | Msg)[]>>;
 const termsById: ReadonlyMap<string, readonly (string | Msg)[]> = new Map(
   Object.entries(SETTINGS_SEARCH_TERMS),
 );

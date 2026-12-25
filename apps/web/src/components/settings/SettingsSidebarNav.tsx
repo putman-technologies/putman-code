@@ -12,6 +12,7 @@ import {
   CircleAlertIcon,
   ArchiveIcon,
   FlaskConicalIcon,
+  BookOpenIcon,
   BotIcon,
   ChevronRightIcon,
   SlidersHorizontalIcon,
@@ -44,6 +45,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { T, useGT, useMessages, part, plural } from "gt-react";
 
 import { hasCloudPublicConfig } from "../../cloud/publicConfig";
+import { usePlaybookAdminEnvironmentIds } from "../../state/playbook";
 import { mcpFailuresByEnvironmentAtom } from "../../state/presentation";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { cn } from "../../lib/utils";
@@ -121,6 +123,7 @@ const SETTINGS_SECTION_ICONS: Readonly<
   "/settings/devices": SmartphoneIcon,
   "/settings/scheduled-tasks": CalendarClockIcon,
   "/settings/source-control": GitBranchIcon,
+  "/settings/playbook": BookOpenIcon,
   "/settings/worktrees": FolderTreeIcon,
   "/settings/connections": ServerIcon,
   "/settings/access": ShieldCheckIcon,
@@ -179,6 +182,7 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
   const navGroups = settingsNavGroups(
     useHasSecretProvidersEnvironment(),
     useHasMcpGatewayEnvironment(),
+    usePlaybookAdminEnvironmentIds().size > 0,
   );
   const results = searchSettings(query, searchableItems, m);
   const isSearching = query.trim().length > 0;

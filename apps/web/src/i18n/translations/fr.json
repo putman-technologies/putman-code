@@ -3542,6 +3542,26 @@
   "87bf9917a9349f91": [["hours"], " h ", ["minutes"], " min"],
   "16fdda75ed209332": "L’environnement n’a pas de session.",
   "73697a9ce78c8797": "L’environnement source n’est pas connecté.",
+  "4c0224ef16aba7f3": "L’Engineering Playbook n’est pas disponible pour cet appareil.",
+  "5363b1908991a567": "Seul un administrateur du playbook peut faire cela.",
+  "e163d0602710a5f6": "Ce workflow ne figure plus dans le playbook.",
+  "bcc4f8817c8e1893": "Le playbook n’a pas encore été synchronisé.",
+  "ef2933572a5b1beb": "Le playbook a changé depuis que vous avez ouvert cette page. Vérifiez-la à nouveau.",
+  "c9eb157276ae3fd2": "Les workflows encore en revue ne peuvent pas être exécutés depuis cet appareil.",
+  "4635eb2c945def6e": "Les workflows retirés et refusés ne peuvent pas être exécutés.",
+  "61757ae42ced5195": "Certaines de ces valeurs ne sont pas valides.",
+  "00be92a7b325aa97": "Le playbook n’a pas pu être synchronisé.",
+  "3dccb20b1b67e616": "La modification n’a pas pu être ouverte en tant que pull request.",
+  "635d662d30df71c8": "L’évaluation n’a pas pu démarrer ses fils.",
+  "f1f0e4f073f26f32": "Aucun dépôt de playbook n’est configuré.",
+  "d72fc2d792ffec07": "Ce serveur ne peut pas lire de playbooks depuis cet hôte.",
+  "c0d0427aa70a72ba": "Le dépôt ou la branche est introuvable, ou le compte GitHub de ce serveur ne peut pas le voir.",
+  "7f02c2bc04a9881b": "GitHub a refusé les identifiants de ce serveur. Vérifiez Paramètres → Gestion de versions.",
+  "6ee664565633d4bf": "GitHub limite le débit de ce serveur. Réessayez plus tard.",
+  "b1e719fe087d7400": "catalog.json n’a pas passé la validation : la dernière version valide est donc conservée.",
+  "577a0a6d83c8247b": "Le playbook dépasse la taille que ce serveur peut lire.",
+  "5ad89aafa1980c20": "Impossible de joindre GitHub.",
+  "87f5c5e516d0058a": "La synchronisation a échoué.",
   "a4737907fab5726a": "Le dossier des fils sans projet n’est pas encore arrivé sur cet appareil. Réessayez.",
   "6a34c0d17c259cc9": "Aucun projet",
   "c4b7304c1507325a": [
@@ -6956,6 +6976,8 @@
   "5d54eef0497c137f": "Utiliser PutmanCode dans une autre app (MCP)",
   "c4a57796810f295b": "Ouvrir les workflows",
   "cb786d50180baabf": "Ouvrir l’utilisation",
+  "4c171a8cfb0e7640": "Ouvrir l’Engineering Playbook",
+  "1884c580bf7dd3fe": "Exécuter un workflow du playbook...",
   "43bf8f748f083289": "Activer la zone de travail suivante",
   "b67bb846c01caafa": "Activer la zone de travail précédente",
   "534ca1f3a56c84db": "Ouvrir les paramètres",
@@ -14099,6 +14121,526 @@
   "7f5a37821edc1814": "Autorisé",
   "86a2917f997a6e61": "Autoriser",
   "7293917d0331ceb3": "Impossible de vérifier les autorisations. Nous réessaierons automatiquement.",
+  "c5dad0299749d8da": "L’évaluation n’a pas démarré",
+  "1e81e0bff8347e38": "Évaluation démarrée",
+  "50c27ffb6b6959fc": "Aucune limite de temps",
+  "8b063a1aaa4d9386": [["minutes"], " minutes"],
+  "86df38dc79ddadb3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " heure"],
+        "other": [["count"], " heures"]
+      }
+    ]
+  ],
+  "dfcb66fd71d9a8ae": "Tous les workflows sélectionnés",
+  "1f5208bf55584ab0": "Ajoutez un projet dans cet environnement pour y exécuter une évaluation.",
+  "f1e1dc74eb233c16": "Forfait",
+  "7ebb42fd66cb0069": "Exécutés en parallèle, dans la limite de simultanéité",
+  "13034341577a47a8": "Exécutés un par un",
+  "b2e60d5c2c36eb88": "Absent du catalogue",
+  "2e78f998decc4338": "Paramètres",
+  "503bee9cd53cc73e": "Certains fichiers de workflow n’ont pas pu être lus. Fermez cette fenêtre et réessayez.",
+  "c9ed6e25d0b10f1d": "Ces prompts n’ont aucun espace réservé à remplir.",
+  "97149246298e6cce": "Laissez vide pour conserver l’espace réservé",
+  "c64ab020a8d1c210": "Modèle",
+  "b24368adedb14af5": "Fils simultanés",
+  "d953be5210173dc2": "Un seul à la fois, car l’un de ces workflows peut modifier des fichiers.",
+  "abbb9f41b7179e83": "Ne plus démarrer de fils après",
+  "b371d45499605f5f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Cela démarre ",
+          ["count"],
+          " fil d’agent dans ",
+          ["project"],
+          ". Rien d’autre ne s’exécute sans vous."
+        ],
+        "other": [
+          "Cela démarre ",
+          ["count"],
+          " fils d’agent dans ",
+          ["project"],
+          ". Rien d’autre ne s’exécute sans vous."
+        ]
+      }
+    ]
+  ],
+  "fda131e6ad423d50": "Démarrer l’évaluation",
+  "be642b0aa27ba881": [
+    "Exécuter ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " en tant qu’évaluation coordonnée"
+  ],
+  "eaaff1af5153773e": "Exécuter les workflows sélectionnés en tant qu’évaluation",
+  "e8a983fdd24e25ef": "Chaque workflow s’exécute dans son propre fil d’agent, avec le modèle et les autorisations que vous choisissez ici. Vérifiez le plan avant de démarrer.",
+  "265fd11e71ca46e4": [
+    "Phase ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " : ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "307dd3d1aa264ae7": [
+    "Attend : ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "06eace9d001e1473": [
+    "Ces workflows ne peuvent pas s’exécuter depuis cet appareil :",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "aafd7cfe7e86d89f": [
+    "Une évaluation exécute au maximum ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    "workflows."
+  ],
+  "2a1e9f6dec3ef929": "Certains de ces workflows sont encore en revue et leurs prompts peuvent changer. Je vérifierai ce qu’ils trouvent avant d’agir en conséquence.",
+  "234ac9640167e4dc": "Aucune évaluation pour l’instant",
+  "779128a92ab755b2": "Démarrez-en une depuis l’aperçu d’une suite, ou sélectionnez plusieurs workflows dans la bibliothèque et choisissez Exécuter en tant qu’évaluation.",
+  "5e148b7c6bb0bb47": "Toutes les évaluations",
+  "33d9a92dab73546b": "Annuler cette évaluation ?",
+  "f7d043287c8b2275": "Les workflows en file d’attente ne démarreront pas. Les fils déjà en cours continuent jusqu’à ce que vous les arrêtiez.",
+  "e578f1de1d96a4d2": "Impossible d’annuler l’évaluation",
+  "ed3b7ba2f762523d": "Impossible de continuer",
+  "112c2790e70f8d01": "Impossible d’ouvrir un nouveau fil dans ce projet.",
+  "23b3da8b1004b184": "Prompt de rapport ajouté",
+  "f5bc03ab936cd80c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          ["count"],
+          " constat de gravité moindre a été omis pour que le prompt reste court. Relisez-le, choisissez un modèle, puis envoyez-le."
+        ],
+        "other": [
+          ["count"],
+          " constats de gravité moindre ont été omis pour que le prompt reste court. Relisez-le, choisissez un modèle, puis envoyez-le."
+        ]
+      }
+    ]
+  ],
+  "470f663859c9db6d": "Relisez-le, choisissez un modèle dans la zone de saisie, puis envoyez-le.",
+  "c71f5b24da041b53": "Un workflow a échoué dans une phase dont dépendent les phases suivantes. Continuez pour exécuter quand même les phases suivantes, ou annulez.",
+  "281e1bbf3ab9c639": "Continuer",
+  "6b248f7505ccadc7": "Annuler l’évaluation",
+  "8762d835fbd69e25": "Rédiger le rapport consolidé",
+  "9df234c85ea4dd13": "Exécutions",
+  "d5c9243afc34cde6": "Rien n’a encore démarré dans cette phase.",
+  "62a74778dee0f388": "Couverture",
+  "79b0864aa8274031": "Exécution",
+  "19fdefffbf191155": "Constats",
+  "bbeda6dc03ed8585": "Pas encore lu",
+  "56dab71ec209dd47": "Les constats proviennent des réponses des agents. Ils sont indicatifs et nécessitent une revue humaine ; ils ne constituent pas une certification de conformité.",
+  "3e51204966ac8f25": "Aucun constat signalé pour l’instant.",
+  "8058acf5f4c090bc": "Confiance",
+  "e4a8231595b1df3b": "Preuves",
+  "1d65da6af56bfd52": "Impact",
+  "d6902a7440d22acf": "Recommandation",
+  "f9989506ce58ec1e": "Test d’acceptation",
+  "12e51e9cc4147088": "Créer un ticket GitHub",
+  "344a48b92e2e4567": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " · démarrée",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " ·",
+    " ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    " sur ",
+    {
+      "i": 4,
+      "v": "v"
+    },
+    " terminées,",
+    " ",
+    {
+      "i": 5,
+      "v": "v"
+    },
+    " en échec"
+  ],
+  "dcb97e083222c320": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " · révision",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " · démarrée",
+    " ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
+  "57dcdd1e050926f4": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " terminées, ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " en cours,",
+    " ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    " en file d’attente, ",
+    {
+      "i": 4,
+      "v": "v"
+    },
+    " en échec,",
+    " ",
+    {
+      "i": 5,
+      "v": "v"
+    },
+    " annulées sur ",
+    {
+      "i": 6,
+      "v": "v"
+    }
+  ],
+  "1836e1034b58a00a": [
+    "Ne démarre plus de fils à partir de",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "efd8eb6c130ba14b": [
+    "Constats (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "9f8736debcf02ae3": "Brouillon",
+  "3449a6b17d77a8e4": "En revue",
+  "80de0ea33622eaf6": "Approuvé",
+  "479159344150e72f": "Refusé",
+  "52592a7f95b51a4d": "Retiré",
+  "b64f0a10291349fc": "Critique",
+  "b17903c89f785314": "Élevée",
+  "544ba597467bb3f7": "Moyenne",
+  "f910343b5264a5ea": "Faible",
+  "221fbf18ac8d93ba": "Info",
+  "734832abdebbef32": "Dans la zone de saisie",
+  "defc206aee2a87c5": "En file d’attente",
+  "bf14c0cb33061d94": "En cours",
+  "693d888cc6d02f87": "Terminée",
+  "3c986ba3aaf7bdff": "En échec",
+  "ae7ac3cc0db3f8d0": "Annulée",
+  "2961d7e8f73a1b02": "Fil supprimé",
+  "751b0a6e54b80ea1": "En cours",
+  "170d8d97c680e7fa": "Bloquée",
+  "d4900464850baf5d": "Terminée",
+  "0ab74cb33ef858b3": "Annulée",
+  "87ca1fca7ee65143": "Expirée",
+  "a5ea344a68474df3": "En attente de réponse",
+  "4ebbf1b67f4be950": "Aucun bloc de constats",
+  "ffdec6974525d8cd": "Constats lus",
+  "ba05762f8f234010": "Illisible",
+  "d99a8ec2ac409985": "Suite",
+  "2d1f4bf493ba7537": "Lecture et écriture",
+  "ff0868a92d0577d4": "Insérer un workflow du playbook",
+  "1165e8fad8e3e91d": "Rechercher des workflows",
+  "277b8629d27dcaca": "Insérer un workflow du playbook",
+  "ae14afd4cf71c1cb": "Aucun workflow ne correspond",
+  "c1fe374c641d6b6d": "Aucune exécution pour l’instant",
+  "8ae8e80b4c5bdf1a": "Les workflows que vous placez dans une zone de saisie ou exécutez dans une évaluation s’affichent ici.",
+  "9922cd4d981e77ea": "Afficher les exécutions plus anciennes",
+  "7ce3e9966b7951a8": "Exécution d’une autre personne",
+  "b6638458742eb14a": "Masquer les constats",
+  "4dae7e054f5e2965": "Examiner les constats",
+  "4b3aaebe0e6d35e9": "L’exécution n’a confirmé aucun constat.",
+  "427cee30cbca2467": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ·",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " · révision",
+    " ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
+  "d0060f87d3c18503": "Le ticket n’a pas été créé",
+  "2f580b2b23dc2eb9": "GitHub l’a refusé. Vérifiez Paramètres → Gestion de versions.",
+  "228f65094f4f6d46": ["Ticket ", ["key"], " créé"],
+  "303c56497dabaeab": "Ouvrir",
+  "d79e21a3812baf2a": "Créer un ticket GitHub à partir de ce constat",
+  "b8280dcc9dac7ca8": "Titre",
+  "d713a16db5371d65": "Corps",
+  "cf52c8d1ae0fb151": "Créer le ticket",
+  "ff0d702c25cc1789": "Ce projet n’a pas de dépôt GitHub : il n’y a donc nulle part où créer le ticket.",
+  "f564449edb24a817": [
+    "Le ticket est créé dans ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", le dépôt de ce projet. Toute personne qui peut voir ce dépôt peut le lire."
+  ],
+  "54492ee471a5c494": "Retirez les secrets, identifiants, jetons, données de patients et autres informations privées avant de créer le ticket. Les constats peuvent citer du code et de la configuration.",
+  "212930253524c426": "Engineering Playbook",
+  "637e93921c1780ed": "Aucun environnement depuis lequel lire un playbook",
+  "dd828749d2620216": "Connectez-vous à un serveur PutmanCode sur lequel un Engineering Playbook est configuré.",
+  "b23bd575ab0b42e2": "Le playbook ne s’est pas synchronisé",
+  "8f761dd2e82d6d3d": "Synchronisation…",
+  "368eb73a01ecd1b4": "Synchroniser",
+  "6ada0e57b5e0788f": "Cet environnement est hors ligne",
+  "4a14ff6934f3a4e6": "Le playbook est lu depuis le serveur lorsque vous l’ouvrez. Reconnectez-vous pour le voir.",
+  "65af554c1c43b56e": "L’Engineering Playbook n’est pas disponible ici",
+  "5eee622416233744": "Demandez à un administrateur de ce serveur si vous avez besoin d’un accès.",
+  "e509cd72451ed03f": "Aucun playbook n’est configuré sur ce serveur",
+  "567d868ff70fc665": "Choisissez le dépôt GitHub privé qui contient le playbook. Le serveur le lit avec ses propres identifiants GitHub.",
+  "bf812326c8524c2d": "Demandez à un administrateur de ce serveur d’en configurer un.",
+  "ac7b477afe39ef56": "Ouvrir les paramètres du playbook",
+  "46310de2e707401d": "Le playbook n’a pas encore été synchronisé",
+  "7ae5dcb1bf9e578b": "Synchronisez pour lire le catalogue et les prompts depuis le dépôt.",
+  "ea9332c4741b2afe": "Synchroniser maintenant",
+  "6a30572d07d20cd3": "Cet environnement est hors ligne. Ce que vous voyez n’est peut-être pas à jour, et aucune exécution ne peut démarrer.",
+  "d29f85d61ffea733": "Bibliothèque",
+  "f139efe89618d484": "Favoris",
+  "936afb47b96c05a5": "Récents",
+  "58a3fa17978354fa": "Historique",
+  "94094db6cb28aa56": "Évaluations",
+  "57b66b60c4faac10": "Vue du playbook",
+  "0d5855b544f1d355": "Auteur des exécutions",
+  "78bc05766264f863": "Les miennes",
+  "508bf6373108bff0": "De tout le monde",
+  "bad8bbecdafdfe0a": "Catégorie",
+  "20f25c9cee503e5c": "Toutes les catégories",
+  "2ae162803828606a": "Statut",
+  "d28da66de0307ff9": "Sélectionnez au moins deux workflows pour les exécuter en tant qu’évaluation.",
+  "185607ba3c11ca15": "Une évaluation exécute au maximum 25 workflows.",
+  "ac435da5878a3596": "Rien d’utilisé récemment",
+  "514f53c7fd27ecb0": "Aucun workflow ne correspond",
+  "bcec800dcb487a0e": "Ajoutez une étoile à un workflow dans son aperçu pour le garder ici.",
+  "d653f9bd3371b911": "Les workflows que vous exécutez s’affichent ici.",
+  "3fe3a7e10a95aaa9": "Modifiez la recherche ou les filtres.",
+  "8a70bc780bb1f227": ["Sélectionner ", ["title"], " pour une évaluation"],
+  "aef270a209e1e903": "Choisir un workflow",
+  "b3c38a5a19a2165b": "Son prompt s’affiche ici en texte brut avant toute exécution.",
+  "1f234f546c8cb9d5": "Tous les workflows",
+  "d31525d17fda3a65": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "@",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " · synchronisé",
+    " ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
+  "a661a184f0c4f76e": [
+    "La dernière synchronisation a échoué :",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " Vous voyez la version synchronisée",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "339a7c0c4e81931a": [
+    "Exécuter en tant qu’évaluation (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "94c6045fbdc82a47": "Impossible de mettre à jour les favoris",
+  "af5ee579d8cc3653": "Exécuter le prompt coordinateur",
+  "844c9b9e856aee8a": "Exécuter l’évaluation coordonnée",
+  "fb3024378056563a": "Encore en revue : vous devrez le confirmer avant son exécution.",
+  "da679960eae7504d": "Approuvé : la suite et tous ses workflows sont approuvés.",
+  "39d76579c919c10c": "Non approuvé : une suite n’est considérée comme approuvée que si elle et tous ses workflows sont approuvés.",
+  "d67ed27175277553": "Fichier de workflow",
+  "5992e0f5b8802d50": "Chargement du fichier de workflow",
+  "948f9b71c0896d56": [
+    "Remplacé par ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
+  "a7502693fe2c434a": "Ce projet n’a pas de dépôt distant.",
+  "9fab133b45263f32": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " sur ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "40038ef32bfe0baf": "Proposer un changement",
+  "f574e91662aef3a8": "Refuser",
+  "a634db5d393fe427": "Retirer",
+  "2eb8b1d32b61242b": "Incrémenter la version",
+  "be53fcb88a74fd09": "Modifier",
+  "9761a7e659ae0748": "Nouveau workflow",
+  "40705af3517df06d": "Modifier la catégorie",
+  "3e4d642d646baac8": "Proposer d’approuver ce workflow",
+  "a48849d8d58dcd6c": "Proposer de refuser ce workflow",
+  "a8fac8b5fc70577a": "Proposer de retirer ce workflow",
+  "3b2fdb0cb5b9a7be": "Proposer une nouvelle version",
+  "37e56715db0e4b72": "Proposer une modification",
+  "ef14996ac36e68fb": "Proposer un nouveau workflow",
+  "d1c22905010d1d08": "Proposer une modification de catégorie",
+  "92a1e30bf4f08864": "Conserver la version",
+  "b3ce576d21ed4b65": "Patch (x.y.Z)",
+  "cd067f0c7e09a6b7": "Minor (x.Y.0)",
+  "2c610d13ba735def": "Major (X.0.0)",
+  "babcd4b974e6ebd8": "Ouvrir une pull request",
+  "8347b7c86a34e0d5": "ID du workflow",
+  "5064c88e7ea139ca": "Lettres majuscules, chiffres et traits d’union.",
+  "32abef7ae36091b8": "ID de la catégorie",
+  "8744c0c377607dae": "Un ID existant renomme cette catégorie ; un nouvel ID l’ajoute. Lettres minuscules, chiffres et traits d’union.",
+  "d8ef8736b59877c5": "Choisissez une catégorie",
+  "5f57f3ac58f21b31": "Mode",
+  "1d14adaaa659090e": "Fichier de workflow (Markdown)",
+  "fabe15448f333f84": "Remplacé par (facultatif)",
+  "fc2d20a40319e1ba": "Aucun remplaçant",
+  "32f50e2de26da758": "Version",
+  "a13b825c448d3696": "Note pour les relecteurs (obligatoire)",
+  "0c5a2ec6779d3f5c": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " v",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    ". Le serveur ouvre une pull request dans le dépôt du playbook avec ses identifiants GitHub. Rien ne change tant que la pull request n’a pas été revue et fusionnée, puis synchronisée."
+  ],
+  "fbe6c304e9d7587c": "Le serveur ouvre une pull request dans le dépôt du playbook avec ses identifiants GitHub. Rien ne change tant que la pull request n’a pas été revue et fusionnée, puis synchronisée.",
+  "419610e503d961fb": [
+    "La pull request #",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " est ouverte sur la branche",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    ". Rien ne change tant que la pull request n’a pas été revue et fusionnée, puis synchronisée."
+  ],
+  "39b06762cfdf7f2e": "Cet appareil peut lire le playbook, mais pas exécuter ses workflows.",
+  "fc92d0cd52e902bf": "Le prompt est dans la zone de saisie, mais l’exécution n’a pas été ajoutée à l’historique du playbook.",
+  "0a54e78b83b6a995": "Prompt du playbook ajouté",
+  "f7bb0df07c8a3807": "Chargement du workflow",
+  "3ae309aab70a2e88": "Ajoutez un projet dans cet environnement pour y exécuter des prompts du playbook.",
+  "cd92730c85967805": "Voici le prompt complet du playbook, en texte brut. Lisez-le avant de continuer.",
+  "d1fffb474ff53bff": "Ce prompt n’a aucun espace réservé à remplir.",
+  "e4ecb6bce417c5ac": "Où placer le prompt",
+  "811636e929f5c96f": "Choisissez le modèle dans le sélecteur de la zone de saisie. Le prompt n’est pas envoyé tant que vous ne l’envoyez pas.",
+  "ea3dc778a1738b74": "Précédent",
+  "6fbdfe3da1010d21": "Suivant",
+  "b91d8f90092cfd0a": "Placer dans la zone de saisie",
+  "5c0e3b54ee81dd51": [
+    "Étape ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " sur ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    ". Le prompt est placé dans une zone de saisie pour que vous le relisiez ; rien n’est envoyé tant que vous ne l’envoyez pas."
+  ],
+  "5274481eb77fb099": [
+    "Un nouveau fil dans ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "838acdc0222c580f": "La zone de saisie de ce fil",
+  "b779624c3dbeaaf0": "La zone de saisie de ce fil (uniquement pour un fil du même projet)",
+  "6f33cbb28f78eaf5": "Certains workflows de cette suite sont encore en revue. Je vérifierai ce qu’ils trouvent avant d’agir en conséquence.",
+  "33c09485cbb193f8": "Ce workflow est encore en revue et son prompt peut changer. Je vérifierai ce qu’il trouve avant d’agir en conséquence.",
+  "8c8e247baa293fea": "Ce fil a déjà un brouillon",
+  "2fbbdc1a91020836": "Remplacez le brouillon par le prompt du playbook, ou ajoutez le prompt après le contenu existant. Le remplacement supprime le texte et les pièces jointes du brouillon.",
+  "1819302a801cbfc5": "Ajouter à la suite",
+  "80b7841d3d76e4d2": "Remplacer le brouillon",
   "7bf72c5da65c0021": "Impossible de mettre à jour la saisie vocale des annotations",
   "78c2fb198de6b9b1": "Navigation",
   "7a48cfcf7874524b": "Précédent",
@@ -16016,7 +16558,6 @@
   "6f95cfff914a50a5": "Ouvrir le workflow",
   "854a8a8053bd5a62": "Libellé du bouton",
   "a644c962ebfc2ea5": "Workflow GitHub",
-  "aef270a209e1e903": "Choisir un workflow",
   "41a1fb6305c303ef": "Cette branche ne contient aucun workflow actif avec le déclencheur workflow_dispatch.",
   "a99ca075743ad152": "Chargement des workflows…",
   "4e1cd475af067503": [
@@ -17044,17 +17585,6 @@
   "182883a609f139c2": "Continuer avec ChatGPT",
   "6b9b6ebc5d641bc1": "Votre forfait ChatGPT est connecté",
   "89e27e9666029046": "L’utilisation éligible dans PutmanCode passe par votre forfait ChatGPT. Gérez votre utilisation partagée et vos paramètres de crédits dans ChatGPT.",
-  "9fab133b45263f32": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " sur ",
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
   "ea336d4c1c44cbc4": "Impossible d’installer putmancode",
   "89d87e7a8acf19cb": "Impossible de supprimer putmancode",
   "20d292bb69d86d1a": "Impossible d’ajouter putmancode au PATH",
@@ -17087,7 +17617,6 @@
   "77df0370705d2b1a": "Clé d’API InstaBox",
   "6e765eac0592f13a": "InstaBox met l’ordinateur cloud en pause quand aucun agent ne l’a utilisé pendant cette durée, et le réveille à la prochaine utilisation. Il ne coûte rien en pause.",
   "e0896d0901d3e11d": "Mettre en pause après une inactivité de",
-  "8b063a1aaa4d9386": [["minutes"], " minutes"],
   "c29443cf02d905d6": "Obtenir une clé",
   "111a44209dc6e701": "Supprimer",
   "73076e4b1abe7154": "Modèle OpenRouter",
@@ -17405,7 +17934,6 @@
   "7174ec78d27b54d4": "Plus d’actions pour cette machine",
   "70cf445fcddd0a13": "Désépingler",
   "a0264063c718257f": "Épingler",
-  "32f50e2de26da758": "Version",
   "7bc4713b617218c1": "serveur",
   "a6fb12d3c1a0859c": "Réessayer la mise à jour",
   "72dea87608e4858d": ["Mettre à jour vers ", ["version"]],
@@ -18286,6 +18814,7 @@
   "51bd15d8252ba5c0": "Sélecteur de fichiers : afficher/masquer",
   "cee9ef2f56b8a6fe": "Recherche dans le projet : afficher/masquer",
   "f5ba039534aba954": "Utilisation : Afficher ou masquer",
+  "469383f453a8da72": "Engineering Playbook : ouvrir",
   "29da4b42e31e8c18": "Thème : sélectionner",
   "3c179a2c2a4a2564": "Apparence : alterner",
   "5e3be85aabbe71d4": "Éditeur de thème : afficher/masquer",
@@ -18741,6 +19270,72 @@
   "dfabc4c20ab78d41": "Aucune licence ne correspond à cette recherche.",
   "a6f0345697704afa": "Chargement des mentions open source…",
   "b52370a0dcac31a2": "Rejouer l’aperçu de l’animation du panneau",
+  "be92683f15693ad2": "Une bibliothèque de prompts revus, conservée dans un dépôt GitHub privé. Le serveur la lit avec ses identifiants GitHub existants : aucun jeton n’est donc stocké ici pour elle, et les prompts ne sont jamais intégrés à l’app. Les modifications de prompts passent par des pull requests revues dans ce dépôt.",
+  "cb159e75153764ae": "Connectez-vous à un environnement pour configurer son playbook.",
+  "3d54d43a91368bea": "Seul un administrateur de ce serveur peut configurer son playbook.",
+  "acfd05caf0bc0975": "Les paramètres du playbook n’ont pas été enregistrés",
+  "e57099c062168483": "Paramètres du playbook enregistrés",
+  "db13a645a4af8397": "owner/name du dépôt privé. Laissez vide pour désactiver le playbook.",
+  "7f78aa1e5d70542f": "Utilisez la forme owner/name, par exemple acme/engineering-playbook.",
+  "7a94b9df115fc804": "Hôte",
+  "eed4c1a963c933e9": "Branche ou tag",
+  "86a440274b24a324": "Qui peut l’utiliser",
+  "fcf846dfb315a56f": "Les administrateurs et les appareils choisis ci-dessous",
+  "8bc2ba0e3410cf6c": "Tous les appareils qui peuvent lire les fils de ce serveur",
+  "92e8b05d24bf8fe7": "Les autres appareils sont seulement informés qu’aucun playbook n’est disponible, qu’il y en ait un de configuré ou non.",
+  "5b04550152cff9cd": "Cet appareil ne peut pas lister les appareils appairés.",
+  "4036d3b3468f8bb3": "Aucun autre appareil n’est appairé à ce serveur.",
+  "5b4dd9ce2c87f73d": "Un appareil qui n’est plus appairé",
+  "0c696acbefe05a34": "Autoriser les non-administrateurs à exécuter des workflows en revue",
+  "a29b3753b3b840b7": "Les administrateurs peuvent toujours les exécuter après avoir confirmé qu’ils sont encore en revue.",
+  "c147fe1852f908a1": "Avertissements du catalogue",
+  "a832bc23d2bb7b2d": "Synchronisations récentes",
+  "b29990b106c79bc1": ["Mis à jour vers ", ["commit"]],
+  "5e23ec9df03ed48a": "Aucune modification",
+  "883cb1fd1467ce6f": "Utilisation",
+  "d93daf092a4c7251": "Aucun workflow n’a encore été exécuté.",
+  "41489e7d485c3042": "30 derniers jours",
+  "9322350663ff1535": "Personnes",
+  "57d8044d716d2202": "Dernière utilisation",
+  "7a566e82b723920b": "Jamais",
+  "dbd37d89213b1863": [
+    "Administrateurs uniquement ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": "(par défaut)"
+    }
+  ],
+  "9bc555a0b13c8d46": "Jamais synchronisé.",
+  "00a807af5c243223": [
+    "Dernière synchronisation",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "390d69e4fbaca459": [
+    "Dernière synchronisation",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    "à ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " (catalogue",
+    " ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    ")"
+  ],
   "1ecf552066a9867c": ["Envoyer ", ["signal"]],
   "7048eb1a797cac72": [
     "Envoyer ",
@@ -18769,7 +19364,6 @@
   "ac497701853768ee": [["provider"], " est désactivé."],
   "200ff55eaf23c2f1": [["provider"], " n’est pas disponible."],
   "97c143e17621f8a1": "Modèle par défaut non enregistré",
-  "c64ab020a8d1c210": "Modèle",
   "3ff3dc70aa94787d": "Modèle des nouveaux fils de ce projet.",
   "d7aedaf2fd73c419": "Modèle par défaut des nouveaux fils, sélectionné automatiquement. Les projets peuvent le remplacer.",
   "da6b32170d640ab8": "Modèle par défaut des nouveaux fils. Les projets peuvent le remplacer.",
@@ -19050,7 +19644,6 @@
   "46d65943e4f39c17": ["Activer ", ["provider"]],
   "edf15df3ca3a5494": ["Supprimer l’instance ", ["instanceId"]],
   "6b841ed86e53896b": "Pilote",
-  "2ae162803828606a": "Statut",
   "c2beebce85252a36": "Nom affiché",
   "502e1de56ce98af5": "Libellé de l’instance",
   "9cd256a649ccf009": "Accès à l'utilisation",
@@ -19320,7 +19913,6 @@
   "f995e720af47adf2": "Rechercher dans les sauvegardes",
   "d3b610ed7cb9f736": "Aucune sauvegarde de chat pour l’instant. Les chats sont sauvegardés après chaque tour terminé.",
   "4364a643179c14c6": "Aucune sauvegarde ne correspond à votre recherche.",
-  "f1e1dc74eb233c16": "Forfait",
   "16fa938101ab7dd1": "Fichier modifié",
   "921e608e5fef7ef6": "Erreur",
   "e57c7148fbe70011": "Affiché dans la barre latérale à la place de votre e-mail, sur chaque appareil où vous êtes connecté.",
@@ -19414,13 +20006,11 @@
   "6a5b61426b28c3d3": ["Autorisé le ", ["date"]],
   "8cb00af1bf04d89b": ["Refusé sur ", ["computer"]],
   "90a416bea066cb6d": "Redemander",
-  "8f761dd2e82d6d3d": "Synchronisation…",
   "60822c6db65d6722": "Hors ligne. Les modifications seront synchronisées à la reconnexion.",
   "2331bd0dd6afe05f": ["Échec de la synchronisation : ", ["reason"]],
   "acf5a473bb8f0be2": ["Synchronisé à ", ["time"]],
   "bc8a80b073b7c898": "Synchronisé",
   "83f32e7c7907ddc2": ["Connecté en tant que ", ["email"]],
-  "ea9332c4741b2afe": "Synchroniser maintenant",
   "577440ce895a7cd0": "Nouvelle clé de récupération",
   "505a2a9deaa8fa0e": "Se déconnecter",
   "4f1c5a928c603dae": "Se déconnecter partout",
@@ -19944,7 +20534,6 @@
   "35acdd5b785b9f56": "En-têtes",
   "c4a5007af7ea4eb1": "Requête",
   "87735bb456317f47": "Corps (tronqué)",
-  "d713a16db5371d65": "Corps",
   "87a8aa2d2ec7fee1": [
     [
       "count",
@@ -22494,6 +23083,7 @@
   "4bfcc5874edbfbc4": "Répartition de charge",
   "71d313d6073a3f20": "automatique machine environnement ressources cpu mémoire capacité préférence poids projets partagés",
   "27c0cd860622936f": "Partage des pull requests",
+  "00cf488a9dac1750": "prompts workflows audits bibliothèque dépôt github accès synchronisation",
   "f820aa6f07a35735": "Fournisseurs de secrets",
   "59dec694d3e79544": "1password coffre identifiants clé d’api",
   "1530004d22f67c92": "Ajouter un fournisseur de secrets",
@@ -22597,7 +23187,6 @@
   "8ecce321b138f497": "Pendant 1 heure",
   "ade891d044b9530c": "Jusqu’à demain",
   "04d2c341dbf608ed": "Navigation de l’espace de travail",
-  "883cb1fd1467ce6f": "Utilisation",
   "7737f15cc36390b8": ", a besoin de vous",
   "47b0ec14afc8d78e": ", en échec",
   "d65c42826207b5ea": ", terminé",
@@ -23581,7 +24170,6 @@
   "6ab17ee6d574224b": "Filtrer les exécutions",
   "d3f471b112c784d1": "Filtrer les questions",
   "7a14fd27fb7d2023": "Workflow",
-  "1f234f546c8cb9d5": "Tous les workflows",
   "1678039af0cea7ea": "Type de question",
   "543a3951db444a35": "Tous les types",
   "a38e1ea592180dcf": "Ordre",
@@ -23590,7 +24178,6 @@
   "3c5913885f50099a": "Aucune exécution ne correspond au filtre.",
   "faddd2cd3785f761": "Rien n’attend votre réponse.",
   "42db5ac20ca78625": "Aucune question ne correspond au filtre.",
-  "9df234c85ea4dd13": "Exécutions",
   "cf89c8609f7d9be1": "Questions",
   "ddb4eff81475fcdd": "Fermée ailleurs",
   "53df0600313b6fc3": [

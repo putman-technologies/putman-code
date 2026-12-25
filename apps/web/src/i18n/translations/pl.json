@@ -4170,6 +4170,26 @@
   "87bf9917a9349f91": [["hours"], "h ", ["minutes"], "m"],
   "16fdda75ed209332": "Środowisko nie ma sesji.",
   "73697a9ce78c8797": "Środowisko źródłowe nie jest połączone.",
+  "4c0224ef16aba7f3": "Engineering Playbook nie jest dostępny dla tego urządzenia.",
+  "5363b1908991a567": "Tylko administrator playbooka może to zrobić.",
+  "e163d0602710a5f6": "Tego workflowu nie ma już w playbooku.",
+  "bcc4f8817c8e1893": "Playbook nie został jeszcze zsynchronizowany.",
+  "ef2933572a5b1beb": "Od momentu otwarcia playbook się zmienił. Przejrzyj to ponownie.",
+  "c9eb157276ae3fd2": "Workflowów, które są jeszcze w przeglądzie, nie można uruchamiać z tego urządzenia.",
+  "4635eb2c945def6e": "Wycofanych i odrzuconych workflowów nie można uruchamiać.",
+  "61757ae42ced5195": "Niektóre z tych wartości są nieprawidłowe.",
+  "00be92a7b325aa97": "Nie udało się zsynchronizować playbooka.",
+  "3dccb20b1b67e616": "Nie udało się otworzyć zmiany jako pull requesta.",
+  "635d662d30df71c8": "Nie udało się uruchomić wątków oceny.",
+  "f1f0e4f073f26f32": "Nie skonfigurowano repozytorium playbooka.",
+  "d72fc2d792ffec07": "Ten serwer nie może odczytywać playbooków z tego hosta.",
+  "c0d0427aa70a72ba": "Nie znaleziono repozytorium lub gałęzi albo konto GitHub tego serwera ich nie widzi.",
+  "7f02c2bc04a9881b": "GitHub odrzucił poświadczenie tego serwera. Sprawdź Ustawienia → Kontrola wersji.",
+  "6ee664565633d4bf": "GitHub ogranicza liczbę zapytań z tego serwera. Spróbuj ponownie później.",
+  "b1e719fe087d7400": "catalog.json nie przeszedł walidacji, więc zachowano ostatnią poprawną wersję.",
+  "577a0a6d83c8247b": "Playbook jest większy, niż ten serwer może odczytać.",
+  "5ad89aafa1980c20": "Nie udało się połączyć z GitHubem.",
+  "87f5c5e516d0058a": "Synchronizacja nie powiodła się.",
   "a4737907fab5726a": "Folder wątków bez projektu nie dotarł jeszcze na to urządzenie. Spróbuj ponownie.",
   "6a34c0d17c259cc9": "Brak projektu",
   "c4b7304c1507325a": [
@@ -7641,6 +7661,8 @@
   "5d54eef0497c137f": "Użyj PutmanCode w innej aplikacji (MCP)",
   "c4a57796810f295b": "Otwórz przepływy pracy",
   "cb786d50180baabf": "Otwórz użycie",
+  "4c171a8cfb0e7640": "Otwórz Engineering Playbook",
+  "1884c580bf7dd3fe": "Uruchom workflow z playbooka...",
   "43bf8f748f083289": "Przejdź do następnego obszaru workspace",
   "b67bb846c01caafa": "Przejdź do poprzedniego obszaru workspace",
   "534ca1f3a56c84db": "Otwórz ustawienia",
@@ -15175,6 +15197,552 @@
   "7f5a37821edc1814": "Dozwolone",
   "86a2917f997a6e61": "Zezwól",
   "7293917d0331ceb3": "Nie udało się sprawdzić uprawnień. Spróbujemy ponownie automatycznie.",
+  "c5dad0299749d8da": "Ocena się nie rozpoczęła",
+  "1e81e0bff8347e38": "Rozpoczęto ocenę",
+  "50c27ffb6b6959fc": "Bez limitu czasu",
+  "8b063a1aaa4d9386": [["minutes"], " min"],
+  "86df38dc79ddadb3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " godzina"],
+        "few": [["count"], " godziny"],
+        "many": [["count"], " godzin"],
+        "other": [["count"], " godziny"]
+      }
+    ]
+  ],
+  "dfcb66fd71d9a8ae": "Wszystkie wybrane workflowy",
+  "1f5208bf55584ab0": "Dodaj projekt w tym środowisku, aby uruchomić w nim ocenę.",
+  "f1e1dc74eb233c16": "Plan",
+  "7ebb42fd66cb0069": "Uruchamiane równolegle, do limitu współbieżności",
+  "13034341577a47a8": "Uruchamiane po jednym",
+  "b2e60d5c2c36eb88": "Brak w katalogu",
+  "2e78f998decc4338": "Parametry",
+  "503bee9cd53cc73e": "Nie udało się odczytać niektórych plików workflowów. Zamknij to okno i spróbuj ponownie.",
+  "c9ed6e25d0b10f1d": "Te prompty nie mają placeholderów do wypełnienia.",
+  "97149246298e6cce": "Zostaw puste, aby zachować placeholder",
+  "c64ab020a8d1c210": "Model",
+  "b24368adedb14af5": "Wątki naraz",
+  "d953be5210173dc2": "Po jednym, ponieważ jeden z tych workflowów może zmieniać pliki.",
+  "abbb9f41b7179e83": "Przestań uruchamiać wątki po",
+  "b371d45499605f5f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "To uruchomi ",
+          ["count"],
+          " wątek agenta w projekcie ",
+          ["project"],
+          ". Nic innego nie uruchomi się bez Twojego udziału."
+        ],
+        "few": [
+          "To uruchomi ",
+          ["count"],
+          " wątki agenta w projekcie ",
+          ["project"],
+          ". Nic innego nie uruchomi się bez Twojego udziału."
+        ],
+        "many": [
+          "To uruchomi ",
+          ["count"],
+          " wątków agenta w projekcie ",
+          ["project"],
+          ". Nic innego nie uruchomi się bez Twojego udziału."
+        ],
+        "other": [
+          "To uruchomi ",
+          ["count"],
+          " wątku agenta w projekcie ",
+          ["project"],
+          ". Nic innego nie uruchomi się bez Twojego udziału."
+        ]
+      }
+    ]
+  ],
+  "fda131e6ad423d50": "Rozpocznij ocenę",
+  "be642b0aa27ba881": [
+    "Uruchom ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " jako skoordynowaną ocenę"
+  ],
+  "eaaff1af5153773e": "Uruchom wybrane workflowy jako ocenę",
+  "e8a983fdd24e25ef": "Każdy workflow działa we własnym wątku agenta z modelem i uprawnieniami wybranymi tutaj. Przejrzyj plan przed rozpoczęciem.",
+  "265fd11e71ca46e4": [
+    "Faza ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ": ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "307dd3d1aa264ae7": [
+    "Czeka na: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "06eace9d001e1473": [
+    "Tych workflowów nie można uruchomić z tego urządzenia:",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "aafd7cfe7e86d89f": [
+    "Maksymalna liczba workflowów w ocenie:",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
+  "2a1e9f6dec3ef929": "Niektóre z tych workflowów są jeszcze w przeglądzie, a ich prompty mogą się zmienić. Przejrzę ich ustalenia, zanim na ich podstawie podejmę działania.",
+  "234ac9640167e4dc": "Nie ma jeszcze ocen",
+  "779128a92ab755b2": "Rozpocznij ją z podglądu zestawu albo zaznacz kilka workflowów w bibliotece i wybierz Uruchom jako ocenę.",
+  "5e148b7c6bb0bb47": "Wszystkie oceny",
+  "33d9a92dab73546b": "Anulować tę ocenę?",
+  "f7d043287c8b2275": "Workflowy w kolejce nie zostaną uruchomione. Wątki, które już działają, będą działać, dopóki ich nie zatrzymasz.",
+  "e578f1de1d96a4d2": "Nie udało się anulować oceny",
+  "ed3b7ba2f762523d": "Nie udało się kontynuować",
+  "112c2790e70f8d01": "Nie udało się otworzyć nowego wątku w tym projekcie.",
+  "23b3da8b1004b184": "Dodano prompt raportu",
+  "f5bc03ab936cd80c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Pominięto ",
+          ["count"],
+          " ustalenie o niższej istotności, aby prompt był krótki. Przeczytaj go, wybierz model, a potem wyślij."
+        ],
+        "few": [
+          "Pominięto ",
+          ["count"],
+          " ustalenia o niższej istotności, aby prompt był krótki. Przeczytaj go, wybierz model, a potem wyślij."
+        ],
+        "many": [
+          "Pominięto ",
+          ["count"],
+          " ustaleń o niższej istotności, aby prompt był krótki. Przeczytaj go, wybierz model, a potem wyślij."
+        ],
+        "other": [
+          "Pominięto ",
+          ["count"],
+          " ustalenia o niższej istotności, aby prompt był krótki. Przeczytaj go, wybierz model, a potem wyślij."
+        ]
+      }
+    ]
+  ],
+  "470f663859c9db6d": "Przeczytaj go, wybierz model w kompozytorze, a potem wyślij.",
+  "c71f5b24da041b53": "Workflow nie powiódł się w fazie, od której zależą kolejne fazy. Kontynuuj, aby mimo to uruchomić następne fazy, albo anuluj.",
+  "281e1bbf3ab9c639": "Kontynuuj",
+  "6b248f7505ccadc7": "Anuluj ocenę",
+  "8762d835fbd69e25": "Napisz zbiorczy raport",
+  "9df234c85ea4dd13": "Uruchomienia",
+  "d5c9243afc34cde6": "Nic w tej fazie jeszcze się nie rozpoczęło.",
+  "62a74778dee0f388": "Pokrycie",
+  "79b0864aa8274031": "Uruchomienie",
+  "19fdefffbf191155": "Ustalenia",
+  "bbeda6dc03ed8585": "Jeszcze nie odczytano",
+  "56dab71ec209dd47": "Ustalenia pochodzą z odpowiedzi agentów. Mają charakter doradczy i wymagają przeglądu przez człowieka; nie są certyfikatem zgodności.",
+  "3e51204966ac8f25": "Nie zgłoszono jeszcze żadnych ustaleń.",
+  "8058acf5f4c090bc": "Pewność",
+  "e4a8231595b1df3b": "Dowody",
+  "1d65da6af56bfd52": "Wpływ",
+  "d6902a7440d22acf": "Zalecenie",
+  "f9989506ce58ec1e": "Test akceptacyjny",
+  "12e51e9cc4147088": "Utwórz zgłoszenie GitHub",
+  "344a48b92e2e4567": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " · rozpoczęto",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " · ukończone:",
+    " ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    " z ",
+    {
+      "i": 4,
+      "v": "v"
+    },
+    ", nieudane:",
+    " ",
+    {
+      "i": 5,
+      "v": "v"
+    }
+  ],
+  "dcb97e083222c320": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " · rewizja",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " · rozpoczęto",
+    " ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
+  "57dcdd1e050926f4": [
+    "Łącznie ",
+    {
+      "i": 6,
+      "v": "v"
+    },
+    ": ukończone ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", w toku ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    ", w kolejce ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    ", nieudane ",
+    {
+      "i": 4,
+      "v": "v"
+    },
+    ", anulowane ",
+    {
+      "i": 5,
+      "v": "v"
+    }
+  ],
+  "1836e1034b58a00a": [
+    "Koniec uruchamiania wątków:",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "efd8eb6c130ba14b": [
+    "Ustalenia (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "9f8736debcf02ae3": "Szkic",
+  "3449a6b17d77a8e4": "W przeglądzie",
+  "80de0ea33622eaf6": "Zatwierdzony",
+  "479159344150e72f": "Odrzucony",
+  "52592a7f95b51a4d": "Wycofany",
+  "b64f0a10291349fc": "Krytyczny",
+  "b17903c89f785314": "Wysoki",
+  "544ba597467bb3f7": "Średni",
+  "f910343b5264a5ea": "Niski",
+  "221fbf18ac8d93ba": "Info",
+  "734832abdebbef32": "W kompozytorze",
+  "defc206aee2a87c5": "W kolejce",
+  "bf14c0cb33061d94": "W toku",
+  "693d888cc6d02f87": "Ukończone",
+  "3c986ba3aaf7bdff": "Nieudane",
+  "ae7ac3cc0db3f8d0": "Anulowane",
+  "2961d7e8f73a1b02": "Wątek usunięty",
+  "751b0a6e54b80ea1": "W toku",
+  "170d8d97c680e7fa": "Zablokowane",
+  "d4900464850baf5d": "Ukończone",
+  "0ab74cb33ef858b3": "Anulowane",
+  "87ca1fca7ee65143": "Wygasło",
+  "a5ea344a68474df3": "Oczekiwanie na odpowiedź",
+  "4ebbf1b67f4be950": "Brak bloku ustaleń",
+  "ffdec6974525d8cd": "Ustalenia odczytane",
+  "ba05762f8f234010": "Nieczytelne",
+  "d99a8ec2ac409985": "Zestaw",
+  "2d1f4bf493ba7537": "Odczyt i zapis",
+  "ff0868a92d0577d4": "Wstaw workflow z playbooka",
+  "1165e8fad8e3e91d": "Szukaj workflowów",
+  "277b8629d27dcaca": "Wstaw workflow z playbooka",
+  "ae14afd4cf71c1cb": "Brak pasujących workflowów",
+  "c1fe374c641d6b6d": "Nie ma jeszcze uruchomień",
+  "8ae8e80b4c5bdf1a": "Tutaj pojawiają się workflowy, które wstawisz do kompozytora lub uruchomisz w ocenie.",
+  "9922cd4d981e77ea": "Pokaż starsze uruchomienia",
+  "7ce3e9966b7951a8": "Uruchomienie innej osoby",
+  "b6638458742eb14a": "Ukryj ustalenia",
+  "4dae7e054f5e2965": "Przejrzyj ustalenia",
+  "4b3aaebe0e6d35e9": "Uruchomienie nie potwierdziło żadnych ustaleń.",
+  "427cee30cbca2467": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ·",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " · rewizja",
+    " ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
+  "d0060f87d3c18503": "Nie utworzono zgłoszenia",
+  "2f580b2b23dc2eb9": "GitHub je odrzucił. Sprawdź Ustawienia → Kontrola wersji.",
+  "228f65094f4f6d46": ["Utworzono zgłoszenie ", ["key"]],
+  "303c56497dabaeab": "Otwórz",
+  "d79e21a3812baf2a": "Utwórz zgłoszenie GitHub na podstawie tego ustalenia",
+  "b8280dcc9dac7ca8": "Tytuł",
+  "d713a16db5371d65": "Treść",
+  "cf52c8d1ae0fb151": "Utwórz zgłoszenie",
+  "ff0d702c25cc1789": "Ten projekt nie ma repozytorium GitHub, więc nie ma gdzie utworzyć zgłoszenia.",
+  "f564449edb24a817": [
+    "Zgłoszenie trafi do ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", repozytorium tego projektu. Każdy, kto widzi to repozytorium, może je przeczytać."
+  ],
+  "54492ee471a5c494": "Przed utworzeniem zgłoszenia usuń sekrety, poświadczenia, tokeny, dane pacjentów i inne prywatne informacje. Ustalenia mogą cytować kod i konfigurację.",
+  "212930253524c426": "Engineering Playbook",
+  "637e93921c1780ed": "Brak środowiska, z którego można odczytać playbook",
+  "dd828749d2620216": "Połącz się z serwerem PutmanCode, na którym skonfigurowano Engineering Playbook.",
+  "b23bd575ab0b42e2": "Playbook się nie zsynchronizował",
+  "8f761dd2e82d6d3d": "Syncing…",
+  "368eb73a01ecd1b4": "Synchronizuj",
+  "6ada0e57b5e0788f": "To środowisko jest offline",
+  "4a14ff6934f3a4e6": "Playbook jest odczytywany z serwera, gdy go otwierasz. Połącz się ponownie, aby go zobaczyć.",
+  "65af554c1c43b56e": "Engineering Playbook nie jest tu dostępny",
+  "5eee622416233744": "Jeśli potrzebujesz dostępu, poproś administratora tego serwera.",
+  "e509cd72451ed03f": "Na tym serwerze nie skonfigurowano playbooka",
+  "567d868ff70fc665": "Wybierz prywatne repozytorium GitHub, w którym znajduje się playbook. Serwer odczytuje je za pomocą własnego poświadczenia GitHub.",
+  "bf812326c8524c2d": "Poproś administratora tego serwera o jego skonfigurowanie.",
+  "ac7b477afe39ef56": "Otwórz ustawienia playbooka",
+  "46310de2e707401d": "Playbook nie został jeszcze zsynchronizowany",
+  "7ae5dcb1bf9e578b": "Zsynchronizuj, aby odczytać katalog i prompty z repozytorium.",
+  "ea9332c4741b2afe": "Sync now",
+  "6a30572d07d20cd3": "To środowisko jest offline. To, co widzisz, może być nieaktualne, a uruchomienia nie mogą się rozpocząć.",
+  "d29f85d61ffea733": "Biblioteka",
+  "f139efe89618d484": "Ulubione",
+  "936afb47b96c05a5": "Ostatnie",
+  "58a3fa17978354fa": "Historia",
+  "94094db6cb28aa56": "Oceny",
+  "57b66b60c4faac10": "Widok playbooka",
+  "0d5855b544f1d355": "Czyje uruchomienia",
+  "78bc05766264f863": "Moje",
+  "508bf6373108bff0": "Wszystkich",
+  "bad8bbecdafdfe0a": "Kategoria",
+  "20f25c9cee503e5c": "Wszystkie kategorie",
+  "2ae162803828606a": "Status",
+  "d28da66de0307ff9": "Zaznacz co najmniej dwa workflowy, aby uruchomić je jako ocenę.",
+  "185607ba3c11ca15": "Ocena uruchamia maksymalnie 25 workflowów.",
+  "ac435da5878a3596": "Nic nie było ostatnio używane",
+  "514f53c7fd27ecb0": "Brak pasujących workflowów",
+  "bcec800dcb487a0e": "Oznacz workflow gwiazdką w jego podglądzie, aby go tu zachować.",
+  "d653f9bd3371b911": "Tutaj pojawiają się uruchamiane przez Ciebie workflowy.",
+  "3fe3a7e10a95aaa9": "Zmień wyszukiwanie lub filtry.",
+  "8a70bc780bb1f227": ["Zaznacz ", ["title"], " do oceny"],
+  "aef270a209e1e903": "Choose a workflow",
+  "b3c38a5a19a2165b": "Jego prompt jest tu wyświetlany jako zwykły tekst, zanim cokolwiek zostanie uruchomione.",
+  "1f234f546c8cb9d5": "Wszystkie workflowy",
+  "d31525d17fda3a65": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "@",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " · zsynchronizowano",
+    " ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
+  "a661a184f0c4f76e": [
+    "Ostatnia synchronizacja nie powiodła się:",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " Widzisz wersję zsynchronizowaną",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "339a7c0c4e81931a": [
+    "Uruchom jako ocenę (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "94c6045fbdc82a47": "Nie udało się zaktualizować ulubionych",
+  "af5ee579d8cc3653": "Uruchom prompt koordynatora",
+  "844c9b9e856aee8a": "Uruchom skoordynowaną ocenę",
+  "fb3024378056563a": "Nadal w przeglądzie: przed uruchomieniem trzeba będzie to potwierdzić.",
+  "da679960eae7504d": "Zatwierdzony: zestaw i każdy workflow w nim są zatwierdzone.",
+  "39d76579c919c10c": "Niezatwierdzony: zestaw uznaje się za zatwierdzony tylko wtedy, gdy on sam i każdy workflow w nim są zatwierdzone.",
+  "d67ed27175277553": "Plik workflowu",
+  "5992e0f5b8802d50": "Wczytywanie pliku workflowu",
+  "948f9b71c0896d56": [
+    "Zastąpiony przez ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
+  "a7502693fe2c434a": "Ten projekt nie ma zdalnego repozytorium.",
+  "9fab133b45263f32": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " na ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "40038ef32bfe0baf": "Zaproponuj zmianę",
+  "f574e91662aef3a8": "Odrzuć",
+  "a634db5d393fe427": "Wycofaj",
+  "2eb8b1d32b61242b": "Podnieś wersję",
+  "be53fcb88a74fd09": "Edytuj",
+  "9761a7e659ae0748": "Nowy workflow",
+  "40705af3517df06d": "Edytuj kategorię",
+  "3e4d642d646baac8": "Zaproponuj zatwierdzenie tego workflowu",
+  "a48849d8d58dcd6c": "Zaproponuj odrzucenie tego workflowu",
+  "a8fac8b5fc70577a": "Zaproponuj wycofanie tego workflowu",
+  "3b2fdb0cb5b9a7be": "Zaproponuj nową wersję",
+  "37e56715db0e4b72": "Zaproponuj edycję",
+  "ef14996ac36e68fb": "Zaproponuj nowy workflow",
+  "d1c22905010d1d08": "Zaproponuj zmianę kategorii",
+  "92a1e30bf4f08864": "Zachowaj wersję",
+  "b3ce576d21ed4b65": "Patch (x.y.Z)",
+  "cd067f0c7e09a6b7": "Minor (x.Y.0)",
+  "2c610d13ba735def": "Major (X.0.0)",
+  "babcd4b974e6ebd8": "Otwórz pull request",
+  "8347b7c86a34e0d5": "ID workflowu",
+  "5064c88e7ea139ca": "Wielkie litery, cyfry i łączniki.",
+  "32abef7ae36091b8": "ID kategorii",
+  "8744c0c377607dae": "Istniejący identyfikator zmienia nazwę tej kategorii, a nowy ją dodaje. Małe litery, cyfry i łączniki.",
+  "d8ef8736b59877c5": "Wybierz kategorię",
+  "5f57f3ac58f21b31": "Tryb",
+  "1d14adaaa659090e": "Plik workflowu (Markdown)",
+  "fabe15448f333f84": "Zastąpiony przez (opcjonalnie)",
+  "fc2d20a40319e1ba": "Nic go nie zastępuje",
+  "32f50e2de26da758": "Wersja",
+  "a13b825c448d3696": "Notatka dla recenzentów (wymagana)",
+  "0c5a2ec6779d3f5c": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " v",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    ". Serwer otwiera pull request w repozytorium playbooka za pomocą swojego poświadczenia GitHub. Nic się nie zmieni, dopóki pull request nie zostanie przejrzany i scalony, a następnie zsynchronizowany."
+  ],
+  "fbe6c304e9d7587c": "Serwer otwiera pull request w repozytorium playbooka za pomocą swojego poświadczenia GitHub. Nic się nie zmieni, dopóki pull request nie zostanie przejrzany i scalony, a następnie zsynchronizowany.",
+  "419610e503d961fb": [
+    "Pull request #",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " jest otwarty na gałęzi",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    ". Nic się nie zmieni, dopóki pull request nie zostanie przejrzany i scalony, a następnie zsynchronizowany."
+  ],
+  "39b06762cfdf7f2e": "To urządzenie może odczytywać playbook, ale nie może uruchamiać jego workflowów.",
+  "fc92d0cd52e902bf": "Prompt jest w kompozytorze, ale uruchomienie nie zostało dodane do historii playbooka.",
+  "0a54e78b83b6a995": "Dodano prompt z playbooka",
+  "f7bb0df07c8a3807": "Wczytywanie workflowu",
+  "3ae309aab70a2e88": "Dodaj projekt w tym środowisku, aby uruchamiać w nim prompty z playbooka.",
+  "cd92730c85967805": "To jest cały prompt z playbooka jako zwykły tekst. Przeczytaj go, zanim przejdziesz dalej.",
+  "d1fffb474ff53bff": "Ten prompt nie ma placeholderów do wypełnienia.",
+  "e4ecb6bce417c5ac": "Gdzie wstawić prompt",
+  "811636e929f5c96f": "Wybierz model w selektorze kompozytora. Prompt nie zostanie wysłany, dopóki go nie wyślesz.",
+  "ea3dc778a1738b74": "Wstecz",
+  "6fbdfe3da1010d21": "Dalej",
+  "b91d8f90092cfd0a": "Wstaw do kompozytora",
+  "5c0e3b54ee81dd51": [
+    "Krok ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " z ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    ". Prompt trafi do kompozytora do przejrzenia; nic nie zostanie wysłane, dopóki go nie wyślesz."
+  ],
+  "5274481eb77fb099": [
+    "Nowy wątek w ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "838acdc0222c580f": "Kompozytor tego wątku",
+  "b779624c3dbeaaf0": "Kompozytor tego wątku (tylko dla wątku w tym samym projekcie)",
+  "6f33cbb28f78eaf5": "Niektóre workflowy w tym zestawie są jeszcze w przeglądzie. Przejrzę ich ustalenia, zanim na ich podstawie podejmę działania.",
+  "33c09485cbb193f8": "Ten workflow jest jeszcze w przeglądzie, a jego prompt może się zmienić. Przejrzę jego ustalenia, zanim na ich podstawie podejmę działania.",
+  "8c8e247baa293fea": "Ten wątek ma już szkic",
+  "2fbbdc1a91020836": "Zastąp szkic promptem z playbooka albo dodaj prompt po istniejącej treści. Zastąpienie usuwa tekst i załączniki szkicu.",
+  "1819302a801cbfc5": "Dołącz",
+  "80b7841d3d76e4d2": "Zastąp szkic",
   "7bf72c5da65c0021": "Nie udało się zaktualizować wprowadzania głosowego adnotacji",
   "78c2fb198de6b9b1": "Nawigacja",
   "7a48cfcf7874524b": "Wstecz",
@@ -17297,7 +17865,6 @@
   "6f95cfff914a50a5": "Open workflow",
   "854a8a8053bd5a62": "Button label",
   "a644c962ebfc2ea5": "GitHub workflow",
-  "aef270a209e1e903": "Choose a workflow",
   "41a1fb6305c303ef": "This branch has no active workflows with a workflow_dispatch trigger.",
   "a99ca075743ad152": "Loading workflows…",
   "4e1cd475af067503": ["Po scaleniu uruchamia się na najnowszym commicie gałęzi ", ["branch"], "."],
@@ -18377,17 +18944,6 @@
   "182883a609f139c2": "Kontynuuj z ChatGPT",
   "6b9b6ebc5d641bc1": "Twój plan ChatGPT jest połączony",
   "89e27e9666029046": "Eligible usage in PutmanCode uses your ChatGPT plan. Manage your shared usage and any credit settings in ChatGPT.",
-  "9fab133b45263f32": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " na ",
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
   "ea336d4c1c44cbc4": "Could not install putmancode",
   "89d87e7a8acf19cb": "Could not remove putmancode",
   "20d292bb69d86d1a": "Could not add putmancode to PATH",
@@ -18428,7 +18984,6 @@
   "77df0370705d2b1a": "Klucz API InstaBox",
   "6e765eac0592f13a": "InstaBox wstrzymuje komputer w chmurze, gdy żaden agent nie używał go przez ten czas, i wybudza go przy następnym użyciu. Wstrzymany nic nie kosztuje.",
   "e0896d0901d3e11d": "Wstrzymaj po bezczynności",
-  "8b063a1aaa4d9386": [["minutes"], " min"],
   "c29443cf02d905d6": "Uzyskaj klucz",
   "111a44209dc6e701": "Usuń",
   "73076e4b1abe7154": "Model OpenRouter",
@@ -18749,7 +19304,6 @@
   "7174ec78d27b54d4": "Więcej akcji dla tego komputera",
   "70cf445fcddd0a13": "Odepnij",
   "a0264063c718257f": "Przypnij",
-  "32f50e2de26da758": "Wersja",
   "7bc4713b617218c1": "serwer",
   "a6fb12d3c1a0859c": "Ponów aktualizację",
   "72dea87608e4858d": ["Zaktualizuj do ", ["version"]],
@@ -19660,6 +20214,7 @@
   "51bd15d8252ba5c0": "Selektor plików: Przełącz",
   "cee9ef2f56b8a6fe": "Wyszukiwanie w projekcie: Przełącz",
   "f5ba039534aba954": "Użycie: Przełącznik",
+  "469383f453a8da72": "Engineering Playbook: Otwórz",
   "29da4b42e31e8c18": "Motyw: Wybierz",
   "3c179a2c2a4a2564": "Wygląd: Przełączaj",
   "5e3be85aabbe71d4": "Edytor motywów: Przełącz",
@@ -20119,6 +20674,72 @@
   "dfabc4c20ab78d41": "Żadna licencja nie pasuje do tego wyszukiwania.",
   "a6f0345697704afa": "Wczytywanie uwag open source…",
   "b52370a0dcac31a2": "Podgląd animacji panelu powtórek",
+  "be92683f15693ad2": "Biblioteka sprawdzonych promptów przechowywana w prywatnym repozytorium GitHub. Serwer odczytuje ją za pomocą istniejącego poświadczenia GitHub, więc nie jest tu dla niej przechowywany żaden token, a prompty nigdy nie są dołączane do aplikacji. Zmiany promptów przechodzą przez pull requesty w tym repozytorium, które podlegają przeglądowi.",
+  "cb159e75153764ae": "Połącz się ze środowiskiem, aby skonfigurować jego playbook.",
+  "3d54d43a91368bea": "Tylko administrator tego serwera może skonfigurować jego playbook.",
+  "acfd05caf0bc0975": "Nie zapisano ustawień playbooka",
+  "e57099c062168483": "Zapisano ustawienia playbooka",
+  "db13a645a4af8397": "owner/name prywatnego repozytorium. Zostaw puste, aby wyłączyć playbook.",
+  "7f78aa1e5d70542f": "Użyj formatu owner/name, np. acme/engineering-playbook.",
+  "7a94b9df115fc804": "Host",
+  "eed4c1a963c933e9": "Gałąź lub tag",
+  "86a440274b24a324": "Kto może z niego korzystać",
+  "fcf846dfb315a56f": "Administratorzy i urządzenia wybrane poniżej",
+  "8bc2ba0e3410cf6c": "Każde urządzenie, które może odczytywać wątki na tym serwerze",
+  "92e8b05d24bf8fe7": "Inne urządzenia dostają tylko informację, że żaden playbook nie jest dostępny, niezależnie od tego, czy jest skonfigurowany.",
+  "5b04550152cff9cd": "To urządzenie nie może wyświetlić listy sparowanych urządzeń.",
+  "4036d3b3468f8bb3": "Żadne inne urządzenia nie są sparowane z tym serwerem.",
+  "5b4dd9ce2c87f73d": "Urządzenie, które nie jest już sparowane",
+  "0c696acbefe05a34": "Zezwól osobom niebędącym administratorami na uruchamianie workflowów w przeglądzie",
+  "a29b3753b3b840b7": "Administratorzy zawsze mogą je uruchomić po potwierdzeniu, że są jeszcze w przeglądzie.",
+  "c147fe1852f908a1": "Ostrzeżenia katalogu",
+  "a832bc23d2bb7b2d": "Ostatnie synchronizacje",
+  "b29990b106c79bc1": ["Zaktualizowano do ", ["commit"]],
+  "5e23ec9df03ed48a": "Brak zmian",
+  "883cb1fd1467ce6f": "Użycie",
+  "d93daf092a4c7251": "Nie uruchomiono jeszcze żadnego workflowu.",
+  "41489e7d485c3042": "Ostatnie 30 dni",
+  "9322350663ff1535": "Osoby",
+  "57d8044d716d2202": "Ostatnie użycie",
+  "7a566e82b723920b": "Nigdy",
+  "dbd37d89213b1863": [
+    "Tylko administratorzy ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": "(domyślnie)"
+    }
+  ],
+  "9bc555a0b13c8d46": "Nigdy nie synchronizowano.",
+  "00a807af5c243223": [
+    "Ostatnia synchronizacja",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "390d69e4fbaca459": [
+    "Ostatnia synchronizacja",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    "na ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " (katalog",
+    " ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    ")"
+  ],
   "1ecf552066a9867c": ["Wyślij ", ["signal"]],
   "7048eb1a797cac72": [
     "Wyślij ",
@@ -20147,7 +20768,6 @@
   "ac497701853768ee": [["provider"], " jest wyłączony."],
   "200ff55eaf23c2f1": [["provider"], " jest niedostępny."],
   "97c143e17621f8a1": "Nie zapisano domyślnego modelu",
-  "c64ab020a8d1c210": "Model",
   "3ff3dc70aa94787d": "Model nowych wątków w tym projekcie.",
   "d7aedaf2fd73c419": "Domyślny model nowych wątków, wybierany automatycznie. Projekty mogą go nadpisać.",
   "da6b32170d640ab8": "Domyślny model nowych wątków. Projekty mogą go nadpisać.",
@@ -20427,7 +21047,6 @@
   "46d65943e4f39c17": ["Włącz ", ["provider"]],
   "edf15df3ca3a5494": ["Usuń instancję ", ["instanceId"]],
   "6b841ed86e53896b": "Sterownik",
-  "2ae162803828606a": "Status",
   "c2beebce85252a36": "Nazwa wyświetlana",
   "502e1de56ce98af5": "Etykieta instancji",
   "9cd256a649ccf009": "Dostęp do użycia",
@@ -20690,7 +21309,6 @@
   "f995e720af47adf2": "Szukaj w kopiach zapasowych czatów",
   "d3b610ed7cb9f736": "Nie ma jeszcze kopii zapasowych czatów. Kopia czatu powstaje po każdej zakończonej turze.",
   "4364a643179c14c6": "Żadna kopia zapasowa nie pasuje do wyszukiwania.",
-  "f1e1dc74eb233c16": "Plan",
   "16fa938101ab7dd1": "Zmieniono plik",
   "921e608e5fef7ef6": "Błąd",
   "e57c7148fbe70011": "Wyświetlane na pasku bocznym zamiast Twojego e-maila, na każdym urządzeniu, na którym się zalogujesz.",
@@ -20780,13 +21398,11 @@
   "6a5b61426b28c3d3": ["Zezwolono ", ["date"]],
   "8cb00af1bf04d89b": ["Odmówiono na ", ["computer"]],
   "90a416bea066cb6d": "Zapytaj ponownie",
-  "8f761dd2e82d6d3d": "Syncing…",
   "60822c6db65d6722": "Offline. Zmiany zsynchronizują się po ponownym połączeniu.",
   "2331bd0dd6afe05f": ["Synchronizacja nie powiodła się: ", ["reason"]],
   "acf5a473bb8f0be2": ["Zsynchronizowano o ", ["time"]],
   "bc8a80b073b7c898": "Zsynchronizowano",
   "83f32e7c7907ddc2": ["Zalogowano jako ", ["email"]],
-  "ea9332c4741b2afe": "Sync now",
   "577440ce895a7cd0": "Nowy klucz odzyskiwania",
   "505a2a9deaa8fa0e": "Wyloguj się",
   "4f1c5a928c603dae": "Wyloguj się wszędzie",
@@ -21314,7 +21930,6 @@
   "35acdd5b785b9f56": "Nagłówki",
   "c4a5007af7ea4eb1": "Zapytanie",
   "87735bb456317f47": "Treść (ucięta)",
-  "d713a16db5371d65": "Treść",
   "87a8aa2d2ec7fee1": [
     [
       "count",
@@ -23919,6 +24534,7 @@
   "4bfcc5874edbfbc4": "Równoważenie obciążenia",
   "71d313d6073a3f20": "automatyczne maszyna środowisko zasoby cpu pamięć pojemność preferencja waga współdzielone projekty",
   "27c0cd860622936f": "Udostępnianie pull requestów",
+  "00cf488a9dac1750": "prompty workflowy audyty biblioteka repozytorium github dostęp synchronizacja",
   "f820aa6f07a35735": "Dostawcy sekretów",
   "59dec694d3e79544": "1password sejf poświadczenia klucz api",
   "1530004d22f67c92": "Dodaj dostawcę sekretów",
@@ -24088,7 +24704,6 @@
   "8ecce321b138f497": "Na 1 godzinę",
   "ade891d044b9530c": "Do jutra",
   "04d2c341dbf608ed": "Workspace navigation",
-  "883cb1fd1467ce6f": "Użycie",
   "7737f15cc36390b8": ", potrzebuje Ciebie",
   "47b0ec14afc8d78e": ", niepowodzenie",
   "d65c42826207b5ea": ", gotowe",
@@ -25141,7 +25756,6 @@
   "6ab17ee6d574224b": "Filtruj uruchomienia",
   "d3f471b112c784d1": "Filtruj pytania",
   "7a14fd27fb7d2023": "Workflow",
-  "1f234f546c8cb9d5": "Wszystkie workflowy",
   "1678039af0cea7ea": "Rodzaj pytania",
   "543a3951db444a35": "Wszystkie rodzaje",
   "a38e1ea592180dcf": "Kolejność",
@@ -25150,7 +25764,6 @@
   "3c5913885f50099a": "Żadne uruchomienie nie pasuje do filtra.",
   "faddd2cd3785f761": "Nic nie czeka na Ciebie.",
   "42db5ac20ca78625": "Żadne pytanie nie pasuje do filtra.",
-  "9df234c85ea4dd13": "Uruchomienia",
   "cf89c8609f7d9be1": "Pytania",
   "ddb4eff81475fcdd": "Zamknięte gdzie indziej",
   "53df0600313b6fc3": [

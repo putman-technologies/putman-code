@@ -3434,6 +3434,26 @@
   "87bf9917a9349f91": [["hours"], "h ", ["minutes"], "m"],
   "16fdda75ed209332": "The environment has no session.",
   "73697a9ce78c8797": "The source environment is not connected.",
+  "4c0224ef16aba7f3": "The Engineering Playbook isn't available to this device.",
+  "5363b1908991a567": "Only a playbook administrator can do that.",
+  "e163d0602710a5f6": "That workflow is no longer in the playbook.",
+  "bcc4f8817c8e1893": "The playbook hasn't been synced yet.",
+  "ef2933572a5b1beb": "The playbook changed since you opened this. Review it again.",
+  "c9eb157276ae3fd2": "Workflows still in review can't be run from this device.",
+  "4635eb2c945def6e": "Retired and rejected workflows can't be run.",
+  "61757ae42ced5195": "Some of these values aren't valid.",
+  "00be92a7b325aa97": "The playbook couldn't be synced.",
+  "3dccb20b1b67e616": "The change couldn't be opened as a pull request.",
+  "635d662d30df71c8": "The assessment couldn't start its threads.",
+  "f1f0e4f073f26f32": "No playbook repository is set up.",
+  "d72fc2d792ffec07": "This server can't read playbooks from that host.",
+  "c0d0427aa70a72ba": "The repository or branch wasn't found, or this server's GitHub account can't see it.",
+  "7f02c2bc04a9881b": "GitHub refused this server's credential. Check Settings → Source control.",
+  "6ee664565633d4bf": "GitHub is rate limiting this server. Try again later.",
+  "b1e719fe087d7400": "catalog.json didn't pass validation, so the last good version is kept.",
+  "577a0a6d83c8247b": "The playbook is larger than this server reads.",
+  "5ad89aafa1980c20": "GitHub couldn't be reached.",
+  "87f5c5e516d0058a": "The sync failed.",
   "a4737907fab5726a": "The folder for threads without a project has not reached this device yet. Try again.",
   "6a34c0d17c259cc9": "No project",
   "c4b7304c1507325a": [
@@ -6781,6 +6801,8 @@
   "5d54eef0497c137f": "Use PutmanCode in another app (MCP)",
   "c4a57796810f295b": "Open workflows",
   "cb786d50180baabf": "Open usage",
+  "4c171a8cfb0e7640": "Open Engineering Playbook",
+  "1884c580bf7dd3fe": "Run playbook workflow...",
   "43bf8f748f083289": "Focus Next Workspace Area",
   "b67bb846c01caafa": "Focus Previous Workspace Area",
   "534ca1f3a56c84db": "Open settings",
@@ -13817,6 +13839,526 @@
   "7f5a37821edc1814": "Allowed",
   "86a2917f997a6e61": "Allow",
   "7293917d0331ceb3": "Could not check permissions. We'll try again automatically.",
+  "c5dad0299749d8da": "The assessment didn't start",
+  "1e81e0bff8347e38": "Assessment started",
+  "50c27ffb6b6959fc": "No time limit",
+  "8b063a1aaa4d9386": [["minutes"], " minutes"],
+  "86df38dc79ddadb3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " hour"],
+        "other": [["count"], " hours"]
+      }
+    ]
+  ],
+  "dfcb66fd71d9a8ae": "All selected workflows",
+  "1f5208bf55584ab0": "Add a project on this environment to run an assessment in it.",
+  "f1e1dc74eb233c16": "Plan",
+  "7ebb42fd66cb0069": "Runs side by side, up to the concurrency limit",
+  "13034341577a47a8": "Runs one at a time",
+  "b2e60d5c2c36eb88": "Not in the catalog",
+  "2e78f998decc4338": "Parameters",
+  "503bee9cd53cc73e": "Some workflow files couldn't be read. Close this and try again.",
+  "c9ed6e25d0b10f1d": "These prompts have no placeholders to fill in.",
+  "97149246298e6cce": "Leave blank to keep the placeholder",
+  "c64ab020a8d1c210": "Model",
+  "b24368adedb14af5": "Threads at once",
+  "d953be5210173dc2": "One at a time, because a workflow here can change files.",
+  "abbb9f41b7179e83": "Stop starting threads after",
+  "b371d45499605f5f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "This starts ",
+          ["count"],
+          " agent thread in ",
+          ["project"],
+          ". Nothing else runs without you."
+        ],
+        "other": [
+          "This starts ",
+          ["count"],
+          " agent threads in ",
+          ["project"],
+          ". Nothing else runs without you."
+        ]
+      }
+    ]
+  ],
+  "fda131e6ad423d50": "Start assessment",
+  "be642b0aa27ba881": [
+    "Run ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " as a coordinated assessment"
+  ],
+  "eaaff1af5153773e": "Run the selected workflows as an assessment",
+  "e8a983fdd24e25ef": "Each workflow runs in its own agent thread with the model and permissions you choose here. Review the plan before you start.",
+  "265fd11e71ca46e4": [
+    "Phase ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ": ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "307dd3d1aa264ae7": [
+    "Waits for: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "06eace9d001e1473": [
+    "These workflows can't run from this device:",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "aafd7cfe7e86d89f": [
+    "An assessment runs at most ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    "workflows."
+  ],
+  "2a1e9f6dec3ef929": "Some of these workflows are still in review and their prompts may change. I'll review what they find before acting on it.",
+  "234ac9640167e4dc": "No assessments yet",
+  "779128a92ab755b2": "Start one from a suite's preview, or select several workflows in the library and choose Run as assessment.",
+  "5e148b7c6bb0bb47": "All assessments",
+  "33d9a92dab73546b": "Cancel this assessment?",
+  "f7d043287c8b2275": "Queued workflows won't start. Threads already running keep running until you stop them.",
+  "e578f1de1d96a4d2": "Couldn't cancel the assessment",
+  "ed3b7ba2f762523d": "Couldn't continue",
+  "112c2790e70f8d01": "Couldn't open a new thread in this project.",
+  "23b3da8b1004b184": "Report prompt added",
+  "f5bc03ab936cd80c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          ["count"],
+          " lower-severity finding was left out to keep it small. Read it, choose a model, then send it."
+        ],
+        "other": [
+          ["count"],
+          " lower-severity findings were left out to keep it small. Read it, choose a model, then send it."
+        ]
+      }
+    ]
+  ],
+  "470f663859c9db6d": "Read it, choose a model in the composer, then send it.",
+  "c71f5b24da041b53": "A workflow failed in a phase later phases depend on. Continue to run the next phases anyway, or cancel.",
+  "281e1bbf3ab9c639": "Continue",
+  "6b248f7505ccadc7": "Cancel assessment",
+  "8762d835fbd69e25": "Write consolidated report",
+  "9df234c85ea4dd13": "Runs",
+  "d5c9243afc34cde6": "Nothing in this phase has started yet.",
+  "62a74778dee0f388": "Coverage",
+  "79b0864aa8274031": "Run",
+  "19fdefffbf191155": "Findings",
+  "bbeda6dc03ed8585": "Not read yet",
+  "56dab71ec209dd47": "Findings come from agent replies. They are advisory and need human review; they are not a compliance certification.",
+  "3e51204966ac8f25": "No findings reported yet.",
+  "8058acf5f4c090bc": "Confidence",
+  "e4a8231595b1df3b": "Evidence",
+  "1d65da6af56bfd52": "Impact",
+  "d6902a7440d22acf": "Recommendation",
+  "f9989506ce58ec1e": "Acceptance test",
+  "12e51e9cc4147088": "Create GitHub issue",
+  "344a48b92e2e4567": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " · started",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " ·",
+    " ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    " of ",
+    {
+      "i": 4,
+      "v": "v"
+    },
+    " done,",
+    " ",
+    {
+      "i": 5,
+      "v": "v"
+    },
+    " failed"
+  ],
+  "dcb97e083222c320": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " · revision",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " · started",
+    " ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
+  "57dcdd1e050926f4": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " completed, ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " running,",
+    " ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    " queued, ",
+    {
+      "i": 4,
+      "v": "v"
+    },
+    " failed,",
+    " ",
+    {
+      "i": 5,
+      "v": "v"
+    },
+    " cancelled of ",
+    {
+      "i": 6,
+      "v": "v"
+    }
+  ],
+  "1836e1034b58a00a": [
+    "Stops starting threads at",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "efd8eb6c130ba14b": [
+    "Findings (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "9f8736debcf02ae3": "Draft",
+  "3449a6b17d77a8e4": "In review",
+  "80de0ea33622eaf6": "Approved",
+  "479159344150e72f": "Rejected",
+  "52592a7f95b51a4d": "Retired",
+  "b64f0a10291349fc": "Critical",
+  "b17903c89f785314": "High",
+  "544ba597467bb3f7": "Medium",
+  "f910343b5264a5ea": "Low",
+  "221fbf18ac8d93ba": "Info",
+  "734832abdebbef32": "In composer",
+  "defc206aee2a87c5": "Queued",
+  "bf14c0cb33061d94": "Running",
+  "693d888cc6d02f87": "Completed",
+  "3c986ba3aaf7bdff": "Failed",
+  "ae7ac3cc0db3f8d0": "Cancelled",
+  "2961d7e8f73a1b02": "Thread gone",
+  "751b0a6e54b80ea1": "Running",
+  "170d8d97c680e7fa": "Blocked",
+  "d4900464850baf5d": "Completed",
+  "0ab74cb33ef858b3": "Cancelled",
+  "87ca1fca7ee65143": "Expired",
+  "a5ea344a68474df3": "Waiting for reply",
+  "4ebbf1b67f4be950": "No findings block",
+  "ffdec6974525d8cd": "Findings read",
+  "ba05762f8f234010": "Unreadable",
+  "d99a8ec2ac409985": "Suite",
+  "2d1f4bf493ba7537": "Read-write",
+  "ff0868a92d0577d4": "Insert a playbook workflow",
+  "1165e8fad8e3e91d": "Search workflows",
+  "277b8629d27dcaca": "Insert a playbook workflow",
+  "ae14afd4cf71c1cb": "No workflows match",
+  "c1fe374c641d6b6d": "No runs yet",
+  "8ae8e80b4c5bdf1a": "Workflows you put in a composer or run in an assessment show here.",
+  "9922cd4d981e77ea": "Show older runs",
+  "7ce3e9966b7951a8": "Someone else's run",
+  "b6638458742eb14a": "Hide findings",
+  "4dae7e054f5e2965": "Review findings",
+  "4b3aaebe0e6d35e9": "The run confirmed no findings.",
+  "427cee30cbca2467": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ·",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " · revision",
+    " ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
+  "d0060f87d3c18503": "The issue wasn't created",
+  "2f580b2b23dc2eb9": "GitHub refused it. Check Settings → Source control.",
+  "228f65094f4f6d46": ["Issue ", ["key"], " created"],
+  "303c56497dabaeab": "Open",
+  "d79e21a3812baf2a": "Create a GitHub issue from this finding",
+  "b8280dcc9dac7ca8": "Title",
+  "d713a16db5371d65": "Body",
+  "cf52c8d1ae0fb151": "Create issue",
+  "ff0d702c25cc1789": "This project has no GitHub repository, so there is nowhere to file the issue.",
+  "f564449edb24a817": [
+    "The issue goes to ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", this project's repository. Everyone who can see that repository can read it."
+  ],
+  "54492ee471a5c494": "Remove secrets, credentials, tokens, patient data and other private details before you create the issue. Findings can quote code and configuration.",
+  "212930253524c426": "Engineering Playbook",
+  "637e93921c1780ed": "No environment to read a playbook from",
+  "dd828749d2620216": "Connect to a PutmanCode server that has an Engineering Playbook set up.",
+  "b23bd575ab0b42e2": "The playbook didn't sync",
+  "8f761dd2e82d6d3d": "Syncing…",
+  "368eb73a01ecd1b4": "Sync",
+  "6ada0e57b5e0788f": "This environment is offline",
+  "4a14ff6934f3a4e6": "The playbook is read from the server when you open it. Reconnect to see it.",
+  "65af554c1c43b56e": "The Engineering Playbook isn't available here",
+  "5eee622416233744": "Ask an administrator of this server if you need access.",
+  "e509cd72451ed03f": "No playbook is set up on this server",
+  "567d868ff70fc665": "Choose the private GitHub repository that holds the playbook. The server reads it with its own GitHub credential.",
+  "bf812326c8524c2d": "Ask an administrator of this server to set one up.",
+  "ac7b477afe39ef56": "Open playbook settings",
+  "46310de2e707401d": "The playbook hasn't been synced yet",
+  "7ae5dcb1bf9e578b": "Sync to read the catalog and prompts from the repository.",
+  "ea9332c4741b2afe": "Sync now",
+  "6a30572d07d20cd3": "This environment is offline. What you see may be out of date, and runs can't start.",
+  "d29f85d61ffea733": "Library",
+  "f139efe89618d484": "Favorites",
+  "936afb47b96c05a5": "Recent",
+  "58a3fa17978354fa": "History",
+  "94094db6cb28aa56": "Assessments",
+  "57b66b60c4faac10": "Playbook view",
+  "0d5855b544f1d355": "Whose runs",
+  "78bc05766264f863": "Mine",
+  "508bf6373108bff0": "Everyone's",
+  "bad8bbecdafdfe0a": "Category",
+  "20f25c9cee503e5c": "All categories",
+  "2ae162803828606a": "Status",
+  "d28da66de0307ff9": "Select at least two workflows to run them as an assessment.",
+  "185607ba3c11ca15": "An assessment runs at most 25 workflows.",
+  "ac435da5878a3596": "Nothing used recently",
+  "514f53c7fd27ecb0": "No workflows match",
+  "bcec800dcb487a0e": "Star a workflow in its preview to keep it here.",
+  "d653f9bd3371b911": "Workflows you run show here.",
+  "3fe3a7e10a95aaa9": "Change the search or the filters.",
+  "8a70bc780bb1f227": ["Select ", ["title"], " for an assessment"],
+  "aef270a209e1e903": "Choose a workflow",
+  "b3c38a5a19a2165b": "Its prompt shows here as plain text before anything runs.",
+  "1f234f546c8cb9d5": "All workflows",
+  "d31525d17fda3a65": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "@",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " · synced",
+    " ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
+  "a661a184f0c4f76e": [
+    "The last sync failed:",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " You're seeing the version synced",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "339a7c0c4e81931a": [
+    "Run as assessment (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "94c6045fbdc82a47": "Couldn't update favorites",
+  "af5ee579d8cc3653": "Run coordinator prompt",
+  "844c9b9e856aee8a": "Run coordinated assessment",
+  "fb3024378056563a": "Still in review: you'll be asked to acknowledge that before it runs.",
+  "da679960eae7504d": "Approved: the suite and every workflow in it are approved.",
+  "39d76579c919c10c": "Not approved: a suite counts as approved only when it and every workflow in it are approved.",
+  "d67ed27175277553": "Workflow file",
+  "5992e0f5b8802d50": "Loading the workflow file",
+  "948f9b71c0896d56": [
+    "Replaced by ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
+  "a7502693fe2c434a": "This project has no remote repository.",
+  "9fab133b45263f32": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " on ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "40038ef32bfe0baf": "Propose change",
+  "f574e91662aef3a8": "Reject",
+  "a634db5d393fe427": "Retire",
+  "2eb8b1d32b61242b": "Bump version",
+  "be53fcb88a74fd09": "Edit",
+  "9761a7e659ae0748": "New workflow",
+  "40705af3517df06d": "Edit category",
+  "3e4d642d646baac8": "Propose approving this workflow",
+  "a48849d8d58dcd6c": "Propose rejecting this workflow",
+  "a8fac8b5fc70577a": "Propose retiring this workflow",
+  "3b2fdb0cb5b9a7be": "Propose a new version",
+  "37e56715db0e4b72": "Propose an edit",
+  "ef14996ac36e68fb": "Propose a new workflow",
+  "d1c22905010d1d08": "Propose a category change",
+  "92a1e30bf4f08864": "Keep the version",
+  "b3ce576d21ed4b65": "Patch (x.y.Z)",
+  "cd067f0c7e09a6b7": "Minor (x.Y.0)",
+  "2c610d13ba735def": "Major (X.0.0)",
+  "babcd4b974e6ebd8": "Open pull request",
+  "8347b7c86a34e0d5": "Workflow id",
+  "5064c88e7ea139ca": "Capital letters, digits and hyphens.",
+  "32abef7ae36091b8": "Category id",
+  "8744c0c377607dae": "An existing id renames that category; a new one adds it. Lowercase letters, digits and hyphens.",
+  "d8ef8736b59877c5": "Choose a category",
+  "5f57f3ac58f21b31": "Mode",
+  "1d14adaaa659090e": "Workflow file (Markdown)",
+  "fabe15448f333f84": "Replaced by (optional)",
+  "fc2d20a40319e1ba": "Nothing replaces it",
+  "32f50e2de26da758": "Version",
+  "a13b825c448d3696": "Note for reviewers (required)",
+  "0c5a2ec6779d3f5c": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " v",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    ". The server opens a pull request in the playbook repository with its GitHub credential. Nothing changes until the pull request is reviewed and merged, then synced."
+  ],
+  "fbe6c304e9d7587c": "The server opens a pull request in the playbook repository with its GitHub credential. Nothing changes until the pull request is reviewed and merged, then synced.",
+  "419610e503d961fb": [
+    "Pull request #",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " is open on branch",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    ". Nothing changes until the pull request is reviewed and merged, then synced."
+  ],
+  "39b06762cfdf7f2e": "This device can read the playbook but not run its workflows.",
+  "fc92d0cd52e902bf": "The prompt is in the composer, but the run wasn't added to the playbook history.",
+  "0a54e78b83b6a995": "Playbook prompt added",
+  "f7bb0df07c8a3807": "Loading the workflow",
+  "3ae309aab70a2e88": "Add a project on this environment to run playbook prompts in it.",
+  "cd92730c85967805": "This is the whole prompt from the playbook, as plain text. Read it before you continue.",
+  "d1fffb474ff53bff": "This prompt has no placeholders to fill in.",
+  "e4ecb6bce417c5ac": "Where to put the prompt",
+  "811636e929f5c96f": "Choose the model in the composer's picker. The prompt is not sent until you send it.",
+  "ea3dc778a1738b74": "Back",
+  "6fbdfe3da1010d21": "Next",
+  "b91d8f90092cfd0a": "Put in composer",
+  "5c0e3b54ee81dd51": [
+    "Step ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " of ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    ". The prompt goes into a composer for you to review; nothing is sent until you send it."
+  ],
+  "5274481eb77fb099": [
+    "A new thread in ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "838acdc0222c580f": "This thread's composer",
+  "b779624c3dbeaaf0": "This thread's composer (only for a thread in the same project)",
+  "6f33cbb28f78eaf5": "Some workflows in this suite are still in review. I'll review what they find before acting on it.",
+  "33c09485cbb193f8": "This workflow is still in review and its prompt may change. I'll review what it finds before acting on it.",
+  "8c8e247baa293fea": "This thread already has a draft",
+  "2fbbdc1a91020836": "Replace the draft with the playbook prompt, or add the prompt after what is already there. Replacing removes the draft's text and attachments.",
+  "1819302a801cbfc5": "Append",
+  "80b7841d3d76e4d2": "Replace draft",
   "7bf72c5da65c0021": "Could not update annotation voice input",
   "78c2fb198de6b9b1": "Navigation",
   "7a48cfcf7874524b": "Back",
@@ -15755,7 +16297,6 @@
   "6f95cfff914a50a5": "Open workflow",
   "854a8a8053bd5a62": "Button label",
   "a644c962ebfc2ea5": "GitHub workflow",
-  "aef270a209e1e903": "Choose a workflow",
   "41a1fb6305c303ef": "This branch has no active workflows with a workflow_dispatch trigger.",
   "a99ca075743ad152": "Loading workflows…",
   "4e1cd475af067503": ["Runs on the latest commit of ", ["branch"], " after merge."],
@@ -16770,17 +17311,6 @@
   "182883a609f139c2": "Continue with ChatGPT",
   "6b9b6ebc5d641bc1": "Your ChatGPT plan is connected",
   "89e27e9666029046": "Eligible usage in PutmanCode uses your ChatGPT plan. Manage your shared usage and any credit settings in ChatGPT.",
-  "9fab133b45263f32": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " on ",
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
   "ea336d4c1c44cbc4": "Could not install putmancode",
   "89d87e7a8acf19cb": "Could not remove putmancode",
   "20d292bb69d86d1a": "Could not add putmancode to PATH",
@@ -16813,7 +17343,6 @@
   "77df0370705d2b1a": "InstaBox API key",
   "6e765eac0592f13a": "InstaBox pauses the cloud computer when no agent has used it for this long, and wakes it on the next use. It costs nothing while paused.",
   "e0896d0901d3e11d": "Pause when idle for",
-  "8b063a1aaa4d9386": [["minutes"], " minutes"],
   "c29443cf02d905d6": "Get a key",
   "111a44209dc6e701": "Remove",
   "73076e4b1abe7154": "OpenRouter model",
@@ -17126,7 +17655,6 @@
   "7174ec78d27b54d4": "More actions for this machine",
   "70cf445fcddd0a13": "Unpin",
   "a0264063c718257f": "Pin",
-  "32f50e2de26da758": "Version",
   "7bc4713b617218c1": "server",
   "a6fb12d3c1a0859c": "Retry update",
   "72dea87608e4858d": ["Update to ", ["version"]],
@@ -17999,6 +18527,7 @@
   "51bd15d8252ba5c0": "File Picker: Toggle",
   "cee9ef2f56b8a6fe": "Project Search: Toggle",
   "f5ba039534aba954": "Usage: Toggle",
+  "469383f453a8da72": "Engineering Playbook: Open",
   "29da4b42e31e8c18": "Theme: Select",
   "3c179a2c2a4a2564": "Appearance: Cycle",
   "5e3be85aabbe71d4": "Theme Editor: Toggle",
@@ -18440,6 +18969,72 @@
   "dfabc4c20ab78d41": "No licenses match that search.",
   "a6f0345697704afa": "Loading open-source notices…",
   "b52370a0dcac31a2": "Replay panel animation preview",
+  "be92683f15693ad2": "A library of reviewed prompts kept in a private GitHub repository. The server reads it with its existing GitHub credential, so no token is stored for it here, and prompts never ship in the app. Prompt changes go through reviewed pull requests in that repository.",
+  "cb159e75153764ae": "Connect to an environment to set up its playbook.",
+  "3d54d43a91368bea": "Only an administrator of this server can set up its playbook.",
+  "acfd05caf0bc0975": "The playbook settings weren't saved",
+  "e57099c062168483": "Playbook settings saved",
+  "db13a645a4af8397": "owner/name of the private repository. Leave blank to turn the playbook off.",
+  "7f78aa1e5d70542f": "Use the owner/name form, such as acme/engineering-playbook.",
+  "7a94b9df115fc804": "Host",
+  "eed4c1a963c933e9": "Branch or tag",
+  "86a440274b24a324": "Who can use it",
+  "fcf846dfb315a56f": "Administrators and the devices chosen below",
+  "8bc2ba0e3410cf6c": "Every device that can read threads on this server",
+  "92e8b05d24bf8fe7": "Other devices are told only that no playbook is available, whether or not one is set up.",
+  "5b04550152cff9cd": "This device can't list paired devices.",
+  "4036d3b3468f8bb3": "No other devices are paired with this server.",
+  "5b4dd9ce2c87f73d": "A device that is no longer paired",
+  "0c696acbefe05a34": "Let non-administrators run workflows in review",
+  "a29b3753b3b840b7": "Administrators can always run them after acknowledging they are still in review.",
+  "c147fe1852f908a1": "Catalog warnings",
+  "a832bc23d2bb7b2d": "Recent syncs",
+  "b29990b106c79bc1": ["Updated to ", ["commit"]],
+  "5e23ec9df03ed48a": "No changes",
+  "883cb1fd1467ce6f": "Usage",
+  "d93daf092a4c7251": "No workflow has been run yet.",
+  "41489e7d485c3042": "Last 30 days",
+  "9322350663ff1535": "People",
+  "57d8044d716d2202": "Last used",
+  "7a566e82b723920b": "Never",
+  "dbd37d89213b1863": [
+    "Administrators only ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": "(default)"
+    }
+  ],
+  "9bc555a0b13c8d46": "Never synced.",
+  "00a807af5c243223": [
+    "Last synced",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "390d69e4fbaca459": [
+    "Last synced",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    "at ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " (catalog",
+    " ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    ")"
+  ],
   "1ecf552066a9867c": ["Send ", ["signal"]],
   "7048eb1a797cac72": [
     "Send ",
@@ -18468,7 +19063,6 @@
   "ac497701853768ee": [["provider"], " is turned off."],
   "200ff55eaf23c2f1": [["provider"], " is unavailable."],
   "97c143e17621f8a1": "Default model not saved",
-  "c64ab020a8d1c210": "Model",
   "3ff3dc70aa94787d": "Model for new threads in this project.",
   "d7aedaf2fd73c419": "Default model for new threads, selected automatically. Projects can override it.",
   "da6b32170d640ab8": "Default model for new threads. Projects can override it.",
@@ -18748,7 +19342,6 @@
   "46d65943e4f39c17": ["Enable ", ["provider"]],
   "edf15df3ca3a5494": ["Delete instance ", ["instanceId"]],
   "6b841ed86e53896b": "Driver",
-  "2ae162803828606a": "Status",
   "c2beebce85252a36": "Display name",
   "502e1de56ce98af5": "Instance label",
   "9cd256a649ccf009": "Usage access",
@@ -19005,7 +19598,6 @@
   "f995e720af47adf2": "Search chat backups",
   "d3b610ed7cb9f736": "No chat backups yet. Chats back up after each finished turn.",
   "4364a643179c14c6": "No backups match your search.",
-  "f1e1dc74eb233c16": "Plan",
   "16fa938101ab7dd1": "File changed",
   "921e608e5fef7ef6": "Error",
   "e57c7148fbe70011": "Shown in the sidebar instead of your email, on every device you sign in to.",
@@ -19086,13 +19678,11 @@
   "6a5b61426b28c3d3": ["Allowed ", ["date"]],
   "8cb00af1bf04d89b": ["Denied on ", ["computer"]],
   "90a416bea066cb6d": "Ask again",
-  "8f761dd2e82d6d3d": "Syncing…",
   "60822c6db65d6722": "Offline. Changes sync when you reconnect.",
   "2331bd0dd6afe05f": ["Sync failed: ", ["reason"]],
   "acf5a473bb8f0be2": ["Synced at ", ["time"]],
   "bc8a80b073b7c898": "Synced",
   "83f32e7c7907ddc2": ["Signed in as ", ["email"]],
-  "ea9332c4741b2afe": "Sync now",
   "577440ce895a7cd0": "New recovery key",
   "505a2a9deaa8fa0e": "Sign out",
   "4f1c5a928c603dae": "Sign out everywhere",
@@ -19608,7 +20198,6 @@
   "35acdd5b785b9f56": "Headers",
   "c4a5007af7ea4eb1": "Query",
   "87735bb456317f47": "Body (truncated)",
-  "d713a16db5371d65": "Body",
   "87a8aa2d2ec7fee1": [
     [
       "count",
@@ -22112,6 +22701,7 @@
   "4bfcc5874edbfbc4": "Load balancing",
   "71d313d6073a3f20": "automatic machine environment resources cpu memory capacity preference weight shared projects",
   "27c0cd860622936f": "Pull request sharing",
+  "00cf488a9dac1750": "prompts workflows audits library repository github access sync",
   "f820aa6f07a35735": "Secret providers",
   "59dec694d3e79544": "1password vault credentials api key",
   "1530004d22f67c92": "Add secret provider",
@@ -22214,7 +22804,6 @@
   "8ecce321b138f497": "For 1 hour",
   "ade891d044b9530c": "Until tomorrow",
   "04d2c341dbf608ed": "Workspace navigation",
-  "883cb1fd1467ce6f": "Usage",
   "7737f15cc36390b8": ", needs you",
   "47b0ec14afc8d78e": ", failed",
   "d65c42826207b5ea": ", done",
@@ -23176,7 +23765,6 @@
   "6ab17ee6d574224b": "Filter runs",
   "d3f471b112c784d1": "Filter questions",
   "7a14fd27fb7d2023": "Workflow",
-  "1f234f546c8cb9d5": "All workflows",
   "1678039af0cea7ea": "Kind of question",
   "543a3951db444a35": "All kinds",
   "a38e1ea592180dcf": "Order",
@@ -23185,7 +23773,6 @@
   "3c5913885f50099a": "No run matches the filter.",
   "faddd2cd3785f761": "Nothing waits on you.",
   "42db5ac20ca78625": "No question matches the filter.",
-  "9df234c85ea4dd13": "Runs",
   "cf89c8609f7d9be1": "Questions",
   "ddb4eff81475fcdd": "Closed elsewhere",
   "53df0600313b6fc3": [

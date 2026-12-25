@@ -173,6 +173,10 @@ vi.mock("../state/filesystem", async (original) => ({
   ...(await original<typeof import("../state/filesystem")>()),
   useFilesystemReadAccess: () => ({ canReadFiles: true, isPending: false, error: null }),
 }));
+vi.mock("../state/playbook", async (original) => ({
+  ...(await original<typeof import("../state/playbook")>()),
+  usePlaybookLibrary: () => ({ data: null }),
+}));
 vi.mock("../state/query", async (original) => ({
   ...(await original<typeof import("../state/query")>()),
   useEnvironmentQuery: (atom: unknown) => {

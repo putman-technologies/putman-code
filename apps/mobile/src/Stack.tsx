@@ -147,6 +147,10 @@ import { UsageLimitAccountScreen } from "./features/usage/UsageLimitsPooled";
 import { ServerStatusScreen } from "./features/workspace-pages/ServerStatusScreen";
 import { BrainRouteScreen } from "./features/workspace-pages/BrainRouteScreen";
 import { LydRouteScreen } from "./features/workspace-pages/LydRouteScreen";
+import { PlaybookAssessmentRouteScreen } from "./features/playbook/PlaybookAssessmentRouteScreen";
+import { PlaybookRouteScreen } from "./features/playbook/PlaybookRouteScreen";
+import { PlaybookRunRouteScreen } from "./features/playbook/PlaybookRunRouteScreen";
+import { PlaybookWorkflowRouteScreen } from "./features/playbook/PlaybookWorkflowRouteScreen";
 import { LinearBoardRouteScreen } from "./features/workspace-pages/LinearBoard";
 import { UsageRouteScreen } from "./features/usage/UsageRouteScreen";
 import { WorkflowRunRouteScreen } from "./features/workflows/WorkflowRunRouteScreen";
@@ -219,6 +223,10 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   SettingsServerStatus: msg("Server Status"),
   SettingsSecondBrain: msg("Second Brain"),
   SettingsLyd: msg("Lyd"),
+  SettingsPlaybook: msg("Engineering Playbook"),
+  SettingsPlaybookWorkflow: msg({ context: "playbook page title" })`Workflow`,
+  SettingsPlaybookRun: msg("Playbook run"),
+  SettingsPlaybookAssessment: msg({ context: "playbook page title" })`Assessment`,
   SettingsLinearBoard: msg("Tasks"),
   SettingsUsage: msg("Usage"),
   ComponentCatalog: msg("UI components"),
@@ -460,6 +468,26 @@ const SETTINGS_SCREENS = {
   SettingsLyd: createNativeStackScreen({
     screen: LydRouteScreen,
     linking: "settings/lyd",
+    options: settingsPage(),
+  }),
+  SettingsPlaybook: createNativeStackScreen({
+    screen: PlaybookRouteScreen,
+    linking: "settings/playbook",
+    options: settingsPage(),
+  }),
+  SettingsPlaybookWorkflow: createNativeStackScreen({
+    screen: PlaybookWorkflowRouteScreen,
+    linking: "settings/playbook/:environmentId/workflows/:workflowId",
+    options: settingsPage(),
+  }),
+  SettingsPlaybookRun: createNativeStackScreen({
+    screen: PlaybookRunRouteScreen,
+    linking: "settings/playbook/:environmentId/runs/:executionId",
+    options: settingsPage(),
+  }),
+  SettingsPlaybookAssessment: createNativeStackScreen({
+    screen: PlaybookAssessmentRouteScreen,
+    linking: "settings/playbook/:environmentId/assessments/:assessmentId",
     options: settingsPage(),
   }),
   SettingsLinearBoard: createNativeStackScreen({

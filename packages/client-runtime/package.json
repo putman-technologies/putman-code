@@ -450,6 +450,10 @@
       "types": "./src/state/secondBrain.ts",
       "default": "./src/state/secondBrain.ts"
     },
+    "./state/playbook": {
+      "types": "./src/state/playbook.ts",
+      "default": "./src/state/playbook.ts"
+    },
     "./state/unstarted-thread-model": {
       "types": "./src/state/unstartedThreadModel.ts",
       "default": "./src/state/unstartedThreadModel.ts"

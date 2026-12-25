@@ -3484,6 +3484,26 @@
   "87bf9917a9349f91": [["hours"], " h ", ["minutes"], " min"],
   "16fdda75ed209332": "Miljön har ingen session.",
   "73697a9ce78c8797": "Källmiljön är inte ansluten.",
+  "4c0224ef16aba7f3": "Engineering Playbook är inte tillgänglig för den här enheten.",
+  "5363b1908991a567": "Bara en administratör för playbooken kan göra det.",
+  "e163d0602710a5f6": "Det arbetsflödet finns inte längre i playbooken.",
+  "bcc4f8817c8e1893": "Playbooken har inte synkats än.",
+  "ef2933572a5b1beb": "Playbooken har ändrats sedan du öppnade det här. Granska det igen.",
+  "c9eb157276ae3fd2": "Arbetsflöden som fortfarande granskas kan inte köras från den här enheten.",
+  "4635eb2c945def6e": "Utfasade och avvisade arbetsflöden kan inte köras.",
+  "61757ae42ced5195": "Några av de här värdena är ogiltiga.",
+  "00be92a7b325aa97": "Playbooken kunde inte synkas.",
+  "3dccb20b1b67e616": "Ändringen kunde inte öppnas som en pull request.",
+  "635d662d30df71c8": "Bedömningen kunde inte starta sina trådar.",
+  "f1f0e4f073f26f32": "Inget repo för playbooken har konfigurerats.",
+  "d72fc2d792ffec07": "Den här servern kan inte läsa playbooks från den värden.",
+  "c0d0427aa70a72ba": "Repot eller grenen hittades inte, eller så kan den här serverns GitHub-konto inte se det.",
+  "7f02c2bc04a9881b": "GitHub nekade den här serverns autentiseringsuppgift. Kontrollera Inställningar → Versionshantering.",
+  "6ee664565633d4bf": "GitHub begränsar hastigheten för den här servern. Försök igen senare.",
+  "b1e719fe087d7400": "catalog.json klarade inte valideringen, så den senaste fungerande versionen behålls.",
+  "577a0a6d83c8247b": "Playbooken är större än vad den här servern läser in.",
+  "5ad89aafa1980c20": "GitHub kunde inte nås.",
+  "87f5c5e516d0058a": "Synkningen misslyckades.",
   "a4737907fab5726a": "Mappen för trådar utan projekt har inte nått den här enheten än. Försök igen.",
   "6a34c0d17c259cc9": "Inget projekt",
   "c4b7304c1507325a": [
@@ -6848,6 +6868,8 @@
   "5d54eef0497c137f": "Använd PutmanCode i en annan app (MCP)",
   "c4a57796810f295b": "Öppna arbetsflöden",
   "cb786d50180baabf": "Öppna användning",
+  "4c171a8cfb0e7640": "Öppna Engineering Playbook",
+  "1884c580bf7dd3fe": "Kör arbetsflöde från playbooken...",
   "43bf8f748f083289": "Fokusera nästa område i arbetsytan",
   "b67bb846c01caafa": "Fokusera föregående område i arbetsytan",
   "534ca1f3a56c84db": "Öppna inställningar",
@@ -13959,6 +13981,512 @@
   "7f5a37821edc1814": "Tillåten",
   "86a2917f997a6e61": "Tillåt",
   "7293917d0331ceb3": "Kunde inte kontrollera behörigheter. Vi försöker igen automatiskt.",
+  "c5dad0299749d8da": "Bedömningen startade inte",
+  "1e81e0bff8347e38": "Bedömningen startade",
+  "50c27ffb6b6959fc": "Ingen tidsgräns",
+  "8b063a1aaa4d9386": [["minutes"], " minuter"],
+  "86df38dc79ddadb3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " timme"],
+        "other": [["count"], " timmar"]
+      }
+    ]
+  ],
+  "dfcb66fd71d9a8ae": "Alla valda arbetsflöden",
+  "1f5208bf55584ab0": "Lägg till ett projekt i den här miljön för att köra en bedömning i det.",
+  "f1e1dc74eb233c16": "Abonnemang",
+  "7ebb42fd66cb0069": "Körs parallellt, upp till gränsen för samtidighet",
+  "13034341577a47a8": "Körs en i taget",
+  "b2e60d5c2c36eb88": "Inte i katalogen",
+  "2e78f998decc4338": "Parametrar",
+  "503bee9cd53cc73e": "Vissa arbetsflödesfiler kunde inte läsas. Stäng det här och försök igen.",
+  "c9ed6e25d0b10f1d": "De här promptarna har inga platshållare att fylla i.",
+  "97149246298e6cce": "Lämna tomt för att behålla platshållaren",
+  "c64ab020a8d1c210": "Modell",
+  "b24368adedb14af5": "Trådar samtidigt",
+  "d953be5210173dc2": "En i taget, eftersom ett arbetsflöde här kan ändra filer.",
+  "abbb9f41b7179e83": "Sluta starta trådar efter",
+  "b371d45499605f5f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Det här startar ",
+          ["count"],
+          " agenttråd i ",
+          ["project"],
+          ". Inget annat körs utan dig."
+        ],
+        "other": [
+          "Det här startar ",
+          ["count"],
+          " agenttrådar i ",
+          ["project"],
+          ". Inget annat körs utan dig."
+        ]
+      }
+    ]
+  ],
+  "fda131e6ad423d50": "Starta bedömning",
+  "be642b0aa27ba881": [
+    "Kör ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " som en samordnad bedömning"
+  ],
+  "eaaff1af5153773e": "Kör de valda arbetsflödena som en bedömning",
+  "e8a983fdd24e25ef": "Varje arbetsflöde körs i en egen agenttråd med den modell och de behörigheter du väljer här. Granska planen innan du startar.",
+  "265fd11e71ca46e4": [
+    "Fas ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ": ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "307dd3d1aa264ae7": [
+    "Väntar på: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "06eace9d001e1473": [
+    "De här arbetsflödena kan inte köras från den här enheten:",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "aafd7cfe7e86d89f": [
+    "En bedömning kör högst ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " arbetsflöden."
+  ],
+  "2a1e9f6dec3ef929": "Några av de här arbetsflödena granskas fortfarande och deras promptar kan ändras. Jag granskar deras resultat innan jag agerar på dem.",
+  "234ac9640167e4dc": "Inga bedömningar än",
+  "779128a92ab755b2": "Starta en från en svits förhandsvisning, eller välj flera arbetsflöden i biblioteket och välj Kör som bedömning.",
+  "5e148b7c6bb0bb47": "Alla bedömningar",
+  "33d9a92dab73546b": "Avbryta den här bedömningen?",
+  "f7d043287c8b2275": "Arbetsflöden i kö startar inte. Trådar som redan körs fortsätter tills du stoppar dem.",
+  "e578f1de1d96a4d2": "Kunde inte avbryta bedömningen",
+  "ed3b7ba2f762523d": "Kunde inte fortsätta",
+  "112c2790e70f8d01": "Kunde inte öppna en ny tråd i det här projektet.",
+  "23b3da8b1004b184": "Rapportprompt tillagd",
+  "f5bc03ab936cd80c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          ["count"],
+          " fynd med lägre allvarlighetsgrad utelämnades för att hålla prompten kort. Läs den, välj en modell och skicka den sedan."
+        ],
+        "other": [
+          ["count"],
+          " fynd med lägre allvarlighetsgrad utelämnades för att hålla prompten kort. Läs den, välj en modell och skicka den sedan."
+        ]
+      }
+    ]
+  ],
+  "470f663859c9db6d": "Läs den, välj en modell i inmatningsfältet och skicka den sedan.",
+  "c71f5b24da041b53": "Ett arbetsflöde misslyckades i en fas som senare faser är beroende av. Fortsätt för att köra nästa faser ändå, eller avbryt.",
+  "281e1bbf3ab9c639": "Fortsätt",
+  "6b248f7505ccadc7": "Avbryt bedömning",
+  "8762d835fbd69e25": "Skriv sammanställd rapport",
+  "9df234c85ea4dd13": "Körningar",
+  "d5c9243afc34cde6": "Inget i den här fasen har startat än.",
+  "62a74778dee0f388": "Täckning",
+  "79b0864aa8274031": "Körning",
+  "19fdefffbf191155": "Fynd",
+  "bbeda6dc03ed8585": "Inte läst än",
+  "56dab71ec209dd47": "Fynd kommer från agentens svar. De är rådgivande och behöver granskas av en människa; de är ingen certifiering av regelefterlevnad.",
+  "3e51204966ac8f25": "Inga fynd rapporterade än.",
+  "8058acf5f4c090bc": "Tillförlitlighet",
+  "e4a8231595b1df3b": "Belägg",
+  "1d65da6af56bfd52": "Påverkan",
+  "d6902a7440d22acf": "Rekommendation",
+  "f9989506ce58ec1e": "Acceptanstest",
+  "12e51e9cc4147088": "Skapa GitHub-ärende",
+  "344a48b92e2e4567": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " · startad ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " · ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    " av ",
+    {
+      "i": 4,
+      "v": "v"
+    },
+    " klara, ",
+    {
+      "i": 5,
+      "v": "v"
+    },
+    " misslyckade"
+  ],
+  "dcb97e083222c320": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " · revision ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " · startad ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
+  "57dcdd1e050926f4": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " slutförda, ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " pågående, ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    " i kö, ",
+    {
+      "i": 4,
+      "v": "v"
+    },
+    " misslyckade, ",
+    {
+      "i": 5,
+      "v": "v"
+    },
+    " avbrutna av ",
+    {
+      "i": 6,
+      "v": "v"
+    }
+  ],
+  "1836e1034b58a00a": [
+    "Startar inga fler trådar från ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "efd8eb6c130ba14b": [
+    "Fynd (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "9f8736debcf02ae3": "Utkast",
+  "3449a6b17d77a8e4": "Under granskning",
+  "80de0ea33622eaf6": "Godkänd",
+  "479159344150e72f": "Avvisad",
+  "52592a7f95b51a4d": "Utfasad",
+  "b64f0a10291349fc": "Kritisk",
+  "b17903c89f785314": "Hög",
+  "544ba597467bb3f7": "Medel",
+  "f910343b5264a5ea": "Låg",
+  "221fbf18ac8d93ba": "Info",
+  "734832abdebbef32": "I inmatningsfältet",
+  "defc206aee2a87c5": "I kö",
+  "bf14c0cb33061d94": "Körs",
+  "693d888cc6d02f87": "Slutförd",
+  "3c986ba3aaf7bdff": "Misslyckad",
+  "ae7ac3cc0db3f8d0": "Avbruten",
+  "2961d7e8f73a1b02": "Tråden borttagen",
+  "751b0a6e54b80ea1": "Körs",
+  "170d8d97c680e7fa": "Blockerad",
+  "d4900464850baf5d": "Slutförd",
+  "0ab74cb33ef858b3": "Avbruten",
+  "87ca1fca7ee65143": "Utgången",
+  "a5ea344a68474df3": "Väntar på svar",
+  "4ebbf1b67f4be950": "Inget fyndblock",
+  "ffdec6974525d8cd": "Fynd lästa",
+  "ba05762f8f234010": "Oläsbar",
+  "d99a8ec2ac409985": "Svit",
+  "2d1f4bf493ba7537": "Läsa och skriva",
+  "ff0868a92d0577d4": "Infoga ett arbetsflöde från playbooken",
+  "1165e8fad8e3e91d": "Sök arbetsflöden",
+  "277b8629d27dcaca": "Infoga ett arbetsflöde från playbooken",
+  "ae14afd4cf71c1cb": "Inga arbetsflöden matchar",
+  "c1fe374c641d6b6d": "Inga körningar än",
+  "8ae8e80b4c5bdf1a": "Arbetsflöden som du lägger i ett inmatningsfält eller kör i en bedömning visas här.",
+  "9922cd4d981e77ea": "Visa äldre körningar",
+  "7ce3e9966b7951a8": "Någon annans körning",
+  "b6638458742eb14a": "Dölj fynd",
+  "4dae7e054f5e2965": "Granska fynd",
+  "4b3aaebe0e6d35e9": "Körningen bekräftade inga fynd.",
+  "427cee30cbca2467": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " · ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " · revision ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
+  "d0060f87d3c18503": "Ärendet skapades inte",
+  "2f580b2b23dc2eb9": "GitHub nekade det. Kontrollera Inställningar → Versionshantering.",
+  "228f65094f4f6d46": ["Ärendet ", ["key"], " skapades"],
+  "303c56497dabaeab": "Öppna",
+  "d79e21a3812baf2a": "Skapa ett GitHub-ärende från det här fyndet",
+  "b8280dcc9dac7ca8": "Titel",
+  "d713a16db5371d65": "Brödtext",
+  "cf52c8d1ae0fb151": "Skapa ärende",
+  "ff0d702c25cc1789": "Det här projektet har inget GitHub-repo, så det finns ingenstans att skapa ärendet.",
+  "f564449edb24a817": [
+    "Ärendet hamnar i ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", det här projektets repo. Alla som kan se det repot kan läsa det."
+  ],
+  "54492ee471a5c494": "Ta bort hemligheter, autentiseringsuppgifter, tokens, patientdata och andra privata uppgifter innan du skapar ärendet. Fynd kan citera kod och konfiguration.",
+  "212930253524c426": "Engineering Playbook",
+  "637e93921c1780ed": "Ingen miljö att läsa en playbook från",
+  "dd828749d2620216": "Anslut till en PutmanCode-server där en Engineering Playbook har konfigurerats.",
+  "b23bd575ab0b42e2": "Playbooken synkades inte",
+  "8f761dd2e82d6d3d": "Synkroniserar…",
+  "368eb73a01ecd1b4": "Synka",
+  "6ada0e57b5e0788f": "Den här miljön är offline",
+  "4a14ff6934f3a4e6": "Playbooken läses från servern när du öppnar den. Återanslut för att se den.",
+  "65af554c1c43b56e": "Engineering Playbook är inte tillgänglig här",
+  "5eee622416233744": "Be en administratör för den här servern om du behöver åtkomst.",
+  "e509cd72451ed03f": "Ingen playbook är konfigurerad på den här servern",
+  "567d868ff70fc665": "Välj det privata GitHub-repo som innehåller playbooken. Servern läser det med sin egen GitHub-autentiseringsuppgift.",
+  "bf812326c8524c2d": "Be en administratör för den här servern att konfigurera en.",
+  "ac7b477afe39ef56": "Öppna inställningar för playbooken",
+  "46310de2e707401d": "Playbooken har inte synkats än",
+  "7ae5dcb1bf9e578b": "Synka för att läsa katalogen och promptarna från repot.",
+  "ea9332c4741b2afe": "Synkronisera nu",
+  "6a30572d07d20cd3": "Den här miljön är offline. Det du ser kan vara inaktuellt, och körningar kan inte starta.",
+  "d29f85d61ffea733": "Bibliotek",
+  "f139efe89618d484": "Favoriter",
+  "936afb47b96c05a5": "Senaste",
+  "58a3fa17978354fa": "Historik",
+  "94094db6cb28aa56": "Bedömningar",
+  "57b66b60c4faac10": "Playbook-vy",
+  "0d5855b544f1d355": "Vems körningar",
+  "78bc05766264f863": "Mina",
+  "508bf6373108bff0": "Allas",
+  "bad8bbecdafdfe0a": "Kategori",
+  "20f25c9cee503e5c": "Alla kategorier",
+  "2ae162803828606a": "Status",
+  "d28da66de0307ff9": "Välj minst två arbetsflöden för att köra dem som en bedömning.",
+  "185607ba3c11ca15": "En bedömning kör högst 25 arbetsflöden.",
+  "ac435da5878a3596": "Inget har använts nyligen",
+  "514f53c7fd27ecb0": "Inga arbetsflöden matchar",
+  "bcec800dcb487a0e": "Stjärnmärk ett arbetsflöde i dess förhandsvisning för att behålla det här.",
+  "d653f9bd3371b911": "Arbetsflöden som du kör visas här.",
+  "3fe3a7e10a95aaa9": "Ändra sökningen eller filtren.",
+  "8a70bc780bb1f227": ["Välj ", ["title"], " för en bedömning"],
+  "aef270a209e1e903": "Välj ett arbetsflöde",
+  "b3c38a5a19a2165b": "Dess prompt visas här som klartext innan något körs.",
+  "1f234f546c8cb9d5": "Alla arbetsflöden",
+  "d31525d17fda3a65": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "@",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " · synkad ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
+  "a661a184f0c4f76e": [
+    "Den senaste synkningen misslyckades:",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " Du ser versionen som synkades ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "339a7c0c4e81931a": [
+    "Kör som bedömning (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "94c6045fbdc82a47": "Kunde inte uppdatera favoriter",
+  "af5ee579d8cc3653": "Kör koordinatorprompt",
+  "844c9b9e856aee8a": "Kör samordnad bedömning",
+  "fb3024378056563a": "Granskas fortfarande: du får bekräfta det innan det körs.",
+  "da679960eae7504d": "Godkänd: sviten och alla arbetsflöden i den är godkända.",
+  "39d76579c919c10c": "Inte godkänd: en svit räknas som godkänd först när den och alla arbetsflöden i den är godkända.",
+  "d67ed27175277553": "Arbetsflödesfil",
+  "5992e0f5b8802d50": "Läser in arbetsflödesfilen",
+  "948f9b71c0896d56": [
+    "Ersatt av ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
+  "a7502693fe2c434a": "Det här projektet har inget fjärr-repo.",
+  "9fab133b45263f32": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " på ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "40038ef32bfe0baf": "Föreslå ändring",
+  "f574e91662aef3a8": "Avvisa",
+  "a634db5d393fe427": "Fasa ut",
+  "2eb8b1d32b61242b": "Höj version",
+  "be53fcb88a74fd09": "Redigera",
+  "9761a7e659ae0748": "Nytt arbetsflöde",
+  "40705af3517df06d": "Redigera kategori",
+  "3e4d642d646baac8": "Föreslå att det här arbetsflödet godkänns",
+  "a48849d8d58dcd6c": "Föreslå att det här arbetsflödet avvisas",
+  "a8fac8b5fc70577a": "Föreslå att det här arbetsflödet fasas ut",
+  "3b2fdb0cb5b9a7be": "Föreslå en ny version",
+  "37e56715db0e4b72": "Föreslå en redigering",
+  "ef14996ac36e68fb": "Föreslå ett nytt arbetsflöde",
+  "d1c22905010d1d08": "Föreslå en kategoriändring",
+  "92a1e30bf4f08864": "Behåll versionen",
+  "b3ce576d21ed4b65": "Patch (x.y.Z)",
+  "cd067f0c7e09a6b7": "Minor (x.Y.0)",
+  "2c610d13ba735def": "Major (X.0.0)",
+  "babcd4b974e6ebd8": "Öppna pull request",
+  "8347b7c86a34e0d5": "Arbetsflödes-id",
+  "5064c88e7ea139ca": "Versaler, siffror och bindestreck.",
+  "32abef7ae36091b8": "Kategori-id",
+  "8744c0c377607dae": "Ett befintligt id byter namn på den kategorin; ett nytt lägger till den. Gemener, siffror och bindestreck.",
+  "d8ef8736b59877c5": "Välj en kategori",
+  "5f57f3ac58f21b31": "Läge",
+  "1d14adaaa659090e": "Arbetsflödesfil (Markdown)",
+  "fabe15448f333f84": "Ersatt av (valfritt)",
+  "fc2d20a40319e1ba": "Ersätts inte av något",
+  "32f50e2de26da758": "Version",
+  "a13b825c448d3696": "Kommentar till granskare (obligatoriskt)",
+  "0c5a2ec6779d3f5c": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " v",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    ". Servern öppnar en pull request i playbookens repo med sin GitHub-autentiseringsuppgift. Inget ändras förrän pull requesten har granskats och mergats och sedan synkats."
+  ],
+  "fbe6c304e9d7587c": "Servern öppnar en pull request i playbookens repo med sin GitHub-autentiseringsuppgift. Inget ändras förrän pull requesten har granskats och mergats och sedan synkats.",
+  "419610e503d961fb": [
+    "Pull request #",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " är öppen på grenen ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    ". Inget ändras förrän pull requesten har granskats och mergats och sedan synkats."
+  ],
+  "39b06762cfdf7f2e": "Den här enheten kan läsa playbooken men inte köra dess arbetsflöden.",
+  "fc92d0cd52e902bf": "Prompten finns i inmatningsfältet, men körningen lades inte till i playbookens historik.",
+  "0a54e78b83b6a995": "Prompt från playbooken tillagd",
+  "f7bb0df07c8a3807": "Läser in arbetsflödet",
+  "3ae309aab70a2e88": "Lägg till ett projekt i den här miljön för att köra promptar från playbooken i det.",
+  "cd92730c85967805": "Det här är hela prompten från playbooken, som klartext. Läs den innan du fortsätter.",
+  "d1fffb474ff53bff": "Den här prompten har inga platshållare att fylla i.",
+  "e4ecb6bce417c5ac": "Var prompten ska placeras",
+  "811636e929f5c96f": "Välj modell i inmatningsfältets väljare. Prompten skickas inte förrän du skickar den.",
+  "ea3dc778a1738b74": "Tillbaka",
+  "6fbdfe3da1010d21": "Nästa",
+  "b91d8f90092cfd0a": "Lägg i inmatningsfältet",
+  "5c0e3b54ee81dd51": [
+    "Steg ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " av ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    ". Prompten hamnar i ett inmatningsfält så att du kan granska den; inget skickas förrän du skickar den."
+  ],
+  "5274481eb77fb099": [
+    "En ny tråd i ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "838acdc0222c580f": "Den här trådens inmatningsfält",
+  "b779624c3dbeaaf0": "Den här trådens inmatningsfält (bara för en tråd i samma projekt)",
+  "6f33cbb28f78eaf5": "Några arbetsflöden i den här sviten granskas fortfarande. Jag granskar deras resultat innan jag agerar på dem.",
+  "33c09485cbb193f8": "Det här arbetsflödet granskas fortfarande och dess prompt kan ändras. Jag granskar dess resultat innan jag agerar på dem.",
+  "8c8e247baa293fea": "Den här tråden har redan ett utkast",
+  "2fbbdc1a91020836": "Ersätt utkastet med prompten från playbooken, eller lägg till prompten efter det som redan finns där. Om du ersätter tas utkastets text och bilagor bort.",
+  "1819302a801cbfc5": "Lägg till",
+  "80b7841d3d76e4d2": "Ersätt utkast",
   "7bf72c5da65c0021": "Kunde inte uppdatera röstinmatning för anteckningar",
   "78c2fb198de6b9b1": "Navigering",
   "7a48cfcf7874524b": "Bakåt",
@@ -15875,7 +16403,6 @@
   "6f95cfff914a50a5": "Öppna arbetsflöde",
   "854a8a8053bd5a62": "Knapptext",
   "a644c962ebfc2ea5": "GitHub-arbetsflöde",
-  "aef270a209e1e903": "Välj ett arbetsflöde",
   "41a1fb6305c303ef": "Grenen har inga aktiva arbetsflöden med utlösaren workflow_dispatch.",
   "a99ca075743ad152": "Läser in arbetsflöden…",
   "4e1cd475af067503": ["Körs på senaste commit på ", ["branch"], " efter sammanslagning."],
@@ -16880,17 +17407,6 @@
   "182883a609f139c2": "Fortsätt med ChatGPT",
   "6b9b6ebc5d641bc1": "Ditt ChatGPT-abonnemang är anslutet",
   "89e27e9666029046": "Kvalificerad användning i PutmanCode använder ditt ChatGPT-abonnemang. Hantera din delade användning och eventuella kreditinställningar i ChatGPT.",
-  "9fab133b45263f32": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " på ",
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
   "ea336d4c1c44cbc4": "Kunde inte installera putmancode",
   "89d87e7a8acf19cb": "Kunde inte ta bort putmancode",
   "20d292bb69d86d1a": "Kunde inte lägga till putmancode i PATH",
@@ -16923,7 +17439,6 @@
   "77df0370705d2b1a": "API-nyckel för InstaBox",
   "6e765eac0592f13a": "InstaBox pausar molndatorn när ingen agent har använt den så länge och väcker den vid nästa användning. Den kostar inget medan den är pausad.",
   "e0896d0901d3e11d": "Pausa efter inaktivitet i",
-  "8b063a1aaa4d9386": [["minutes"], " minuter"],
   "c29443cf02d905d6": "Skaffa en nyckel",
   "111a44209dc6e701": "Ta bort",
   "73076e4b1abe7154": "OpenRouter-modell",
@@ -17237,7 +17752,6 @@
   "7174ec78d27b54d4": "Fler åtgärder för den här datorn",
   "70cf445fcddd0a13": "Lossa",
   "a0264063c718257f": "Fäst",
-  "32f50e2de26da758": "Version",
   "7bc4713b617218c1": "server",
   "a6fb12d3c1a0859c": "Försök uppdatera igen",
   "72dea87608e4858d": ["Uppdatera till ", ["version"]],
@@ -18105,6 +18619,7 @@
   "51bd15d8252ba5c0": "Filväljare: växla",
   "cee9ef2f56b8a6fe": "Projektsökning: växla",
   "f5ba039534aba954": "Användning: Visa eller dölj",
+  "469383f453a8da72": "Engineering Playbook: Öppna",
   "29da4b42e31e8c18": "Tema: välj",
   "3c179a2c2a4a2564": "Utseende: växla mellan",
   "5e3be85aabbe71d4": "Temaredigerare: växla",
@@ -18546,6 +19061,72 @@
   "dfabc4c20ab78d41": "Inga licenser matchar sökningen.",
   "a6f0345697704afa": "Läser in meddelanden om öppen källkod…",
   "b52370a0dcac31a2": "Spela upp förhandsvisningen av panelanimeringen igen",
+  "be92683f15693ad2": "Ett bibliotek med granskade promptar som finns i ett privat GitHub-repo. Servern läser det med sin befintliga GitHub-autentiseringsuppgift, så ingen token lagras för det här, och promptar levereras aldrig i appen. Ändringar av promptar går via granskade pull requests i det repot.",
+  "cb159e75153764ae": "Anslut till en miljö för att konfigurera dess playbook.",
+  "3d54d43a91368bea": "Bara en administratör för den här servern kan konfigurera dess playbook.",
+  "acfd05caf0bc0975": "Inställningarna för playbooken sparades inte",
+  "e57099c062168483": "Inställningarna för playbooken sparades",
+  "db13a645a4af8397": "owner/name för det privata repot. Lämna tomt för att stänga av playbooken.",
+  "7f78aa1e5d70542f": "Använd formatet owner/name, till exempel acme/engineering-playbook.",
+  "7a94b9df115fc804": "Värd",
+  "eed4c1a963c933e9": "Gren eller tagg",
+  "86a440274b24a324": "Vem som kan använda den",
+  "fcf846dfb315a56f": "Administratörer och enheterna som väljs nedan",
+  "8bc2ba0e3410cf6c": "Alla enheter som kan läsa trådar på den här servern",
+  "92e8b05d24bf8fe7": "Andra enheter får bara veta att ingen playbook är tillgänglig, oavsett om en är konfigurerad eller inte.",
+  "5b04550152cff9cd": "Den här enheten kan inte lista parkopplade enheter.",
+  "4036d3b3468f8bb3": "Inga andra enheter är parkopplade med den här servern.",
+  "5b4dd9ce2c87f73d": "En enhet som inte längre är parkopplad",
+  "0c696acbefe05a34": "Låt andra än administratörer köra arbetsflöden under granskning",
+  "a29b3753b3b840b7": "Administratörer kan alltid köra dem efter att ha bekräftat att de fortfarande granskas.",
+  "c147fe1852f908a1": "Katalogvarningar",
+  "a832bc23d2bb7b2d": "Senaste synkningar",
+  "b29990b106c79bc1": ["Uppdaterad till ", ["commit"]],
+  "5e23ec9df03ed48a": "Inga ändringar",
+  "883cb1fd1467ce6f": "Användning",
+  "d93daf092a4c7251": "Inget arbetsflöde har körts än.",
+  "41489e7d485c3042": "Senaste 30 dagarna",
+  "9322350663ff1535": "Personer",
+  "57d8044d716d2202": "Senast använd",
+  "7a566e82b723920b": "Aldrig",
+  "dbd37d89213b1863": [
+    "Endast administratörer ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": "(standard)"
+    }
+  ],
+  "9bc555a0b13c8d46": "Aldrig synkad.",
+  "00a807af5c243223": [
+    "Senast synkad",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "390d69e4fbaca459": [
+    "Senast synkad",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    "på ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " (katalog",
+    " ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    ")"
+  ],
   "1ecf552066a9867c": ["Skicka ", ["signal"]],
   "7048eb1a797cac72": [
     "Skicka ",
@@ -18574,7 +19155,6 @@
   "ac497701853768ee": [["provider"], " är avstängd."],
   "200ff55eaf23c2f1": [["provider"], " är inte tillgänglig."],
   "97c143e17621f8a1": "Standardmodellen sparades inte",
-  "c64ab020a8d1c210": "Modell",
   "3ff3dc70aa94787d": "Modell för nya trådar i det här projektet.",
   "d7aedaf2fd73c419": "Standardmodell för nya trådar, vald automatiskt. Projekt kan åsidosätta den.",
   "da6b32170d640ab8": "Standardmodell för nya trådar. Projekt kan åsidosätta den.",
@@ -18859,7 +19439,6 @@
   "46d65943e4f39c17": ["Aktivera ", ["provider"]],
   "edf15df3ca3a5494": ["Ta bort instansen ", ["instanceId"]],
   "6b841ed86e53896b": "Drivrutin",
-  "2ae162803828606a": "Status",
   "c2beebce85252a36": "Visningsnamn",
   "502e1de56ce98af5": "Instansetikett",
   "9cd256a649ccf009": "Användningsåtkomst",
@@ -19117,7 +19696,6 @@
   "f995e720af47adf2": "Sök i chattsäkerhetskopior",
   "d3b610ed7cb9f736": "Inga chattsäkerhetskopior ännu. Chattar säkerhetskopieras efter varje avslutad tur.",
   "4364a643179c14c6": "Inga säkerhetskopior matchar din sökning.",
-  "f1e1dc74eb233c16": "Abonnemang",
   "16fa938101ab7dd1": "Ändrad fil",
   "921e608e5fef7ef6": "Fel",
   "e57c7148fbe70011": "Visas i sidofältet i stället för din e-post, på alla enheter där du loggar in.",
@@ -19198,13 +19776,11 @@
   "6a5b61426b28c3d3": ["Tillät ", ["date"]],
   "8cb00af1bf04d89b": ["Nekad på ", ["computer"]],
   "90a416bea066cb6d": "Fråga igen",
-  "8f761dd2e82d6d3d": "Synkroniserar…",
   "60822c6db65d6722": "Offline. Ändringar synkas när du är ansluten igen.",
   "2331bd0dd6afe05f": ["Synkningen misslyckades: ", ["reason"]],
   "acf5a473bb8f0be2": ["Synkat ", ["time"]],
   "bc8a80b073b7c898": "Synkat",
   "83f32e7c7907ddc2": ["Inloggad som ", ["email"]],
-  "ea9332c4741b2afe": "Synkronisera nu",
   "577440ce895a7cd0": "Ny återställningsnyckel",
   "505a2a9deaa8fa0e": "Logga ut",
   "4f1c5a928c603dae": "Logga ut överallt",
@@ -19717,7 +20293,6 @@
   "35acdd5b785b9f56": "Rubriker",
   "c4a5007af7ea4eb1": "Fråga",
   "87735bb456317f47": "Brödtext (avkortad)",
-  "d713a16db5371d65": "Brödtext",
   "87a8aa2d2ec7fee1": [
     [
       "count",
@@ -22251,6 +22826,7 @@
   "4bfcc5874edbfbc4": "Lastbalansering",
   "71d313d6073a3f20": "automatisk dator miljö resurser cpu minne kapacitet preferens vikt delade projekt",
   "27c0cd860622936f": "Delning av pull requests",
+  "00cf488a9dac1750": "promptar arbetsflöden revisioner bibliotek repo github åtkomst synkning",
   "f820aa6f07a35735": "Hemlighetsleverantörer",
   "59dec694d3e79544": "1password valv autentiseringsuppgifter api-nyckel",
   "1530004d22f67c92": "Lägg till hemlighetsleverantör",
@@ -22359,7 +22935,6 @@
   "8ecce321b138f497": "I 1 timme",
   "ade891d044b9530c": "Till i morgon",
   "04d2c341dbf608ed": "Navigering i arbetsytan",
-  "883cb1fd1467ce6f": "Användning",
   "7737f15cc36390b8": ", behöver dig",
   "47b0ec14afc8d78e": ", misslyckades",
   "d65c42826207b5ea": ", klar",
@@ -23308,7 +23883,6 @@
   "6ab17ee6d574224b": "Filtrera körningar",
   "d3f471b112c784d1": "Filtrera frågor",
   "7a14fd27fb7d2023": "Arbetsflöde",
-  "1f234f546c8cb9d5": "Alla arbetsflöden",
   "1678039af0cea7ea": "Typ av fråga",
   "543a3951db444a35": "Alla typer",
   "a38e1ea592180dcf": "Ordning",
@@ -23317,7 +23891,6 @@
   "3c5913885f50099a": "Ingen körning matchar filtret.",
   "faddd2cd3785f761": "Inget väntar på dig.",
   "42db5ac20ca78625": "Ingen fråga matchar filtret.",
-  "9df234c85ea4dd13": "Körningar",
   "cf89c8609f7d9be1": "Frågor",
   "ddb4eff81475fcdd": "Stängd någon annanstans",
   "53df0600313b6fc3": [

@@ -3521,6 +3521,26 @@
   "87bf9917a9349f91": [["hours"], " h ", ["minutes"], " min"],
   "16fdda75ed209332": "El entorno no tiene sesión.",
   "73697a9ce78c8797": "El entorno de origen no está conectado.",
+  "4c0224ef16aba7f3": "El Engineering Playbook no está disponible para este dispositivo.",
+  "5363b1908991a567": "Solo un administrador del playbook puede hacer eso.",
+  "e163d0602710a5f6": "Ese flujo de trabajo ya no está en el playbook.",
+  "bcc4f8817c8e1893": "El playbook aún no se ha sincronizado.",
+  "ef2933572a5b1beb": "El playbook cambió desde que abriste esto. Revísalo de nuevo.",
+  "c9eb157276ae3fd2": "Los flujos de trabajo que siguen en revisión no se pueden ejecutar desde este dispositivo.",
+  "4635eb2c945def6e": "Los flujos de trabajo retirados y rechazados no se pueden ejecutar.",
+  "61757ae42ced5195": "Algunos de estos valores no son válidos.",
+  "00be92a7b325aa97": "No se pudo sincronizar el playbook.",
+  "3dccb20b1b67e616": "No se pudo abrir el cambio como pull request.",
+  "635d662d30df71c8": "La evaluación no pudo iniciar sus hilos.",
+  "f1f0e4f073f26f32": "No hay ningún repositorio de playbook configurado.",
+  "d72fc2d792ffec07": "Este servidor no puede leer playbooks de ese host.",
+  "c0d0427aa70a72ba": "No se encontró el repositorio o la rama, o la cuenta de GitHub de este servidor no puede verlo.",
+  "7f02c2bc04a9881b": "GitHub rechazó la credencial de este servidor. Revisa Ajustes → Control de versiones.",
+  "6ee664565633d4bf": "GitHub está limitando la frecuencia de solicitudes de este servidor. Inténtalo más tarde.",
+  "b1e719fe087d7400": "catalog.json no superó la validación, así que se mantiene la última versión válida.",
+  "577a0a6d83c8247b": "El playbook es más grande de lo que lee este servidor.",
+  "5ad89aafa1980c20": "No se pudo conectar con GitHub.",
+  "87f5c5e516d0058a": "La sincronización falló.",
   "a4737907fab5726a": "La carpeta de hilos sin proyecto aún no ha llegado a este dispositivo. Inténtalo de nuevo.",
   "6a34c0d17c259cc9": "Sin proyecto",
   "c4b7304c1507325a": [
@@ -6916,6 +6936,8 @@
   "5d54eef0497c137f": "Usar PutmanCode en otra app (MCP)",
   "c4a57796810f295b": "Abrir flujos de trabajo",
   "cb786d50180baabf": "Abrir uso",
+  "4c171a8cfb0e7640": "Abrir Engineering Playbook",
+  "1884c580bf7dd3fe": "Ejecutar flujo de trabajo del playbook...",
   "43bf8f748f083289": "Enfocar la siguiente área de trabajo",
   "b67bb846c01caafa": "Enfocar el área de trabajo anterior",
   "534ca1f3a56c84db": "Abrir ajustes",
@@ -14035,6 +14057,526 @@
   "7f5a37821edc1814": "Permitido",
   "86a2917f997a6e61": "Permitir",
   "7293917d0331ceb3": "No se pudieron comprobar los permisos. Lo volveremos a intentar automáticamente.",
+  "c5dad0299749d8da": "La evaluación no se inició",
+  "1e81e0bff8347e38": "Evaluación iniciada",
+  "50c27ffb6b6959fc": "Sin límite de tiempo",
+  "8b063a1aaa4d9386": [["minutes"], " minutos"],
+  "86df38dc79ddadb3": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " hora"],
+        "other": [["count"], " horas"]
+      }
+    ]
+  ],
+  "dfcb66fd71d9a8ae": "Todos los flujos de trabajo seleccionados",
+  "1f5208bf55584ab0": "Añade un proyecto en este entorno para ejecutar una evaluación en él.",
+  "f1e1dc74eb233c16": "Plan",
+  "7ebb42fd66cb0069": "Ejecución en paralelo, hasta el límite de concurrencia",
+  "13034341577a47a8": "Ejecución de uno en uno",
+  "b2e60d5c2c36eb88": "No está en el catálogo",
+  "2e78f998decc4338": "Parámetros",
+  "503bee9cd53cc73e": "No se pudieron leer algunos archivos de flujo de trabajo. Cierra esto e inténtalo de nuevo.",
+  "c9ed6e25d0b10f1d": "Estos prompts no tienen marcadores que rellenar.",
+  "97149246298e6cce": "Déjalo en blanco para mantener el marcador",
+  "c64ab020a8d1c210": "Modelo",
+  "b24368adedb14af5": "Hilos a la vez",
+  "d953be5210173dc2": "De uno en uno, porque un flujo de trabajo de aquí puede cambiar archivos.",
+  "abbb9f41b7179e83": "Dejar de iniciar hilos después de",
+  "b371d45499605f5f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Esto inicia ",
+          ["count"],
+          " hilo de agente en ",
+          ["project"],
+          ". No se ejecuta nada más sin ti."
+        ],
+        "other": [
+          "Esto inicia ",
+          ["count"],
+          " hilos de agente en ",
+          ["project"],
+          ". No se ejecuta nada más sin ti."
+        ]
+      }
+    ]
+  ],
+  "fda131e6ad423d50": "Iniciar evaluación",
+  "be642b0aa27ba881": [
+    "Ejecutar ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " como evaluación coordinada"
+  ],
+  "eaaff1af5153773e": "Ejecutar los flujos de trabajo seleccionados como una evaluación",
+  "e8a983fdd24e25ef": "Cada flujo de trabajo se ejecuta en su propio hilo de agente con el modelo y los permisos que elijas aquí. Revisa el plan antes de empezar.",
+  "265fd11e71ca46e4": [
+    "Fase ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ": ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "307dd3d1aa264ae7": [
+    "Espera a: ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "06eace9d001e1473": [
+    "Estos flujos de trabajo no se pueden ejecutar desde este dispositivo:",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "aafd7cfe7e86d89f": [
+    "Una evaluación ejecuta como máximo ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    "flujos de trabajo."
+  ],
+  "2a1e9f6dec3ef929": "Algunos de estos flujos de trabajo siguen en revisión y sus prompts pueden cambiar. Revisaré lo que encuentren antes de actuar en consecuencia.",
+  "234ac9640167e4dc": "Aún no hay evaluaciones",
+  "779128a92ab755b2": "Inicia una desde la vista previa de una suite, o selecciona varios flujos de trabajo en la biblioteca y elige Ejecutar como evaluación.",
+  "5e148b7c6bb0bb47": "Todas las evaluaciones",
+  "33d9a92dab73546b": "¿Cancelar esta evaluación?",
+  "f7d043287c8b2275": "Los flujos de trabajo en cola no se iniciarán. Los hilos que ya están en ejecución siguen ejecutándose hasta que los detengas.",
+  "e578f1de1d96a4d2": "No se pudo cancelar la evaluación",
+  "ed3b7ba2f762523d": "No se pudo continuar",
+  "112c2790e70f8d01": "No se pudo abrir un hilo nuevo en este proyecto.",
+  "23b3da8b1004b184": "Prompt de informe añadido",
+  "f5bc03ab936cd80c": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          ["count"],
+          " hallazgo de menor severidad se omitió para que sea breve. Léelo, elige un modelo y envíalo."
+        ],
+        "other": [
+          ["count"],
+          " hallazgos de menor severidad se omitieron para que sea breve. Léelo, elige un modelo y envíalo."
+        ]
+      }
+    ]
+  ],
+  "470f663859c9db6d": "Léelo, elige un modelo en el cuadro de mensaje y envíalo.",
+  "c71f5b24da041b53": "Un flujo de trabajo falló en una fase de la que dependen fases posteriores. Continúa para ejecutar las siguientes fases de todos modos, o cancela.",
+  "281e1bbf3ab9c639": "Continuar",
+  "6b248f7505ccadc7": "Cancelar evaluación",
+  "8762d835fbd69e25": "Redactar informe consolidado",
+  "9df234c85ea4dd13": "Ejecuciones",
+  "d5c9243afc34cde6": "Aún no se ha iniciado nada en esta fase.",
+  "62a74778dee0f388": "Cobertura",
+  "79b0864aa8274031": "Ejecutar",
+  "19fdefffbf191155": "Hallazgos",
+  "bbeda6dc03ed8585": "Aún no leídos",
+  "56dab71ec209dd47": "Los hallazgos provienen de las respuestas de los agentes. Son orientativos y requieren revisión humana; no son una certificación de cumplimiento.",
+  "3e51204966ac8f25": "Aún no se ha informado ningún hallazgo.",
+  "8058acf5f4c090bc": "Confianza",
+  "e4a8231595b1df3b": "Evidencia",
+  "1d65da6af56bfd52": "Impacto",
+  "d6902a7440d22acf": "Recomendación",
+  "f9989506ce58ec1e": "Prueba de aceptación",
+  "12e51e9cc4147088": "Crear issue de GitHub",
+  "344a48b92e2e4567": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " · iniciada el",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " ·",
+    " ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    " de ",
+    {
+      "i": 4,
+      "v": "v"
+    },
+    " completadas,",
+    " ",
+    {
+      "i": 5,
+      "v": "v"
+    },
+    " fallidas"
+  ],
+  "dcb97e083222c320": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " · revisión",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " · iniciada el",
+    " ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
+  "57dcdd1e050926f4": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " completadas, ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " en ejecución,",
+    " ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    " en cola, ",
+    {
+      "i": 4,
+      "v": "v"
+    },
+    " fallidas,",
+    " ",
+    {
+      "i": 5,
+      "v": "v"
+    },
+    " canceladas de ",
+    {
+      "i": 6,
+      "v": "v"
+    }
+  ],
+  "1836e1034b58a00a": [
+    "Deja de iniciar hilos el",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "efd8eb6c130ba14b": [
+    "Hallazgos (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "9f8736debcf02ae3": "Borrador",
+  "3449a6b17d77a8e4": "En revisión",
+  "80de0ea33622eaf6": "Aprobado",
+  "479159344150e72f": "Rechazado",
+  "52592a7f95b51a4d": "Retirado",
+  "b64f0a10291349fc": "Crítica",
+  "b17903c89f785314": "Alta",
+  "544ba597467bb3f7": "Media",
+  "f910343b5264a5ea": "Baja",
+  "221fbf18ac8d93ba": "Info",
+  "734832abdebbef32": "En el editor",
+  "defc206aee2a87c5": "En cola",
+  "bf14c0cb33061d94": "En ejecución",
+  "693d888cc6d02f87": "Completada",
+  "3c986ba3aaf7bdff": "Falló",
+  "ae7ac3cc0db3f8d0": "Cancelada",
+  "2961d7e8f73a1b02": "Hilo eliminado",
+  "751b0a6e54b80ea1": "En ejecución",
+  "170d8d97c680e7fa": "Bloqueada",
+  "d4900464850baf5d": "Completada",
+  "0ab74cb33ef858b3": "Cancelada",
+  "87ca1fca7ee65143": "Caducada",
+  "a5ea344a68474df3": "Esperando respuesta",
+  "4ebbf1b67f4be950": "Sin bloque de hallazgos",
+  "ffdec6974525d8cd": "Hallazgos leídos",
+  "ba05762f8f234010": "Ilegible",
+  "d99a8ec2ac409985": "Suite",
+  "2d1f4bf493ba7537": "Lectura y escritura",
+  "ff0868a92d0577d4": "Insertar un flujo de trabajo del playbook",
+  "1165e8fad8e3e91d": "Buscar flujos de trabajo",
+  "277b8629d27dcaca": "Insertar un flujo de trabajo del playbook",
+  "ae14afd4cf71c1cb": "Ningún flujo de trabajo coincide",
+  "c1fe374c641d6b6d": "Aún no hay ejecuciones",
+  "8ae8e80b4c5bdf1a": "Aquí aparecen los flujos de trabajo que pones en un cuadro de mensaje o ejecutas en una evaluación.",
+  "9922cd4d981e77ea": "Mostrar ejecuciones anteriores",
+  "7ce3e9966b7951a8": "Ejecución de otra persona",
+  "b6638458742eb14a": "Ocultar hallazgos",
+  "4dae7e054f5e2965": "Revisar hallazgos",
+  "4b3aaebe0e6d35e9": "La ejecución no confirmó ningún hallazgo.",
+  "427cee30cbca2467": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ·",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " · revisión",
+    " ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
+  "d0060f87d3c18503": "No se creó la issue",
+  "2f580b2b23dc2eb9": "GitHub la rechazó. Revisa Ajustes → Control de versiones.",
+  "228f65094f4f6d46": ["Issue ", ["key"], " creada"],
+  "303c56497dabaeab": "Abrir",
+  "d79e21a3812baf2a": "Crear una issue de GitHub a partir de este hallazgo",
+  "b8280dcc9dac7ca8": "Título",
+  "d713a16db5371d65": "Cuerpo",
+  "cf52c8d1ae0fb151": "Crear issue",
+  "ff0d702c25cc1789": "Este proyecto no tiene repositorio de GitHub, así que no hay dónde registrar la issue.",
+  "f564449edb24a817": [
+    "La issue se registrará en ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", el repositorio de este proyecto. Cualquiera que pueda ver ese repositorio podrá leerla."
+  ],
+  "54492ee471a5c494": "Quita secretos, credenciales, tokens, datos de pacientes y otra información privada antes de crear la issue. Los hallazgos pueden citar código y configuración.",
+  "212930253524c426": "Engineering Playbook",
+  "637e93921c1780ed": "No hay ningún entorno del que leer un playbook",
+  "dd828749d2620216": "Conéctate a un servidor de PutmanCode que tenga un Engineering Playbook configurado.",
+  "b23bd575ab0b42e2": "El playbook no se sincronizó",
+  "8f761dd2e82d6d3d": "Sincronizando…",
+  "368eb73a01ecd1b4": "Sincronizar",
+  "6ada0e57b5e0788f": "Este entorno no tiene conexión",
+  "4a14ff6934f3a4e6": "El playbook se lee del servidor cuando lo abres. Vuelve a conectarte para verlo.",
+  "65af554c1c43b56e": "El Engineering Playbook no está disponible aquí",
+  "5eee622416233744": "Pide acceso a un administrador de este servidor si lo necesitas.",
+  "e509cd72451ed03f": "No hay ningún playbook configurado en este servidor",
+  "567d868ff70fc665": "Elige el repositorio privado de GitHub que contiene el playbook. El servidor lo lee con su propia credencial de GitHub.",
+  "bf812326c8524c2d": "Pide a un administrador de este servidor que configure uno.",
+  "ac7b477afe39ef56": "Abrir los ajustes del playbook",
+  "46310de2e707401d": "El playbook aún no se ha sincronizado",
+  "7ae5dcb1bf9e578b": "Sincroniza para leer el catálogo y los prompts del repositorio.",
+  "ea9332c4741b2afe": "Sincronizar ahora",
+  "6a30572d07d20cd3": "Este entorno no tiene conexión. Lo que ves puede estar desactualizado y no se pueden iniciar ejecuciones.",
+  "d29f85d61ffea733": "Biblioteca",
+  "f139efe89618d484": "Favoritos",
+  "936afb47b96c05a5": "Recientes",
+  "58a3fa17978354fa": "Historial",
+  "94094db6cb28aa56": "Evaluaciones",
+  "57b66b60c4faac10": "Vista del playbook",
+  "0d5855b544f1d355": "De quién son las ejecuciones",
+  "78bc05766264f863": "Mías",
+  "508bf6373108bff0": "De todos",
+  "bad8bbecdafdfe0a": "Categoría",
+  "20f25c9cee503e5c": "Todas las categorías",
+  "2ae162803828606a": "Estado",
+  "d28da66de0307ff9": "Selecciona al menos dos flujos de trabajo para ejecutarlos como una evaluación.",
+  "185607ba3c11ca15": "Una evaluación ejecuta como máximo 25 flujos de trabajo.",
+  "ac435da5878a3596": "Nada usado recientemente",
+  "514f53c7fd27ecb0": "Ningún flujo de trabajo coincide",
+  "bcec800dcb487a0e": "Marca con una estrella un flujo de trabajo en su vista previa para tenerlo aquí.",
+  "d653f9bd3371b911": "Aquí aparecen los flujos de trabajo que ejecutas.",
+  "3fe3a7e10a95aaa9": "Cambia la búsqueda o los filtros.",
+  "8a70bc780bb1f227": ["Seleccionar ", ["title"], " para una evaluación"],
+  "aef270a209e1e903": "Elige un flujo de trabajo",
+  "b3c38a5a19a2165b": "Su prompt aparece aquí como texto sin formato antes de que se ejecute nada.",
+  "1f234f546c8cb9d5": "Todos los flujos de trabajo",
+  "d31525d17fda3a65": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "@",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " · sincronizado el",
+    " ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
+  "a661a184f0c4f76e": [
+    "La última sincronización falló:",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " Estás viendo la versión sincronizada el",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    "."
+  ],
+  "339a7c0c4e81931a": [
+    "Ejecutar como evaluación (",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ")"
+  ],
+  "94c6045fbdc82a47": "No se pudieron actualizar los favoritos",
+  "af5ee579d8cc3653": "Ejecutar prompt coordinador",
+  "844c9b9e856aee8a": "Ejecutar evaluación coordinada",
+  "fb3024378056563a": "Aún en revisión: se te pedirá que lo confirmes antes de que se ejecute.",
+  "da679960eae7504d": "Aprobada: la suite y todos sus flujos de trabajo están aprobados.",
+  "39d76579c919c10c": "No aprobada: una suite solo cuenta como aprobada cuando ella y todos sus flujos de trabajo están aprobados.",
+  "d67ed27175277553": "Archivo del flujo de trabajo",
+  "5992e0f5b8802d50": "Cargando el archivo del flujo de trabajo",
+  "948f9b71c0896d56": [
+    "Reemplazado por ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
+  "a7502693fe2c434a": "Este proyecto no tiene repositorio remoto.",
+  "9fab133b45263f32": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " en ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "40038ef32bfe0baf": "Proponer cambio",
+  "f574e91662aef3a8": "Rechazar",
+  "a634db5d393fe427": "Retirar",
+  "2eb8b1d32b61242b": "Incrementar versión",
+  "be53fcb88a74fd09": "Editar",
+  "9761a7e659ae0748": "Nuevo flujo de trabajo",
+  "40705af3517df06d": "Editar categoría",
+  "3e4d642d646baac8": "Proponer aprobar este flujo de trabajo",
+  "a48849d8d58dcd6c": "Proponer rechazar este flujo de trabajo",
+  "a8fac8b5fc70577a": "Proponer retirar este flujo de trabajo",
+  "3b2fdb0cb5b9a7be": "Proponer una nueva versión",
+  "37e56715db0e4b72": "Proponer una edición",
+  "ef14996ac36e68fb": "Proponer un nuevo flujo de trabajo",
+  "d1c22905010d1d08": "Proponer un cambio de categoría",
+  "92a1e30bf4f08864": "Mantener la versión",
+  "b3ce576d21ed4b65": "Patch (x.y.Z)",
+  "cd067f0c7e09a6b7": "Minor (x.Y.0)",
+  "2c610d13ba735def": "Major (X.0.0)",
+  "babcd4b974e6ebd8": "Abrir pull request",
+  "8347b7c86a34e0d5": "ID del flujo de trabajo",
+  "5064c88e7ea139ca": "Letras mayúsculas, dígitos y guiones.",
+  "32abef7ae36091b8": "ID de la categoría",
+  "8744c0c377607dae": "Un ID existente cambia el nombre de esa categoría; uno nuevo la añade. Letras minúsculas, dígitos y guiones.",
+  "d8ef8736b59877c5": "Elige una categoría",
+  "5f57f3ac58f21b31": "Modo",
+  "1d14adaaa659090e": "Archivo del flujo de trabajo (Markdown)",
+  "fabe15448f333f84": "Reemplazado por (opcional)",
+  "fc2d20a40319e1ba": "No lo reemplaza nada",
+  "32f50e2de26da758": "Versión",
+  "a13b825c448d3696": "Nota para los revisores (obligatoria)",
+  "0c5a2ec6779d3f5c": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " v",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    ". El servidor abre una pull request en el repositorio del playbook con su credencial de GitHub. No cambia nada hasta que la pull request se revise y se fusione, y luego se sincronice."
+  ],
+  "fbe6c304e9d7587c": "El servidor abre una pull request en el repositorio del playbook con su credencial de GitHub. No cambia nada hasta que la pull request se revise y se fusione, y luego se sincronice.",
+  "419610e503d961fb": [
+    "La pull request #",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " está abierta en la rama",
+    " ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    ". No cambia nada hasta que la pull request se revise y se fusione, y luego se sincronice."
+  ],
+  "39b06762cfdf7f2e": "Este dispositivo puede leer el playbook, pero no ejecutar sus flujos de trabajo.",
+  "fc92d0cd52e902bf": "El prompt está en el cuadro de mensaje, pero la ejecución no se añadió al historial del playbook.",
+  "0a54e78b83b6a995": "Prompt del playbook añadido",
+  "f7bb0df07c8a3807": "Cargando el flujo de trabajo",
+  "3ae309aab70a2e88": "Añade un proyecto en este entorno para ejecutar en él prompts del playbook.",
+  "cd92730c85967805": "Este es el prompt completo del playbook, como texto sin formato. Léelo antes de continuar.",
+  "d1fffb474ff53bff": "Este prompt no tiene marcadores que rellenar.",
+  "e4ecb6bce417c5ac": "Dónde poner el prompt",
+  "811636e929f5c96f": "Elige el modelo en el selector del cuadro de mensaje. El prompt no se envía hasta que lo envíes.",
+  "ea3dc778a1738b74": "Atrás",
+  "6fbdfe3da1010d21": "Siguiente",
+  "b91d8f90092cfd0a": "Poner en el editor",
+  "5c0e3b54ee81dd51": [
+    "Paso ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " de ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    ". El prompt va a un cuadro de mensaje para que lo revises; no se envía nada hasta que lo envíes."
+  ],
+  "5274481eb77fb099": [
+    "Un hilo nuevo en ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "838acdc0222c580f": "El cuadro de mensaje de este hilo",
+  "b779624c3dbeaaf0": "El cuadro de mensaje de este hilo (solo para un hilo del mismo proyecto)",
+  "6f33cbb28f78eaf5": "Algunos flujos de trabajo de esta suite siguen en revisión. Revisaré lo que encuentren antes de actuar en consecuencia.",
+  "33c09485cbb193f8": "Este flujo de trabajo sigue en revisión y su prompt puede cambiar. Revisaré lo que encuentre antes de actuar en consecuencia.",
+  "8c8e247baa293fea": "Este hilo ya tiene un borrador",
+  "2fbbdc1a91020836": "Reemplaza el borrador por el prompt del playbook o añade el prompt después de lo que ya hay. Al reemplazarlo se eliminan el texto y los adjuntos del borrador.",
+  "1819302a801cbfc5": "Añadir al final",
+  "80b7841d3d76e4d2": "Reemplazar borrador",
   "7bf72c5da65c0021": "No se pudo actualizar la entrada de voz de la anotación",
   "78c2fb198de6b9b1": "Navegación",
   "7a48cfcf7874524b": "Atrás",
@@ -15950,7 +16492,6 @@
   "6f95cfff914a50a5": "Abrir flujo de trabajo",
   "854a8a8053bd5a62": "Texto del botón",
   "a644c962ebfc2ea5": "Flujo de GitHub",
-  "aef270a209e1e903": "Elige un flujo de trabajo",
   "41a1fb6305c303ef": "Esta rama no tiene flujos activos con el evento workflow_dispatch.",
   "a99ca075743ad152": "Cargando flujos de trabajo…",
   "4e1cd475af067503": ["Se ejecuta en el último commit de ", ["branch"], " tras la fusión."],
@@ -16967,17 +17508,6 @@
   "182883a609f139c2": "Continuar con ChatGPT",
   "6b9b6ebc5d641bc1": "Tu plan de ChatGPT está conectado",
   "89e27e9666029046": "El uso apto en PutmanCode usa tu plan de ChatGPT. Gestiona tu uso compartido y los ajustes de créditos en ChatGPT.",
-  "9fab133b45263f32": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    " en ",
-    {
-      "i": 2,
-      "v": "v"
-    }
-  ],
   "ea336d4c1c44cbc4": "No se pudo instalar putmancode",
   "89d87e7a8acf19cb": "No se pudo quitar putmancode",
   "20d292bb69d86d1a": "No se pudo añadir putmancode al PATH",
@@ -17010,7 +17540,6 @@
   "77df0370705d2b1a": "Clave de API de InstaBox",
   "6e765eac0592f13a": "InstaBox pausa el ordenador en la nube cuando ningún agente lo ha usado durante este tiempo y lo reactiva en el siguiente uso. No cuesta nada mientras está en pausa.",
   "e0896d0901d3e11d": "Pausar tras inactividad de",
-  "8b063a1aaa4d9386": [["minutes"], " minutos"],
   "c29443cf02d905d6": "Obtener una clave",
   "111a44209dc6e701": "Quitar",
   "73076e4b1abe7154": "Modelo de OpenRouter",
@@ -17328,7 +17857,6 @@
   "7174ec78d27b54d4": "Más acciones para esta máquina",
   "70cf445fcddd0a13": "Desfijar",
   "a0264063c718257f": "Fijar",
-  "32f50e2de26da758": "Versión",
   "7bc4713b617218c1": "servidor",
   "a6fb12d3c1a0859c": "Reintentar actualización",
   "72dea87608e4858d": ["Actualizar a ", ["version"]],
@@ -18201,6 +18729,7 @@
   "51bd15d8252ba5c0": "Selector de archivos: alternar",
   "cee9ef2f56b8a6fe": "Búsqueda en el proyecto: alternar",
   "f5ba039534aba954": "Uso: Mostrar u ocultar",
+  "469383f453a8da72": "Engineering Playbook: abrir",
   "29da4b42e31e8c18": "Tema: seleccionar",
   "3c179a2c2a4a2564": "Apariencia: alternar",
   "5e3be85aabbe71d4": "Editor de temas: alternar",
@@ -18658,6 +19187,72 @@
   "dfabc4c20ab78d41": "Ninguna licencia coincide con esa búsqueda.",
   "a6f0345697704afa": "Cargando avisos de código abierto…",
   "b52370a0dcac31a2": "Repetir la vista previa de la animación del panel",
+  "be92683f15693ad2": "Una biblioteca de prompts revisados guardada en un repositorio privado de GitHub. El servidor la lee con su credencial de GitHub existente, así que aquí no se guarda ningún token para ella, y los prompts nunca se incluyen en la app. Los cambios en los prompts pasan por pull requests revisadas en ese repositorio.",
+  "cb159e75153764ae": "Conéctate a un entorno para configurar su playbook.",
+  "3d54d43a91368bea": "Solo un administrador de este servidor puede configurar su playbook.",
+  "acfd05caf0bc0975": "No se guardaron los ajustes del playbook",
+  "e57099c062168483": "Ajustes del playbook guardados",
+  "db13a645a4af8397": "owner/name del repositorio privado. Déjalo en blanco para desactivar el playbook.",
+  "7f78aa1e5d70542f": "Usa el formato owner/name, por ejemplo acme/engineering-playbook.",
+  "7a94b9df115fc804": "Host",
+  "eed4c1a963c933e9": "Rama o etiqueta",
+  "86a440274b24a324": "Quién puede usarlo",
+  "fcf846dfb315a56f": "Administradores y los dispositivos elegidos abajo",
+  "8bc2ba0e3410cf6c": "Todos los dispositivos que pueden leer hilos en este servidor",
+  "92e8b05d24bf8fe7": "A los demás dispositivos solo se les indica que no hay ningún playbook disponible, haya o no uno configurado.",
+  "5b04550152cff9cd": "Este dispositivo no puede listar los dispositivos emparejados.",
+  "4036d3b3468f8bb3": "No hay otros dispositivos emparejados con este servidor.",
+  "5b4dd9ce2c87f73d": "Un dispositivo que ya no está emparejado",
+  "0c696acbefe05a34": "Permitir que quienes no son administradores ejecuten flujos de trabajo en revisión",
+  "a29b3753b3b840b7": "Los administradores siempre pueden ejecutarlos tras confirmar que siguen en revisión.",
+  "c147fe1852f908a1": "Advertencias del catálogo",
+  "a832bc23d2bb7b2d": "Sincronizaciones recientes",
+  "b29990b106c79bc1": ["Actualizado a ", ["commit"]],
+  "5e23ec9df03ed48a": "Sin cambios",
+  "883cb1fd1467ce6f": "Uso",
+  "d93daf092a4c7251": "Aún no se ha ejecutado ningún flujo de trabajo.",
+  "41489e7d485c3042": "Últimos 30 días",
+  "9322350663ff1535": "Personas",
+  "57d8044d716d2202": "Último uso",
+  "7a566e82b723920b": "Nunca",
+  "dbd37d89213b1863": [
+    "Solo administradores ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": "(predeterminado)"
+    }
+  ],
+  "9bc555a0b13c8d46": "Nunca sincronizado.",
+  "00a807af5c243223": [
+    "Sincronizado por última vez el",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "390d69e4fbaca459": [
+    "Sincronizado por última vez el",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    "en ",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    " (catálogo",
+    " ",
+    {
+      "i": 3,
+      "v": "v"
+    },
+    ")"
+  ],
   "1ecf552066a9867c": ["Enviar ", ["signal"]],
   "7048eb1a797cac72": [
     "Enviar ",
@@ -18686,7 +19281,6 @@
   "ac497701853768ee": [["provider"], " está desactivado."],
   "200ff55eaf23c2f1": [["provider"], " no está disponible."],
   "97c143e17621f8a1": "No se guardó el modelo predeterminado",
-  "c64ab020a8d1c210": "Modelo",
   "3ff3dc70aa94787d": "Modelo para los nuevos hilos de este proyecto.",
   "d7aedaf2fd73c419": "Modelo predeterminado para los nuevos hilos, seleccionado automáticamente. Los proyectos pueden anularlo.",
   "da6b32170d640ab8": "Modelo predeterminado para los nuevos hilos. Los proyectos pueden anularlo.",
@@ -18967,7 +19561,6 @@
   "46d65943e4f39c17": ["Activar ", ["provider"]],
   "edf15df3ca3a5494": ["Eliminar la instancia ", ["instanceId"]],
   "6b841ed86e53896b": "Controlador",
-  "2ae162803828606a": "Estado",
   "c2beebce85252a36": "Nombre visible",
   "502e1de56ce98af5": "Etiqueta de la instancia",
   "9cd256a649ccf009": "Acceso al uso",
@@ -19233,7 +19826,6 @@
   "f995e720af47adf2": "Buscar en las copias de chats",
   "d3b610ed7cb9f736": "Todavía no hay copias de chats. Los chats se copian después de cada turno terminado.",
   "4364a643179c14c6": "Ninguna copia coincide con tu búsqueda.",
-  "f1e1dc74eb233c16": "Plan",
   "16fa938101ab7dd1": "Archivo modificado",
   "921e608e5fef7ef6": "Error",
   "e57c7148fbe70011": "Se muestra en la barra lateral en lugar de tu correo, en todos los dispositivos en los que inicies sesión.",
@@ -19323,13 +19915,11 @@
   "6a5b61426b28c3d3": ["Permitido ", ["date"]],
   "8cb00af1bf04d89b": ["Denegado en ", ["computer"]],
   "90a416bea066cb6d": "Preguntar de nuevo",
-  "8f761dd2e82d6d3d": "Sincronizando…",
   "60822c6db65d6722": "Sin conexión. Los cambios se sincronizarán cuando vuelvas a conectarte.",
   "2331bd0dd6afe05f": ["Error de sincronización: ", ["reason"]],
   "acf5a473bb8f0be2": ["Sincronizado a las ", ["time"]],
   "bc8a80b073b7c898": "Sincronizado",
   "83f32e7c7907ddc2": ["Sesión iniciada como ", ["email"]],
-  "ea9332c4741b2afe": "Sincronizar ahora",
   "577440ce895a7cd0": "Nueva clave de recuperación",
   "505a2a9deaa8fa0e": "Cerrar sesión",
   "4f1c5a928c603dae": "Cerrar sesión en todas partes",
@@ -19847,7 +20437,6 @@
   "35acdd5b785b9f56": "Encabezados",
   "c4a5007af7ea4eb1": "Consulta",
   "87735bb456317f47": "Cuerpo (truncado)",
-  "d713a16db5371d65": "Cuerpo",
   "87a8aa2d2ec7fee1": [
     [
       "count",
@@ -22367,6 +22956,7 @@
   "4bfcc5874edbfbc4": "Equilibrio de carga",
   "71d313d6073a3f20": "automático máquina entorno recursos cpu memoria capacidad preferencia peso proyectos compartidos",
   "27c0cd860622936f": "Compartir pull requests",
+  "00cf488a9dac1750": "prompts flujos de trabajo auditorías biblioteca repositorio github acceso sincronización",
   "f820aa6f07a35735": "Proveedores de secretos",
   "59dec694d3e79544": "1password bóveda credenciales clave de api",
   "1530004d22f67c92": "Añadir proveedor de secretos",
@@ -22476,7 +23066,6 @@
   "8ecce321b138f497": "Durante 1 hora",
   "ade891d044b9530c": "Hasta mañana",
   "04d2c341dbf608ed": "Navegación del espacio de trabajo",
-  "883cb1fd1467ce6f": "Uso",
   "7737f15cc36390b8": ", te necesita",
   "47b0ec14afc8d78e": ", con errores",
   "d65c42826207b5ea": ", terminado",
@@ -23465,7 +24054,6 @@
   "6ab17ee6d574224b": "Filtrar ejecuciones",
   "d3f471b112c784d1": "Filtrar preguntas",
   "7a14fd27fb7d2023": "Flujo de trabajo",
-  "1f234f546c8cb9d5": "Todos los flujos de trabajo",
   "1678039af0cea7ea": "Tipo de pregunta",
   "543a3951db444a35": "Todos los tipos",
   "a38e1ea592180dcf": "Orden",
@@ -23474,7 +24062,6 @@
   "3c5913885f50099a": "Ninguna ejecución coincide con el filtro.",
   "faddd2cd3785f761": "Nada espera tu respuesta.",
   "42db5ac20ca78625": "Ninguna pregunta coincide con el filtro.",
-  "9df234c85ea4dd13": "Ejecuciones",
   "cf89c8609f7d9be1": "Preguntas",
   "ddb4eff81475fcdd": "Cerrada en otro lugar",
   "53df0600313b6fc3": [
