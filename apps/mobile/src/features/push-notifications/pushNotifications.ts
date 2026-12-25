@@ -1,10 +1,4 @@
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
-import {
-  type AtomCommandResult,
-  createEnvironmentRpcCommand,
-  runAtomCommand,
-  squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
+import { createEnvironmentRpcCommand, runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import {
   type ApnsEnvironment,
   PUSH_ANDROID_CHANNEL_ID,
@@ -27,8 +21,15 @@ import { appAtomRegistry } from "../../state/atom-registry";
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
 import { connectedEnvironmentIdsAtom } from "../../state/presentation";
 import { foregroundPushBehavior } from "./foregroundPushBehavior";
+import {
+  forgetLiveActivityServer,
+  installLiveActivities,
+  liveActivityRegistrationFor,
+  noteLiveActivityRegistration,
+} from "./liveActivities";
 import { consumeLastNotificationResponse } from "./notificationResponseConsumer";
 import { routePushResponseOnce, threadDeepLinkOnScreen } from "./pushPayload";
+import { failureText, runPushRpc } from "./pushRpc";
 import {
   type EnvironmentPushStatus,
   isUnknownMethodFailure,
@@ -89,47 +90,8 @@ const sendTestCommand = createEnvironmentRpcCommand(connectionAtomRuntime, {
   tag: WS_METHODS.serverSendTestPush,
 });
 
-// Shorter than a user would wait on the test button; a live connection that never answers
-// must not hold up the next registration.
-const RPC_TIMEOUT_MS = 20_000;
 // Store screenshot builds must not stop on the system notification prompt.
 const SHOWCASE_CAPTURE = process.env.EXPO_PUBLIC_SHOWCASE === "1";
-
-type RpcOutcome<A> =
-  | { readonly ok: true; readonly value: A }
-  | { readonly ok: false; readonly message: string };
-
-function failureText(error: unknown): string {
-  if (typeof error === "string") return error;
-  return errorDisplayMessage(error, m) ?? (error instanceof Error ? error.message : String(error));
-}
-
-/** Every call tolerates an older server that does not know these methods: it never throws. */
-async function runPushRpc<A>(
-  run: () => Promise<AtomCommandResult<A, unknown>>,
-): Promise<RpcOutcome<A>> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<RpcOutcome<A>>((resolve) => {
-    timer = setTimeout(
-      () => resolve({ ok: false, message: m(msg("The server did not answer.")) }),
-      RPC_TIMEOUT_MS,
-    );
-  });
-  try {
-    return await Promise.race([
-      run().then(
-        (result): RpcOutcome<A> =>
-          result._tag === "Success"
-            ? { ok: true, value: result.value }
-            : { ok: false, message: failureText(squashAtomCommandFailure(result)) },
-        (error: unknown): RpcOutcome<A> => ({ ok: false, message: failureText(error) }),
-      ),
-      timeout,
-    ]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 function deviceLabel(): string | undefined {
   return Device.modelName?.trim() || undefined;
@@ -320,6 +282,7 @@ async function registerWith(
   const label = deviceLabel();
   const version = appVersion();
   const target = await deviceTarget();
+  const liveActivities = liveActivityRegistrationFor(environmentId);
   const outcome = await runPushRpc(() =>
     runAtomCommand(
       appAtomRegistry,
@@ -331,6 +294,7 @@ async function registerWith(
           ...target,
           ...(label ? { label } : {}),
           ...(version ? { appVersion: version } : {}),
+          ...(liveActivities ? { liveActivities } : {}),
         },
       },
       { reportFailure: false },
@@ -341,8 +305,14 @@ async function registerWith(
       state: "registered",
       pushAvailable: outcome.value.pushAvailable,
     });
+    noteLiveActivityRegistration(environmentId, {
+      generation,
+      deviceToken: token,
+      keepsCards: liveActivities !== undefined && outcome.value.liveActivities === true,
+    });
     return;
   }
+  forgetLiveActivityServer(environmentId);
   console.warn(`[push] could not register this phone with ${environmentId}: ${outcome.message}`);
   setEnvironmentStatus(
     environmentId,
@@ -358,6 +328,7 @@ async function unregisterFrom(
   generation: number,
 ): Promise<void> {
   unregistered.set(environmentId, { generation, token });
+  forgetLiveActivityServer(environmentId);
   const outcome = await runPushRpc(() =>
     runAtomCommand(
       appAtomRegistry,
@@ -581,6 +552,11 @@ export function installPushNotifications(navigate: (deepLink: string) => void): 
     lastSessionsKey = key;
     requestSync();
   });
+  // A new push-to-start token or the Live Activities switch changes what every server must hear.
+  const uninstallLiveActivities = installLiveActivities(() => {
+    registered.clear();
+    requestSync();
+  });
   requestSync();
 
   return () => {
@@ -590,6 +566,7 @@ export function installPushNotifications(navigate: (deepLink: string) => void): 
     appStateSubscription.remove();
     unsubscribePreferences();
     unsubscribeSessions();
+    uninstallLiveActivities();
     Notifications.setNotificationHandler(null);
   };
 }
