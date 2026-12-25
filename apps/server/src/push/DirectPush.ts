@@ -14,7 +14,10 @@ import {
   type UnregisterPushDeviceInput,
   type UnregisterPushDeviceResult,
 } from "@t3tools/contracts";
-import type { RelayAgentActivityState } from "@t3tools/contracts/relay";
+import type {
+  RelayAgentActivityAggregateState,
+  RelayAgentActivityState,
+} from "@t3tools/contracts/relay";
 import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Cause from "effect/Cause";
@@ -43,6 +46,19 @@ import {
   makeApnsSender,
   type ApnsSender,
 } from "./ApnsSender.ts";
+import {
+  isExpiredLiveThreadState,
+  liveActivityAttentionKey,
+  liveActivityContentKey,
+  liveActivityEndPush,
+  liveActivityGoesStale,
+  liveActivityStartPush,
+  liveActivityUpdatePush,
+  makeLiveActivityAggregate,
+  withLiveActivityTitle,
+  type LiveActivityPush,
+  type LiveThreadState,
+} from "./liveActivities.ts";
 import {
   decodeFcmServiceAccount,
   makeFcmSender,
@@ -128,6 +144,18 @@ const MAX_DEVICES = 20;
  */
 const DESK_PRESENCE_TTL_MS = 90_000;
 const MAX_DESK_CLIENTS = 50;
+/** PutmanCode: how often Live Activity cards are re-checked without news, for timers below. */
+const LIVE_ACTIVITY_TICK = "1 minute";
+/** A card whose content hasn't changed is re-sent this often, to push back its stale date. */
+const LIVE_ACTIVITY_REFRESH_MS = 4 * 60 * 1000;
+/** After the last agent finishes, the card shows the result this long before it ends. */
+const LIVE_ACTIVITY_LINGER_MS = 5 * 60 * 1000;
+/** How long a phone has to report a card this server started before the server stops waiting. */
+const LIVE_ACTIVITY_START_REPORT_MS = 3 * 60 * 1000;
+/** A card the phone just started may arrive before the work it is for; it is not ended this soon. */
+const LIVE_ACTIVITY_END_GRACE_MS = 60 * 1000;
+/** With frequent updates off in iOS Settings, routine changes wait this long between pushes. */
+const LIVE_ACTIVITY_THROTTLED_INTERVAL_MS = 10 * 1000;
 
 const StoredPushDevice = Schema.Struct({
   token: Schema.String,
@@ -138,8 +166,47 @@ const StoredPushDevice = Schema.Struct({
   appVersion: Schema.optional(Schema.String),
   registeredAt: Schema.String,
   lastSeenAt: Schema.String,
+  // PutmanCode: iPhone Live Activities (see liveActivities.ts).
+  liveActivities: Schema.optional(
+    Schema.Struct({
+      startToken: Schema.optional(Schema.String),
+      link: Schema.String,
+      title: Schema.optional(Schema.String),
+      frequentUpdates: Schema.optional(Schema.Boolean),
+    }),
+  ),
+  /** The cards the phone last reported for this server. */
+  liveActivityCards: Schema.optional(
+    Schema.Array(
+      Schema.Struct({
+        activityId: Schema.String,
+        pushToken: Schema.optional(Schema.String),
+        reportedAt: Schema.String,
+      }),
+    ),
+  ),
 });
 type StoredPushDevice = typeof StoredPushDevice.Type;
+type StoredLiveActivityCard = NonNullable<StoredPushDevice["liveActivityCards"]>[number];
+
+/** PutmanCode: what this server knows about one phone's Live Activity during the current work. */
+interface LiveActivitySession {
+  /** Agents were working at the last check. */
+  working: boolean;
+  /** The person removed this server's card during the current work, so none is started again. */
+  dismissed: boolean;
+  /** When a push-to-start went out that the phone hasn't reported yet. */
+  startedAtMs: number | undefined;
+  /** A push-to-start the phone never reported; no new start until the current work ends. */
+  startFailed: boolean;
+  /** What each card (by update token) was last sent. */
+  readonly sent: Map<
+    string,
+    { readonly props: string; readonly attentionKey: string; readonly atMs: number }
+  >;
+}
+
+type LiveSendOutcome = "sent" | "unregistered" | "failed";
 
 const StoredPushDevices = Schema.Struct({
   version: Schema.Literal(1),
@@ -150,6 +217,12 @@ const decodeStoredDevices = Schema.decodeUnknownOption(Schema.fromJsonString(Sto
 /** Short enough to log without exposing the token. */
 function tokenHint(token: string): string {
   return `…${token.slice(-6)}`;
+}
+
+/** The phone's entry with Live Activities dropped. */
+function withoutLiveActivities(device: StoredPushDevice): StoredPushDevice {
+  const { liveActivities: _registration, liveActivityCards: _cards, ...rest } = device;
+  return rest;
 }
 
 /** Where one alert goes. */
@@ -493,6 +566,298 @@ export const make = Effect.gen(function* () {
     );
   });
 
+  // PutmanCode: iPhone Live Activities. One card per phone for this server's agents.
+  const liveThreads = new Map<ThreadId, LiveThreadState>();
+  const liveSessions = new Map<string, LiveActivitySession>();
+  // When agents were last seen working, so a finished card lingers before it ends.
+  let lastLiveWorkAtMs: number | null = null;
+  // ActivityKit ignores a push no newer than the card's content, so each one gets a later stamp.
+  let lastLiveTimestamp = 0;
+  const nextLiveTimestamp = (nowMs: number) => {
+    lastLiveTimestamp = Math.max(Math.floor(nowMs / 1000), lastLiveTimestamp + 1);
+    return lastLiveTimestamp;
+  };
+
+  const liveSessionFor = (token: string): LiveActivitySession => {
+    const existing = liveSessions.get(token);
+    if (existing !== undefined) return existing;
+    const created: LiveActivitySession = {
+      working: false,
+      dismissed: false,
+      startedAtMs: undefined,
+      startFailed: false,
+      sent: new Map(),
+    };
+    liveSessions.set(token, created);
+    return created;
+  };
+
+  /** Rewrites one stored phone; a phone removed meanwhile is left alone. */
+  const updateStoredDevice = (
+    token: string,
+    change: (device: StoredPushDevice) => StoredPushDevice,
+  ) =>
+    storeLock.withPermits(1)(
+      Effect.gen(function* () {
+        const current = yield* loadDevices;
+        if (!current.some((device) => device.token === token)) return;
+        yield* saveDevices(
+          current.map((device) => (device.token === token ? change(device) : device)),
+        );
+      }),
+    );
+
+  const forgetLiveCards = (token: string, activityIds: ReadonlyArray<string>) =>
+    updateStoredDevice(token, (stored) => ({
+      ...stored,
+      liveActivityCards: (stored.liveActivityCards ?? []).filter(
+        (card) => !activityIds.includes(card.activityId),
+      ),
+    }));
+
+  const sendLive = (
+    senders: Senders,
+    device: StoredPushDevice,
+    token: string,
+    push: LiveActivityPush,
+  ): Effect.Effect<LiveSendOutcome> => {
+    if (senders.apns === null) return Effect.succeed("failed");
+    return senders.apns
+      .sendLiveActivity(
+        {
+          token,
+          topic: device.appId ?? PUTMANCODE_IOS_APP_ID,
+          environment: device.apnsEnvironment ?? "production",
+        },
+        push,
+      )
+      .pipe(
+        Effect.retry({
+          times: 2,
+          schedule: Schedule.exponential("1 second"),
+          while: (error) => error.status === null || error.status >= 500 || error.status === 429,
+        }),
+        Effect.map((result): LiveSendOutcome => (result.unregistered ? "unregistered" : "sent")),
+        Effect.catchCause((cause) =>
+          Effect.logWarning("Live Activity push failed", {
+            event: push.event,
+            device: tokenHint(device.token),
+            cause: Cause.pretty(cause),
+          }).pipe(Effect.as<LiveSendOutcome>("failed")),
+        ),
+      );
+  };
+
+  /** Sends the card's current content to each card on the phone that doesn't have it yet. */
+  const updateLiveCards = Effect.fnUntraced(function* (input: {
+    readonly senders: Senders;
+    readonly device: StoredPushDevice;
+    readonly session: LiveActivitySession;
+    readonly cards: ReadonlyArray<StoredLiveActivityCard>;
+    readonly aggregate: RelayAgentActivityAggregateState;
+    readonly nowMs: number;
+  }) {
+    const { senders, device, session, aggregate, nowMs } = input;
+    const props = liveActivityContentKey(aggregate);
+    const attentionKey = liveActivityAttentionKey(aggregate);
+    const goesStale = liveActivityGoesStale(aggregate);
+    const minIntervalMs =
+      device.liveActivities?.frequentUpdates === false ? LIVE_ACTIVITY_THROTTLED_INTERVAL_MS : 0;
+    const gone: Array<string> = [];
+    for (const card of input.cards) {
+      if (card.pushToken === undefined) continue;
+      const last = session.sent.get(card.pushToken);
+      const changed = last?.props !== props;
+      // Unchanged content is re-sent only to push back the stale date of working chats.
+      if (
+        !changed &&
+        last !== undefined &&
+        (!goesStale || nowMs - last.atMs < LIVE_ACTIVITY_REFRESH_MS)
+      ) {
+        continue;
+      }
+      const urgent = last === undefined || last.attentionKey !== attentionKey;
+      // A routine change too soon after the last push waits for the next check.
+      if (!urgent && changed && nowMs - last.atMs < minIntervalMs) continue;
+      const outcome = yield* sendLive(
+        senders,
+        device,
+        card.pushToken,
+        liveActivityUpdatePush({ aggregate, nowSeconds: nextLiveTimestamp(nowMs), urgent }),
+      );
+      if (outcome === "sent") {
+        session.sent.set(card.pushToken, { props, attentionKey, atMs: nowMs });
+      } else if (outcome === "unregistered") {
+        session.sent.delete(card.pushToken);
+        gone.push(card.activityId);
+      }
+    }
+    return gone;
+  });
+
+  /** Starts, updates or ends one phone's card to match this server's agents. */
+  const syncLiveDevice = Effect.fnUntraced(function* (input: {
+    readonly senders: Senders;
+    readonly device: StoredPushDevice;
+    readonly base: RelayAgentActivityAggregateState | null;
+    readonly working: boolean;
+    readonly lingering: boolean;
+    readonly nowMs: number;
+  }) {
+    const { senders, device, base, working, lingering, nowMs } = input;
+    const registration = device.liveActivities;
+    if (registration === undefined) return;
+    const session = liveSessionFor(device.token);
+    const aggregate = base === null ? null : withLiveActivityTitle(base, registration.title);
+    const cards = device.liveActivityCards ?? [];
+    const details = { device: tokenHint(device.token) };
+
+    if (working && aggregate !== null) {
+      if (!session.working) {
+        session.working = true;
+        session.dismissed = false;
+        session.startFailed = false;
+      }
+      if (cards.length > 0) {
+        session.startedAtMs = undefined;
+        const gone = yield* updateLiveCards({ senders, device, session, cards, aggregate, nowMs });
+        if (gone.length === 0) return;
+        // The person removed the card, or iOS ended it; no new one during this work.
+        if (gone.length >= cards.length) session.dismissed = true;
+        yield* forgetLiveCards(device.token, gone);
+        return;
+      }
+      if (session.dismissed || session.startFailed) return;
+      if (session.startedAtMs !== undefined) {
+        if (nowMs - session.startedAtMs < LIVE_ACTIVITY_START_REPORT_MS) return;
+        session.startedAtMs = undefined;
+        session.startFailed = true;
+        yield* Effect.logInfo(
+          "the phone never reported the Live Activity this server started",
+          details,
+        );
+        return;
+      }
+      // Like the alerts held meanwhile, the card appears once the owner leaves the computer.
+      if (registration.startToken === undefined || ownerAtDesk(nowMs)) return;
+      const outcome = yield* sendLive(
+        senders,
+        device,
+        registration.startToken,
+        liveActivityStartPush({
+          aggregate,
+          link: registration.link,
+          nowSeconds: nextLiveTimestamp(nowMs),
+        }),
+      );
+      if (outcome === "sent") {
+        session.startedAtMs = nowMs;
+        yield* Effect.logInfo("Live Activity started on a phone", {
+          ...details,
+          activeAgents: aggregate.activeCount,
+        });
+      } else if (outcome === "unregistered") {
+        yield* updateStoredDevice(device.token, (stored) => {
+          if (stored.liveActivities === undefined) return stored;
+          const { startToken: _gone, ...rest } = stored.liveActivities;
+          return { ...stored, liveActivities: rest };
+        });
+      }
+      return;
+    }
+
+    session.working = false;
+    session.dismissed = false;
+    session.startFailed = false;
+    session.startedAtMs = undefined;
+    if (cards.length === 0) return;
+    if (lingering && aggregate !== null) {
+      const gone = yield* updateLiveCards({ senders, device, session, cards, aggregate, nowMs });
+      if (gone.length > 0) yield* forgetLiveCards(device.token, gone);
+      return;
+    }
+    const finished: Array<string> = [];
+    for (const card of cards) {
+      const reportedMs = Date.parse(card.reportedAt);
+      const ageMs = Number.isFinite(reportedMs) ? nowMs - reportedMs : Number.POSITIVE_INFINITY;
+      if (card.pushToken === undefined) {
+        // iOS never gave the phone this card's token, so it can't be reached; forget it in time.
+        if (ageMs >= LIVE_ACTIVITY_START_REPORT_MS) finished.push(card.activityId);
+        continue;
+      }
+      // A card the phone just started may be for work this server hasn't published yet.
+      if (ageMs < LIVE_ACTIVITY_END_GRACE_MS && !session.sent.has(card.pushToken)) continue;
+      const outcome = yield* sendLive(
+        senders,
+        device,
+        card.pushToken,
+        liveActivityEndPush({
+          aggregate,
+          nowSeconds: nextLiveTimestamp(nowMs),
+          dismissAfterSeconds: aggregate === null ? 15 : 30,
+        }),
+      );
+      if (outcome === "failed") continue;
+      session.sent.delete(card.pushToken);
+      finished.push(card.activityId);
+    }
+    if (finished.length === 0) return;
+    yield* Effect.logInfo("Live Activity ended on a phone", { ...details, cards: finished.length });
+    yield* forgetLiveCards(device.token, finished);
+  });
+
+  const syncLiveActivitiesOnce = Effect.gen(function* () {
+    const devices = (yield* loadDevices).filter(
+      (device) => device.platform === "ios" && device.liveActivities !== undefined,
+    );
+    for (const token of liveSessions.keys()) {
+      if (!devices.some((device) => device.token === token)) liveSessions.delete(token);
+    }
+    const nowMs = yield* Clock.currentTimeMillis;
+    for (const [threadId, entry] of liveThreads) {
+      if (isExpiredLiveThreadState(entry, nowMs)) liveThreads.delete(threadId);
+    }
+    if (devices.length === 0) return;
+    const senders = yield* cachedSenders;
+    if (senders.apns === null) return;
+    const base = makeLiveActivityAggregate({ states: liveThreads.values(), nowMs });
+    const working = base !== null && base.activeCount > 0;
+    if (working) lastLiveWorkAtMs = nowMs;
+    const lingering =
+      !working && lastLiveWorkAtMs !== null && nowMs - lastLiveWorkAtMs < LIVE_ACTIVITY_LINGER_MS;
+    yield* Effect.forEach(
+      devices,
+      (device) => syncLiveDevice({ senders, device, base, working, lingering, nowMs }),
+      { concurrency: 4, discard: true },
+    );
+  });
+
+  // Requests made during a sync share one more pass after it, so a burst of news sends once; each
+  // caller returns once a pass that began after its request has finished.
+  const liveSyncLock = yield* Semaphore.make(1);
+  let liveSyncDirty = false;
+  const requestLiveActivitySync: Effect.Effect<void> = Effect.suspend(() => {
+    liveSyncDirty = true;
+    return liveSyncLock.withPermits(1)(
+      Effect.suspend(() => {
+        if (!liveSyncDirty) return Effect.void;
+        liveSyncDirty = false;
+        return syncLiveActivitiesOnce;
+      }),
+    );
+  }).pipe(
+    Effect.catchCause((cause) =>
+      Effect.logWarning("Live Activity sync failed", { cause: Cause.pretty(cause) }),
+    ),
+  );
+
+  // Lingering cards end, unreported starts give up and unchanged cards refresh on this beat.
+  yield* Effect.sleep(LIVE_ACTIVITY_TICK).pipe(
+    Effect.andThen(requestLiveActivitySync),
+    Effect.forever,
+    Effect.forkIn(scope),
+  );
+
   const reportDeskPresence: DirectPush["Service"]["reportDeskPresence"] = Effect.fn(
     "DirectPush.reportDeskPresence",
   )(function* (input) {
@@ -517,6 +882,8 @@ export const make = Effect.gen(function* () {
     }
     // Leaving sends what was held at once; another "in use" report pushes the send back.
     if (heldByThread.size > 0) yield* scheduleHeldFlush(nowMs);
+    // A Live Activity waiting for the owner to leave the computer starts now.
+    if (wasAtDesk && !atDesk) yield* requestLiveActivitySync;
     return {};
   });
 
@@ -534,10 +901,14 @@ export const make = Effect.gen(function* () {
     }
   });
 
-  const publishThreadState: DirectPush["Service"]["publishThreadState"] = Effect.fn(
-    "DirectPush.publishThreadState",
-  )(
-    function* ({ threadId, state }) {
+  const publishThreadAlert = Effect.fn("DirectPush.publishThreadAlert")(
+    function* ({
+      threadId,
+      state,
+    }: {
+      readonly threadId: ThreadId;
+      readonly state: RelayAgentActivityState | null;
+    }) {
       const previous = memoryByThread.get(threadId);
       const memory = nextThreadAlertMemory(state);
       if (memory === undefined) {
@@ -579,42 +950,86 @@ export const make = Effect.gen(function* () {
       ),
   );
 
+  const publishThreadState: DirectPush["Service"]["publishThreadState"] = Effect.fn(
+    "DirectPush.publishThreadState",
+  )(function* (input) {
+    const nowMs = yield* Clock.currentTimeMillis;
+    if (input.state === null) liveThreads.delete(input.threadId);
+    else liveThreads.set(input.threadId, { state: input.state, receivedAtMs: nowMs });
+    yield* publishThreadAlert(input);
+    yield* requestLiveActivitySync;
+  });
+
   const registerDevice: DirectPush["Service"]["registerDevice"] = (input) =>
-    storeLock.withPermits(1)(
-      Effect.gen(function* () {
-        const now = DateTime.formatIso(yield* DateTime.now);
-        const current = yield* loadDevices;
-        const existing = current.find((device) => device.token === input.token);
-        const updated: StoredPushDevice = {
-          token: input.token,
-          platform: input.platform,
-          ...(input.platform === "ios" && input.appId !== undefined ? { appId: input.appId } : {}),
-          ...(input.platform === "ios" && input.apnsEnvironment !== undefined
-            ? { apnsEnvironment: input.apnsEnvironment }
-            : {}),
-          ...(input.label === undefined ? {} : { label: input.label }),
-          ...(input.appVersion === undefined ? {} : { appVersion: input.appVersion }),
-          registeredAt: existing?.registeredAt ?? now,
-          lastSeenAt: now,
-        };
-        // Newest first; the oldest phones fall off once the list is full.
-        const next = [updated, ...current.filter((device) => device.token !== input.token)].slice(
-          0,
-          MAX_DEVICES,
-        );
-        yield* saveDevices(next);
-        if (existing === undefined) {
-          yield* Effect.logInfo("phone registered for alerts", {
-            device: tokenHint(input.token),
+    storeLock
+      .withPermits(1)(
+        Effect.gen(function* () {
+          const now = DateTime.formatIso(yield* DateTime.now);
+          const current = yield* loadDevices;
+          const existing = current.find((device) => device.token === input.token);
+          const liveActivities = input.platform === "ios" ? input.liveActivities : undefined;
+          const updated: StoredPushDevice = {
+            token: input.token,
             platform: input.platform,
-            label: input.label ?? null,
-          });
-        }
-        yield* invalidateSenders;
-        const senders = yield* cachedSenders;
-        return { pushAvailable: canReach(senders, input.platform) };
-      }),
-    );
+            ...(input.platform === "ios" && input.appId !== undefined
+              ? { appId: input.appId }
+              : {}),
+            ...(input.platform === "ios" && input.apnsEnvironment !== undefined
+              ? { apnsEnvironment: input.apnsEnvironment }
+              : {}),
+            ...(input.label === undefined ? {} : { label: input.label }),
+            ...(input.appVersion === undefined ? {} : { appVersion: input.appVersion }),
+            registeredAt: existing?.registeredAt ?? now,
+            lastSeenAt: now,
+            ...(liveActivities === undefined
+              ? {}
+              : {
+                  liveActivities: {
+                    link: liveActivities.link,
+                    ...(liveActivities.startToken === undefined
+                      ? {}
+                      : { startToken: liveActivities.startToken }),
+                    ...(liveActivities.title === undefined ? {} : { title: liveActivities.title }),
+                    ...(liveActivities.frequentUpdates === undefined
+                      ? {}
+                      : { frequentUpdates: liveActivities.frequentUpdates }),
+                  },
+                  ...(existing?.liveActivityCards === undefined
+                    ? {}
+                    : { liveActivityCards: existing.liveActivityCards }),
+                }),
+          };
+          // Newest first; the oldest phones fall off once the list is full. A phone whose alert
+          // token changed keeps its old entry until then, so that entry gives up the Live Activity
+          // start token it shared with this one.
+          const next = [
+            updated,
+            ...current
+              .filter((device) => device.token !== input.token)
+              .map((device) =>
+                liveActivities?.startToken !== undefined &&
+                device.liveActivities?.startToken === liveActivities.startToken
+                  ? withoutLiveActivities(device)
+                  : device,
+              ),
+          ].slice(0, MAX_DEVICES);
+          yield* saveDevices(next);
+          if (existing === undefined) {
+            yield* Effect.logInfo("phone registered for alerts", {
+              device: tokenHint(input.token),
+              platform: input.platform,
+              label: input.label ?? null,
+            });
+          }
+          yield* invalidateSenders;
+          const senders = yield* cachedSenders;
+          return {
+            pushAvailable: canReach(senders, input.platform),
+            ...(liveActivities === undefined ? {} : { liveActivities: senders.apns !== null }),
+          };
+        }),
+      )
+      .pipe(Effect.tap(() => requestLiveActivitySync));
 
   const unregisterDevice: DirectPush["Service"]["unregisterDevice"] = (input) =>
     removeTokens(new Set([input.token])).pipe(Effect.as({}));
@@ -661,8 +1076,71 @@ export const make = Effect.gen(function* () {
     return (yield* loadDevices).some((device) => canReach(senders, device.platform));
   }).pipe(Effect.orElseSucceed(() => false));
 
-  const reportLiveActivities: DirectPush["Service"]["reportLiveActivities"] = () =>
-    Effect.succeed({ liveActivities: false });
+  const reportLiveActivities: DirectPush["Service"]["reportLiveActivities"] = (input) =>
+    storeLock
+      .withPermits(1)(
+        Effect.gen(function* () {
+          const current = yield* loadDevices;
+          const device = current.find(
+            (entry) => entry.token === input.deviceToken && entry.platform === "ios",
+          );
+          if (device?.liveActivities === undefined) return false;
+          const now = DateTime.formatIso(yield* DateTime.now);
+          const previous = device.liveActivityCards ?? [];
+          const reported = new Map(input.activities.map((card) => [card.activityId, card]));
+          const cards: Array<StoredLiveActivityCard> = [...reported.values()].map((card) => {
+            const known = previous.find(
+              (entry) => entry.activityId === card.activityId && entry.pushToken === card.pushToken,
+            );
+            return {
+              activityId: card.activityId,
+              ...(card.pushToken === undefined ? {} : { pushToken: card.pushToken }),
+              reportedAt: known?.reportedAt ?? now,
+            };
+          });
+          const session = liveSessionFor(device.token);
+          // Gone during work: the person removed it, so no new one until the work is done.
+          if (previous.length > 0 && cards.length === 0 && session.working) {
+            session.dismissed = true;
+            yield* Effect.logInfo("Live Activity removed on a phone", {
+              device: tokenHint(device.token),
+            });
+          }
+          if (cards.length > 0) session.startedAtMs = undefined;
+          const unchanged =
+            cards.length === previous.length &&
+            cards.every((card, index) => {
+              const before = previous[index];
+              return (
+                before !== undefined &&
+                before.activityId === card.activityId &&
+                before.pushToken === card.pushToken
+              );
+            });
+          if (unchanged) return true;
+          // A card belongs to one phone entry; an older entry for the same phone lets go of it.
+          yield* saveDevices(
+            current.map((entry) => {
+              if (entry.token === device.token) return { ...entry, liveActivityCards: cards };
+              const kept = entry.liveActivityCards?.filter(
+                (card) => !reported.has(card.activityId),
+              );
+              return kept === undefined || kept.length === entry.liveActivityCards?.length
+                ? entry
+                : { ...entry, liveActivityCards: kept };
+            }),
+          );
+          return true;
+        }),
+      )
+      .pipe(
+        Effect.tap((known) => (known ? requestLiveActivitySync : Effect.void)),
+        Effect.flatMap((known) =>
+          known
+            ? Effect.map(cachedSenders, (senders) => ({ liveActivities: senders.apns !== null }))
+            : Effect.succeed({ liveActivities: false }),
+        ),
+      );
 
   return DirectPush.of({
     isActive,

@@ -10,6 +10,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
+import type { LiveActivityPush } from "./liveActivities.ts";
 import type { ApnsNotification } from "./pushAlerts.ts";
 
 const APNS_HTTP_TIMEOUT = "10 seconds";
@@ -220,10 +221,16 @@ export const makeApnsSender = Effect.fn("ApnsSender.make")(function* (key: ApnsK
     return token;
   });
 
-  /** Resolves `unregistered: true` when the device token should be forgotten. */
-  const send = Effect.fn("ApnsSender.send")(function* (
+  const post = Effect.fn("ApnsSender.post")(function* (
     device: ApnsDevice,
-    notification: ApnsNotification,
+    request: {
+      readonly topic: string;
+      readonly pushType: "alert" | "liveactivity";
+      readonly priority: 5 | 10;
+      readonly ttlSeconds: number;
+      readonly collapseId?: string;
+      readonly body: string;
+    },
   ) {
     const token = yield* providerToken;
     const nowMs = yield* Clock.currentTimeMillis;
@@ -232,13 +239,13 @@ export const makeApnsSender = Effect.fn("ApnsSender.make")(function* (key: ApnsK
       path: `/3/device/${encodeURIComponent(device.token)}`,
       headers: {
         authorization: `bearer ${token}`,
-        "apns-topic": device.topic,
-        "apns-push-type": "alert",
-        "apns-priority": "10",
-        "apns-expiration": String(Math.floor(nowMs / 1000) + notification.ttlSeconds),
-        "apns-collapse-id": notification.collapseId,
+        "apns-topic": request.topic,
+        "apns-push-type": request.pushType,
+        "apns-priority": String(request.priority),
+        "apns-expiration": String(Math.floor(nowMs / 1000) + request.ttlSeconds),
+        ...(request.collapseId === undefined ? {} : { "apns-collapse-id": request.collapseId }),
       },
-      body: apnsRequestBody(notification),
+      body: request.body,
     });
     if (response.status >= 200 && response.status < 300) {
       return { unregistered: false } as const;
@@ -251,7 +258,31 @@ export const makeApnsSender = Effect.fn("ApnsSender.make")(function* (key: ApnsK
     return yield* new ApnsSendError({ operation: "send", status: response.status, detail: reason });
   });
 
-  return { keyId: key.keyId, send };
+  /** Resolves `unregistered: true` when the device token should be forgotten. */
+  const send = (device: ApnsDevice, notification: ApnsNotification) =>
+    post(device, {
+      topic: device.topic,
+      pushType: "alert",
+      priority: 10,
+      ttlSeconds: notification.ttlSeconds,
+      collapseId: notification.collapseId,
+      body: apnsRequestBody(notification),
+    });
+
+  /**
+   * PutmanCode: starts, updates or ends a Live Activity. `device.token` is the phone's push-to-start
+   * token for a start and the card's own token otherwise; `unregistered: true` means it is gone.
+   */
+  const sendLiveActivity = (device: ApnsDevice, push: LiveActivityPush) =>
+    post(device, {
+      topic: `${device.topic}.push-type.liveactivity`,
+      pushType: "liveactivity",
+      priority: push.priority,
+      ttlSeconds: push.ttlSeconds,
+      body: JSON.stringify(push.payload),
+    });
+
+  return { keyId: key.keyId, send, sendLiveActivity };
 });
 
 export type ApnsSender = Effect.Success<ReturnType<typeof makeApnsSender>>;

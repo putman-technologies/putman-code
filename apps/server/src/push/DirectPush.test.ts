@@ -483,4 +483,210 @@ describe("DirectPush", () => {
       }).pipe(Effect.scoped),
     );
   });
+
+  describe("Live Activities", () => {
+    const LINK = "putmancode:///?liveActivity=env-1";
+    const IPHONE = "iphone-1";
+    interface LivePush {
+      readonly token: string;
+      readonly topic: string | undefined;
+      readonly priority: string | undefined;
+      readonly aps: Record<string, unknown>;
+    }
+    const livePushes = (sent: ReadonlyArray<ApnsRequest>): Array<LivePush> =>
+      sent
+        .filter((request) => request.headers["apns-push-type"] === "liveactivity")
+        .map((request) => ({
+          token: decodeURIComponent(request.path.replace("/3/device/", "")),
+          topic: request.headers["apns-topic"],
+          priority: request.headers["apns-priority"],
+          aps: (JSON.parse(request.body) as { aps: Record<string, unknown> }).aps,
+        }));
+    const events = (sent: ReadonlyArray<ApnsRequest>) =>
+      livePushes(sent).map((push) => `${String(push.aps.event)}:${push.token}`);
+    const cardProps = (push: LivePush | undefined) =>
+      JSON.parse((push?.aps["content-state"] as { props: string } | undefined)?.props ?? "{}") as {
+        readonly title: string;
+        readonly subtitle: string;
+        readonly activeCount: number;
+        readonly activities: ReadonlyArray<{ readonly status: string }>;
+      };
+    const registerLive = (
+      service: DirectPush.DirectPush["Service"],
+      startToken: string | undefined = "start-1",
+    ) =>
+      service.registerDevice({
+        token: IPHONE,
+        platform: "ios",
+        appId: "com.putmantechnologies.putmancode",
+        apnsEnvironment: "production",
+        label: "iPhone",
+        liveActivities: {
+          link: LINK,
+          title: "VPS",
+          ...(startToken === undefined ? {} : { startToken }),
+        },
+      });
+    const report = (
+      service: DirectPush.DirectPush["Service"],
+      activities: ReadonlyArray<{ readonly activityId: string; readonly pushToken?: string }>,
+    ) => service.reportLiveActivities({ deviceToken: IPHONE, activities });
+    const publish = (
+      service: DirectPush.DirectPush["Service"],
+      thread: string,
+      phase: RelayAgentActivityState["phase"] | null,
+    ) =>
+      service.publishThreadState({
+        threadId: ThreadId.make(thread),
+        state: phase === null ? null : activity(phase, thread),
+      });
+    const liveService = (apple: ReturnType<typeof fakeApple>) =>
+      Effect.gen(function* () {
+        const made = yield* makeService(fakeGoogle().client, apple.transport);
+        yield* made.installAppleKey;
+        return made;
+      });
+
+    it.effect("starts a card when agents start working and keeps the reported card current", () =>
+      Effect.gen(function* () {
+        const apple = fakeApple();
+        const { service } = yield* liveService(apple);
+        expect(yield* registerLive(service)).toEqual({ pushAvailable: true, liveActivities: true });
+
+        yield* publish(service, "thread-1", "running");
+        const [start] = livePushes(apple.sent);
+        expect(start).toMatchObject({
+          token: "start-1",
+          topic: "com.putmantechnologies.putmancode.push-type.liveactivity",
+          priority: "10",
+        });
+        expect(start?.aps).toMatchObject({
+          event: "start",
+          "attributes-type": "LiveActivityAttributes",
+          attributes: { url: LINK },
+          alert: { title: "VPS", body: "Working · Fix Android notifications" },
+        });
+        expect(cardProps(start)).toMatchObject({ title: "VPS", activeCount: 1 });
+
+        // Until the phone reports the card, more news starts no second one.
+        yield* publish(service, "thread-2", "running");
+        expect(events(apple.sent)).toEqual(["start:start-1"]);
+
+        expect(yield* report(service, [{ activityId: "card-a", pushToken: "card-token" }])).toEqual(
+          { liveActivities: true },
+        );
+        expect(events(apple.sent)).toEqual(["start:start-1", "update:card-token"]);
+        expect(cardProps(livePushes(apple.sent)[1]).activeCount).toBe(2);
+
+        // A chat needing approval is news; another chat starting work is routine.
+        yield* publish(service, "thread-1", "waiting_for_approval");
+        yield* publish(service, "thread-3", "running");
+        const [, , approval, routine] = livePushes(apple.sent);
+        expect(approval?.priority).toBe("10");
+        expect(cardProps(approval).activities[0]?.status).toBe("Approval");
+        expect(routine?.priority).toBe("5");
+        // An unchanged state sends nothing.
+        yield* publish(service, "thread-3", "running");
+        expect(livePushes(apple.sent)).toHaveLength(4);
+      }).pipe(Effect.scoped),
+    );
+
+    it.effect(
+      "shows the result for a few minutes after the work finishes, then ends the card",
+      () =>
+        Effect.gen(function* () {
+          const apple = fakeApple();
+          const { service, readDevices } = yield* liveService(apple);
+          yield* registerLive(service);
+          yield* publish(service, "thread-1", "running");
+          yield* report(service, [{ activityId: "card-a", pushToken: "card-token" }]);
+          yield* publish(service, "thread-1", "completed");
+          const done = livePushes(apple.sent).at(-1);
+          expect(done?.aps.event).toBe("update");
+          expect(cardProps(done)).toMatchObject({
+            activeCount: 0,
+            subtitle: "Agent work completed",
+          });
+
+          yield* TestClock.adjust("6 minutes");
+          // Any news waits for the check the clock just ran, then checks again.
+          yield* publish(service, "unrelated", null);
+          const pushes = livePushes(apple.sent);
+          expect(pushes.filter((push) => push.aps.event === "end")).toHaveLength(1);
+          expect(pushes.at(-1)?.aps).toMatchObject({ event: "end" });
+          expect(pushes.at(-1)?.aps["dismissal-date"]).toEqual(expect.any(Number));
+          const stored = (yield* readDevices).devices as Array<{ liveActivityCards?: unknown }>;
+          expect(stored[0]?.liveActivityCards).toEqual([]);
+          // New work after that starts a new card.
+          yield* publish(service, "thread-2", "running");
+          expect(events(apple.sent).filter((event) => event.startsWith("start"))).toHaveLength(2);
+        }).pipe(Effect.scoped),
+    );
+
+    it.effect("starts the card only once the owner leaves the computer", () =>
+      Effect.gen(function* () {
+        const apple = fakeApple();
+        const { service } = yield* liveService(apple);
+        yield* registerLive(service);
+        yield* service.reportDeskPresence({ clientId: "mac-window", active: true });
+        yield* publish(service, "thread-1", "running");
+        expect(livePushes(apple.sent)).toEqual([]);
+
+        yield* service.reportDeskPresence({ clientId: "mac-window", active: false });
+        expect(events(apple.sent)).toEqual(["start:start-1"]);
+      }).pipe(Effect.scoped),
+    );
+
+    it.effect("starts no new card after the person removes it, until the next work", () =>
+      Effect.gen(function* () {
+        const apple = fakeApple();
+        const { service } = yield* liveService(apple);
+        yield* registerLive(service);
+        yield* publish(service, "thread-1", "running");
+        yield* report(service, [{ activityId: "card-a", pushToken: "card-token" }]);
+        yield* report(service, []);
+        yield* publish(service, "thread-2", "running");
+        expect(events(apple.sent)).toEqual(["start:start-1", "update:card-token"]);
+
+        yield* publish(service, "thread-1", "completed");
+        yield* publish(service, "thread-2", "completed");
+        yield* publish(service, "thread-3", "running");
+        expect(events(apple.sent)).toEqual(["start:start-1", "update:card-token", "start:start-1"]);
+      }).pipe(Effect.scoped),
+    );
+
+    it.effect("forgets a card Apple no longer knows and starts no other during that work", () =>
+      Effect.gen(function* () {
+        const apple = fakeApple({ unregistered: new Set(["card-token"]) });
+        const { service, readDevices } = yield* liveService(apple);
+        yield* registerLive(service);
+        yield* publish(service, "thread-1", "running");
+        yield* report(service, [{ activityId: "card-a", pushToken: "card-token" }]);
+        yield* publish(service, "thread-2", "running");
+        expect(events(apple.sent)).toEqual(["start:start-1"]);
+        const stored = (yield* readDevices).devices as Array<{ liveActivityCards?: unknown }>;
+        expect(stored[0]?.liveActivityCards).toEqual([]);
+      }).pipe(Effect.scoped),
+    );
+
+    it.effect("leaves phones without Live Activities alone", () =>
+      Effect.gen(function* () {
+        const apple = fakeApple();
+        const { service } = yield* liveService(apple);
+        expect(yield* registerIphone(service, IPHONE)).toEqual({ pushAvailable: true });
+        yield* publish(service, "thread-1", "running");
+        yield* publish(service, "thread-1", "completed");
+        expect(livePushes(apple.sent)).toEqual([]);
+        expect(yield* report(service, [{ activityId: "card-a", pushToken: "t" }])).toEqual({
+          liveActivities: false,
+        });
+        // Turning Live Activities off forgets the phone's cards.
+        yield* registerLive(service);
+        yield* report(service, [{ activityId: "card-a", pushToken: "card-token" }]);
+        yield* registerIphone(service, IPHONE);
+        yield* publish(service, "thread-2", "running");
+        expect(events(apple.sent)).toEqual([]);
+      }).pipe(Effect.scoped),
+    );
+  });
 });
