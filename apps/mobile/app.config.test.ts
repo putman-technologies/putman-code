@@ -77,6 +77,7 @@ it("builds the Live Activity extension but no home-screen widgets, share extensi
       groupIdentifier: "group.com.putmantechnologies.putmancode",
       enablePushNotifications: true,
       frequentUpdates: true,
+      deploymentTarget: "18.0",
       enableAndroid: false,
       widgets: [],
     },

@@ -147,6 +147,9 @@ const newsreaderFonts = {
   medium: "@expo-google-fonts/newsreader/500Medium/Newsreader_500Medium.ttf",
 } as const;
 
+/** The minimum iOS for the app and its widget extension. */
+const IOS_DEPLOYMENT_TARGET = "18.0";
+
 // iPhone Live Activities only: one card per server, started and updated by that server's pushes.
 // Home-screen widgets stay removed, so the extension carries just the Live Activity layout.
 const widgetsPlugin: NonNullable<ExpoConfig["plugins"]>[number] = [
@@ -157,6 +160,8 @@ const widgetsPlugin: NonNullable<ExpoConfig["plugins"]>[number] = [
     enablePushNotifications: true,
     // Frequent updates need the iOS entitlement to avoid early throttling.
     frequentUpdates: true,
+    // Without it the extension targets iOS 16.4 while the app (and its pods) target 18.
+    deploymentTarget: IOS_DEPLOYMENT_TARGET,
     enableAndroid: false,
     widgets: [],
   },
@@ -370,7 +375,7 @@ const config: ExpoConfig = {
           ].join("\n"),
         },
         ios: {
-          deploymentTarget: "18.0",
+          deploymentTarget: IOS_DEPLOYMENT_TARGET,
           // AppCheckCore 11.3+ includes Swift and needs module maps for these Objective-C dependencies.
           extraPods: [
             { name: "GoogleUtilities", modular_headers: true },

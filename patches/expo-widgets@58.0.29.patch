@@ -460,6 +460,38 @@ index 0fcc4a9ece4fa35c507984d0c3bf0bc2e4d4617b..b26dd415104d9ed110fd779072cfd91e
          targetCellWidth: widget.android?.targetCellWidth ?? 4,
          targetCellHeight: widget.android?.targetCellHeight ?? 2
      };
+diff --git a/plugin/build/ios/withIosWidgets.js b/plugin/build/ios/withIosWidgets.js
+index 4f4fb4a42e418a346c99d044d4d6239367846f26..9b10d637076f5b1cbcc16656da92aef939f4e0e4 100644
+--- a/plugin/build/ios/withIosWidgets.js
++++ b/plugin/build/ios/withIosWidgets.js
+@@ -34,7 +34,7 @@ const withIosWidgets = (config, props)=>{
+         return config;
+     }
+     let plugins = [];
+-    const deploymentTarget = config.ios?.deploymentTarget ?? '16.4';
++    const deploymentTarget = props.deploymentTarget ?? config.ios?.deploymentTarget ?? '16.4';
+     const targetName = 'ExpoWidgetsTarget';
+     const widgets = props.widgets.filter((widget)=>widget.ios !== null);
+     const enablePushNotifications = props.enablePushNotifications ?? false;
+diff --git a/plugin/build/ios/xcode/addXCConfigurationList.js b/plugin/build/ios/xcode/addXCConfigurationList.js
+index ee284230eccafb42b9c69978ebcf264e2675b018..18b2a5fba159e4cbe4f5649255c53259c7f11de3 100644
+--- a/plugin/build/ios/xcode/addXCConfigurationList.js
++++ b/plugin/build/ios/xcode/addXCConfigurationList.js
+@@ -43,7 +43,13 @@ function addXCConfigurationList(xcodeProject, props) {
+             name,
+             isa: 'XCBuildConfiguration',
+             buildSettings: {
+-                ...commonBuildSettings
++                ...commonBuildSettings,
++                // Release builds are optimized and carry no debug dylib, like the app itself.
++                ...name === 'Release' ? {
++                    SWIFT_OPTIMIZATION_LEVEL: `"-O"`,
++                    SWIFT_COMPILATION_MODE: 'wholemodule',
++                    ENABLE_DEBUG_DYLIB: '"NO"'
++                } : {}
+             }
+         })), 'Release', comment);
+ }
 diff --git a/plugin/build/types/WidgetConfig.type.d.ts b/plugin/build/types/WidgetConfig.type.d.ts
 index d617583a721ade4da8e235d9deb25aa6bc5590bf..e998182062f828155d87cf08c52b065d31114ae5 100644
 --- a/plugin/build/types/WidgetConfig.type.d.ts
@@ -475,6 +507,19 @@ index d617583a721ade4da8e235d9deb25aa6bc5590bf..e998182062f828155d87cf08c52b065d
          targetCellWidth?: number;
          targetCellHeight?: number;
          resizeMode?: 'none' | 'horizontal' | 'vertical' | 'both';
+diff --git a/plugin/build/withWidgets.d.ts b/plugin/build/withWidgets.d.ts
+index eb21e186e12a4347287788d9540193f22e504adb..9ba15995498684f538d03058674b70e23356d8de 100644
+--- a/plugin/build/withWidgets.d.ts
++++ b/plugin/build/withWidgets.d.ts
+@@ -5,6 +5,8 @@ export type ExpoWidgetsConfigPluginProps = {
+     groupIdentifier?: string;
+     enablePushNotifications?: boolean;
+     frequentUpdates?: boolean;
++    /** Minimum iOS for the widget extension; defaults to the app config's, then 16.4. */
++    deploymentTarget?: string;
+     /**
+      * Enable the Android config plugin. Defaults to false.
+      * This option will be removed and Android widget will be enabled by default in the future.
 diff --git a/src/ExpoWidgets.ts b/src/ExpoWidgets.ts
 index db1500090738cca841ded2967078b8c594bac738..933c226f205a34a1e26925e6cf9e152cf592dd6b 100644
 --- a/src/ExpoWidgets.ts
