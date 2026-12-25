@@ -175,7 +175,7 @@ const config: ExpoConfig = {
   platforms: ["ios", "android"],
   // The Mac still encodes pairing QR codes and dev-client launches with the old scheme.
   scheme: [variant.scheme, variant.legacyScheme],
-  version: repoEnv.T3CODE_MOBILE_VERSION ?? "1.0.0",
+  version: repoEnv.T3CODE_MOBILE_VERSION ?? "1.0.1",
   runtimeVersion: {
     // Skip costly fingerprinting on dev launches; preview and production OTAs require matching native projects.
     policy: runtimeVersionPolicy,
