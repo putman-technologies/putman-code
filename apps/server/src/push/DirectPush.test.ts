@@ -34,20 +34,22 @@ function fakeApple(
     readonly unregistered?: ReadonlySet<string>;
     /** Told about each alert Apple accepts, for alerts sent from a background timer. */
     readonly onSent?: (request: ApnsRequest) => Effect.Effect<unknown>;
+    /** Runs before Apple answers, so a test can hold a request in flight. */
+    readonly beforeAnswer?: (request: ApnsRequest) => Effect.Effect<unknown>;
   } = {},
 ) {
   const sent: ApnsRequest[] = [];
   const transport = ApnsTransport.of({
     post: (request) =>
-      Effect.suspend(() => {
+      Effect.gen(function* () {
+        yield* options.beforeAnswer?.(request) ?? Effect.void;
         const token = decodeURIComponent(request.path.replace("/3/device/", ""));
         if (options.unregistered?.has(token)) {
-          return Effect.succeed({ status: 410, body: JSON.stringify({ reason: "Unregistered" }) });
+          return { status: 410, body: JSON.stringify({ reason: "Unregistered" }) };
         }
         sent.push(request);
-        return (options.onSent?.(request) ?? Effect.void).pipe(
-          Effect.as({ status: 200, body: "" }),
-        );
+        yield* options.onSent?.(request) ?? Effect.void;
+        return { status: 200, body: "" };
       }),
   });
   return { sent, transport };
@@ -129,7 +131,7 @@ const makeService = (
   apple: ApnsTransport["Service"] = fakeApple().transport,
 ) =>
   Effect.gen(function* () {
-    const service = yield* DirectPush.make;
+    const { service, syncLiveActivities } = yield* DirectPush.makeWithLiveActivitySync;
     const config = yield* ServerConfig.ServerConfig;
     const path = yield* Path.Path;
     const fs = yield* FileSystem.FileSystem;
@@ -149,7 +151,7 @@ const makeService = (
     const readDevices = fs
       .readFileString(path.join(pushDir, "devices.json"))
       .pipe(Effect.map((text) => JSON.parse(text) as { devices: Array<{ token: string }> }));
-    return { service, installKey, installAppleKey, readDevices };
+    return { service, installKey, installAppleKey, readDevices, syncLiveActivities };
   }).pipe(
     Effect.provide(
       Layer.mergeAll(
@@ -514,9 +516,10 @@ describe("DirectPush", () => {
     const registerLive = (
       service: DirectPush.DirectPush["Service"],
       startToken: string | undefined = "start-1",
+      token: string = IPHONE,
     ) =>
       service.registerDevice({
-        token: IPHONE,
+        token,
         platform: "ios",
         appId: "com.putmantechnologies.putmancode",
         apnsEnvironment: "production",
@@ -544,8 +547,129 @@ describe("DirectPush", () => {
       Effect.gen(function* () {
         const made = yield* makeService(fakeGoogle().client, apple.transport);
         yield* made.installAppleKey;
-        return made;
+        // Each call then waits for the background card sync it set off, as if Apple answered at once.
+        const settled = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+          Effect.tap(effect, () => made.syncLiveActivities);
+        const service: DirectPush.DirectPush["Service"] = {
+          ...made.service,
+          registerDevice: (input) => settled(made.service.registerDevice(input)),
+          reportLiveActivities: (input) => settled(made.service.reportLiveActivities(input)),
+          reportDeskPresence: (input) => settled(made.service.reportDeskPresence(input)),
+          publishThreadState: (input) => settled(made.service.publishThreadState(input)),
+        };
+        return { ...made, raw: made.service, service };
       });
+    const alertTokens = (sent: ReadonlyArray<ApnsRequest>) =>
+      sent
+        .filter((request) => request.headers["apns-push-type"] === "alert")
+        .map((request) => decodeURIComponent(request.path.replace("/3/device/", "")));
+
+    it.effect("sends alerts while Apple is slow to take a card push", () =>
+      Effect.gen(function* () {
+        const inFlight = yield* Deferred.make<void>();
+        const gate = yield* Deferred.make<void>();
+        const apple = fakeApple({
+          beforeAnswer: (request) =>
+            request.headers["apns-push-type"] === "liveactivity"
+              ? Deferred.succeed(inFlight, undefined).pipe(Effect.andThen(Deferred.await(gate)))
+              : Effect.void,
+        });
+        const { raw } = yield* liveService(apple);
+        yield* registerLive(raw);
+        yield* publish(raw, "thread-1", "running");
+        yield* Deferred.await(inFlight);
+        // The card's start is still waiting on Apple; the approval alert goes out anyway.
+        yield* publish(raw, "thread-2", "waiting_for_approval");
+        expect(alertTokens(apple.sent)).toEqual([IPHONE]);
+        yield* Deferred.succeed(gate, undefined);
+      }).pipe(Effect.scoped),
+    );
+
+    it.effect("keeps a card's new token when Apple drops the old one", () =>
+      Effect.gen(function* () {
+        const inFlight = yield* Deferred.make<void>();
+        const gate = yield* Deferred.make<void>();
+        const apple = fakeApple({
+          unregistered: new Set(["old-token"]),
+          beforeAnswer: (request) =>
+            request.path.endsWith("/old-token")
+              ? Deferred.succeed(inFlight, undefined).pipe(Effect.andThen(Deferred.await(gate)))
+              : Effect.void,
+        });
+        const { raw, readDevices, syncLiveActivities } = yield* liveService(apple);
+        yield* registerLive(raw);
+        yield* publish(raw, "thread-1", "running");
+        yield* report(raw, [{ activityId: "card-a", pushToken: "old-token" }]);
+        yield* Deferred.await(inFlight);
+        // iOS hands the phone a new token while the old one's update is out.
+        yield* report(raw, [{ activityId: "card-a", pushToken: "new-token" }]);
+        yield* Deferred.succeed(gate, undefined);
+        yield* syncLiveActivities;
+        const stored = (yield* readDevices).devices as Array<{
+          liveActivityCards?: ReadonlyArray<{ activityId: string; pushToken?: string }>;
+        }>;
+        expect(stored[0]?.liveActivityCards).toMatchObject([
+          { activityId: "card-a", pushToken: "new-token" },
+        ]);
+        expect(events(apple.sent)).toEqual(["start:start-1", "update:new-token"]);
+      }).pipe(Effect.scoped),
+    );
+
+    it.effect("starts no second card while the first is unreported, even across work", () =>
+      Effect.gen(function* () {
+        const apple = fakeApple();
+        const { service } = yield* liveService(apple);
+        yield* registerLive(service);
+        yield* publish(service, "thread-1", "running");
+        yield* publish(service, "thread-1", "completed");
+        yield* publish(service, "thread-2", "running");
+        expect(events(apple.sent)).toEqual(["start:start-1"]);
+      }).pipe(Effect.scoped),
+    );
+
+    it.effect("keeps the result up for five minutes from when the work finished", () =>
+      Effect.gen(function* () {
+        const apple = fakeApple();
+        const { service } = yield* liveService(apple);
+        yield* registerLive(service);
+        yield* publish(service, "thread-1", "running");
+        yield* report(service, [{ activityId: "card-a", pushToken: "card-token" }]);
+        yield* TestClock.adjust("290 seconds");
+        yield* publish(service, "thread-1", "completed");
+        yield* TestClock.adjust("280 seconds");
+        yield* publish(service, "unrelated", null);
+        expect(events(apple.sent).filter((event) => event.startsWith("end"))).toEqual([]);
+        yield* TestClock.adjust("1 minute");
+        yield* publish(service, "unrelated", null);
+        expect(events(apple.sent).filter((event) => event.startsWith("end"))).toEqual([
+          "end:card-token",
+        ]);
+      }).pipe(Effect.scoped),
+    );
+
+    it.effect("keeps the phone's card when its alert token changes", () =>
+      Effect.gen(function* () {
+        const apple = fakeApple();
+        const { service, readDevices } = yield* liveService(apple);
+        yield* registerLive(service);
+        yield* publish(service, "thread-1", "running");
+        yield* report(service, [{ activityId: "card-a", pushToken: "card-token" }]);
+        yield* registerLive(service, "start-1", "iphone-2");
+        yield* publish(service, "thread-2", "running");
+        expect(events(apple.sent)).toEqual([
+          "start:start-1",
+          "update:card-token",
+          "update:card-token",
+        ]);
+        const stored = (yield* readDevices).devices as Array<{
+          token: string;
+          liveActivityCards?: unknown;
+        }>;
+        expect(stored.find((device) => device.token === "iphone-2")?.liveActivityCards).toEqual([
+          expect.objectContaining({ activityId: "card-a" }),
+        ]);
+      }).pipe(Effect.scoped),
+    );
 
     it.effect("starts a card when agents start working and keeps the reported card current", () =>
       Effect.gen(function* () {

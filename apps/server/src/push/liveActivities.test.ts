@@ -60,9 +60,9 @@ describe("makeLiveActivityAggregate", () => {
     });
     expect(aggregate?.activities.map((row) => [row.threadId, row.status])).toEqual([
       ["approval", "Approval"],
+      ["broken", "Failed"],
       ["working", "Working"],
       ["done", "Done"],
-      ["broken", "Failed"],
     ]);
     // Failed and finished chats no longer count as active.
     expect(aggregate?.activeCount).toBe(2);
@@ -108,6 +108,18 @@ describe("makeLiveActivityAggregate", () => {
     const aggregate = makeLiveActivityAggregate({ states, nowMs: NOW });
     expect(aggregate?.activities).toHaveLength(5);
     expect(aggregate?.activeCount).toBe(8);
+  });
+
+  it("keeps a failure on a full card", () => {
+    const states = [
+      ...Array.from({ length: 5 }, (_, index) =>
+        entry("running", `chat-${index}`, { ageMs: MINUTE }),
+      ),
+      entry("failed", "broken", { ageMs: 5 * MINUTE }),
+    ];
+    const aggregate = makeLiveActivityAggregate({ states, nowMs: NOW });
+    expect(aggregate?.activities.map((row) => row.threadId)[0]).toBe("broken");
+    expect(aggregate?.activities).toHaveLength(5);
   });
 
   it("uses the phone's name for the server as the title", () => {

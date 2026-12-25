@@ -71,7 +71,7 @@ function phasePriority(phase: RelayAgentActivityState["phase"]): number {
   if (isAttention(phase)) return 0;
   if (phase === "failed") return 1;
   if (isWorking(phase)) return 2;
-  return 3;
+  return isTerminal(phase) ? 4 : 3;
 }
 
 function timeMs(value: string): number {
@@ -138,14 +138,14 @@ export function makeLiveActivityAggregate(input: {
   const finished = live
     .filter((entry) => isTerminal(entry.state.phase))
     .toSorted((a, b) => lastHeardMs(b) - lastHeardMs(a));
-  const shown = [
-    ...active.toSorted(
+  // Sorted before the cap, so a failure is never pushed off the card by working chats.
+  const shown = live
+    .toSorted(
       (a, b) =>
         phasePriority(a.state.phase) - phasePriority(b.state.phase) ||
         lastHeardMs(b) - lastHeardMs(a),
-    ),
-    ...finished,
-  ].slice(0, MAX_ACTIVITY_ROWS);
+    )
+    .slice(0, MAX_ACTIVITY_ROWS);
   const newest = live.reduce((latest, entry) =>
     entry.state.updatedAt.localeCompare(latest.state.updatedAt) > 0 ? entry : latest,
   );
