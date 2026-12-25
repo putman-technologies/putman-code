@@ -81,6 +81,114 @@ describe("DesktopUpdates", () => {
     }),
   );
 
+  it.effect("saves beta updates on for a beta build that has no choice saved", () => {
+    const harness = makeHarness({ appVersion: "1.0.1-beta.1", savedBetaUpdates: null });
+
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const updates = yield* DesktopUpdates.DesktopUpdates;
+        yield* updates.configure;
+
+        // Saved, so the full release after this beta still offers the next one.
+        assert.deepEqual(harness.betaUpdatesWrites, [true]);
+        assert.isTrue((yield* updates.getState).betaUpdates);
+        assert.deepEqual(harness.feedSettings(), { channel: "beta", allowPrerelease: true });
+      }),
+    ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+  });
+
+  it.effect("keeps reading betas on a full release once beta updates are saved", () => {
+    const harness = makeHarness({ appVersion: "1.0.1", savedBetaUpdates: true });
+
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const updates = yield* DesktopUpdates.DesktopUpdates;
+        yield* updates.configure;
+
+        assert.deepEqual(harness.betaUpdatesWrites, []);
+        assert.isTrue((yield* updates.getState).betaUpdates);
+        assert.deepEqual(harness.feedSettings(), { channel: "beta", allowPrerelease: true });
+      }),
+    ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+  });
+
+  it.effect("switches feeds and checks again when beta updates change", () => {
+    const harness = makeHarness({ appVersion: "1.0.0", savedBetaUpdates: null });
+
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const updates = yield* DesktopUpdates.DesktopUpdates;
+        yield* updates.configure;
+        assert.isFalse((yield* updates.getState).betaUpdates);
+        assert.deepEqual(harness.feedSettings(), { channel: "latest", allowPrerelease: false });
+
+        harness.emit("update-available", { version: "1.0.1" });
+        yield* flushCallbacks;
+        const checks = harness.checkCount();
+
+        const on = yield* updates.setBetaUpdates(true);
+        assert.isTrue(on.betaUpdates);
+        // The Stable offer was from the other feed, so the check started over.
+        assert.isNull(on.availableVersion);
+        assert.equal(harness.checkCount(), checks + 1);
+        assert.deepEqual(harness.feedSettings(), { channel: "beta", allowPrerelease: true });
+        assert.isTrue(harness.savedSettings().betaUpdates);
+
+        // Saving the same choice again changes nothing and checks nothing.
+        yield* updates.setBetaUpdates(true);
+        assert.equal(harness.checkCount(), checks + 1);
+
+        const off = yield* updates.setBetaUpdates(false);
+        assert.isFalse(off.betaUpdates);
+        assert.equal(harness.checkCount(), checks + 2);
+        assert.deepEqual(harness.feedSettings(), { channel: "latest", allowPrerelease: false });
+        assert.isFalse(harness.savedSettings().betaUpdates);
+      }),
+    ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+  });
+
+  it.effect("saves beta updates on Nightly without changing its feed", () => {
+    const harness = makeHarness({
+      appVersion: "1.2.4-nightly.20261027.1",
+      savedChannel: "nightly",
+    });
+
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const updates = yield* DesktopUpdates.DesktopUpdates;
+        yield* updates.configure;
+        const checks = harness.checkCount();
+
+        const state = yield* updates.setBetaUpdates(true);
+        assert.isUndefined(state.betaUpdates);
+        assert.equal(harness.checkCount(), checks);
+        assert.deepEqual(harness.feedSettings(), { channel: "nightly", allowPrerelease: true });
+        assert.isTrue(harness.savedSettings().betaUpdates);
+      }),
+    ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+  });
+
+  it.effect("leaves betas out under an administrator's update feed", () => {
+    const harness = makeHarness({
+      appVersion: "1.0.0",
+      savedBetaUpdates: true,
+      policy: {
+        ...DesktopUpdatePolicy.unmanagedUpdatePolicy,
+        feedUrl: "https://updates.example.com",
+      },
+    });
+
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const updates = yield* DesktopUpdates.DesktopUpdates;
+        yield* updates.configure;
+
+        assert.isUndefined((yield* updates.getState).betaUpdates);
+        assert.deepEqual(harness.feedSettings(), { channel: "latest", allowPrerelease: false });
+      }),
+    ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+  });
+
   it.effect("re-checks an offered update without announcing it again", () => {
     const harness = makeHarness();
 

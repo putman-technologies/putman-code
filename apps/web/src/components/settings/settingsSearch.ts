@@ -1091,6 +1091,13 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("about check for updates download install upgrade release")],
   },
   {
+    id: "beta-updates",
+    title: msg("Beta updates"),
+    to: "/settings/about",
+    searchTerms: [msg("beta prerelease early test new version updates channel")],
+    desktopOnly: true,
+  },
+  {
     id: "cli-command",
     title: msg("putmancode command"),
     to: "/settings/about",

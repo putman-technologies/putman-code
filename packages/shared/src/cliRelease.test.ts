@@ -5,6 +5,7 @@ import {
   cliReleaseAssetUrl,
   cliReleaseIndexPageUrl,
   cliReleaseLatestPageCovers,
+  desktopUpdateFeedChannel,
   newestCliReleaseVersion,
   parseChecksums,
 } from "./cliRelease.ts";
@@ -48,6 +49,14 @@ describe("cliRelease", () => {
     expect(newestCliReleaseVersion(releases, "nightly")).toBe("1.2.4-nightly.20260912.7");
     expect(newestCliReleaseVersion(releases, "stable")).toBe("1.2.3");
     expect(newestCliReleaseVersion([{ tag_name: "v1.2.3" }], "preview")).toBeUndefined();
+  });
+
+  it("reads betas on the Stable track when beta updates are on, or unset on a beta build", () => {
+    expect(desktopUpdateFeedChannel("latest", "1.0.1-beta.2")).toBe("beta");
+    expect(desktopUpdateFeedChannel("latest", "1.0.1")).toBe("latest");
+    expect(desktopUpdateFeedChannel("latest", "1.0.1", true)).toBe("beta");
+    expect(desktopUpdateFeedChannel("latest", "1.0.1-beta.2", false)).toBe("latest");
+    expect(desktopUpdateFeedChannel("nightly", "1.0.1-nightly.20261225.1", true)).toBe("nightly");
   });
 
   it("updates from PutmanCode's releases, where betas are the newest builds", () => {

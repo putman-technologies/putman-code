@@ -116,12 +116,21 @@ export function desktopUpdateChannelOf(version: string): "latest" | "nightly" {
   return cliReleaseChannelOf(version) === "nightly" ? "nightly" : "latest";
 }
 
-/** Beta installs follow GitHub prereleases until the first stable release. */
+/** Whether `version` is a beta build, such as `1.0.1-beta.2`. */
+export function isBetaVersion(version: string): boolean {
+  return /^\d+\.\d+\.\d+-beta\.\d+$/.test(version);
+}
+
+/**
+ * The feed a desktop app reads. On the Stable track it reads betas too when `betaUpdates` is on;
+ * with no choice saved, a beta build reads betas and a full release does not.
+ */
 export function desktopUpdateFeedChannel(
   channel: "latest" | "nightly",
   installedVersion: string,
+  betaUpdates: boolean | null = null,
 ): "latest" | "beta" | "nightly" {
-  return channel === "latest" && /^\d+\.\d+\.\d+-beta\.\d+$/.test(installedVersion)
+  return channel === "latest" && (betaUpdates ?? isBetaVersion(installedVersion))
     ? "beta"
     : channel;
 }

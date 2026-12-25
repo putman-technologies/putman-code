@@ -12,6 +12,7 @@ import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
 import * as DesktopAppSettings from "./DesktopAppSettings.ts";
 
 const DesktopSettingsPatch = Schema.Struct({
+  betaUpdates: Schema.optionalKey(Schema.Boolean),
   linuxPasswordStore: Schema.optionalKey(
     Schema.Literals(["auto", "gnome-libsecret", "kwallet", "kwallet5", "kwallet6"]),
   ),
@@ -240,6 +241,38 @@ describe("DesktopSettings", () => {
     ),
   );
 
+  it.effect("saves a beta updates choice in either direction and leaves it out until made", () =>
+    withSettings(
+      Effect.gen(function* () {
+        const environment = yield* DesktopEnvironment.DesktopEnvironment;
+        const fileSystem = yield* FileSystem.FileSystem;
+        const settings = yield* DesktopAppSettings.DesktopAppSettings;
+        const readPersisted = Effect.flatMap(
+          fileSystem.readFileString(environment.desktopSettingsPath),
+          decodeDesktopSettingsPatch,
+        );
+        const reload = Effect.flatMap(
+          DesktopAppSettings.DesktopAppSettings,
+          (fresh) => fresh.load,
+        ).pipe(Effect.provide(DesktopAppSettings.layer));
+
+        yield* settings.setServerExposureMode("network-accessible");
+        assert.notProperty(yield* readPersisted, "betaUpdates");
+        assert.isNull((yield* reload).betaUpdates);
+
+        yield* settings.setBetaUpdates(true);
+        assert.isTrue((yield* readPersisted).betaUpdates);
+        assert.isTrue((yield* reload).betaUpdates);
+
+        // Off is a choice too: a later beta build must not turn it back on.
+        yield* settings.setBetaUpdates(false);
+        assert.isFalse((yield* readPersisted).betaUpdates);
+        assert.isFalse((yield* reload).betaUpdates);
+      }),
+      { appVersion: "1.0.1-beta.2" },
+    ),
+  );
+
   it.effect("migrates legacy implicit update channels to the runtime default", () =>
     withSettings(
       Effect.gen(function* () {
@@ -250,6 +283,7 @@ describe("DesktopSettings", () => {
         });
 
         assert.deepEqual(yield* settings.load, {
+          betaUpdates: null,
           customFrontend: null,
           linuxPasswordStore: "auto",
           localEnvironmentEnabled: true,
@@ -280,6 +314,7 @@ describe("DesktopSettings", () => {
         });
 
         assert.deepEqual(yield* settings.load, {
+          betaUpdates: null,
           customFrontend: null,
           linuxPasswordStore: "auto",
           localEnvironmentEnabled: true,

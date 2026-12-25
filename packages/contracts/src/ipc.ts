@@ -303,6 +303,8 @@ export interface DesktopUpdateState {
   trackMismatch?: { readonly buildChannel: DesktopUpdateChannel };
   /** Retrying cannot install this update; `version` (or the newest release when null) needs its installer. */
   manualInstall?: DesktopUpdateManualInstall;
+  /** Whether this Stable install also gets betas. Absent where it can't: Nightly, an administrator's update feed, or an older build. */
+  betaUpdates?: boolean;
 }
 
 export type DesktopUpdateManualInstallReason =
@@ -364,6 +366,7 @@ export const DesktopUpdateStateSchema = Schema.Struct({
       version: Schema.NullOr(Schema.String),
     }),
   ),
+  betaUpdates: Schema.optionalKey(Schema.Boolean),
 });
 
 export const DesktopCliCommandStateSchema = Schema.Struct({
@@ -1290,6 +1293,8 @@ export interface DesktopBridge {
     channel: DesktopUpdateChannel,
     minimumVersion?: string,
   ) => Promise<DesktopUpdateState>;
+  /** Turns betas on or off for the Stable track, then checks for updates. */
+  setBetaUpdates: (enabled: boolean) => Promise<DesktopUpdateState>;
   checkForUpdate: () => Promise<DesktopUpdateCheckResult>;
   downloadUpdate: () => Promise<DesktopUpdateActionResult>;
   /** With a version, installs only that downloaded build. */

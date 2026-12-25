@@ -36,6 +36,7 @@ import * as Equal from "effect/Equal";
 import * as Schema from "effect/Schema";
 import { HOSTED_APP_CHANNEL } from "../../branding";
 import { AboutVersionTitle } from "./AboutVersionTitle";
+import { BetaUpdatesSettingsRow } from "./BetaUpdatesSettingsRow";
 import { CliCommandSettingsRow } from "./CliCommandSettingsRow";
 import {
   canCheckForUpdate,
@@ -338,6 +339,7 @@ function AboutVersionSection() {
           </Tooltip>
         }
       />
+      {hasDesktopBridge ? <BetaUpdatesSettingsRow updateState={updateState} /> : null}
       {hasDesktopBridge ? (
         <AdvancedSettings targetIds={["cli-command"]}>
           <CliCommandSettingsRow />

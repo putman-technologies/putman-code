@@ -45,7 +45,11 @@ import {
   normalizeDesktopUpdateReleaseNotes,
   releaseNotesOfOfferedVersion,
 } from "./releaseNotes.ts";
-import { desktopUpdateChannelOf, desktopUpdateFeedChannel } from "@t3tools/shared/cliRelease";
+import {
+  desktopUpdateChannelOf,
+  desktopUpdateFeedChannel,
+  isBetaVersion,
+} from "@t3tools/shared/cliRelease";
 import { compareSemverVersions } from "@t3tools/shared/semver";
 import {
   createInitialDesktopUpdateState,
@@ -202,6 +206,34 @@ export class DesktopUpdateChannelManagedError extends Schema.TaggedError<Desktop
   }
 }
 
+export class DesktopBetaUpdatesInProgressError extends Schema.TaggedError<DesktopBetaUpdatesInProgressError>()(
+  "DesktopBetaUpdatesInProgressError",
+  {
+    action: Schema.Literals(["check", "download", "install", "channel"]),
+  },
+) {
+  override get message(): string {
+    return `Cannot change beta updates while an update ${this.action} is in progress.`;
+  }
+}
+
+export class DesktopBetaUpdatesPersistenceError extends Schema.TaggedError<DesktopBetaUpdatesPersistenceError>()(
+  "DesktopBetaUpdatesPersistenceError",
+  {
+    cause: Schema.instanceOf(DesktopAppSettings.DesktopSettingsWriteError),
+  },
+) {
+  override get message(): string {
+    return "Failed to save the beta updates setting.";
+  }
+}
+
+export const DesktopUpdateSetBetaUpdatesError = Schema.Union([
+  DesktopBetaUpdatesInProgressError,
+  DesktopBetaUpdatesPersistenceError,
+]);
+export type DesktopUpdateSetBetaUpdatesError = typeof DesktopUpdateSetBetaUpdatesError.Type;
+
 export const DesktopUpdateSetChannelError = Schema.Union([
   DesktopUpdateActionInProgressError,
   DesktopUpdateChannelPersistenceError,
@@ -231,6 +263,10 @@ export class DesktopUpdates extends Context.Service<
       channel: DesktopUpdateChannel,
       options?: { readonly minimumVersion?: string | undefined },
     ) => Effect.Effect<DesktopUpdateState, DesktopUpdateSetChannelError>;
+    /** Saves whether the Stable track also offers betas, then checks again. */
+    readonly setBetaUpdates: (
+      enabled: boolean,
+    ) => Effect.Effect<DesktopUpdateState, DesktopUpdateSetBetaUpdatesError>;
     /** `allowDowngrade` is for a guarded track switch, which checked that older release. */
     readonly check: (
       reason: string,
@@ -598,9 +634,10 @@ export const make = Effect.gen(function* () {
     channel: DesktopUpdateChannel,
   ) {
     yield* Effect.annotateCurrentSpan({ channel });
+    const { betaUpdates } = yield* desktopSettings.get;
     const feedChannel =
       policy.feedUrl === undefined
-        ? desktopUpdateFeedChannel(channel, environment.appVersion)
+        ? desktopUpdateFeedChannel(channel, environment.appVersion, betaUpdates)
         : channel;
     const allowsPrerelease = feedChannel !== "latest";
     yield* electronUpdater.setChannel(feedChannel);
@@ -611,6 +648,7 @@ export const make = Effect.gen(function* () {
     yield* electronUpdater.setFullChangelog(channel === "nightly");
     yield* logUpdaterInfo("using update channel", {
       channel,
+      betaUpdates,
       allowPrerelease: allowsPrerelease,
       feedChannel,
       fullChangelog: channel === "nightly",
@@ -932,10 +970,24 @@ export const make = Effect.gen(function* () {
       ? { manualInstall: { reason: "repeated-failure" as const, version: failures.version } }
       : {};
 
+  // Betas are GitHub prereleases, which only the Stable track's GitHub feed reads.
+  const betaUpdatesField = (
+    channel: DesktopUpdateChannel,
+    settings: DesktopAppSettings.DesktopSettings,
+  ): Pick<DesktopUpdateState, "betaUpdates"> =>
+    channel === "latest" && policy.feedUrl === undefined
+      ? { betaUpdates: settings.betaUpdates ?? isBetaVersion(environment.appVersion) }
+      : {};
+
   const baseUpdateState = (channel: DesktopUpdateChannel, disabledReason: Option.Option<string>) =>
-    Effect.all([Ref.get(notAppliedVersionRef), Ref.get(installFailuresRef)]).pipe(
-      Effect.map(([notAppliedVersion, installFailures]) => ({
+    Effect.all([
+      Ref.get(notAppliedVersionRef),
+      Ref.get(installFailuresRef),
+      desktopSettings.get,
+    ]).pipe(
+      Effect.map(([notAppliedVersion, installFailures, settings]) => ({
         ...createBaseUpdateState(channel, disabledReason, environment),
+        ...betaUpdatesField(channel, settings),
         // Callers fall back to the channel's reason only when nothing else turns updates off.
         ...(Option.isSome(disabledReason) &&
         disabledReason.value === Option.getOrUndefined(channelBlockedReason(channel))
@@ -1505,6 +1557,16 @@ export const make = Effect.gen(function* () {
       }
 
       const settings = yield* desktopSettings.get;
+      // Installing a beta opts in to betas, so the full release after it still offers the next one.
+      if (settings.betaUpdates === null && isBetaVersion(environment.appVersion)) {
+        yield* desktopSettings.setBetaUpdates(true).pipe(
+          Effect.catch((error) =>
+            logUpdaterWarning("Could not save beta updates for this beta build.", {
+              errorTag: error._tag,
+            }),
+          ),
+        );
+      }
       const disabledReason = yield* resolveDisabledReason;
       // A blocked nightly channel still lets the user switch back to stable, so it stays updatable.
       yield* Ref.set(desktopState.canInstallUpdates, Option.isNone(disabledReason));
@@ -1621,6 +1683,43 @@ export const make = Effect.gen(function* () {
           "held",
           nextChannel !== desktopUpdateChannelOf(environment.appVersion),
         );
+        return yield* Ref.get(updateStateRef);
+      }).pipe(Effect.ensuring(finishUpdateAction("channel")));
+    }),
+    setBetaUpdates: Effect.fn("desktop.updates.setBetaUpdates")(function* (enabled: boolean) {
+      yield* Effect.annotateCurrentSpan({ enabled });
+      // A background check holds the updater only briefly, so wait it out instead of refusing.
+      const activeAction = yield* tryStartChannelChange.pipe(
+        Effect.repeat({
+          while: (active) => Option.isSome(active) && active.value === "check",
+          schedule: Schedule.spaced(CHANNEL_CHANGE_RETRY_DELAY),
+          times: CHANNEL_CHANGE_RETRIES,
+        }),
+      );
+      if (Option.isSome(activeAction)) {
+        return yield* new DesktopBetaUpdatesInProgressError({
+          action: activeAction.value === "install-recovery" ? "install" : activeAction.value,
+        });
+      }
+
+      return yield* Effect.gen(function* () {
+        const { settings } = yield* desktopSettings
+          .setBetaUpdates(enabled)
+          .pipe(Effect.mapError((cause) => new DesktopBetaUpdatesPersistenceError({ cause })));
+        const state = yield* Ref.get(updateStateRef);
+        // Off the Stable track's GitHub feed the choice waits until it applies.
+        const { betaUpdates } = betaUpdatesField(state.channel, settings);
+        if (betaUpdates === undefined || betaUpdates === state.betaUpdates) return state;
+
+        // An offer from the other feed no longer applies, so the check starts over.
+        const disabledReason = yield* resolveStateDisabledReason(state.channel);
+        yield* setState(yield* baseUpdateState(state.channel, disabledReason));
+        if (Option.isSome(disabledReason) || !(yield* Ref.get(updaterConfiguredRef))) {
+          return yield* Ref.get(updateStateRef);
+        }
+
+        yield* applyAutoUpdaterChannel(state.channel);
+        yield* checkForUpdates("beta-updates-change", "held", false);
         return yield* Ref.get(updateStateRef);
       }).pipe(Effect.ensuring(finishUpdateAction("channel")));
     }),

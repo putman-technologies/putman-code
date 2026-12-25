@@ -43,6 +43,9 @@ export interface UpdatesHarnessOptions {
   readonly appVersion?: string;
   /** Starts from in-memory settings with this track saved, as after a restart. */
   readonly savedChannel?: DesktopAppSettings.DesktopSettings["updateChannel"];
+  /** Starts from in-memory settings with this beta choice saved. */
+  readonly savedBetaUpdates?: DesktopAppSettings.DesktopSettings["betaUpdates"];
+  readonly setBetaUpdatesError?: DesktopAppSettings.DesktopSettingsWriteError;
   /** Adds a WSL backend beside the primary, as on a Windows host with WSL enabled. */
   readonly wslBackend?: boolean;
 }
@@ -225,10 +228,16 @@ export function makeHarness(options: UpdatesHarnessOptions = {}) {
     ...(options.savedChannel === undefined
       ? {}
       : { updateChannel: options.savedChannel, updateChannelConfiguredByUser: true }),
+    ...(options.savedBetaUpdates === undefined ? {} : { betaUpdates: options.savedBetaUpdates }),
   };
+  const betaUpdatesWrites: boolean[] = [];
   const setUpdateChannelError = options.setUpdateChannelError;
   const layerSettings =
-    setUpdateChannelError || options.beforeSetUpdateChannel || options.savedChannel
+    setUpdateChannelError ||
+    options.beforeSetUpdateChannel ||
+    options.savedChannel ||
+    options.savedBetaUpdates !== undefined ||
+    options.setBetaUpdatesError
       ? Layer.succeed(DesktopAppSettings.DesktopAppSettings, {
           get: Effect.sync(() => testSettings),
           load: Effect.sync(() => testSettings),
@@ -251,6 +260,15 @@ export function makeHarness(options: UpdatesHarnessOptions = {}) {
                     }),
                   ),
                 ),
+          setBetaUpdates: (enabled) =>
+            options.setBetaUpdatesError
+              ? Effect.fail(options.setBetaUpdatesError)
+              : Effect.sync(() => {
+                  betaUpdatesWrites.push(enabled);
+                  const changed = testSettings.betaUpdates !== enabled;
+                  testSettings = { ...testSettings, betaUpdates: enabled };
+                  return { settings: testSettings, changed };
+                }),
           setWslBackendEnabled: () => Effect.die("unexpected WSL backend toggle"),
           setWslDistro: () => Effect.die("unexpected WSL distro change"),
           setCustomFrontend: () => Effect.die("unexpected custom frontend change"),
@@ -348,6 +366,9 @@ export function makeHarness(options: UpdatesHarnessOptions = {}) {
     feedUrls: (): ElectronUpdater.ElectronUpdaterFeedUrl[] => feedUrls,
     fullChangelog: () => fullChangelog,
     feedSettings: () => ({ channel: feedChannel, allowPrerelease }),
+    /** Beta choices saved through the in-memory settings, in order. */
+    betaUpdatesWrites,
+    savedSettings: () => testSettings,
     /** Whether each feed check could offer an older release, and the flag now. */
     checkAllowedDowngrade,
     allowDowngrade: () => allowDowngrade,
