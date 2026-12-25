@@ -159,6 +159,8 @@ export interface Preferences {
   readonly pushNotificationsEnabled?: boolean;
   /** Set once the app has shown Android's notification prompt on its own, so it never asks again. */
   readonly pushPermissionRequested?: boolean;
+  /** iPhone Live Activity cards for agent work, which ride on agent alerts. Unset means on. */
+  readonly liveActivitiesEnabled?: boolean;
   readonly collapsedProjectGroups?: readonly string[];
   readonly dismissedDatabaseStorageNotices?: readonly string[];
   readonly hostPressureDismissals?: HostPressureDismissals;
@@ -274,6 +276,7 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     connectionTracesEnabled?: boolean;
     pushNotificationsEnabled?: boolean;
     pushPermissionRequested?: boolean;
+    liveActivitiesEnabled?: boolean;
     collapsedProjectGroups?: readonly string[];
     dismissedDatabaseStorageNotices?: readonly string[];
     hostPressureDismissals?: HostPressureDismissals;
@@ -384,6 +387,9 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   }
   if (typeof parsed.pushPermissionRequested === "boolean") {
     preferences.pushPermissionRequested = parsed.pushPermissionRequested;
+  }
+  if (typeof parsed.liveActivitiesEnabled === "boolean") {
+    preferences.liveActivitiesEnabled = parsed.liveActivitiesEnabled;
   }
   if (Array.isArray(parsed.collapsedProjectGroups)) {
     preferences.collapsedProjectGroups = parsed.collapsedProjectGroups.filter(

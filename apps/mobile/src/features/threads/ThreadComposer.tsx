@@ -117,6 +117,7 @@ import {
   VoiceWaveform,
 } from "../voice-input/ComposerDictationControl";
 import { useVoiceInputController } from "../voice-input/useVoiceInputController";
+import { startLocalLiveActivity } from "../push-notifications/liveActivities";
 import { resolveVoiceComposerPresentation } from "../voice-input/voiceInputPresentation";
 import type { ExistingThreadSettingsRouteParams } from "./ThreadSettingsSheet";
 import { perfProbe } from "../development/perf-probe-hooks";
@@ -615,6 +616,13 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
       return;
     }
     if (sent.value === null) return;
+    // After the send, so starting a card never delays the tap's feedback.
+    startLocalLiveActivity({
+      environmentId: props.environmentId,
+      threadId: props.selectedThread.id,
+      threadTitle: props.selectedThread.title,
+      projectId: props.selectedThread.projectId,
+    });
     if (isSkillReloadCommand(draftAtSend.text) && props.projectCwd) {
       void refreshProviders({
         environmentId: props.environmentId,

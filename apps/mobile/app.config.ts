@@ -147,6 +147,21 @@ const newsreaderFonts = {
   medium: "@expo-google-fonts/newsreader/500Medium/Newsreader_500Medium.ttf",
 } as const;
 
+// iPhone Live Activities only: one card per server, started and updated by that server's pushes.
+// Home-screen widgets stay removed, so the extension carries just the Live Activity layout.
+const widgetsPlugin: NonNullable<ExpoConfig["plugins"]>[number] = [
+  "expo-widgets",
+  {
+    bundleIdentifier: `${iosBundleIdentifier}.widgets`,
+    groupIdentifier: `group.${iosBundleIdentifier}`,
+    enablePushNotifications: true,
+    // Frequent updates need the iOS entitlement to avoid early throttling.
+    frequentUpdates: true,
+    enableAndroid: false,
+    widgets: [],
+  },
+];
+
 // Match iOS PostScript names on Android so RN and the native composer share fonts before runtime loading.
 
 const config: ExpoConfig = {
@@ -367,6 +382,9 @@ const config: ExpoConfig = {
     "./plugins/withIosCocoaPodsUuidCache.cjs",
     // Compile out the unused pedometer to avoid an iOS motion purpose string.
     ["expo-sensors", { motionPermission: false }],
+    // Mods run in reverse order; expo-widgets must create and wipe the target before assets are added.
+    // Personal Teams cannot sign App Groups or extension targets; keep local builds usable.
+    ...(!isIosPersonalTeamBuild ? ["./plugins/withWidgetLogoAsset.cjs", widgetsPlugin] : []),
     "./plugins/withAndroidNetworkSecurityConfig.cjs",
     "./plugins/withAndroidGradleHeap.cjs",
     "./plugins/withAndroidInputBackground.cjs",

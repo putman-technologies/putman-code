@@ -11,6 +11,7 @@ import { mobilePreferencesAtom } from "../../state/preferences";
 import { connectedEnvironmentIdsAtom, environmentPresentations } from "../../state/presentation";
 import { SettingsSection } from "../settings/components/SettingsSection";
 import { SettingsSwitchRow } from "../settings/components/SettingsSwitchRow";
+import { liveActivitiesSupported, setLiveActivitiesEnabled } from "./liveActivities";
 import {
   openNotificationSettings,
   pushNotificationStateAtom,
@@ -39,6 +40,9 @@ export function NotificationSettingsSection() {
   const ready = AsyncResult.isSuccess(preferences) && !preferences.waiting;
   const enabled = AsyncResult.isSuccess(preferences)
     ? preferences.value.pushNotificationsEnabled !== false
+    : true;
+  const liveActivitiesEnabled = AsyncResult.isSuccess(preferences)
+    ? preferences.value.liveActivitiesEnabled !== false
     : true;
   const summary = pushStatusSummary({
     enabled,
@@ -77,6 +81,15 @@ export function NotificationSettingsSection() {
       .finally(() => setChanging(false));
   };
 
+  const changeLiveActivities = (value: boolean) => {
+    setChanging(true);
+    setLiveActivitiesEnabled(value)
+      .catch((error: unknown) => {
+        console.warn("[live-activities] could not change the Live Activities setting", error);
+      })
+      .finally(() => setChanging(false));
+  };
+
   const sendTest = () => {
     setTest({ state: "sending" });
     sendTestPushNotification()
@@ -101,6 +114,22 @@ export function NotificationSettingsSection() {
           value={enabled}
           onValueChange={change}
         />
+        {liveActivitiesSupported ? (
+          <View className="border-t border-border-subtle">
+            <SettingsSwitchRow
+              icon="iphone"
+              label={gt`Live Activities`}
+              subtitle={
+                enabled
+                  ? gt`Agent work on the Lock Screen and in the Dynamic Island`
+                  : gt`Needs agent alerts`
+              }
+              disabled={!ready || changing || !enabled}
+              value={liveActivitiesEnabled}
+              onValueChange={changeLiveActivities}
+            />
+          </View>
+        ) : null}
         {summary === "permission-denied" ? (
           <View className="border-t border-border-subtle">
             <ListActionRow
