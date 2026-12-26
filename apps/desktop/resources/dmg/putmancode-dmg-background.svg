@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="440" viewBox="0 0 640 440">
+  <!-- PutmanCode's disk image window, in the Ember look of the app icon. Finder puts the app at
+       (166, 214) and Applications at (474, 214), 120 pt icons; scripts/sign-putmancode-beta-mac.sh
+       sets that layout. Finder draws icon labels in black on a picture background, so each label
+       gets a cream tag. Finder shows the top 640 x 432 (the window's height counts its title bar);
+       the last 8 pt are spare, for older macOS versions with shorter title bars.
+       Rendered to the PNGs beside this file by scripts/render-putmancode-dmg-background.sh. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b1816"/>
+      <stop offset="1" stop-color="#0a0909"/>
+    </linearGradient>
+    <pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse">
+      <circle cx="6" cy="6" r="1.5" fill="#e04a1c"/>
+    </pattern>
+    <radialGradient id="dots-fade" cx="640" cy="432" r="430" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.55"/>
+      <stop offset="0.5" stop-color="#fff" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="dots-mask"><rect width="640" height="440" fill="url(#dots-fade)"/></mask>
+    <radialGradient id="glow" cx="320" cy="214" r="190" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff5b23" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#ff5b23" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="well" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff4e6" stop-opacity="0.07"/>
+      <stop offset="1" stop-color="#fff4e6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ember" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff8a52"/>
+      <stop offset="1" stop-color="#ff4d14"/>
+    </linearGradient>
+    <filter id="soft" x="-50%" y="-200%" width="200%" height="500%">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+    <filter id="tag-shadow" x="-20%" y="-50%" width="140%" height="220%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#000" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <rect width="640" height="440" fill="url(#bg)"/>
+  <rect width="640" height="440" fill="url(#dots)" mask="url(#dots-mask)"/>
+  <rect width="640" height="440" fill="url(#glow)"/>
+
+  <!-- Brand, top left: the icon's P with its ember cursor, then the name. -->
+  <g transform="translate(28 22) scale(0.0234)">
+    <path d="M362 760 V272 H512 A150 150 0 0 1 512 572 H362" fill="none" stroke="#f3ede6" stroke-width="112" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="556" y="704" width="156" height="56" rx="16" fill="url(#ember)"/>
+  </g>
+  <text x="52" y="37" fill="#f1eee9" font-family="Inter Variable, Inter, -apple-system, Helvetica, sans-serif" font-size="13" font-weight="600" letter-spacing="-0.1">PutmanCode</text>
+
+  <text x="320" y="96" fill="#f3ede6" font-family="Newsreader Variable, Newsreader, Iowan Old Style, Georgia, serif" font-size="32" font-weight="500" text-anchor="middle" letter-spacing="-0.4">Drag to install</text>
+  <text x="320" y="122" fill="#938d85" font-family="Inter Variable, Inter, -apple-system, Helvetica, sans-serif" font-size="12.5" font-weight="450" text-anchor="middle">Drop PutmanCode on the Applications folder.</text>
+
+  <!-- Soft wells under the two icons. -->
+  <ellipse cx="166" cy="214" rx="86" ry="86" fill="url(#well)"/>
+  <ellipse cx="474" cy="214" rx="86" ry="86" fill="url(#well)"/>
+
+  <!-- The arrow: a dotted ember trail like the icon's dots, ending in a solid head. -->
+  <path d="M254 212 Q320 182 382 207" fill="none" stroke="#ff5b23" stroke-width="7" stroke-opacity="0.35" stroke-linecap="round" filter="url(#soft)"/>
+  <path d="M254 212 Q320 182 374 203.5" fill="none" stroke="url(#ember)" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="0.1 9"/>
+  <path d="M376.9 197.1 L384 208 L371.4 211" fill="none" stroke="url(#ember)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Cream tags behind Finder's black labels. -->
+  <rect x="110" y="281" width="112" height="21" rx="10.5" fill="#f3ede6" filter="url(#tag-shadow)"/>
+  <rect x="418" y="281" width="112" height="21" rx="10.5" fill="#f3ede6" filter="url(#tag-shadow)"/>
+
+  <text x="320" y="352" fill="#7d766d" font-family="Inter Variable, Inter, -apple-system, Helvetica, sans-serif" font-size="11.5" font-weight="450" text-anchor="middle">Then open PutmanCode from Applications.</text>
+</svg>
