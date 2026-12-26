@@ -70,22 +70,7 @@ all_releases() {
   gh api "repos/$GH_REPO/releases?per_page=100" --paginate --jq "$1 | tojson" | jq -s .
 }
 
-if [[ $version == *-beta.* ]]; then
-  source_dir=$build_dir
-  installer=$(checked_installer "$source_dir" "$version")
-else
-  newest_beta=$(all_releases '.[] | select((.draft | not) and .prerelease and any(.assets[]; .name == "beta.yml")) | .tag_name' |
-    jq -r '.[] | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+-beta\\.[1-9][0-9]*$"))' | sort -V | tail -n 1)
-  [[ -n $newest_beta ]] || fail "no published Windows beta to carry into $tag"
-  source_dir=$work/carried
-  gh release download "$newest_beta" --pattern beta.yml --dir "$source_dir"
-  exe=$(feed_value "$source_dir/beta.yml" path)
-  [[ $exe == "Putman-Code-${newest_beta#v}-x64.exe" ]] || fail "$newest_beta beta.yml names an unexpected installer '$exe'"
-  gh release download "$newest_beta" --pattern "$exe" --pattern "$exe.blockmap" --dir "$source_dir"
-  installer=$(checked_installer "$source_dir" "${newest_beta#v}")
-  echo "Windows stays in beta: carrying $installer from $newest_beta into $tag"
-fi
-
+# Find the draft first, so a missing or unrelated release only warns, whatever the version.
 # GitHub lets drafts share a tag, so this never creates one: two drafts for a version would leave
 # the release steps guessing which to fill.
 matches=$(all_releases ".[] | select(.tag_name == \"$tag\") | {id, draft, target_commitish, assets: [.assets[] | {name, digest}]}")
@@ -98,6 +83,26 @@ esac
 target=$(jq -r .target_commitish <<<"$release")
 [[ $target == "$commit" ]] || skip "the $tag draft is at $target, not this build's $commit."
 
+if [[ $version == *-beta.* ]]; then
+  source_dir=$build_dir
+  installer=$(checked_installer "$source_dir" "$version")
+else
+  newest_beta=$(all_releases '.[] | select((.draft | not) and .prerelease and any(.assets[]; .name == "beta.yml")) | .tag_name' |
+    jq -r '.[] | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+-beta\\.[1-9][0-9]*$"))' | sort -V | tail -n 1)
+  [[ -n $newest_beta ]] || fail "no published Windows beta to carry into the $tag draft"
+  source_dir=$work/carried
+  gh release download "$newest_beta" --pattern beta.yml --dir "$source_dir"
+  exe=$(feed_value "$source_dir/beta.yml" path)
+  [[ $exe == "Putman-Code-${newest_beta#v}-x64.exe" ]] || fail "$newest_beta beta.yml names an unexpected installer '$exe'"
+  gh release download "$newest_beta" --pattern "$exe" --pattern "$exe.blockmap" --dir "$source_dir"
+  installer=$(checked_installer "$source_dir" "${newest_beta#v}")
+  echo "Windows stays in beta: carrying $installer from $newest_beta into $tag"
+fi
+
+has_asset() {
+  jq -e --arg name "$1" 'any(.assets[]; .name == $name)' <<<"$release" >/dev/null
+}
+
 change gh release upload "$tag" --clobber "$source_dir/$installer" "$source_dir/$installer.blockmap" "$source_dir/beta.yml"
 jq -r --arg keep "$installer" '.assets[].name | select(test("^Putman-Code-.+-x64\\.exe(\\.blockmap)?$")) |
   select(. != $keep and . != $keep + ".blockmap")' <<<"$release" |
@@ -107,21 +112,28 @@ jq -r --arg keep "$installer" '.assets[].name | select(test("^Putman-Code-.+-x64
   done
 
 if [[ -n $dry_run ]]; then
-  jq -e 'any(.assets[]; .name == "SHA256SUMS")' <<<"$release" >/dev/null && echo "dry run: would rewrite SHA256SUMS"
+  if has_asset SHA256SUMS; then echo "dry run: would rewrite SHA256SUMS"; fi
   exit 0
 fi
-assets=$(gh api "repos/$GH_REPO/releases/$(jq -r .id <<<"$release")" --jq '[.assets[] | {name, digest}]')
+# The writes go by tag. Re-read the release by ID to confirm nobody published or moved it meanwhile.
+current=$(gh api "repos/$GH_REPO/releases/$(jq -r .id <<<"$release")" --jq '{draft, target_commitish, assets: [.assets[] | {name, digest}]}')
+[[ $(jq -r .draft <<<"$current") == true && $(jq -r .target_commitish <<<"$current") == "$commit" ]] ||
+  fail "$tag was published or moved off $commit while the Windows files were attached. Check its assets by hand."
 for file in "$installer" "$installer.blockmap" beta.yml; do
   expected="sha256:$(sha256sum "$source_dir/$file" | cut -d ' ' -f 1)"
-  [[ $(jq -r --arg name "$file" '.[] | select(.name == $name) | .digest' <<<"$assets") == "$expected" ]] ||
+  [[ $(jq -r --arg name "$file" '.assets[] | select(.name == $name) | .digest' <<<"$current") == "$expected" ]] ||
     fail "GitHub's copy of $file does not match the verified file"
 done
-if jq -e 'any(.assets[]; .name == "SHA256SUMS")' <<<"$release" >/dev/null; then
-  jq -e 'all(.[]; .name == "SHA256SUMS" or (.digest // "" | startswith("sha256:")))' <<<"$assets" >/dev/null ||
+if has_asset SHA256SUMS; then
+  jq -e 'all(.assets[]; .name == "SHA256SUMS" or (.digest // "" | startswith("sha256:")))' <<<"$current" >/dev/null ||
     fail "an asset on $tag has no SHA-256 digest, so SHA256SUMS can't be rewritten"
-  jq -r '.[] | select(.name != "SHA256SUMS") | "\(.digest | ltrimstr("sha256:"))  \(.name)"' <<<"$assets" |
+  jq -r '.assets[] | select(.name != "SHA256SUMS") | "\(.digest | ltrimstr("sha256:"))  \(.name)"' <<<"$current" |
     LC_ALL=C sort -k 2 >"$work/SHA256SUMS"
   gh release upload "$tag" --clobber "$work/SHA256SUMS"
   echo "Rewrote SHA256SUMS for the new Windows files"
+elif has_asset "$installer"; then
+  # An earlier run got this far. Replacing SHA256SUMS deletes the old copy first, so it may have
+  # been lost when that run failed.
+  echo "::warning::The $tag draft has no SHA256SUMS. If an earlier run of this job removed it, attach one covering every file before publishing."
 fi
 echo "Attached $installer, its block map and beta.yml to the $tag draft"
