@@ -1,4 +1,28 @@
 import { AssistantAction, AssistantState } from "./personalAssistant.ts";
+import {
+  PlaybookAdminOverview,
+  PlaybookAssessmentDetail,
+  PlaybookAssessmentInput,
+  PlaybookAssessmentStartInput,
+  PlaybookAssessmentSummary,
+  PlaybookAssessmentsInput,
+  PlaybookAssessmentsResult,
+  PlaybookConfig,
+  PlaybookError,
+  PlaybookExecutionFindings,
+  PlaybookFindingsInput,
+  PlaybookHistoryInput,
+  PlaybookHistoryResult,
+  PlaybookLibrary,
+  PlaybookProposalResult,
+  PlaybookProposeChangeInput,
+  PlaybookRecordInsertInput,
+  PlaybookRecordInsertResult,
+  PlaybookSetFavoriteInput,
+  PlaybookSyncState,
+  PlaybookWorkflowDetail,
+  PlaybookWorkflowInput,
+} from "./playbook.ts";
 import { BrainPageInput, BrainPage, WorkspacePageError } from "./workspacePages.ts";
 import {
   ProjectGitHubStatus,
@@ -815,6 +839,21 @@ export const WS_METHODS = {
   brainDeleteEntry: "secondBrain.deleteEntry",
   brainClear: "secondBrain.clear",
   lydRequest: "lyd.request",
+  playbookLibrary: "playbook.library",
+  playbookWorkflow: "playbook.workflow",
+  playbookSetFavorite: "playbook.setFavorite",
+  playbookRecordInsert: "playbook.recordInsert",
+  playbookHistory: "playbook.history",
+  playbookFindings: "playbook.findings",
+  playbookSync: "playbook.sync",
+  playbookStartAssessment: "playbook.startAssessment",
+  playbookAssessments: "playbook.assessments",
+  playbookAssessment: "playbook.assessment",
+  playbookCancelAssessment: "playbook.cancelAssessment",
+  playbookContinueAssessment: "playbook.continueAssessment",
+  playbookAdminOverview: "playbook.adminOverview",
+  playbookConfigure: "playbook.configure",
+  playbookProposeChange: "playbook.proposeChange",
   issueTrackersList: "issueTrackers.list",
   issueTrackersConnect: "issueTrackers.connect",
   issueTrackersBindProject: "issueTrackers.bindProject",
@@ -1795,6 +1834,83 @@ const WsLydRequestRpc = Rpc.make(WS_METHODS.lydRequest, {
   payload: Schema.Struct({ action: AssistantAction }),
   success: AssistantState,
   error: workspacePageErrors,
+});
+
+const playbookErrors = Schema.Union([PlaybookError, EnvironmentAuthorizationError]);
+const WsPlaybookLibraryRpc = Rpc.make(WS_METHODS.playbookLibrary, {
+  payload: Schema.Struct({}),
+  success: PlaybookLibrary,
+  error: playbookErrors,
+});
+const WsPlaybookWorkflowRpc = Rpc.make(WS_METHODS.playbookWorkflow, {
+  payload: PlaybookWorkflowInput,
+  success: PlaybookWorkflowDetail,
+  error: playbookErrors,
+});
+const WsPlaybookSetFavoriteRpc = Rpc.make(WS_METHODS.playbookSetFavorite, {
+  payload: PlaybookSetFavoriteInput,
+  success: Schema.Void,
+  error: playbookErrors,
+});
+const WsPlaybookRecordInsertRpc = Rpc.make(WS_METHODS.playbookRecordInsert, {
+  payload: PlaybookRecordInsertInput,
+  success: PlaybookRecordInsertResult,
+  error: playbookErrors,
+});
+const WsPlaybookHistoryRpc = Rpc.make(WS_METHODS.playbookHistory, {
+  payload: PlaybookHistoryInput,
+  success: PlaybookHistoryResult,
+  error: playbookErrors,
+});
+const WsPlaybookFindingsRpc = Rpc.make(WS_METHODS.playbookFindings, {
+  payload: PlaybookFindingsInput,
+  success: PlaybookExecutionFindings,
+  error: playbookErrors,
+});
+const WsPlaybookSyncRpc = Rpc.make(WS_METHODS.playbookSync, {
+  payload: Schema.Struct({}),
+  success: PlaybookSyncState,
+  error: playbookErrors,
+});
+const WsPlaybookStartAssessmentRpc = Rpc.make(WS_METHODS.playbookStartAssessment, {
+  payload: PlaybookAssessmentStartInput,
+  success: PlaybookAssessmentSummary,
+  error: playbookErrors,
+});
+const WsPlaybookAssessmentsRpc = Rpc.make(WS_METHODS.playbookAssessments, {
+  payload: PlaybookAssessmentsInput,
+  success: PlaybookAssessmentsResult,
+  error: playbookErrors,
+});
+const WsPlaybookAssessmentRpc = Rpc.make(WS_METHODS.playbookAssessment, {
+  payload: PlaybookAssessmentInput,
+  success: PlaybookAssessmentDetail,
+  error: playbookErrors,
+});
+const WsPlaybookCancelAssessmentRpc = Rpc.make(WS_METHODS.playbookCancelAssessment, {
+  payload: PlaybookAssessmentInput,
+  success: PlaybookAssessmentSummary,
+  error: playbookErrors,
+});
+const WsPlaybookContinueAssessmentRpc = Rpc.make(WS_METHODS.playbookContinueAssessment, {
+  payload: PlaybookAssessmentInput,
+  success: PlaybookAssessmentSummary,
+  error: playbookErrors,
+});
+const WsPlaybookAdminOverviewRpc = Rpc.make(WS_METHODS.playbookAdminOverview, {
+  payload: Schema.Struct({}),
+  success: PlaybookAdminOverview,
+  error: playbookErrors,
+});
+const WsPlaybookConfigureRpc = Rpc.make(WS_METHODS.playbookConfigure, {
+  payload: PlaybookConfig,
+  success: PlaybookAdminOverview,
+  error: playbookErrors,
+});
+const WsPlaybookProposeChangeRpc = Rpc.make(WS_METHODS.playbookProposeChange, {
+  payload: PlaybookProposeChangeInput,
+  success: PlaybookProposalResult,
+  error: playbookErrors,
 });
 
 const IssueTrackerRpcError = Schema.Union([
@@ -2880,6 +2996,21 @@ export const WsRpcGroup = RpcGroup.make(
   WsBrainDeleteEntryRpc,
   WsBrainClearRpc,
   WsLydRequestRpc,
+  WsPlaybookLibraryRpc,
+  WsPlaybookWorkflowRpc,
+  WsPlaybookSetFavoriteRpc,
+  WsPlaybookRecordInsertRpc,
+  WsPlaybookHistoryRpc,
+  WsPlaybookFindingsRpc,
+  WsPlaybookSyncRpc,
+  WsPlaybookStartAssessmentRpc,
+  WsPlaybookAssessmentsRpc,
+  WsPlaybookAssessmentRpc,
+  WsPlaybookCancelAssessmentRpc,
+  WsPlaybookContinueAssessmentRpc,
+  WsPlaybookAdminOverviewRpc,
+  WsPlaybookConfigureRpc,
+  WsPlaybookProposeChangeRpc,
   WsIssueTrackersListRpc,
   WsIssueTrackersConnectRpc,
   WsIssueTrackersBindProjectRpc,

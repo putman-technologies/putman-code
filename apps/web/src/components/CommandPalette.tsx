@@ -64,6 +64,7 @@ import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import {
   AppWindowIcon,
   ArrowLeftIcon,
+  BookOpenIcon,
   BotIcon,
   BugIcon,
   ChartNoAxesColumnIcon,
@@ -130,6 +131,9 @@ import { desktopLocalBackendId } from "../connection/desktopLocal";
 import { filesystemEnvironment, useFilesystemReadAccess } from "../state/filesystem";
 import { projectEnvironment } from "../state/projects";
 import { useEnvironmentQuery } from "../state/query";
+import { usePlaybookLibrary } from "../state/playbook";
+import { openPlaybookRun, readRoutePlaybookComposerTarget } from "./playbook/playbookRunStore";
+import { canRunPlaybookWorkflow } from "@t3tools/shared/playbook";
 import { serverEnvironment } from "../state/server";
 import { threadEnvironment } from "../state/threads";
 import { readEnvironmentScope, useEnvironmentScope } from "~/state/session";
@@ -561,6 +565,7 @@ function OpenCommandPaletteDialog(props: {
   });
   const desktopLocalBootstraps = useDesktopLocalBootstraps();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
+  const playbookLibrary = usePlaybookLibrary(primaryEnvironmentId).data;
   const settingsSearchItems = useCommandPaletteSettingsItems(deferredQuery.trim().length > 0);
   const { activeDraftThread, activeThread, defaultProjectRef, handleNewThread } =
     useHandleNewThread();
@@ -2077,6 +2082,67 @@ function OpenCommandPaletteDialog(props: {
       await navigate({ to: "/usage" });
     },
   });
+
+  if (playbookLibrary !== null && playbookLibrary.state !== "unavailable") {
+    actionItems.push({
+      kind: "action",
+      value: "action:playbook",
+      searchTerms: ["playbook", "engineering", "workflows", "prompts", "audit", "assessment"],
+      title: gt`Open Engineering Playbook`,
+      icon: <BookOpenIcon className={ITEM_ICON_CLASS} />,
+      shortcutCommand: "playbook.open",
+      run: async () => {
+        await navigate({ to: "/playbook" });
+      },
+    });
+  }
+  if (
+    primaryEnvironmentId !== null &&
+    playbookLibrary?.state === "ready" &&
+    playbookLibrary.revision !== null
+  ) {
+    const playbookAccess = playbookLibrary.access;
+    const playbookProjectId =
+      currentProjectEnvironmentId === primaryEnvironmentId ? currentProjectId : null;
+    // Only runnable workflows: drafts, retired and rejected ones stay on the playbook page.
+    const playbookGroups = playbookLibrary.categories.flatMap((category) => {
+      const items = playbookLibrary.workflows
+        .filter(
+          (workflow) =>
+            workflow.category === category.id && canRunPlaybookWorkflow(workflow, playbookAccess),
+        )
+        .map((workflow): CommandPaletteActionItem => ({
+          kind: "action",
+          value: `action:playbook-run:${workflow.id}`,
+          searchTerms: [workflow.title, workflow.id, category.title],
+          title: workflow.title,
+          description: workflow.id,
+          icon: <BookOpenIcon className={ITEM_ICON_CLASS} />,
+          run: async () => {
+            openPlaybookRun({
+              environmentId: primaryEnvironmentId,
+              workflowId: workflow.id,
+              projectId: playbookProjectId,
+              current: readRoutePlaybookComposerTarget(router),
+            });
+          },
+        }));
+      return items.length === 0
+        ? []
+        : [{ value: `playbook:${category.id}`, label: category.title, items }];
+    });
+    if (playbookGroups.length > 0) {
+      actionItems.push({
+        kind: "submenu",
+        value: "action:playbook-run",
+        searchTerms: ["playbook", "run", "workflow", "prompt", "engineering"],
+        title: gt`Run playbook workflow...`,
+        icon: <BookOpenIcon className={ITEM_ICON_CLASS} />,
+        addonIcon: <BookOpenIcon className={ADDON_ICON_CLASS} />,
+        groups: playbookGroups,
+      });
+    }
+  }
 
   for (const direction of [1, -1] as const) {
     const title =

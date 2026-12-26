@@ -26,6 +26,16 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.brainDeleteNote]: AuthOrchestrationOperateScope,
   [WS_METHODS.brainDeleteEntry]: AuthOrchestrationOperateScope,
   [WS_METHODS.brainClear]: AuthOrchestrationOperateScope,
+  // Recording a run, syncing and starting an assessment act on threads; the service also checks the library's own access list.
+  [WS_METHODS.playbookRecordInsert]: AuthOrchestrationOperateScope,
+  [WS_METHODS.playbookSync]: AuthOrchestrationOperateScope,
+  [WS_METHODS.playbookStartAssessment]: AuthOrchestrationOperateScope,
+  [WS_METHODS.playbookCancelAssessment]: AuthOrchestrationOperateScope,
+  [WS_METHODS.playbookContinueAssessment]: AuthOrchestrationOperateScope,
+  // Who may read the library is access control, like a pairing link.
+  [WS_METHODS.playbookConfigure]: AuthAccessWriteScope,
+  // A proposal opens a pull request with the server's GitHub credential.
+  [WS_METHODS.playbookProposeChange]: AuthSourceControlWriteScope,
   [WS_METHODS.providerAuthRemoveMethod]: AuthProvidersManageScope,
   // An MCP sign-in stores a credential for the agent, as an account sign-in does.
   [WS_METHODS.providerMcpSignInStart]: AuthProvidersManageScope,
@@ -156,6 +166,13 @@ export function clientRpcRequiredScopes(
   // Checking a secret source resolves a caller-named reference and applies it to providers.
   if (method === WS_METHODS.serverCheckSecretSource) {
     return [AuthSettingsWriteScope, AuthProvidersManageScope];
+  }
+  // Playbook administrators hold both; the service checks the same pair.
+  if (method === WS_METHODS.playbookConfigure) {
+    return [AuthSettingsWriteScope, AuthAccessWriteScope];
+  }
+  if (method === WS_METHODS.playbookProposeChange) {
+    return [AuthSettingsWriteScope, AuthAccessWriteScope, AuthSourceControlWriteScope];
   }
   return Object.hasOwn(CLIENT_GUARDED_RPC_SCOPES, method)
     ? [CLIENT_GUARDED_RPC_SCOPES[method as ClientGuardedRpcTag]]

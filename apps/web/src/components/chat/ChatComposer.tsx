@@ -262,6 +262,7 @@ import {
   ComposerQueuedAttachmentRow,
   ComposerRestingImagePreviews,
 } from "./ComposerAttachmentStrip";
+import { PlaybookComposerButton } from "../playbook/PlaybookComposerButton";
 import { CollapsedComposerStopAction, ComposerPrimaryActions } from "./ComposerPrimaryActions";
 import { ComposerFooterPrimaryActions } from "./ComposerFooterControls";
 import { ComposerPendingUserInputPanel } from "./ComposerPendingUserInputPanel";
@@ -4926,6 +4927,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 )}
               >
                 {composerAttachButton ? <div className="me-2">{composerAttachButton}</div> : null}
+                {canOperateThread ? (
+                  <PlaybookComposerButton
+                    environmentId={environmentId}
+                    projectId={activeProjectId}
+                    target={composerDraftTarget}
+                    threadId={activeThreadId}
+                  />
+                ) : null}
                 {onFooterContextHostChange ? (
                   <div
                     ref={onFooterContextHostChange}

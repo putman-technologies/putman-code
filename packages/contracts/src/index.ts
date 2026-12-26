@@ -17,6 +17,7 @@ export * from "./personalAssistant.ts";
 export * from "./putmanPlus.ts";
 export * from "./workspacePages.ts";
 export * from "./secondBrain.ts";
+export * from "./playbook.ts";
 export * from "./ipc.ts";
 export * from "./terminal.ts";
 export * from "./provider.ts";

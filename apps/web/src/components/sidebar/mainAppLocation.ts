@@ -13,7 +13,7 @@ export function isSidebarUtilityPage(pathname: string) {
   return (
     // PutmanCode keeps Usage and its own workspace pages in the sidebar rather than as modals.
     pathname.startsWith("/projects/") ||
-    /^\/(usage|lyd|tasks|second-brain|server-status|pull-requests|issues|workflows)\/?$/.test(
+    /^\/(usage|lyd|tasks|second-brain|server-status|pull-requests|issues|workflows|playbook)\/?$/.test(
       pathname,
     )
   );

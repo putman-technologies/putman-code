@@ -25,6 +25,7 @@ import { Route as ChatSettingsRouteImport } from './routes/_chat.settings'
 import { Route as ChatServerStatusRouteImport } from './routes/_chat.server-status'
 import { Route as ChatSecondBrainRouteImport } from './routes/_chat.second-brain'
 import { Route as ChatPullRequestsRouteImport } from './routes/_chat.pull-requests'
+import { Route as ChatPlaybookRouteImport } from './routes/_chat.playbook'
 import { Route as ChatOrchestratorRouteImport } from './routes/_chat.orchestrator'
 import { Route as ChatNewRouteImport } from './routes/_chat.new'
 import { Route as ChatLydRouteImport } from './routes/_chat.lyd'
@@ -41,6 +42,7 @@ import { Route as ChatSettingsSecretsRouteImport } from './routes/_chat.settings
 import { Route as ChatSettingsScheduledTasksRouteImport } from './routes/_chat.settings.scheduled-tasks'
 import { Route as ChatSettingsProvidersRouteImport } from './routes/_chat.settings.providers'
 import { Route as ChatSettingsProjectsRouteImport } from './routes/_chat.settings.projects'
+import { Route as ChatSettingsPlaybookRouteImport } from './routes/_chat.settings.playbook'
 import { Route as ChatSettingsOpenSourceLicensesRouteImport } from './routes/_chat.settings.open-source-licenses'
 import { Route as ChatSettingsMaintenanceRouteImport } from './routes/_chat.settings.maintenance'
 import { Route as ChatSettingsLabsRouteImport } from './routes/_chat.settings.labs'
@@ -142,6 +144,11 @@ const ChatPullRequestsRoute = ChatPullRequestsRouteImport.update({
   path: '/pull-requests',
   getParentRoute: () => ChatRoute,
 } as any)
+const ChatPlaybookRoute = ChatPlaybookRouteImport.update({
+  id: '/playbook',
+  path: '/playbook',
+  getParentRoute: () => ChatRoute,
+} as any)
 const ChatOrchestratorRoute = ChatOrchestratorRouteImport.update({
   id: '/orchestrator',
   path: '/orchestrator',
@@ -223,6 +230,11 @@ const ChatSettingsProvidersRoute = ChatSettingsProvidersRouteImport.update({
 const ChatSettingsProjectsRoute = ChatSettingsProjectsRouteImport.update({
   id: '/projects',
   path: '/projects',
+  getParentRoute: () => ChatSettingsRoute,
+} as any)
+const ChatSettingsPlaybookRoute = ChatSettingsPlaybookRouteImport.update({
+  id: '/playbook',
+  path: '/playbook',
   getParentRoute: () => ChatSettingsRoute,
 } as any)
 const ChatSettingsOpenSourceLicensesRoute =
@@ -350,6 +362,7 @@ export interface FileRoutesByFullPath {
   '/lyd': typeof ChatLydRoute
   '/new': typeof ChatNewRoute
   '/orchestrator': typeof ChatOrchestratorRoute
+  '/playbook': typeof ChatPlaybookRoute
   '/pull-requests': typeof ChatPullRequestsRoute
   '/second-brain': typeof ChatSecondBrainRoute
   '/server-status': typeof ChatServerStatusRoute
@@ -377,6 +390,7 @@ export interface FileRoutesByFullPath {
   '/settings/labs': typeof ChatSettingsLabsRoute
   '/settings/maintenance': typeof ChatSettingsMaintenanceRoute
   '/settings/open-source-licenses': typeof ChatSettingsOpenSourceLicensesRoute
+  '/settings/playbook': typeof ChatSettingsPlaybookRoute
   '/settings/projects': typeof ChatSettingsProjectsRoute
   '/settings/providers': typeof ChatSettingsProvidersRoute
   '/settings/scheduled-tasks': typeof ChatSettingsScheduledTasksRoute
@@ -403,6 +417,7 @@ export interface FileRoutesByTo {
   '/lyd': typeof ChatLydRoute
   '/new': typeof ChatNewRoute
   '/orchestrator': typeof ChatOrchestratorRoute
+  '/playbook': typeof ChatPlaybookRoute
   '/pull-requests': typeof ChatPullRequestsRoute
   '/second-brain': typeof ChatSecondBrainRoute
   '/server-status': typeof ChatServerStatusRoute
@@ -431,6 +446,7 @@ export interface FileRoutesByTo {
   '/settings/labs': typeof ChatSettingsLabsRoute
   '/settings/maintenance': typeof ChatSettingsMaintenanceRoute
   '/settings/open-source-licenses': typeof ChatSettingsOpenSourceLicensesRoute
+  '/settings/playbook': typeof ChatSettingsPlaybookRoute
   '/settings/projects': typeof ChatSettingsProjectsRoute
   '/settings/providers': typeof ChatSettingsProvidersRoute
   '/settings/scheduled-tasks': typeof ChatSettingsScheduledTasksRoute
@@ -459,6 +475,7 @@ export interface FileRoutesById {
   '/_chat/lyd': typeof ChatLydRoute
   '/_chat/new': typeof ChatNewRoute
   '/_chat/orchestrator': typeof ChatOrchestratorRoute
+  '/_chat/playbook': typeof ChatPlaybookRoute
   '/_chat/pull-requests': typeof ChatPullRequestsRoute
   '/_chat/second-brain': typeof ChatSecondBrainRoute
   '/_chat/server-status': typeof ChatServerStatusRoute
@@ -487,6 +504,7 @@ export interface FileRoutesById {
   '/_chat/settings/labs': typeof ChatSettingsLabsRoute
   '/_chat/settings/maintenance': typeof ChatSettingsMaintenanceRoute
   '/_chat/settings/open-source-licenses': typeof ChatSettingsOpenSourceLicensesRoute
+  '/_chat/settings/playbook': typeof ChatSettingsPlaybookRoute
   '/_chat/settings/projects': typeof ChatSettingsProjectsRoute
   '/_chat/settings/providers': typeof ChatSettingsProvidersRoute
   '/_chat/settings/scheduled-tasks': typeof ChatSettingsScheduledTasksRoute
@@ -516,6 +534,7 @@ export interface FileRouteTypes {
     | '/lyd'
     | '/new'
     | '/orchestrator'
+    | '/playbook'
     | '/pull-requests'
     | '/second-brain'
     | '/server-status'
@@ -543,6 +562,7 @@ export interface FileRouteTypes {
     | '/settings/labs'
     | '/settings/maintenance'
     | '/settings/open-source-licenses'
+    | '/settings/playbook'
     | '/settings/projects'
     | '/settings/providers'
     | '/settings/scheduled-tasks'
@@ -569,6 +589,7 @@ export interface FileRouteTypes {
     | '/lyd'
     | '/new'
     | '/orchestrator'
+    | '/playbook'
     | '/pull-requests'
     | '/second-brain'
     | '/server-status'
@@ -597,6 +618,7 @@ export interface FileRouteTypes {
     | '/settings/labs'
     | '/settings/maintenance'
     | '/settings/open-source-licenses'
+    | '/settings/playbook'
     | '/settings/projects'
     | '/settings/providers'
     | '/settings/scheduled-tasks'
@@ -624,6 +646,7 @@ export interface FileRouteTypes {
     | '/_chat/lyd'
     | '/_chat/new'
     | '/_chat/orchestrator'
+    | '/_chat/playbook'
     | '/_chat/pull-requests'
     | '/_chat/second-brain'
     | '/_chat/server-status'
@@ -652,6 +675,7 @@ export interface FileRouteTypes {
     | '/_chat/settings/labs'
     | '/_chat/settings/maintenance'
     | '/_chat/settings/open-source-licenses'
+    | '/_chat/settings/playbook'
     | '/_chat/settings/projects'
     | '/_chat/settings/providers'
     | '/_chat/settings/scheduled-tasks'
@@ -794,6 +818,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChatPullRequestsRouteImport
       parentRoute: typeof ChatRoute
     }
+    '/_chat/playbook': {
+      id: '/_chat/playbook'
+      path: '/playbook'
+      fullPath: '/playbook'
+      preLoaderRoute: typeof ChatPlaybookRouteImport
+      parentRoute: typeof ChatRoute
+    }
     '/_chat/orchestrator': {
       id: '/_chat/orchestrator'
       path: '/orchestrator'
@@ -904,6 +935,13 @@ declare module '@tanstack/react-router' {
       path: '/projects'
       fullPath: '/settings/projects'
       preLoaderRoute: typeof ChatSettingsProjectsRouteImport
+      parentRoute: typeof ChatSettingsRoute
+    }
+    '/_chat/settings/playbook': {
+      id: '/_chat/settings/playbook'
+      path: '/playbook'
+      fullPath: '/settings/playbook'
+      preLoaderRoute: typeof ChatSettingsPlaybookRouteImport
       parentRoute: typeof ChatSettingsRoute
     }
     '/_chat/settings/open-source-licenses': {
@@ -1074,6 +1112,7 @@ interface ChatSettingsRouteChildren {
   ChatSettingsLabsRoute: typeof ChatSettingsLabsRoute
   ChatSettingsMaintenanceRoute: typeof ChatSettingsMaintenanceRoute
   ChatSettingsOpenSourceLicensesRoute: typeof ChatSettingsOpenSourceLicensesRoute
+  ChatSettingsPlaybookRoute: typeof ChatSettingsPlaybookRoute
   ChatSettingsProjectsRoute: typeof ChatSettingsProjectsRoute
   ChatSettingsProvidersRoute: typeof ChatSettingsProvidersRoute
   ChatSettingsScheduledTasksRoute: typeof ChatSettingsScheduledTasksRoute
@@ -1105,6 +1144,7 @@ const ChatSettingsRouteChildren: ChatSettingsRouteChildren = {
   ChatSettingsLabsRoute: ChatSettingsLabsRoute,
   ChatSettingsMaintenanceRoute: ChatSettingsMaintenanceRoute,
   ChatSettingsOpenSourceLicensesRoute: ChatSettingsOpenSourceLicensesRoute,
+  ChatSettingsPlaybookRoute: ChatSettingsPlaybookRoute,
   ChatSettingsProjectsRoute: ChatSettingsProjectsRoute,
   ChatSettingsProvidersRoute: ChatSettingsProvidersRoute,
   ChatSettingsScheduledTasksRoute: ChatSettingsScheduledTasksRoute,
@@ -1127,6 +1167,7 @@ interface ChatRouteChildren {
   ChatLydRoute: typeof ChatLydRoute
   ChatNewRoute: typeof ChatNewRoute
   ChatOrchestratorRoute: typeof ChatOrchestratorRoute
+  ChatPlaybookRoute: typeof ChatPlaybookRoute
   ChatPullRequestsRoute: typeof ChatPullRequestsRoute
   ChatSecondBrainRoute: typeof ChatSecondBrainRoute
   ChatServerStatusRoute: typeof ChatServerStatusRoute
@@ -1146,6 +1187,7 @@ const ChatRouteChildren: ChatRouteChildren = {
   ChatLydRoute: ChatLydRoute,
   ChatNewRoute: ChatNewRoute,
   ChatOrchestratorRoute: ChatOrchestratorRoute,
+  ChatPlaybookRoute: ChatPlaybookRoute,
   ChatPullRequestsRoute: ChatPullRequestsRoute,
   ChatSecondBrainRoute: ChatSecondBrainRoute,
   ChatServerStatusRoute: ChatServerStatusRoute,

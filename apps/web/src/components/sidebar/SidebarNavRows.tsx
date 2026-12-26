@@ -1,8 +1,15 @@
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import { ChartColumnIcon, MessageCircleIcon, SquarePenIcon, type LucideIcon } from "lucide-react";
+import {
+  BookOpenIcon,
+  ChartColumnIcon,
+  MessageCircleIcon,
+  SquarePenIcon,
+  type LucideIcon,
+} from "lucide-react";
 import { useGT } from "gt-react";
 import type { ComponentProps, MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import { isElectron } from "../../env";
+import { usePrimaryPlaybookOffered } from "../../state/playbook";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "../ui/sidebar";
 
@@ -57,6 +64,8 @@ export function SidebarNavRows({
   const navigate = useNavigate();
   const { isMobile, setOpenMobile } = useSidebar();
   const path = useLocation({ select: (loc) => loc.pathname });
+  // Shown only where the primary environment offers this device a playbook, or while it is open.
+  const playbookOffered = usePrimaryPlaybookOffered() || path === "/playbook";
   function follow(action: () => void) {
     if (isMobile) setOpenMobile(false);
     action();
@@ -65,7 +74,7 @@ export function SidebarNavRows({
     label: string;
     icon: LucideIcon;
     active: boolean;
-    to: "/usage" | "/lyd";
+    to: "/usage" | "/lyd" | "/playbook";
   }) => (
     <SidebarMenuItem key={page.to}>
       <NavRow
@@ -101,6 +110,14 @@ export function SidebarNavRows({
           active: path === "/usage",
           to: "/usage",
         })}
+        {playbookOffered
+          ? pageRow({
+              label: gt`Engineering Playbook`,
+              icon: BookOpenIcon,
+              active: path === "/playbook",
+              to: "/playbook",
+            })
+          : null}
         {projectsRow ? <SidebarMenuItem>{projectsRow}</SidebarMenuItem> : null}
         {isElectron
           ? pageRow({

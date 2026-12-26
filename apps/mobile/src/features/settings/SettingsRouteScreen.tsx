@@ -34,6 +34,8 @@ import { openSettings } from "./settings-navigation";
 import { usePaneRole } from "../../components/ui/Pane";
 import { useGT, useMessages } from "gt-react-native";
 import { usePutmanPlusStatus } from "../putmanplus/putmanPlus";
+import { servesPlaybook } from "../playbook/playbookPresentation";
+import { useEnvironments } from "../../state/environments";
 
 export function SettingsRouteScreen() {
   const list = useSettingsListPlacement();
@@ -275,7 +277,7 @@ function useSettingsIndexSections(): (
 
 type MoreDestination = SettingsListRow & { readonly detail: string };
 
-/** Pages More opens: the tabs the bar leaves out, then Lyd and Server Status. */
+/** Pages More opens: the tabs the bar leaves out, then Lyd, the playbook and Server Status. */
 function useMoreDestinations(): MoreDestination[] {
   const gt = useGT();
   const m = useMessages();
@@ -287,6 +289,9 @@ function useMoreDestinations(): MoreDestination[] {
       ? NAVIGATION_BAR_CAPACITY + 1
       : NAVIGATION_BAR_CAPACITY;
   const selectTab = useSelectWorkspaceTab();
+  const offersPlaybook = useEnvironments().environments.some((environment) =>
+    servesPlaybook(environment.serverConfig),
+  );
   const tabDetails = {
     issues: gt`From your issue trackers`,
     usage: gt`Costs and limits`,
@@ -306,6 +311,18 @@ function useMoreDestinations(): MoreDestination[] {
       detail: gt`Personal assistant`,
       onPress: () => openSettings(navigation, "SettingsLyd"),
     },
+    // Only once a server says it serves the playbook; older servers would just refuse it.
+    ...(offersPlaybook
+      ? [
+          {
+            id: "SettingsPlaybook",
+            icon: "books.vertical" as const,
+            label: gt`Engineering Playbook`,
+            detail: gt`Reviewed prompts and audits`,
+            onPress: () => openSettings(navigation, "SettingsPlaybook"),
+          },
+        ]
+      : []),
     {
       id: "SettingsServerStatus",
       icon: "server.rack",

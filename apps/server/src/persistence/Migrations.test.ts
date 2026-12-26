@@ -231,11 +231,18 @@ describe("runMigrations", () => {
       const sql = yield* SqlClient.SqlClient;
       yield* runMigrations();
       // As if this build added a fork migration while upstream's ledger is already current.
-      yield* sql`DROP TRIGGER brain_purge_deleted_project`;
-      yield* sql`DROP TABLE second_brain_purges`;
-      yield* sql`DROP TABLE second_brain_links`;
-      yield* sql`DROP TABLE second_brain_notes`;
-      yield* sql`DELETE FROM putmancode_migrations WHERE migration_id = 6`;
+      for (const table of [
+        "playbook_executions",
+        "playbook_assessments",
+        "playbook_favorites",
+        "playbook_sync_log",
+        "playbook_prompts",
+        "playbook_snapshot",
+        "playbook_config",
+      ]) {
+        yield* sql`DROP TABLE ${sql(table)}`;
+      }
+      yield* sql`DELETE FROM putmancode_migrations WHERE migration_id = 7`;
       const messages: Array<string> = [];
       const logger = Logger.make((options) => {
         messages.push(String(options.message));

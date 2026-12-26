@@ -4,9 +4,15 @@ import { lazy, Suspense, useEffect } from "react";
 import { finishCustomSnooze, useCustomSnoozeRequest } from "./customSnoozeDialogStore";
 import { DialogWindow } from "./DialogWindow";
 import { mcpAppDialogRequestAtom } from "./mcp/useInAnotherAppDialogStore";
+import { playbookRunRequestAtom } from "./playbook/playbookRunStore";
 
 const LazyCustomSnoozeDialog = lazy(() =>
   import("./CustomSnoozeDialog").then((module) => ({ default: module.CustomSnoozeDialog })),
+);
+const LazyPlaybookRunDialog = lazy(() =>
+  import("./playbook/PlaybookRunDialog").then((module) => ({
+    default: module.PlaybookRunDialog,
+  })),
 );
 const LazyUseInAnotherAppDialog = lazy(() =>
   import("./mcp/UseInAnotherAppDialog").then((module) => ({
@@ -35,6 +41,18 @@ export function UseInAnotherAppDialogHost() {
   return (
     <Suspense fallback={null}>
       <LazyUseInAnotherAppDialog requested={request.environmentId} />
+    </Suspense>
+  );
+}
+
+/** Hosted once at the root, so the playbook page, Cmd-K and the composer open the same dialog. */
+export function PlaybookRunDialogHost() {
+  const request = useAtomValue(playbookRunRequestAtom);
+  if (request === null) return null;
+  return (
+    <Suspense fallback={null}>
+      {/* A new request starts the steps over. */}
+      <LazyPlaybookRunDialog key={JSON.stringify(request)} request={request} />
     </Suspense>
   );
 }

@@ -6,6 +6,7 @@ import {
   WorkspacePageError,
 } from "@t3tools/contracts";
 import * as SecondBrain from "./project/SecondBrain.ts";
+import * as Playbook from "./playbook/Playbook.ts";
 import { requestLyd } from "./project/lydWorker.ts";
 import * as LydProcessRunner from "./processRunner.ts";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- A synchronous digest inside the pure provider mapping.
@@ -2671,6 +2672,8 @@ export const layerWsRpc = (
       );
 
       const secondBrain = yield* SecondBrain.SecondBrain;
+      const playbook = yield* Playbook.Playbook;
+      const playbookCaller = { sessionId: currentSession.sessionId, scopes: currentSession.scopes };
       const brainRpc = <A>(
         effect: Effect.Effect<A, SecondBrainError | SecondBrain.SecondBrainStorageError>,
       ) =>
@@ -2755,6 +2758,25 @@ export const layerWsRpc = (
         [WS_METHODS.brainClear]: ({ projectId }) => brainRpc(secondBrain.clear(projectId)),
         [WS_METHODS.lydRequest]: ({ action }) =>
           requestLyd(action).pipe(Effect.provide(LydProcessRunner.layer)),
+        [WS_METHODS.playbookLibrary]: () => playbook.library(playbookCaller),
+        [WS_METHODS.playbookWorkflow]: (input) => playbook.workflow(playbookCaller, input),
+        [WS_METHODS.playbookSetFavorite]: (input) => playbook.setFavorite(playbookCaller, input),
+        [WS_METHODS.playbookRecordInsert]: (input) => playbook.recordInsert(playbookCaller, input),
+        [WS_METHODS.playbookHistory]: (input) => playbook.history(playbookCaller, input),
+        [WS_METHODS.playbookFindings]: (input) => playbook.findings(playbookCaller, input),
+        [WS_METHODS.playbookSync]: () => playbook.sync(playbookCaller),
+        [WS_METHODS.playbookStartAssessment]: (input) =>
+          playbook.startAssessment(playbookCaller, input),
+        [WS_METHODS.playbookAssessments]: (input) => playbook.assessments(playbookCaller, input),
+        [WS_METHODS.playbookAssessment]: (input) => playbook.assessment(playbookCaller, input),
+        [WS_METHODS.playbookCancelAssessment]: (input) =>
+          playbook.cancelAssessment(playbookCaller, input),
+        [WS_METHODS.playbookContinueAssessment]: (input) =>
+          playbook.continueAssessment(playbookCaller, input),
+        [WS_METHODS.playbookAdminOverview]: () => playbook.adminOverview(playbookCaller),
+        [WS_METHODS.playbookConfigure]: (input) => playbook.configure(playbookCaller, input),
+        [WS_METHODS.playbookProposeChange]: (input) =>
+          playbook.proposeChange(playbookCaller, input),
         [WS_METHODS.issueTrackersList]: () => issueTrackers.list,
         [WS_METHODS.issueTrackersConnect]: (input) => issueTrackers.connect(input),
         [WS_METHODS.issueTrackersBindProject]: (input) => issueTrackers.bindProject(input),

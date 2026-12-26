@@ -38,6 +38,15 @@ model.
   `settings:write`, whether it arrives in a settings patch or a project update. A scheduled
   task's gate script is the same kind of host command and rides on the task's
   `orchestration:operate` save; agents cannot set one because MCP `schedule_task` omits it.
+- **The Engineering Playbook has its own access list on top of RPC scopes.** Its prompts come
+  from a private repository, and this source is public, so the server reads the repository with
+  its existing GitHub credential and only the playbook service decides who sees the result. An
+  administrator holds both `settings:write` and `access:write`; other sessions need a place on the
+  library's list. The configuration lives in the playbook's own table, not in server settings,
+  because settings are readable with `orchestration:read` and would reveal that a library exists.
+  A session outside the list gets the same `unavailable` answer whether or not one is configured.
+  Catalog fields never choose a run's scopes or permission mode: an assessment runs with the mode
+  its person approved, capped by managed policy.
 - **Backward-compatible scope evolution.** Token exchange intersects requested scopes with the
   pairing grant, dropping retired/unknown names and failing before consuming a link if none remain.
   Stored grants are never expanded when scopes split. Auth responses preserve legacy `scopes`

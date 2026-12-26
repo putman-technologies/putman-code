@@ -612,6 +612,17 @@ function ConnectedDurationTooltip({ lastConnectedAt }: { lastConnectedAt: string
   return gt`Connected for ${{ duration: formatElapsedDurationLabel(lastConnectedAt, nowMs, m) }}`;
 }
 
+/** What a paired device calls itself, else its OS and browser, else who signed it in. */
+export function clientSessionPrimaryLabel(
+  clientSession: Pick<ServerClientSessionRecord, "client" | "subject">,
+): string {
+  return (
+    clientSession.client.label ??
+    ([clientSession.client.os, clientSession.client.browser].filter(Boolean).join(" · ") ||
+      clientSession.subject)
+  );
+}
+
 type ConnectedClientListRowProps = {
   clientSession: ServerClientSessionRecord;
   revokingClientSessionId: string | null;
@@ -642,10 +653,7 @@ const ConnectedClientListRow = memo(function ConnectedClientListRow({
     clientSession.client.browser ?? null,
     clientSession.client.ipAddress ?? null,
   ].filter((value): value is string => value !== null);
-  const primaryLabel =
-    clientSession.client.label ??
-    ([clientSession.client.os, clientSession.client.browser].filter(Boolean).join(" · ") ||
-      clientSession.subject);
+  const primaryLabel = clientSessionPrimaryLabel(clientSession);
 
   return (
     <div className={ITEM_ROW_CLASSNAME}>

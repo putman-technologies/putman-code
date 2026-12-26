@@ -98,6 +98,8 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   accessTokenRenewal: Schema.optionalKey(Schema.Boolean),
   /** The host offers private Lyd RPC and can delegate the assistant scope. */
   personalAssistant: Schema.optionalKey(Schema.Boolean),
+  /** The server has the Engineering Playbook RPCs. Says nothing about whether a library is set up. */
+  engineeringPlaybook: Schema.optionalKey(Schema.Boolean),
   /** A pairing code can be bound to the requesting session's DPoP key (`bindToSessionKey`). */
   sessionKeyPairing: Schema.optionalKey(Schema.Boolean),
   attachmentUploads: Schema.optionalKey(Schema.Boolean),

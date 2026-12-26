@@ -27,6 +27,10 @@
       "types": "./src/putmanPlusServerLogins.ts",
       "import": "./src/putmanPlusServerLogins.ts"
     },
+    "./playbook": {
+      "types": "./src/playbook.ts",
+      "import": "./src/playbook.ts"
+    },
     "./secondBrainLinks": {
       "types": "./src/secondBrainLinks.ts",
       "import": "./src/secondBrainLinks.ts"
