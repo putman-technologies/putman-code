@@ -133,12 +133,79 @@ for name in names:
 PY
 
 # A fresh install opens the disk image first, so it is signed, notarized and stapled too.
-mkdir "$work/image"
-ditto "$app" "$work/image/PutmanCode.app"
-ln -s /Applications "$work/image/Applications"
 dmg="$output/PutmanCode-$version-macOS-arm64.dmg"
 rm -f "$dmg"
-hdiutil create -quiet -volname "PutmanCode $version" -srcfolder "$work/image" -format UDZO "$dmg"
+# The designed window: the Ember background, the app beside Applications, the app icon on the
+# volume. dmgbuild writes Finder's layout without driving Finder, so this works on a locked Mac;
+# it is the build electron-builder downloads, checksum pinned, for its own DMG target.
+designed_dmg() {
+  local art="$root/apps/desktop/resources/dmg"
+  local png="$art/putmancode-dmg-background.png" png2x="$art/putmancode-dmg-background@2x.png"
+  [[ -f "$png" && -f "$png2x" ]] || { echo "no background images in $art" >&2; return 1; }
+  node - "$root/apps/desktop/package.json" "$work/dmgbuild-path" <<'NODE' || return 1
+const {createRequire} = require('node:module');
+const {writeFileSync} = require('node:fs');
+const {resolve} = require('node:path');
+const [, , from, out] = process.argv;
+const builder = createRequire(createRequire(from).resolve('electron-builder/package.json'));
+const {downloadBuilderToolset} = builder('app-builder-lib/out/util/electronGet.js');
+// The same bundle as dmg-builder 26.16.1's getDmgVendorPath.
+const arch = process.arch === 'arm64' ? 'arm64' : 'x86_64';
+downloadBuilderToolset({
+  releaseName: 'dmg-builder@1.2.5',
+  filenameWithExt: `dmgbuild-bundle-${arch}-75c8a6c.tar.gz`,
+  checksums: {
+    'dmgbuild-bundle-arm64-75c8a6c.tar.gz': '793404d0c96687e27d5ee40a668d498c92e36a64d6c2906df511031adb33cbeb',
+    'dmgbuild-bundle-x86_64-75c8a6c.tar.gz': '1664972f9cc2d6e8fce3b63e42cd30078aff602669c5856939c4519921200433',
+  },
+})
+  .then((dir) => writeFileSync(out, resolve(dir, 'dmgbuild')))
+  .catch((error) => { console.error(error); process.exitCode = 1; });
+NODE
+  local dmgbuild
+  dmgbuild=$(cat "$work/dmgbuild-path")
+  [[ -x "$dmgbuild" ]] || { echo "dmgbuild is missing at $dmgbuild" >&2; return 1; }
+  # One TIFF with both sizes, so Retina screens get the sharp one.
+  tiffutil -cathidpicheck "$png" "$png2x" -out "$work/dmg-background.tiff" >/dev/null || return 1
+  local icon
+  icon="$app/Contents/Resources/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconFile' "$plist")"
+  [[ "$icon" == *.icns ]] || icon="$icon.icns"
+  python3 - "$work/dmg.json" "PutmanCode $version" "$app" "$icon" "$work/dmg-background.tiff" <<'PY' || return 1
+import json, os, sys
+out, title, app, icon, background = sys.argv[1:]
+# Positions are icon centers in the artwork (apps/desktop/resources/dmg). The window's size
+# counts Finder's title bar (32 pt on current macOS), so 464 shows the artwork's 432 pt. Its y
+# counts up from the bottom of the screen.
+settings = {
+    "title": title,
+    "background": background,
+    "icon-size": 120,
+    "text-size": 12,
+    "format": "UDZO",
+    "compression-level": 9,
+    "filesystem": "HFS+",
+    "window": {"position": {"x": 400, "y": 360}, "size": {"width": 640, "height": 464}},
+    "contents": [
+        {"x": 166, "y": 214, "type": "file", "path": app, "name": "PutmanCode.app", "hide_extension": True},
+        {"x": 474, "y": 214, "type": "link", "path": "/Applications"},
+    ],
+}
+if os.path.isfile(icon):
+    settings["icon"] = icon
+with open(out, "w") as f:
+    json.dump(settings, f, indent=2)
+PY
+  "$dmgbuild" -s "$work/dmg.json" "PutmanCode $version" "$dmg"
+}
+if ! designed_dmg; then
+  # A plain window beats no release.
+  echo "sign-putmancode-beta-mac: WARNING: the designed disk image failed; making a plain one" >&2
+  rm -f "$dmg"
+  mkdir "$work/image"
+  ditto "$app" "$work/image/PutmanCode.app"
+  ln -s /Applications "$work/image/Applications"
+  hdiutil create -quiet -volname "PutmanCode $version" -srcfolder "$work/image" -format UDZO "$dmg"
+fi
 codesign --force --timestamp --sign "$PUTMANCODE_MAC_SIGNING_ID" "$dmg"
 notarize "$dmg"
 xcrun stapler staple "$dmg"
