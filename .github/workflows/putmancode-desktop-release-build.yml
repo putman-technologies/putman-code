@@ -162,6 +162,34 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  windows-release:
+    name: Attach the Windows installer to the draft release
+    needs: verify
+    # Only release builds from this repository write to its releases.
+    if: github.repository == 'putman-technologies/putman-code' && github.ref == 'refs/heads/release/1.0.0'
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    concurrency:
+      group: putmancode-windows-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          sparse-checkout: /scripts/attach-putmancode-windows-release.sh
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: PutmanCode-${{ env.RELEASE_VERSION }}-Windows-x64
+          path: installer
+      - name: Attach the verified installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash scripts/attach-putmancode-windows-release.sh "$RELEASE_VERSION" "$GITHUB_SHA" installer
+
   mac:
     name: Package and launch on macOS
     runs-on: blacksmith-6vcpu-macos-26
