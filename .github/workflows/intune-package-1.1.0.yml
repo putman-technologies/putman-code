@@ -49,7 +49,16 @@ jobs:
           if ($entries.Count -ne 1) { throw 'Expected a single per-user stable uninstall registry entry' }
           $entry = $entries[0]
           if (-not $entry.QuietUninstallString) { throw 'No silent uninstall command registered' }
-          $app = Join-Path $entry.InstallLocation 'PutmanCode.exe'
+          $installDir = $entry.InstallLocation
+          if (-not $installDir) {
+            if ($entry.QuietUninstallString -notmatch '^\s*"?([^"]+?\.exe)"?(?:\s|$)') { throw 'Cannot determine installed path from quiet uninstall command' }
+            $uninstaller = $Matches[1]
+            if (-not (Test-Path -LiteralPath $uninstaller -PathType Leaf)) { throw 'Registered uninstaller not found' }
+            $installDir = Split-Path -Parent $uninstaller
+          }
+          $installDir = [IO.Path]::GetFullPath($installDir)
+          if (-not $installDir.StartsWith($env:LOCALAPPDATA + '\',[StringComparison]::OrdinalIgnoreCase)) { throw 'Expected install under per-user LocalAppData' }
+          $app = Join-Path $installDir 'PutmanCode.exe'
           if (-not (Test-Path -LiteralPath $app)) { throw 'Installed executable missing' }
           $sig = Get-AuthenticodeSignature $app
           if ($sig.Status -ne 'Valid' -or -not $sig.TimeStamperCertificate -or $sig.SignerCertificate.GetNameInfo([System.Security.Cryptography.X509Certificates.X509NameType]::SimpleName,$false) -cne 'Austin Putman') { throw 'Unexpected installed app signature' }
@@ -63,7 +72,7 @@ jobs:
             installCommand = 'Putman-Code-1.1.0-x64.exe /S'
             registryKey = "HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall\$($entry.PSChildName)"
             displayVersion = $entry.DisplayVersion
-            installLocation = $entry.InstallLocation.Replace($env:LOCALAPPDATA,'%LOCALAPPDATA%').Replace($env:USERPROFILE,'%USERPROFILE%')
+            installLocation = $installDir.Replace($env:LOCALAPPDATA,'%LOCALAPPDATA%').Replace($env:USERPROFILE,'%USERPROFILE%')
             quietUninstallCommand = $entry.QuietUninstallString.Replace($env:LOCALAPPDATA,'%LOCALAPPDATA%').Replace($env:USERPROFILE,'%USERPROFILE%')
             installedFileVersion = (Get-Item $app).VersionInfo.ProductVersion
           }
