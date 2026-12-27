@@ -45,6 +45,8 @@ jobs:
     needs: monitor
     runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 45
+    outputs:
+      signed: ${{ steps.package.outputs.signed }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -61,16 +63,69 @@ jobs:
         with:
           name: release-resource-monitor
           path: native/resource-monitor/target/x86_64-pc-windows-msvc/release
+      # Off Windows, scripts/lib/windows-jsign.ts signs through jsign instead of the TrustedSigning
+      # PowerShell module.
+      - name: Install jsign
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/jsign"
+          mkdir -p "$dir"
+          curl -fsSL --retry 3 --retry-all-errors -o "$dir/jsign.jar" https://github.com/ebourg/jsign/releases/download/7.6/jsign-7.6.jar
+          echo "6cf58aa080e7ff82656f320cff8d4a3bff30408df8766806dcba3740dd839fa5  $dir/jsign.jar" | sha256sum -c -
+          printf '#!/bin/sh\nexec java -jar "%s" "$@"\n' "$dir/jsign.jar" > "$dir/jsign"
+          chmod +x "$dir/jsign"
+          echo "T3CODE_JSIGN=$dir/jsign" >> "$GITHUB_ENV"
       - name: Package the release
+        id: package
         env:
           T3CODE_DESKTOP_REUSE_RESOURCE_MONITOR: "true"
           VITE_PUTMANCODE_ERROR_DSN: ${{ secrets.PUTMANCODE_ERROR_DSN }}
           NODE_OPTIONS: --max-old-space-size=6144
+          # Azure Artifact Signing (formerly Trusted Signing). See docs/operations/putmancode-mac-releases.md.
+          # Only release builds get the signing secrets: preview pushes and manual runs elsewhere build unsigned.
+          AZURE_TENANT_ID: ${{ github.ref == 'refs/heads/release/1.0.0' && secrets.AZURE_TENANT_ID || '' }}
+          AZURE_CLIENT_ID: ${{ github.ref == 'refs/heads/release/1.0.0' && secrets.AZURE_CLIENT_ID || '' }}
+          AZURE_CLIENT_SECRET: ${{ github.ref == 'refs/heads/release/1.0.0' && secrets.AZURE_CLIENT_SECRET || '' }}
+          AZURE_TRUSTED_SIGNING_ENDPOINT: ${{ github.ref == 'refs/heads/release/1.0.0' && secrets.AZURE_TRUSTED_SIGNING_ENDPOINT || '' }}
+          AZURE_TRUSTED_SIGNING_ACCOUNT_NAME: ${{ github.ref == 'refs/heads/release/1.0.0' && secrets.AZURE_TRUSTED_SIGNING_ACCOUNT_NAME || '' }}
+          AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE_NAME: ${{ github.ref == 'refs/heads/release/1.0.0' && secrets.AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE_NAME || '' }}
+          AZURE_TRUSTED_SIGNING_PUBLISHER_NAME: ${{ github.ref == 'refs/heads/release/1.0.0' && secrets.AZURE_TRUSTED_SIGNING_PUBLISHER_NAME || '' }}
         run: |
+          set -euo pipefail
           test "$(node -p 'require("./apps/desktop/package.json").version')" = "$RELEASE_VERSION"
+          # Sign when the Azure secrets are set. Until then a beta ships unsigned with a warning, but
+          # a stable release fails: Windows leaves beta only once it is signed. Once one signed
+          # build ships, keep the secrets: signed installations refuse unsigned updates.
+          azure=(AZURE_TENANT_ID AZURE_CLIENT_ID AZURE_CLIENT_SECRET AZURE_TRUSTED_SIGNING_ENDPOINT
+            AZURE_TRUSTED_SIGNING_ACCOUNT_NAME AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE_NAME AZURE_TRUSTED_SIGNING_PUBLISHER_NAME)
+          missing=()
+          for name in "${azure[@]}"; do
+            if [[ -z "${!name}" ]]; then missing+=("$name"); fi
+          done
+          signing=()
+          if (( ${#missing[@]} == 0 )); then
+            echo "Signing the Windows build with Azure Artifact Signing."
+            signing=(--signed)
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          elif (( ${#missing[@]} < ${#azure[@]} )); then
+            echo "::error::Windows signing is only partly set up. Missing secrets: ${missing[*]}"
+            exit 1
+          else
+            if [[ "$GITHUB_REF" == refs/heads/release/1.0.0 ]]; then
+              reason="Windows signing is not set up (Azure signing secrets missing)"
+            else
+              reason="Only release/1.0.0 builds are signed"
+            fi
+            if [[ "$RELEASE_VERSION" != *-beta.* ]]; then
+              echo "::error::$RELEASE_VERSION is a stable release, and stable Windows installers must be signed. $reason."
+              exit 1
+            fi
+            echo "::warning::$reason, so this beta's Windows installer is unsigned."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
           APP_VERSION="$RELEASE_VERSION" vp run build:desktop:bundle
           python3 scripts/verify-putmancode-privacy.py apps/desktop/dist-electron apps/server/dist
-          vp run dist:desktop:artifact --skip-build --platform win --target nsis --arch x64 --build-version "$RELEASE_VERSION" --output-dir "$RUNNER_TEMP/installer"
+          vp run dist:desktop:artifact --skip-build --platform win --target nsis --arch x64 --build-version "$RELEASE_VERSION" --output-dir "$RUNNER_TEMP/installer" "${signing[@]}"
           # A beta writes beta.yml; a stable version writes latest.yml.
           if [[ "$RELEASE_VERSION" == *-beta.* ]]; then feed=beta; else feed=latest; fi
           test -s "$RUNNER_TEMP/installer/$feed.yml"
@@ -134,6 +189,42 @@ jobs:
           if (!(Test-Path "$target/PutmanCode.exe")) { throw "Installed executable missing" }
           "INSTALLED_APP=$target" >> $env:GITHUB_ENV
           Get-FileHash -Algorithm SHA256 $setup.FullName | Format-List
+      - name: Check the Windows signatures
+        if: needs.package.outputs.signed == 'true'
+        shell: pwsh
+        run: |
+          # The installer and the installed app must carry valid, timestamped signatures from one
+          # publisher. electron-updater accepts a signed update only when a publisherName entry in
+          # app-update.yml equals the signer's common name exactly, so check that the same way.
+          $files = @((Get-Item "installer/Putman-Code-$env:RELEASE_VERSION-x64.exe").FullName, "$env:INSTALLED_APP/PutmanCode.exe")
+          $subjects = foreach ($file in $files) {
+            $signature = Get-AuthenticodeSignature -FilePath $file
+            if ($signature.Status -ne 'Valid') { throw "$file signature is $($signature.Status): $($signature.StatusMessage)" }
+            if (-not $signature.TimeStamperCertificate) { throw "$file signature has no timestamp" }
+            "$file is signed by $($signature.SignerCertificate.Subject)" | Write-Host
+            $signature.SignerCertificate.GetNameInfo([System.Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false)
+          }
+          $publishers = @($subjects | Select-Object -Unique)
+          if ($publishers.Count -ne 1) { throw "Signed by different publishers: $($publishers -join ', ')" }
+          # electron-builder writes publisherName as a YAML list, or as one scalar.
+          $names = @()
+          $inList = $false
+          foreach ($line in Get-Content "$env:INSTALLED_APP/resources/app-update.yml") {
+            if ($line -match '^publisherName:\s*(.*?)\s*$') {
+              $inList = -not $Matches[1]
+              if ($Matches[1]) { $names += $Matches[1] }
+            } elseif ($inList -and $line -match '^\s*-\s+(.*?)\s*$') {
+              $names += $Matches[1]
+            } else {
+              $inList = $false
+            }
+          }
+          $names = @($names | ForEach-Object {
+            if ($_ -match "^'(.*)'$") { $Matches[1] -replace "''", "'" } elseif ($_ -match '^"(.*)"$') { $Matches[1] } else { $_ }
+          })
+          if ($names -cnotcontains $publishers[0]) {
+            throw "app-update.yml expects the publisher(s) [$($names -join '; ')], not the signer '$($publishers[0])'"
+          }
       - name: Check installed native modules
         run: node scripts/verify.mjs --app-dir "$env:INSTALLED_APP" --arch x64 --build-version "$env:RELEASE_VERSION" --verbose
       - name: Launch the installed app and open a thread
