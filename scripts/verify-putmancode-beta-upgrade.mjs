@@ -6,7 +6,7 @@ import * as NodeHttp from "node:http";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeTimersPromises from "node:timers/promises";
-import { _electron } from "playwright-core";
+import { chromium } from "playwright-core";
 
 const [executable, assetDir, expectedVersion, installedVersion] = process.argv.slice(2);
 NodeAssert.ok(
@@ -17,9 +17,54 @@ NodeAssert.ok(
     expectedVersion !== installedVersion,
 );
 const home = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "putmancode-upgrade-"));
+const STEP_TIMEOUT_MS = 90000;
 // oxlint-disable-next-line t3code/no-global-process-runtime -- This standalone installer test runs directly on the native CI host.
 const mac = NodeOS.platform() === "darwin";
 const feedName = mac ? "beta-mac.yml" : "beta.yml";
+const resources = mac
+  ? NodePath.resolve(NodePath.dirname(executable), "../Resources")
+  : NodePath.join(NodePath.dirname(executable), "resources");
+// A separate process avoids caching the original ASAR header across replacement.
+const installedAsarVersion = () =>
+  NodeChildProcess.execFileSync(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      'import {extractFile} from "@electron/asar";console.log(JSON.parse(extractFile(process.argv[1],"package.json")).version)',
+      NodePath.join(resources, "app.asar"),
+    ],
+    { encoding: "utf8", cwd: import.meta.dirname, stdio: ["ignore", "pipe", "ignore"] },
+  ).trim();
+// Packaged builds turn off Electron's Node inspector fuse, which Playwright's _electron.launch
+// needs, so the app is started with a DevTools port and driven over CDP instead.
+const waitForDevToolsEndpoint = (child) =>
+  new Promise((resolve, reject) => {
+    let output = "";
+    const onExit = (code, signal) => {
+      clearTimeout(timer);
+      reject(new Error(`The app exited (code ${code}, signal ${signal}) before DevTools opened.`));
+    };
+    const timer = setTimeout(() => {
+      child.off("exit", onExit);
+      reject(new Error(`DevTools did not open within ${STEP_TIMEOUT_MS}ms.`));
+    }, STEP_TIMEOUT_MS);
+    child.stderr.on("data", (chunk) => {
+      process.stderr.write(chunk);
+      output += chunk.toString();
+      const match = /DevTools listening on (ws:\/\/\S+)/.exec(output);
+      if (match) {
+        clearTimeout(timer);
+        child.off("exit", onExit);
+        resolve(match[1]);
+      }
+    });
+    child.once("exit", onExit);
+    child.once("error", (error) => {
+      clearTimeout(timer);
+      reject(error);
+    });
+  });
 NodeFS.mkdirSync(NodePath.join(home, "userdata"));
 NodeFS.copyFileSync(
   NodePath.resolve("scripts/fixtures/desktop-launch/statev2.sqlite"),
@@ -47,10 +92,11 @@ const server = NodeHttp.createServer((req, res) => {
     .pipe(res);
 });
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-let app;
+let child;
+let browser;
 try {
-  app = await _electron.launch({
-    executablePath: executable,
+  child = NodeChildProcess.spawn(executable, ["--remote-debugging-port=0"], {
+    stdio: ["ignore", "inherit", "pipe"],
     env: {
       ...process.env,
       PUTMANCODE_HOME: home,
@@ -59,14 +105,16 @@ try {
       T3CODE_DESKTOP_MOCK_UPDATE_SERVER_PORT: String(server.address().port),
       T3CODE_TELEMETRY_ENABLED: "false",
     },
-    timeout: 90000,
   });
-  const page = await app.firstWindow({ timeout: 90000 });
-  const initial = await app.evaluate(({ app }) => ({
-    version: app.getVersion(),
-    resources: process.resourcesPath,
-    pid: process.pid,
-  }));
+  const exited = new Promise((resolve) => child.once("exit", resolve));
+  browser = await chromium.connectOverCDP(await waitForDevToolsEndpoint(child), {
+    timeout: STEP_TIMEOUT_MS,
+  });
+  const context = browser.contexts()[0];
+  NodeAssert.ok(context, "The app exposed no browser context over DevTools.");
+  const page =
+    context.pages()[0] ?? (await context.waitForEvent("page", { timeout: STEP_TIMEOUT_MS }));
+  const initial = { version: installedAsarVersion(), pid: child.pid };
   NodeAssert.equal(initial.version, installedVersion);
   const bridgeState = () => page.evaluate(() => window.desktopBridge.getUpdateState());
   const thread = page.getByText("Release launch check", { exact: true }).first();
@@ -121,30 +169,29 @@ try {
   }
   NodeAssert.equal(download.downloadedVersion, expectedVersion, JSON.stringify(download));
   NodeAssert.ok([...requests].some((name) => name.endsWith(mac ? ".zip" : ".exe")));
-  const closed = app.waitForEvent("close", { timeout: 90000 });
+  const closed = new Promise((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error("The app did not quit to install the update")),
+      STEP_TIMEOUT_MS,
+    );
+    void exited.then(() => {
+      clearTimeout(timer);
+      resolve();
+    });
+  });
   await page
     .evaluate((version) => window.desktopBridge.installUpdate(version), expectedVersion)
     .catch((error) => {
       if (!/closed|destroyed/i.test(String(error))) throw error;
     });
   await closed;
-  app = undefined;
+  child = undefined;
+  await browser.close().catch(() => {});
   const deadline = Date.now() + 150000;
-  const asar = NodePath.join(initial.resources, "app.asar");
   let installed;
   while (Date.now() < deadline) {
     try {
-      // A separate process avoids caching the original ASAR header across replacement.
-      installed = NodeChildProcess.execFileSync(
-        process.execPath,
-        [
-          "--input-type=module",
-          "-e",
-          'import {extractFile} from "@electron/asar";console.log(JSON.parse(extractFile(process.argv[1],"package.json")).version)',
-          asar,
-        ],
-        { encoding: "utf8", cwd: import.meta.dirname, stdio: ["ignore", "pipe", "ignore"] },
-      ).trim();
+      installed = installedAsarVersion();
       if (installed === expectedVersion) break;
     } catch {
       /* The native installer is swapping the app. */
@@ -195,7 +242,8 @@ try {
     `Update button checked ${feedName}, downloaded, installed and relaunched ${initial.version} → ${installed}.`,
   );
 } finally {
-  if (app) await app.close().catch(() => {});
+  await browser?.close().catch(() => {});
+  if (child && child.exitCode === null) child.kill();
   server.closeAllConnections();
   server.close();
 }
