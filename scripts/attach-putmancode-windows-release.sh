@@ -99,7 +99,7 @@ all_releases() {
 # Find the draft first, so a missing or unrelated release only warns, whatever the version.
 # GitHub lets drafts share a tag, so this never creates one: two drafts for a version would leave
 # the release steps guessing which to fill.
-matches=$(all_releases ".[] | select(.tag_name == \"$tag\") | {id, draft, target_commitish, assets: [.assets[] | {name, digest}]}")
+matches=$(all_releases ".[] | select(.tag_name == \"$tag\") | {id, draft, prerelease, target_commitish, assets: [.assets[] | {name, digest}]}")
 case $(jq length <<<"$matches") in
   0) skip "there is no $tag draft yet. Create it at $commit, then re-run this job." ;;
   1) release=$(jq '.[0]' <<<"$matches") ;;
@@ -118,6 +118,9 @@ else
   installer=$(checked_installer "$build_dir" "$version" latest.yml)
   signature=$(signature_state "$build_dir/$installer")
   [[ $signature == signed ]] || fail "$installer is unsigned, and a stable Windows release must be signed"
+  # Stable installations only follow GitHub's latest full release.
+  [[ $(jq -r .prerelease <<<"$release") == false ]] ||
+    echo "::warning::The $tag draft is marked as a prerelease, so stable installations won't see it. Publish it as a full release."
   # Beta installations follow the newest release, stable ones included, and read beta.yml.
   cp "$build_dir/latest.yml" "$work/beta.yml"
   uploads=("$build_dir/$installer" "$build_dir/$installer.blockmap" "$build_dir/latest.yml" "$work/beta.yml")

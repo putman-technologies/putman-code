@@ -60,6 +60,12 @@ Mac and Windows beta installations check GitHub's beta feed. Each release needs 
 3. Attach the candidate's ZIP, ZIP block map and `beta-mac.yml` to the draft, and check that it has the Windows EXE, EXE block map and `beta.yml` from step 1. Attach both native Linux SSH archives and a `SHA256SUMS` file covering every other file on the release before publishing the desktop update.
 4. Push that same commit to a new branch named `verify/desktop-beta-<version>`. **Verify packaged PutmanCode beta updates** installs the preceding public beta on Mac and Windows and verifies its Update button, download, replacement, and relaunch. Attach the resulting `verified-beta-dmg` artifact to the draft, then regenerate `SHA256SUMS` so it covers the DMG too. Compare the GitHub release asset digests with the verified local files before publishing the prerelease.
 
+A stable version follows the same steps, with these differences:
+
+- Create the draft as a full release, not a prerelease. Stable installations only follow GitHub's latest full release, and the Windows job warns when a stable draft is a prerelease.
+- Before publishing, check that the draft has `latest.yml` and `beta.yml` for Windows and `latest-mac.yml` and `beta-mac.yml` for Mac, each naming the new version. The update check in step 4 covers beta installations only.
+- Publish with `gh release edit v<version> --draft=false --prerelease=false --latest`. Then check that `releases/latest/download/latest.yml` and `releases/latest/download/latest-mac.yml` on the repository name the new version.
+
 The Developer ID key and the API key stay on the release Mac.
 
 ### Windows signing
