@@ -1,0 +1,101 @@
+name: Package PutmanCode stable for Intune
+
+on:
+  push:
+    branches: [ops/intune-package-1.1.0]
+    paths: ['.github/workflows/intune-package-1.1.0.yml']
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  package:
+    runs-on: blacksmith-2vcpu-windows-2025
+    timeout-minutes: 15
+    steps:
+      - name: Download and verify the exact stable Windows artifact
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = Join-Path $env:RUNNER_TEMP 'PutmanCode-Intune'
+          $source = Join-Path $root 'source'
+          New-Item -ItemType Directory -Force $source | Out-Null
+          $zip = Join-Path $root 'original.zip'
+          $url = 'https://api.github.com/repos/putman-technologies/putman-code/actions/artifacts/17974974168/zip'
+          curl.exe --fail --silent --show-error --location --header "Authorization: Bearer $env:GH_TOKEN" --header 'Accept: application/vnd.github+json' --output $zip $url
+          if ($LASTEXITCODE -ne 0) { throw 'Artifact download failed' }
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne '395d7c5e26d3d8a7590061f928970bd458d2a68612c8e5c41b75aa2ab4befe2e') { throw 'Artifact digest mismatch' }
+          Expand-Archive $zip (Join-Path $root 'original')
+          $exe = @(Get-ChildItem (Join-Path $root 'original') -Recurse -File -Filter 'Putman-Code-1.1.0-x64.exe')
+          if ($exe.Count -ne 1) { throw 'Expected exactly one stable installer' }
+          $expected = '5ADFB2585DC00C97036CF0D843DD217051421BC84F76C1D3532D275B9485372E'
+          if ((Get-FileHash $exe[0].FullName -Algorithm SHA256).Hash -ne $expected) { throw 'Installer hash mismatch' }
+          $sig = Get-AuthenticodeSignature $exe[0].FullName
+          if ($sig.Status -ne 'Valid' -or -not $sig.TimeStamperCertificate -or $sig.SignerCertificate.GetNameInfo([System.Security.Cryptography.X509Certificates.X509NameType]::SimpleName,$false) -cne 'Austin Putman') { throw 'Unexpected installer signature' }
+          Copy-Item $exe[0].FullName $source
+          "ROOT=$root" >> $env:GITHUB_ENV
+          "INSTALLER=$source\Putman-Code-1.1.0-x64.exe" >> $env:GITHUB_ENV
+
+      - name: Verify default silent per-user install in ephemeral runner
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $p = Start-Process -FilePath $env:INSTALLER -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Silent install failed: $($p.ExitCode)" }
+          $entries = @(Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like '*Putman*Code*' -and $_.DisplayVersion -eq '1.1.0' })
+          if ($entries.Count -ne 1) { throw 'Expected a single per-user stable uninstall registry entry' }
+          $entry = $entries[0]
+          if (-not $entry.QuietUninstallString) { throw 'No silent uninstall command registered' }
+          $app = Join-Path $entry.InstallLocation 'PutmanCode.exe'
+          if (-not (Test-Path -LiteralPath $app)) { throw 'Installed executable missing' }
+          $sig = Get-AuthenticodeSignature $app
+          if ($sig.Status -ne 'Valid' -or -not $sig.TimeStamperCertificate -or $sig.SignerCertificate.GetNameInfo([System.Security.Cryptography.X509Certificates.X509NameType]::SimpleName,$false) -cne 'Austin Putman') { throw 'Unexpected installed app signature' }
+          $info = [ordered]@{
+            version = '1.1.0'
+            releaseCommit = '08120436bf2ba1471181f393075d328ccd5cc38a'
+            sourceArtifactId = '17974974168'
+            installerSHA256 = (Get-FileHash $env:INSTALLER -Algorithm SHA256).Hash
+            publisher = $sig.SignerCertificate.Subject
+            installContext = 'User'
+            installCommand = 'Putman-Code-1.1.0-x64.exe /S'
+            registryKey = "HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall\$($entry.PSChildName)"
+            displayVersion = $entry.DisplayVersion
+            installLocation = $entry.InstallLocation.Replace($env:LOCALAPPDATA,'%LOCALAPPDATA%').Replace($env:USERPROFILE,'%USERPROFILE%')
+            quietUninstallCommand = $entry.QuietUninstallString.Replace($env:LOCALAPPDATA,'%LOCALAPPDATA%').Replace($env:USERPROFILE,'%USERPROFILE%')
+            installedFileVersion = (Get-Item $app).VersionInfo.ProductVersion
+          }
+          $info | ConvertTo-Json | Set-Content (Join-Path $env:ROOT 'deployment.json') -Encoding utf8
+          $info | ConvertTo-Json | Write-Host
+
+      - name: Package using official Microsoft Win32 Content Prep Tool
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tool = Join-Path $env:ROOT 'IntuneWinAppUtil.exe'
+          Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/microsoft/Microsoft-Win32-Content-Prep-Tool/1d6cfcbdf8c28edc596337031f74df951f38f718/IntuneWinAppUtil.exe' -OutFile $tool
+          $sig = Get-AuthenticodeSignature $tool
+          if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.GetNameInfo([System.Security.Cryptography.X509Certificates.X509NameType]::SimpleName,$false) -notlike 'Microsoft*') { throw 'Microsoft packaging tool signature not verified' }
+          $out = Join-Path $env:ROOT 'output'
+          New-Item -ItemType Directory -Force $out | Out-Null
+          & $tool -c (Join-Path $env:ROOT 'source') -s 'Putman-Code-1.1.0-x64.exe' -o $out -q
+          if ($LASTEXITCODE -ne 0) { throw "Packaging failed: $LASTEXITCODE" }
+          $package = @(Get-ChildItem $out -Filter '*.intunewin')
+          if ($package.Count -ne 1 -or $package[0].Length -eq 0) { throw 'Expected one Intune package' }
+          $meta = Get-Content (Join-Path $env:ROOT 'deployment.json') -Raw | ConvertFrom-Json
+          $meta | Add-Member -NotePropertyName packageSHA256 -NotePropertyValue (Get-FileHash $package[0].FullName -Algorithm SHA256).Hash
+          $meta | Add-Member -NotePropertyName prepToolSHA256 -NotePropertyValue (Get-FileHash $tool -Algorithm SHA256).Hash
+          $meta | ConvertTo-Json | Set-Content (Join-Path $out 'deployment.json') -Encoding utf8
+          $meta | ConvertTo-Json | Write-Host
+          "PACKAGE_DIR=$out" >> $env:GITHUB_ENV
+
+      - name: Upload package and verified deployment metadata
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: PutmanCode-1.1.0-Intune-x64
+          path: ${{ env.PACKAGE_DIR }}/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
