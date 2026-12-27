@@ -422,6 +422,39 @@ it.layer(NodeServices.layer)("t3 update launcher", (it) => {
       }).pipe(Effect.scoped, Effect.provideService(HostProcess.Platform, "linux")),
   );
 
+  it.effect.skipIf(HostProcess.Platform.defaultValue() === "win32")(
+    "rewrites a hand-made launcher that execs this runtime with a bare or double-quoted path",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* fs.realPath(
+          yield* fs.makeTempDirectoryScoped({ prefix: "t3-update-" }),
+        );
+        const entry = (version: string) => path.join(root, "home/runtime/versions", version, "t3");
+        for (const version of ["1.0.0", "2.0.0"]) {
+          yield* fs.makeDirectory(path.dirname(entry(version)), { recursive: true });
+          yield* fs.writeFileString(entry(version), "", { mode: 0o755 });
+        }
+        const launcher = path.join(root, "bin/t3");
+        yield* fs.makeDirectory(path.dirname(launcher), { recursive: true });
+        for (const handMade of [
+          `#!/bin/sh\nexec ${entry("1.0.0")} "$@"\n`,
+          `#!/bin/sh\nexec "${entry("1.0.0")}" "$@"\n`,
+        ]) {
+          yield* fs.writeFileString(launcher, handMade, { mode: 0o755 });
+          const repointed = yield* repointLauncher({
+            // The script execs by absolute path, so argv0 names the executable.
+            launchedAs: entry("1.0.0"),
+            baseDir: path.join(root, "home"),
+            targetEntryPath: entry("2.0.0"),
+          }).pipe(Effect.provideService(HostProcess.Environment, { PATH: path.dirname(launcher) }));
+          assert.equal(Option.getOrUndefined(repointed), launcher);
+          assert.equal(yield* fs.readFileString(launcher), posixLauncherScript(entry("2.0.0")));
+        }
+      }).pipe(Effect.scoped, Effect.provideService(HostProcess.Platform, "linux")),
+  );
+
   it.effect.each([
     { name: "no launcher records", recorded: undefined },
     { name: "an empty launcher record", recorded: "" },
