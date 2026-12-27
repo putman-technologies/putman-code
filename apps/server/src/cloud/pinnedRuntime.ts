@@ -823,7 +823,26 @@ export const generatedWindowsShimTarget = (contents: string) =>
 export const posixLauncherScript = (executable: string) =>
   `#!/bin/sh\nexec '${executable.replaceAll("'", "'\\''")}' "$@"\n`;
 
-/** The executable a script exactly as {@link posixLauncherScript} writes it runs; never a user's wrapper. */
+/** An absolute path the shell passes through unchanged, bare or in double quotes: nothing it splits, globs or expands. */
+const SHELL_INERT_PATH = String.raw`\/[A-Za-z0-9._+@%,:=\/-]+`;
+const HAND_MADE_LAUNCHER = new RegExp(
+  String.raw`^#!\/bin\/(?:ba)?sh\nexec (?:"(${SHELL_INERT_PATH})"|(${SHELL_INERT_PATH})) "\$@"\n?$`,
+);
+
+/**
+ * The executable a launcher script runs, or undefined for anything that is the user's own wrapper.
+ * Besides {@link posixLauncherScript}'s own form, this takes the same one-line exec written by hand,
+ * with the path bare or in double quotes: a launcher made before the installer wrote this one. It runs
+ * exactly that executable too, so `t3 update` has to move it, and prune must not remove its runtime.
+ */
+export function posixLauncherTargetOf(contents: string): string | undefined {
+  const quoted = /^#!\/bin\/sh\nexec '((?:[^']|'\\'')*)' "\$@"\n$/.exec(contents)?.[1];
+  if (quoted !== undefined) return quoted.replaceAll("'\\''", "'");
+  const handMade = HAND_MADE_LAUNCHER.exec(contents);
+  return handMade?.[1] ?? handMade?.[2];
+}
+
+/** The executable a launcher script runs, as {@link posixLauncherTargetOf} reads it; never a user's wrapper. */
 export const readPosixLauncherTarget = Effect.fn("cloud.pinned_runtime.read_posix_launcher")(
   function* (launcher: string) {
     const fs = yield* FileSystem.FileSystem;
@@ -834,15 +853,14 @@ export const readPosixLauncherTarget = Effect.fn("cloud.pinned_runtime.read_posi
     }
     const contents = yield* fs.readFileString(launcher).pipe(Effect.option);
     if (Option.isNone(contents)) return undefined;
-    const quoted = /^#!\/bin\/sh\nexec '((?:[^']|'\\'')*)' "\$@"\n$/.exec(contents.value)?.[1];
-    return quoted?.replaceAll("'\\''", "'");
+    return posixLauncherTargetOf(contents.value);
   },
 );
 
 /**
  * The `t3` launchers that may have started this executable on macOS or Linux: the legacy symlink
  * into this home's runtime/versions it was run through, if any, then, since a script execs the
- * executable and argv0 names it, every unedited {@link posixLauncherScript} that runs it, PATH first.
+ * executable and argv0 names it, every unedited launcher script that runs it ({@link posixLauncherTargetOf}), PATH first.
  */
 export const findPosixLaunchers = Effect.fn("cloud.pinned_runtime.find_posix_launchers")(
   function* (input: { readonly launchedAs: string; readonly versionsDir: string }) {

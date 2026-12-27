@@ -23,6 +23,8 @@ import {
   pinnedRuntimePaths,
   PinnedRuntimeInstallError,
   pointServicePathAtRuntime,
+  posixLauncherScript,
+  posixLauncherTargetOf,
   type PinnedRuntimeProgress,
   prunePinnedRuntimes,
 } from "./pinnedRuntime.ts";
@@ -724,6 +726,31 @@ it.layer(NodeServices.layer)("prunePinnedRuntimes", (it) => {
         assert.deepEqual(removed, ["1.1.0"]);
       }),
   );
+  it.effect("keeps the runtime a hand-made launcher on the default bin dir runs", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { baseDir, versionsDir } = yield* setup(["1.0.0", "1.1.0"]);
+      const binDir = path.join(baseDir, "bin");
+      yield* fs.makeDirectory(binDir);
+      // Written by hand, so the path is bare rather than in the installer's single quotes.
+      yield* fs.writeFileString(
+        path.join(binDir, "t3"),
+        `#!/bin/sh\nexec ${path.join(versionsDir, "1.0.0", "t3")} "$@"\n`,
+        { mode: 0o755 },
+      );
+
+      const removed = yield* prunePinnedRuntimes({ baseDir, keep: ["2.0.0"] }).pipe(
+        Effect.provideService(
+          ProcessRunner.ProcessRunner,
+          lsofRunner("p1\nftxt\nn/sbin/launchd\n"),
+        ),
+        Effect.provideService(HostProcess.Platform, "darwin"),
+        Effect.provideService(HostProcess.Environment, { T3CODE_INSTALL_BIN_DIR: binDir }),
+      );
+      assert.deepEqual(removed, ["1.1.0"]);
+    }),
+  );
 });
 
 it.layer(NodeServices.layer)("pointServicePathAtRuntime", (it) => {
@@ -744,4 +771,74 @@ it.layer(NodeServices.layer)("pointServicePathAtRuntime", (it) => {
         assert.equal(foreground.PATH, installedPath);
       }),
   );
+});
+
+it.each([
+  {
+    name: "the installer's script",
+    contents: posixLauncherScript("/home/u/.t3/runtime/versions/1.0.0/t3"),
+    target: "/home/u/.t3/runtime/versions/1.0.0/t3",
+  },
+  {
+    name: "the installer's script for a path with a quote and a space",
+    contents: posixLauncherScript("/home/u/it's home/t3"),
+    target: "/home/u/it's home/t3",
+  },
+  {
+    name: "a bare path",
+    contents: '#!/bin/sh\nexec /home/u/.t3/runtime/versions/1.0.0/t3 "$@"\n',
+    target: "/home/u/.t3/runtime/versions/1.0.0/t3",
+  },
+  {
+    name: "a double-quoted path",
+    contents: '#!/bin/sh\nexec "/home/u/.t3/runtime/versions/1.0.0/t3" "$@"\n',
+    target: "/home/u/.t3/runtime/versions/1.0.0/t3",
+  },
+  {
+    name: "bash and no final newline",
+    contents: '#!/bin/bash\nexec /opt/t3/versions/1.0.0-beta.36/t3 "$@"',
+    target: "/opt/t3/versions/1.0.0-beta.36/t3",
+  },
+  {
+    name: "a bare path the shell would split",
+    contents: '#!/bin/sh\nexec /home/u/my home/t3 "$@"\n',
+    target: undefined,
+  },
+  {
+    name: "a bare path the shell would expand",
+    contents: '#!/bin/sh\nexec $HOME/.t3/runtime/versions/1.0.0/t3 "$@"\n',
+    target: undefined,
+  },
+  {
+    name: "a double-quoted path the shell would expand",
+    contents: '#!/bin/sh\nexec "/home/u/$(id -u)/t3" "$@"\n',
+    target: undefined,
+  },
+  {
+    name: "a glob",
+    contents: '#!/bin/sh\nexec /home/u/.t3/runtime/versions/*/t3 "$@"\n',
+    target: undefined,
+  },
+  {
+    name: "a relative path",
+    contents: '#!/bin/sh\nexec runtime/versions/1.0.0/t3 "$@"\n',
+    target: undefined,
+  },
+  {
+    name: "a wrapper that does more",
+    contents: '#!/bin/sh\nexport FOO=1\nexec /home/u/.t3/runtime/versions/1.0.0/t3 "$@"\n',
+    target: undefined,
+  },
+  {
+    name: "an edited installer script",
+    contents: `${posixLauncherScript("/home/u/t3")}# mine\n`,
+    target: undefined,
+  },
+  {
+    name: "fixed arguments",
+    contents: '#!/bin/sh\nexec /home/u/t3 serve "$@"\n',
+    target: undefined,
+  },
+])("posixLauncherTargetOf reads $name", ({ contents, target }) => {
+  assert.equal(posixLauncherTargetOf(contents), target);
 });
