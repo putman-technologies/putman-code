@@ -52,7 +52,7 @@ On a second Mac with the previous signed build in Applications, check for an upd
 
 Mac and Windows beta installations check GitHub's beta feed. Each release needs the installable DMG and EXE, both beta manifests, the Mac update ZIP, and matching block maps. Electron's Mac updater checks the installed application's designated signing requirement before accepting its replacement. Use the same release identity for every beta. Beta 1 through 6 require a one-time installer download.
 
-1. Push the versioned source to `release/1.0.0`. Right away, create a GitHub draft prerelease for the version at that exact commit, then wait for **Build PutmanCode desktop release**. Keep the exact commit and successful run ID. After the Windows installer installs and launches, the build's **Attach the Windows installer to the draft release** job adds the EXE, its block map and `beta.yml` to the draft. It removes older Windows installers from the draft and rewrites `SHA256SUMS` if the draft has one. A stable version gets the newest published Windows beta instead, because Windows stays in beta. If the draft was missing or at another commit, the job only warns: fix the draft, then re-run that job.
+1. Push the versioned source to `release/1.0.0`. Right away, create a GitHub draft prerelease for the version at that exact commit, then wait for **Build PutmanCode desktop release**. Keep the exact commit and successful run ID. After the Windows installer installs and launches, the build's **Attach the Windows installer to the draft release** job adds the EXE, its block map and `beta.yml` to the draft. It removes older Windows installers from the draft and rewrites `SHA256SUMS` if the draft has one. A stable version gets its EXE, block map and `latest.yml`, plus a copy of `latest.yml` named `beta.yml` for installations still on a beta, and its installer must be signed (see [Windows signing](#windows-signing)). If the draft was missing or at another commit, the job only warns: fix the draft, then re-run that job.
 2. On the release Mac, download the `mac-signing-candidate` artifact and run `scripts/sign-putmancode-beta-mac.sh INPUT.zip OUTPUT VERSION` with the release version. It signs with Developer ID, has Apple notarize and staple the app and a disk image, and writes the update ZIP, its block map and `beta-mac.yml`. Set:
    - `PUTMANCODE_MAC_SIGNING_ID`: the SHA-1 of the Developer ID Application identity in the login keychain, and `PUTMANCODE_APPLE_TEAM_ID`: its team.
    - `PUTMANCODE_NOTARY_KEY`: the path to the App Store Connect API key (`AuthKey_<key ID>.p8`, owner-only, outside any repository), and `PUTMANCODE_NOTARY_ISSUER`: its issuer ID. Set `PUTMANCODE_NOTARY_KEY_ID` if the file was renamed.
@@ -61,3 +61,16 @@ Mac and Windows beta installations check GitHub's beta feed. Each release needs 
 4. Push that same commit to a new branch named `verify/desktop-beta-<version>`. **Verify packaged PutmanCode beta updates** installs the preceding public beta on Mac and Windows and verifies its Update button, download, replacement, and relaunch. Attach the resulting `verified-beta-dmg` artifact to the draft, then regenerate `SHA256SUMS` so it covers the DMG too. Compare the GitHub release asset digests with the verified local files before publishing the prerelease.
 
 The Developer ID key and the API key stay on the release Mac.
+
+### Windows signing
+
+The release build signs the Windows app, its native modules and the installer with Azure Artifact Signing (formerly Trusted Signing) through jsign, as an individual publisher. It signs when these repository secrets are set, through Infisical (see [Secrets and API keys](../../AGENTS.md#secrets-and-api-keys-infisical)):
+
+- `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`: the Entra app (service principal) that signs. Give it the **Artifact Signing Certificate Profile Signer** role on the certificate profile.
+- `AZURE_TRUSTED_SIGNING_ENDPOINT`: the account's region endpoint, such as `https://eus.codesigning.azure.net`.
+- `AZURE_TRUSTED_SIGNING_ACCOUNT_NAME` and `AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE_NAME`: the Artifact Signing account and its Public Trust certificate profile.
+- `AZURE_TRUSTED_SIGNING_PUBLISHER_NAME`: the certificate's common name, the validated legal name exactly as the certificate shows it. Installed apps accept an update only from this publisher.
+
+With every secret set, the Windows job checks that the installer and the installed app carry valid, timestamped signatures from that publisher, and that the app's update settings name it. With none set, a beta builds unsigned with a warning, and a stable version fails: Windows leaves beta only once it is signed. Some secrets set but not all is an error.
+
+Once a signed build ships, keep every later Windows build signed by the same publisher: signed installations refuse unsigned updates and updates from another publisher. To change the publisher, for example to the company, first ship a release signed by the old publisher whose update settings accept both names.

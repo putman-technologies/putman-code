@@ -2,9 +2,11 @@
 # Attach the verified Windows installer from a desktop release build to that version's draft
 # GitHub release, so Windows ships the same code as Mac and Linux.
 #
-# A beta attaches the build's installer, its block map and beta.yml. Windows stays in beta, so a
-# stable version attaches the newest published Windows beta instead of the build's latest.yml:
-# beta installations read beta.yml from whichever release the feed lists first.
+# A beta attaches the build's installer, its block map and beta.yml. A stable version attaches the
+# build's installer, its block map and latest.yml, plus a copy of latest.yml as beta.yml: beta
+# installations read beta.yml from whichever release the feed lists first, stable ones included.
+# A stable installer must carry an Authenticode signature; a beta may be unsigned until Windows
+# signing is set up.
 #
 # The release must be a draft at the build commit. No draft yet, a published release, or a draft
 # at another commit is left alone with a warning, and the build still passes. Other Windows
@@ -50,10 +52,10 @@ feed_value() {
   sed -n "s/^$2: *//p" "$1" | head -n 1 | tr -d "'\""
 }
 
-# Prints the installer that beta.yml in folder $1 names, after checking that the feed is for
+# Prints the installer that the feed $3 in folder $1 names, after checking that the feed is for
 # version $2 and that the installer and its block map beside it match the feed.
 checked_installer() {
-  local folder=$1 expected=$2 feed=$1/beta.yml exe
+  local folder=$1 expected=$2 feed=$1/$3 exe
   [[ -s $feed ]] || fail "$feed is missing"
   [[ "$(feed_value "$feed" version)" == "$expected" ]] || fail "$feed is not for $expected"
   exe=$(feed_value "$feed" path)
@@ -62,6 +64,30 @@ checked_installer() {
   [[ "$(openssl dgst -sha512 -binary "$folder/$exe" | base64 -w 0)" == "$(feed_value "$feed" sha512)" ]] ||
     fail "$exe does not match the SHA-512 in $feed"
   echo "$exe"
+}
+
+# Prints "signed" when the Windows executable $1 carries an Authenticode signature (its PE
+# certificate table is not empty) and "unsigned" otherwise. The build's Windows job has already
+# checked that a signature is valid.
+signature_state() {
+  python3 -I - "$1" <<'PY'
+import struct, sys
+with open(sys.argv[1], "rb") as file:
+    head = file.read(65536)
+if head[:2] != b"MZ":
+    sys.exit(f"{sys.argv[1]} is not a Windows executable")
+pe = struct.unpack_from("<I", head, 0x3C)[0]
+if head[pe:pe + 4] != b"PE\0\0":
+    sys.exit(f"{sys.argv[1]} has no PE header")
+optional = pe + 24
+magic = struct.unpack_from("<H", head, optional)[0]
+if magic not in (0x10B, 0x20B):
+    sys.exit(f"{sys.argv[1]} has an unknown PE format")
+# The certificate table is data directory 4; each directory is an offset and a size.
+directories = optional + (96 if magic == 0x10B else 112)
+size = struct.unpack_from("<I", head, directories + 4 * 8 + 4)[0]
+print("signed" if size > 0 else "unsigned")
+PY
 }
 
 # Collects one jq expression's results over every release page into a JSON array. gh prints string
@@ -84,26 +110,24 @@ target=$(jq -r .target_commitish <<<"$release")
 [[ $target == "$commit" ]] || skip "the $tag draft is at $target, not this build's $commit."
 
 if [[ $version == *-beta.* ]]; then
-  source_dir=$build_dir
-  installer=$(checked_installer "$source_dir" "$version")
+  installer=$(checked_installer "$build_dir" "$version" beta.yml)
+  signature=$(signature_state "$build_dir/$installer")
+  [[ $signature == signed ]] || echo "::warning::$installer is unsigned."
+  uploads=("$build_dir/$installer" "$build_dir/$installer.blockmap" "$build_dir/beta.yml")
 else
-  newest_beta=$(all_releases '.[] | select((.draft | not) and .prerelease and any(.assets[]; .name == "beta.yml")) | .tag_name' |
-    jq -r '.[] | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+-beta\\.[1-9][0-9]*$"))' | sort -V | tail -n 1)
-  [[ -n $newest_beta ]] || fail "no published Windows beta to carry into the $tag draft"
-  source_dir=$work/carried
-  gh release download "$newest_beta" --pattern beta.yml --dir "$source_dir"
-  exe=$(feed_value "$source_dir/beta.yml" path)
-  [[ $exe == "Putman-Code-${newest_beta#v}-x64.exe" ]] || fail "$newest_beta beta.yml names an unexpected installer '$exe'"
-  gh release download "$newest_beta" --pattern "$exe" --pattern "$exe.blockmap" --dir "$source_dir"
-  installer=$(checked_installer "$source_dir" "${newest_beta#v}")
-  echo "Windows stays in beta: carrying $installer from $newest_beta into $tag"
+  installer=$(checked_installer "$build_dir" "$version" latest.yml)
+  signature=$(signature_state "$build_dir/$installer")
+  [[ $signature == signed ]] || fail "$installer is unsigned, and a stable Windows release must be signed"
+  # Beta installations follow the newest release, stable ones included, and read beta.yml.
+  cp "$build_dir/latest.yml" "$work/beta.yml"
+  uploads=("$build_dir/$installer" "$build_dir/$installer.blockmap" "$build_dir/latest.yml" "$work/beta.yml")
 fi
 
 has_asset() {
   jq -e --arg name "$1" 'any(.assets[]; .name == $name)' <<<"$release" >/dev/null
 }
 
-change gh release upload "$tag" --clobber "$source_dir/$installer" "$source_dir/$installer.blockmap" "$source_dir/beta.yml"
+change gh release upload "$tag" --clobber "${uploads[@]}"
 jq -r --arg keep "$installer" '.assets[].name | select(test("^Putman-Code-.+-x64\\.exe(\\.blockmap)?$")) |
   select(. != $keep and . != $keep + ".blockmap")' <<<"$release" |
   while read -r stale; do
@@ -119,10 +143,10 @@ fi
 current=$(gh api "repos/$GH_REPO/releases/$(jq -r .id <<<"$release")" --jq '{draft, target_commitish, assets: [.assets[] | {name, digest}]}')
 [[ $(jq -r .draft <<<"$current") == true && $(jq -r .target_commitish <<<"$current") == "$commit" ]] ||
   fail "$tag was published or moved off $commit while the Windows files were attached. Check its assets by hand."
-for file in "$installer" "$installer.blockmap" beta.yml; do
-  expected="sha256:$(sha256sum "$source_dir/$file" | cut -d ' ' -f 1)"
-  [[ $(jq -r --arg name "$file" '.assets[] | select(.name == $name) | .digest' <<<"$current") == "$expected" ]] ||
-    fail "GitHub's copy of $file does not match the verified file"
+for upload in "${uploads[@]}"; do
+  name=${upload##*/} expected="sha256:$(sha256sum "$upload" | cut -d ' ' -f 1)"
+  [[ $(jq -r --arg name "$name" '.assets[] | select(.name == $name) | .digest' <<<"$current") == "$expected" ]] ||
+    fail "GitHub's copy of $name does not match the verified file"
 done
 if has_asset SHA256SUMS; then
   jq -e 'all(.assets[]; .name == "SHA256SUMS" or (.digest // "" | startswith("sha256:")))' <<<"$current" >/dev/null ||
@@ -136,4 +160,4 @@ elif has_asset "$installer"; then
   # been lost when that run failed.
   echo "::warning::The $tag draft has no SHA256SUMS. If an earlier run of this job removed it, attach one covering every file before publishing."
 fi
-echo "Attached $installer, its block map and beta.yml to the $tag draft"
+echo "Attached ${uploads[*]##*/} to the $tag draft"
