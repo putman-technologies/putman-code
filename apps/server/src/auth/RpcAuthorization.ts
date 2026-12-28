@@ -46,6 +46,7 @@ import type * as RpcGroup from "effect/rpc/RpcGroup";
 import { isProviderSignOutPrompt } from "../orchestration-v2/CommandPolicy.ts";
 import type { PersonTargets } from "../people/People.ts";
 import * as ActingMember from "../people/ActingMember.ts";
+import { usableBy } from "../terminal/DraftTerminals.ts";
 
 type WsRpc = RpcGroup.Rpcs<typeof WsRpcGroup>;
 type WsRpcMethod = WsRpc["_tag"];
@@ -700,7 +701,7 @@ export const RPC_PERSON_ACCESS = {
   [WS_METHODS.subscribeHtmlPreviewTheme]: readsThread,
   // Stopping a dev server reaches any process the owner runs.
   [WS_METHODS.previewStopLocalServer]: "owner",
-  [WS_METHODS.subscribeDiscoveredLocalServers]: "any",
+  [WS_METHODS.subscribeDiscoveredLocalServers]: "filtered",
   [WS_METHODS.deviceConfigure]: "owner",
   // Devices and simulators are the owner's machines.
   [WS_METHODS.deviceList]: "owner",
@@ -784,6 +785,12 @@ const authorizeMember = Effect.fnUntraced(function* (
   const targets = rule === undefined || rule === "owner" ? "owner" : rule(payload);
   if (targets === "owner") return yield* memberOwnerOnlyError();
   if (!(yield* member.allows(targets))) return yield* memberNotSharedError();
+  // A thread not created yet may already have terminals, which run as whoever opened them.
+  for (const threadId of targets.creates ?? []) {
+    if (threadId !== undefined && !(yield* usableBy(threadId, member.acting.personId))) {
+      return yield* memberNotSharedError();
+    }
+  }
   const all = <T>(
     items: ReadonlyArray<T> | undefined,
     check?: (item: T) => Effect.Effect<boolean>,

@@ -42,6 +42,7 @@ import {
 } from "./RpcAuthorization.ts";
 import * as RpcAuthorization from "./RpcAuthorization.ts";
 import { ActingMember } from "../people/ActingMember.ts";
+import { DraftTerminals } from "../terminal/DraftTerminals.ts";
 import type { PersonTargets } from "../people/People.ts";
 
 describe("RPC authorization scopes", () => {
@@ -1147,6 +1148,27 @@ describe("member access", () => {
         // The handler learns who is acting, so a write can use only their own forge token.
         expect(handled).toEqual(["merge org/shared as member", "thread.pull-request.link"]);
       }),
+  );
+
+  it.effect("keeps a member out of a draft whose terminals someone else opened", () =>
+    Effect.gen(function* () {
+      const draftTerminals = yield* DraftTerminals;
+      const { client, handled } = yield* makeClient({
+        acting: { personId: PersonId.make("member"), gitHubToken: () => Effect.succeedNone },
+        allows: () => Effect.succeed(true),
+      });
+      const draft = (threadId: string) => ({ ...create, threadId: ThreadId.make(threadId) });
+      yield* draftTerminals.claim("owners-draft", undefined);
+      yield* draftTerminals.claim("members-draft", PersonId.make("member"));
+      expect(
+        yield* client[ORCHESTRATION_V2_WS_METHODS.dispatchCommand](draft("owners-draft")).pipe(
+          Effect.flip,
+        ),
+      ).toMatchObject({ _tag: "EnvironmentAuthorizationError" });
+      yield* client[ORCHESTRATION_V2_WS_METHODS.dispatchCommand](draft("members-draft"));
+      yield* client[ORCHESTRATION_V2_WS_METHODS.dispatchCommand](draft("nobodys-draft"));
+      expect(handled).toEqual(["thread.create", "thread.create"]);
+    }),
   );
 
   it("keeps the owner's devices, forge sign-in and unnamed folders from members", () => {

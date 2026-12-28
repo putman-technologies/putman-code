@@ -160,6 +160,7 @@ import * as PeerClientPairing from "./peer/PeerClientPairing.ts";
 import * as ThreadHandoff from "./peer/handoff/ThreadHandoff.ts";
 import * as PeerLinks from "./peer/PeerLinks.ts";
 import * as PortScanner from "./preview/PortScanner.ts";
+import * as DraftTerminals from "./terminal/DraftTerminals.ts";
 import * as PreviewManager from "./preview/Manager.ts";
 import * as ProcessDiagnostics from "./diagnostics/ProcessDiagnostics.ts";
 import * as ProcessResourceMonitor from "./diagnostics/ProcessResourceMonitor.ts";
@@ -7061,6 +7062,7 @@ const memberFilteredTags = [
   WS_METHODS.mcpGatewayServers,
   WS_METHODS.subscribeTerminalMetadata,
   WS_METHODS.subscribePreviewEvents,
+  WS_METHODS.subscribeDiscoveredLocalServers,
   ORCHESTRATION_V2_WS_METHODS.searchThreads,
   ORCHESTRATION_V2_WS_METHODS.getArchivedShellSnapshot,
   ORCHESTRATION_V2_WS_METHODS.getThreadFamily,
@@ -7226,6 +7228,26 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
       checkedAt: "2026-12-28T00:00:00.000Z",
       accounts: [],
     });
+    const localServer = (port: number, threadId: string | null) => ({
+      host: "127.0.0.1",
+      port,
+      url: `http://127.0.0.1:${port}`,
+      processName: "node",
+      pid: port,
+      terminal:
+        threadId === null ? null : { threadId: ThreadId.make(threadId), terminalId: "term" },
+    });
+    // Draft terminals run as whoever opened them; the member opened one of these two.
+    const draftTerminals = yield* DraftTerminals.DraftTerminals;
+    yield* draftTerminals.claim("draft:sam", f.sam);
+    yield* draftTerminals.claim("draft:owner", undefined);
+    const localServers = [
+      localServer(3000, f.sharedThread),
+      localServer(3001, f.hiddenThread),
+      localServer(3002, "draft:sam"),
+      localServer(3003, "draft:owner"),
+      localServer(3004, null),
+    ];
     const services = Layer.mergeAll(
       layerUnusedConfigRpcServices,
       Layer.mock(People.People)({
@@ -7307,6 +7329,12 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
       }),
       Layer.mock(PreviewManager.PreviewManager)({
         events: Stream.make(preview(f.sharedThread), preview(f.hiddenThread)),
+      }),
+      Layer.mock(PortScanner.PortDiscovery)({
+        trackAgent: () => () => undefined,
+        retain: Effect.void,
+        scan: () => Effect.succeed(localServers),
+        subscribe: () => Effect.void,
       }),
       Layer.mock(ThreadSearch.ThreadSearch)({
         search: (input) =>
@@ -7577,6 +7605,14 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
     expect(yield* member[WS_METHODS.subscribePreviewEvents]({}).pipe(Stream.runCollect)).toEqual([
       preview(f.sharedThread),
     ]);
+    const firstServers = (client: typeof owner) =>
+      client[WS_METHODS.subscribeDiscoveredLocalServers]({}).pipe(
+        Stream.take(1),
+        Stream.runCollect,
+        Effect.map(([list]) => list?.servers.map((server) => server.port)),
+      );
+    expect(yield* firstServers(owner)).toEqual([3000, 3001, 3002, 3003, 3004]);
+    expect(yield* firstServers(member)).toEqual([3000, 3002]);
 
     // Thread lists: search, archive, family, titles, links, worktrees and older settled.
     yield* owner[ORCHESTRATION_V2_WS_METHODS.searchThreads]({ query: "fix" });

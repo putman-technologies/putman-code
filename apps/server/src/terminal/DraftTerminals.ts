@@ -1,0 +1,37 @@
+import type { PersonId } from "@t3tools/contracts";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+
+/** Who opened the terminals of a thread that does not exist yet: a person, or the owner. */
+export type DraftTerminalOpener = { readonly personId: PersonId | undefined };
+
+export interface DraftTerminalsShape {
+  /** Records the first opener of `threadId`'s draft terminals; later openers change nothing. */
+  readonly claim: (threadId: string, personId: PersonId | undefined) => Effect.Effect<void>;
+  readonly openerOf: (threadId: string) => Effect.Effect<DraftTerminalOpener | undefined>;
+}
+
+const make = (): DraftTerminalsShape => {
+  const openers = new Map<string, DraftTerminalOpener>();
+  return {
+    claim: (threadId, personId) =>
+      Effect.sync(() => {
+        if (!openers.has(threadId)) openers.set(threadId, { personId });
+      }),
+    openerOf: (threadId) => Effect.sync(() => openers.get(threadId)),
+  };
+};
+
+/**
+ * A draft's terminals run as whoever opened them, before any thread names its creator, so only
+ * they may use them. One registry serves the whole server.
+ */
+export const DraftTerminals = Context.Reference<DraftTerminalsShape>("t3/terminal/DraftTerminals", {
+  defaultValue: make,
+});
+
+/** Whether `personId` may use `threadId`'s draft terminals: nobody opened them yet, or they did. */
+export const usableBy = Effect.fnUntraced(function* (threadId: string, personId: PersonId) {
+  const opener = yield* (yield* DraftTerminals).openerOf(threadId);
+  return opener === undefined || opener.personId === personId;
+});

@@ -78,6 +78,7 @@ import {
   ClientOs,
   ClientSurface,
   ClientWebDeployment,
+  type DiscoveredLocalServer,
   type DiscoveredLocalServerList,
   type EditorId,
   type ExecutionEnvironmentCapabilities,
@@ -275,6 +276,7 @@ import * as DatabaseStorage from "./persistence/DatabaseStorage.ts";
 import * as StorageCleanup from "./storageCleanup.ts";
 import * as TerminalManager from "./terminal/Manager.ts";
 import { makePrepareTerminalLaunch } from "./workspace/restoreMissingWorktree.ts";
+import * as DraftTerminals from "./terminal/DraftTerminals.ts";
 import { terminalOutputStream, withOutputWindow } from "./terminal/OutputProtocol.ts";
 import { withSocketHeartbeat } from "./socketHeartbeat.ts";
 import * as ServerBrowser from "./preview/ServerBrowser.ts";
@@ -2317,6 +2319,38 @@ export const layerWsRpc = (
         threadManagement.getThreadShell,
         currentSession.personId,
       );
+      const draftTerminals = yield* DraftTerminals.DraftTerminals;
+      /** A terminal for a thread not created yet belongs to whoever opens it first. */
+      const claimDraftTerminals = (threadId: string) =>
+        threadManagement.getThreadShell(ThreadId.make(threadId)).pipe(
+          Effect.orElseSucceed(() => null),
+          Effect.flatMap((thread) =>
+            thread === null ? draftTerminals.claim(threadId, memberId) : Effect.void,
+          ),
+        );
+      /** A member sees the dev servers of threads they can read and of drafts they opened. */
+      const discoveredForMember = Effect.fnUntraced(function* (
+        servers: ReadonlyArray<DiscoveredLocalServer>,
+      ) {
+        if (memberId === undefined) return servers;
+        const threadIds = servers.flatMap((server) =>
+          [server.terminal?.threadId, server.agent?.threadId].filter(
+            (threadId) => threadId !== undefined,
+          ),
+        );
+        const visible = new Set<string>(
+          yield* visibleThreadIds(yield* people.memberView(memberId), threadIds),
+        );
+        for (const threadId of threadIds) {
+          if ((yield* draftTerminals.openerOf(threadId))?.personId === memberId) {
+            visible.add(threadId);
+          }
+        }
+        return servers.filter((server) => {
+          const threadId = server.terminal?.threadId ?? server.agent?.threadId;
+          return threadId !== undefined && visible.has(threadId);
+        });
+      });
       const previewManager = yield* PreviewManager.PreviewManager;
       const portDiscovery = yield* PortScanner.PortDiscovery;
       const providerRegistry = yield* ProviderRegistry.ProviderRegistry;
@@ -4793,7 +4827,8 @@ export const layerWsRpc = (
         [WS_METHODS.reviewGetDiffPreview]: (input) => review.getDiffPreview(input),
         [WS_METHODS.reviewGetDiffFileContents]: (input) => review.getDiffFileContents(input),
         [WS_METHODS.terminalOpen]: (input) =>
-          prepareTerminalLaunch(input).pipe(
+          claimDraftTerminals(input.threadId).pipe(
+            Effect.andThen(prepareTerminalLaunch(input)),
             Effect.flatMap((launch) =>
               terminalManager
                 .open(launch.input)
@@ -4802,7 +4837,8 @@ export const layerWsRpc = (
           ),
         [WS_METHODS.terminalAttach]: (input, metadata) =>
           Stream.unwrap(
-            prepareTerminalLaunch(input).pipe(
+            claimDraftTerminals(input.threadId).pipe(
+              Effect.andThen(prepareTerminalLaunch(input)),
               Effect.map((launch) =>
                 terminalManager
                   .attachOutputStream(launch.input, terminalViewerId(metadata))
@@ -4915,7 +4951,7 @@ export const layerWsRpc = (
               const initial = yield* portDiscovery.scan(configuredUrls);
               const initialScannedAt = DateTime.formatIso(yield* DateTime.now);
               yield* Queue.offer(queue, {
-                servers: initial,
+                servers: yield* discoveredForMember(initial),
                 scannedAt: initialScannedAt,
                 configuredUrlProbing: true,
               });
@@ -4925,7 +4961,7 @@ export const layerWsRpc = (
                   Effect.gen(function* () {
                     const scannedAt = DateTime.formatIso(yield* DateTime.now);
                     yield* Queue.offer(queue, {
-                      servers,
+                      servers: yield* discoveredForMember(servers),
                       scannedAt,
                       configuredUrlProbing: true,
                     });
