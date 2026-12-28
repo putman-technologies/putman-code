@@ -438,6 +438,48 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     ),
   );
 
+  // Updates match installs by these, so PutmanCode 1.x installs upgrade in place to Stoke.
+  it.effect("ships as Stoke while keeping the 1.x install identity", () =>
+    Effect.gen(function* () {
+      const config = (platform: "mac" | "linux" | "win", target: string, version: string) =>
+        createBuildConfig(platform, target, version, false, false, undefined, undefined);
+
+      const mac = yield* config("mac", "dmg", "2.0.0-beta.1");
+      assert.equal(mac.appId, "com.putmantechnologies.putmancode");
+      assert.equal(mac.productName, "Stoke");
+      assert.equal(mac.artifactName, "Stoke-${version}-${arch}.${ext}");
+      assert.deepStrictEqual(
+        ((mac.mac as Record<string, unknown>).protocols as ReadonlyArray<{ schemes: unknown }>).map(
+          (protocol) => protocol.schemes,
+        ),
+        [["t3code-putman"], ["http", "https"]],
+      );
+
+      const win = (version: string) =>
+        config("win", "nsis", version).pipe(
+          Effect.map((build) => ({
+            productName: build.productName,
+            executableName: (build.win as Record<string, unknown>).executableName,
+          })),
+        );
+      assert.deepStrictEqual(yield* win("2.0.0-beta.1"), {
+        productName: "Stoke",
+        executableName: "PutmanCode",
+      });
+      assert.deepStrictEqual(yield* win("2.0.1-nightly.20270105.12"), {
+        productName: "Stoke (Nightly)",
+        executableName: "PutmanCode (Nightly)",
+      });
+      assert.deepStrictEqual(yield* win("2.0.1-preview.20270105.12"), {
+        productName: "Stoke Preview",
+        executableName: "PutmanCode Preview",
+      });
+
+      const linux = yield* config("linux", "AppImage", "2.0.0-beta.1");
+      assert.equal((linux.linux as Record<string, unknown>).executableName, "t3code");
+    }).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} })))),
+  );
+
   // pnpm writes "set this to true or false" placeholders into allowBuilds when a
   // tarball changes. pnpm ignores them, but the release build decode rejects them.
   it.effect("decodes the repo allowBuilds and every file: tarball it names exists", () =>
