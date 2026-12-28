@@ -1,5 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
-import { AuthEnvironmentMaintainScope, sessionGrantsScope } from "@t3tools/contracts";
+import { activePeople } from "@t3tools/client-runtime/state/people";
+import {
+  AuthEnvironmentMaintainScope,
+  type EnvironmentId,
+  sessionGrantsScope,
+} from "@t3tools/contracts";
 import { sessionPermissionsUnavailableMessage } from "@t3tools/shared/authScopeOptions";
 import { AsyncResult } from "effect/reactivity";
 import { msg } from "gt-i18n";
@@ -11,14 +16,37 @@ import { View } from "nitro-ui-renderer";
 import { useMessages } from "../../i18n/messages.ts";
 import type { SettingsRoutes } from "../../routes.ts";
 import { environmentPresentations } from "../../state/environments.ts";
+import { useEnvironmentPeople } from "../../state/people.ts";
 import { environmentSession } from "../../state/server.ts";
-import { GroupedSection } from "../../ui/Grouped.tsx";
+import { GroupedRow, GroupedSection } from "../../ui/Grouped.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { Note, SettingsPage, ToggleRow } from "./controls.tsx";
 import { ProvidersSection, RoutesSection, ServerUpdateSection } from "./EnvironmentSections.tsx";
 import { ConnectionEnvironmentRow, setEnvironmentPinned } from "./EnvironmentRows.tsx";
 
-/** apps/mobile's environment detail page: connection, routes, T3 Code updates and providers. */
+/** apps/mobile's EnvironmentPeopleSection: who the owner added, read-only. Hidden without people. */
+function PeopleSection(props: { readonly environmentId: EnvironmentId }) {
+  const m = useMessages();
+  const people = useEnvironmentPeople(props.environmentId);
+  const members = activePeople(people);
+  if (members.length === 0) return null;
+  return (
+    <GroupedSection title={m(msg("People"))}>
+      {members.map((person) => (
+        <GroupedRow
+          key={person.personId}
+          icon="person.crop.circle"
+          title={person.name}
+          {...(person.personId === people?.selfPersonId
+            ? { detail: m(msg({ context: "marks the viewer in a list of people" })`You`) }
+            : {})}
+        />
+      ))}
+    </GroupedSection>
+  );
+}
+
+/** apps/mobile's environment detail page: connection, routes, people, updates and providers. */
 export function EnvironmentScreen() {
   const theme = useTheme();
   const m = useMessages();
@@ -81,6 +109,7 @@ export function EnvironmentScreen() {
         />
       </GroupedSection>
       <RoutesSection environmentId={environmentId} />
+      <PeopleSection environmentId={environmentId} />
       {outdated ? (
         <ServerUpdateSection environmentId={environmentId} connected={connected} outdated />
       ) : null}

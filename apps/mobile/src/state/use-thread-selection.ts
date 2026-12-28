@@ -84,6 +84,7 @@ function threadDetailToShell(
     lineage: thread.lineage,
     forkedFrom: thread.forkedFrom,
     createdBy: thread.createdBy,
+    createdByPersonId: thread.createdByPersonId,
     creationSource: thread.creationSource,
     latestRunId: latestRun?.runId ?? null,
     activeRunId: runtime?.activeRunId ?? null,

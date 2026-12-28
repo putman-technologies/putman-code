@@ -17,6 +17,11 @@ export function ThreadListFilters(props: {
   readonly selectedProjectKey: string | null;
   readonly onEnvironmentChange: (environmentId: EnvironmentId | null) => void;
   readonly onProjectChange: (projectKey: string | null) => void;
+  /** Set while some environment has people. */
+  readonly mineOnly?: {
+    readonly selected: boolean;
+    readonly onChange: (mineOnly: boolean) => void;
+  };
   readonly selectionActive?: boolean;
   readonly onToggleSelectionMode?: () => void;
   /** List padding the scroller bleeds through so pills start where row content does. */
@@ -94,7 +99,27 @@ export function ThreadListFilters(props: {
           }
         }}
       />
-      {props.selectedEnvironmentId !== null || props.selectedProjectKey !== null ? (
+      {props.mineOnly ? (
+        <ListFilterMenu
+          label={props.mineOnly.selected ? gt`My threads` : gt`All threads`}
+          selectionIcon={props.mineOnly.selected ? "person.crop.circle" : undefined}
+          accessibilityLabel={gt`Filter threads by who started them`}
+          active={props.mineOnly.selected}
+          actions={[
+            { id: "all", title: gt`All threads`, state: props.mineOnly.selected ? "off" : "on" },
+            {
+              id: "mine",
+              title: gt`My threads`,
+              image: "person.crop.circle",
+              state: props.mineOnly.selected ? "on" : "off",
+            },
+          ]}
+          onSelect={(id) => props.mineOnly?.onChange(id === "mine")}
+        />
+      ) : null}
+      {props.selectedEnvironmentId !== null ||
+      props.selectedProjectKey !== null ||
+      props.mineOnly?.selected ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={gt`Reset thread filters`}
@@ -102,6 +127,7 @@ export function ThreadListFilters(props: {
           onPress={() => {
             props.onEnvironmentChange(null);
             props.onProjectChange(null);
+            if (props.mineOnly?.selected) props.mineOnly.onChange(false);
           }}
         >
           <SymbolView name="xmark.circle.fill" size={18} tintColorClassName="accent-icon-muted" />

@@ -44,6 +44,8 @@ const ALL_PROJECTS_SCOPE_VALUE = "all";
 const SNOOZED_TOGGLE_SCOPE_VALUE = "toggle-snoozed";
 const SETTLED_TOGGLE_SCOPE_VALUE = "toggle-settled";
 const FACTORY_TOGGLE_SCOPE_VALUE = "toggle-factory";
+// With people added, this row hides or shows chats other people started.
+const OTHERS_TOGGLE_SCOPE_VALUE = "toggle-others";
 
 const EMPTY_PROJECT_GROUP_MAP: ReadonlyMap<string, SidebarProjectSnapshot> = new Map();
 const EMPTY_STRING_SET: ReadonlySet<string> = new Set();
@@ -93,6 +95,8 @@ export interface SidebarProjectScopeMenuProps {
   readonly settledToggle?: SidebarShelfToggle;
   /** PutmanCode: shows or hides AI-handled Factory chats, which the sidebar hides by default. */
   readonly factoryToggle?: SidebarShelfToggle;
+  /** PutmanCode: shows or hides chats other people started; offered only when people exist. */
+  readonly othersToggle?: SidebarShelfToggle;
 }
 
 /**
@@ -114,6 +118,7 @@ export function SidebarProjectScopeMenu({
   snoozedToggle,
   settledToggle,
   factoryToggle,
+  othersToggle,
 }: SidebarProjectScopeMenuProps) {
   const gt = useGT();
   const [menuState, dispatchMenu] = useReducer(reduceSidebarProjectScopeMenuState, {
@@ -137,6 +142,7 @@ export function SidebarProjectScopeMenu({
     ...(snoozedToggle ? [SNOOZED_TOGGLE_SCOPE_VALUE] : []),
     ...(settledToggle ? [SETTLED_TOGGLE_SCOPE_VALUE] : []),
     ...(factoryToggle ? [FACTORY_TOGGLE_SCOPE_VALUE] : []),
+    ...(othersToggle ? [OTHERS_TOGGLE_SCOPE_VALUE] : []),
   ];
   const shelfToggleByKey: ReadonlyMap<string, { label: string; toggle: SidebarShelfToggle }> =
     new Map([
@@ -169,6 +175,17 @@ export function SidebarProjectScopeMenu({
               {
                 label: factoryToggle.expanded ? gt`Hide factory chats` : gt`Show factory chats`,
                 toggle: factoryToggle,
+              },
+            ] as const,
+          ]
+        : []),
+      ...(othersToggle
+        ? [
+            [
+              OTHERS_TOGGLE_SCOPE_VALUE,
+              {
+                label: othersToggle.expanded ? gt`Show only my chats` : gt`Show everyone's chats`,
+                toggle: othersToggle,
               },
             ] as const,
           ]
@@ -259,6 +276,7 @@ export function SidebarProjectScopeMenu({
     snoozedToggle,
     settledToggle,
     factoryToggle,
+    othersToggle,
     projectScopeKeys,
     showProjectEnvironments,
     primaryEnvironmentId,

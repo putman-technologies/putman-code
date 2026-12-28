@@ -169,6 +169,7 @@ import {
   readEnvironmentSupportsThreadFactory,
 } from "../state/entities";
 import { environmentPresentations } from "../state/presentation";
+import { peopleByEnvironmentAtom } from "../state/people";
 import { primaryServerKeybindingsAtom } from "../state/server";
 import { environmentProjects } from "../state/projects";
 import { threadEnvironment } from "../state/threads";
@@ -184,6 +185,7 @@ import { appAtomRegistry } from "../rpc/atomRegistry";
 import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
 import { openGuestShareDialog } from "./chat/guestShareDialogState";
 import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
+import { isOwnThread } from "@t3tools/client-runtime/state/people";
 import { canMoveThreadWorkspace, openThreadWorkspaceDialog } from "../state/threadWorkspace";
 import { openThreadHandoffDialog, readCanMoveThreads } from "../state/threadHandoff";
 import {
@@ -419,6 +421,7 @@ const REVEAL_ROW_CLASS_NAME =
   "flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-left text-sm text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground aria-disabled:cursor-default";
 const SNOOZED_SHELF_EXPANDED_KEY = "t3code:sidebar:snoozed-expanded";
 const FACTORY_SHELF_EXPANDED_KEY = "putmancode:sidebar:factory-expanded";
+const MINE_ONLY_KEY = "putmancode:sidebar:mine-only";
 const MOVE_TO_FOLDER_ITEM_PREFIX = "move-to-folder:";
 const WORKING_SHELF_EXPANDED_KEY = "t3code:sidebar:working-expanded";
 
@@ -1232,7 +1235,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const isSearchingThreads = threadSearchQuery.trim().length > 0;
   const threads = useQuietThreadShells(isSearchingThreads);
   const promotingDraftThreadKeys = usePromotingDraftThreadKeys();
-  const listedThreads =
+  const promotedThreads =
     promotingDraftThreadKeys.length === 0
       ? threads
       : threads.map((thread) =>
@@ -1240,6 +1243,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             ? asLaunchingThread(thread)
             : thread,
         );
+  // PutmanCode: with people added, the project menu can hide chats other people started.
+  const peopleByEnvironment = useAtomValue(peopleByEnvironmentAtom);
+  const [mineOnlySetting, setMineOnly] = useLocalStorage(MINE_ONLY_KEY, false, Schema.Boolean);
+  const showsPeople = peopleByEnvironment.size > 0;
+  const isOthersThread = (thread: EnvironmentThreadShell) =>
+    !isOwnThread(thread, peopleByEnvironment.get(thread.environmentId) ?? null);
+  const othersThreadCount = showsPeople ? threads.filter(isOthersThread).length : 0;
+  const mineOnly = showsPeople && mineOnlySetting;
+  const listedThreads = mineOnly
+    ? promotedThreads.filter((thread) => !isOthersThread(thread))
+    : promotedThreads;
   const routeRowThreadKey =
     routeThreadRef === null
       ? null
@@ -3819,6 +3833,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         count: factoryThreads.length,
         onToggle: toggleFactoryShelf,
       }}
+      {...(showsPeople
+        ? {
+            othersToggle: {
+              expanded: !mineOnly,
+              count: othersThreadCount,
+              onToggle: () => setMineOnly(!mineOnly),
+            },
+          }
+        : {})}
     />
   );
   return (

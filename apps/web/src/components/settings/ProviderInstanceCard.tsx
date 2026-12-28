@@ -26,6 +26,7 @@ import {
   type ProviderInstanceId,
   type AcpRegistryUrlAuthAction,
   type EnvironmentId,
+  type PersonId,
   type ProjectId,
   type ProviderDriverKind,
   type SecretReference,
@@ -68,6 +69,7 @@ import { ProviderAccentColorPicker } from "./ProviderAccentColorPicker";
 import { RedactedSensitiveText } from "./RedactedSensitiveText";
 import { PROVIDER_PRESENTATION } from "../usage/usageProviders";
 import { UsageAccessReads } from "../usage/UsageAccessReads";
+import { ProviderInstancePersonRow } from "./ProviderInstancePersonRow";
 import { SettingResetButton, SettingsRow, SettingsSection } from "./settingsLayout";
 import { AcpSessionManagementSection } from "./AcpSessionManagementSection";
 import { FoldedSettingsSection } from "./FoldedSettingsSection";
@@ -1008,6 +1010,11 @@ export function ProviderInstanceCard({
   const updateUsageAccess = (allowed: boolean) =>
     onUpdate({ ...instance, usageAccess: allowed ? "allowed" : "denied" });
 
+  const updatePersonId = (personId: PersonId | undefined) => {
+    const { personId: _omit, ...rest } = instance;
+    onUpdate(personId === undefined ? rest : { ...rest, personId });
+  };
+
   const updateAccentColor = (value: string) => {
     const normalized = normalizeProviderAccentColor(value);
     const { accentColor: _omit, ...rest } = instance;
@@ -1483,6 +1490,12 @@ export function ProviderInstanceCard({
             }
           />
         ) : null}
+        <ProviderInstancePersonRow
+          environmentId={environmentId}
+          personId={instance.personId}
+          disabled={readOnly}
+          onChange={updatePersonId}
+        />
       </SettingsSection>
 
       {setup || environmentFields.length > 0 ? (

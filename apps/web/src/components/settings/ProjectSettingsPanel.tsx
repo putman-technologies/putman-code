@@ -55,6 +55,7 @@ import {
   ProjectFaviconPickerDialog,
 } from "./ProjectFaviconPickerDialog";
 import { ProjectActionsSettings } from "./ProjectActionsSettings";
+import { ProjectSharingSetting } from "./ProjectSharingSetting";
 import { SecondBrainSetting } from "./SecondBrainSetting";
 import { ProjectDefaultsSettings } from "./ProjectDefaultsSettings";
 import { ProjectRepositoriesSettings } from "./ProjectRepositoriesSettings";
@@ -678,6 +679,18 @@ function ProjectDetail({
               />
             ) : null,
           )}
+          {group.memberProjects.map((member) => (
+            <ProjectSharingSetting
+              key={`sharing:${member.physicalProjectKey}`}
+              environmentId={member.environmentId}
+              projectId={member.id}
+              description={
+                group.memberProjects.length > 1
+                  ? member.workspaceRoot
+                  : gt`People you added who see this project and every thread in it.`
+              }
+            />
+          ))}
           {canOrganize ? (
             <>
               <SettingsRow

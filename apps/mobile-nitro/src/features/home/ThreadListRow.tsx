@@ -9,6 +9,7 @@ import {
   workingDurationShownMs,
 } from "@t3tools/client-runtime/state/models";
 import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
+import { otherPersonBadge, type PersonBadge } from "@t3tools/client-runtime/state/people";
 import type {
   EnvironmentProject,
   EnvironmentThreadShell,
@@ -64,6 +65,7 @@ import { selectSplitDetail, useSplitRole } from "../../navigation/splitView.ts";
 import type { DetailRoutes } from "../../routes.ts";
 import { beginNewChat, updateNewChat } from "../../state/newChat.ts";
 import { threadHandoffEnvironment } from "../../state/peerLinks.ts";
+import { useEnvironmentPeople } from "../../state/people.ts";
 import { projectEnvironment } from "../../state/projects.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { serverEnvironment } from "../../state/server.ts";
@@ -72,6 +74,7 @@ import { warmThread } from "../../state/threads.ts";
 import { type MenuEntry, ContextMenu } from "../../ui/ContextMenu.tsx";
 import { Icon, preloadIcons } from "../../ui/Icon.tsx";
 import { MenuOverlay } from "../../ui/MenuButton.tsx";
+import { PersonInitials } from "../../ui/PersonInitials.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { type SwipeActionSpec, SwipeActions } from "../../ui/SwipeActions.tsx";
 import { ProjectFavicon } from "../../ui/ProjectFavicon.tsx";
@@ -661,6 +664,8 @@ type ThreadPrBadge = NonNullable<ReturnType<typeof threadPrBadge>>;
 /** What a listed card reads and does beyond drawing its thread. */
 interface ThreadCardLive {
   readonly hostPressure: ThreadHostPressureNote | null;
+  /** Who started the thread, when that was someone other than the viewer. */
+  readonly creator: PersonBadge | null;
   readonly onOpenPullRequest: (pr: ThreadPrBadge) => void;
   readonly onOpenIssues: (() => void) | undefined;
   readonly onAcknowledgeWoke: () => void;
@@ -762,6 +767,7 @@ export function threadCardLines(props: ThreadCardProps, theme: Theme, m: Message
   const fadeOpacity = card.fade ? FADE_OPACITY : 1;
   const fadeStyle = card.fade ? OPACITY_DIM_STYLE : OPACITY_FULL_STYLE;
   const hostPressure = live?.hostPressure ?? null;
+  const creator = live?.creator ?? null;
   const project = context.project;
   const tone = props.tone ?? themeRowStyles(theme).screenTone;
   const statusColor =
@@ -856,8 +862,9 @@ export function threadCardLines(props: ThreadCardProps, theme: Theme, m: Message
         ) : undefined
       }
       topTrailing={
-        props.hasQueuedMessages || props.pinned || hostPressure !== null ? (
+        props.hasQueuedMessages || props.pinned || hostPressure !== null || creator !== null ? (
           <>
+            {creator === null ? null : <PersonInitials person={creator} opacity={fadeOpacity} />}
             {props.hasQueuedMessages ? (
               <Icon name="tray.and.arrow.up" size={12} color={tone.muted} opacity={fadeOpacity} />
             ) : null}
@@ -1000,6 +1007,9 @@ function defaultThreadCard(
           {thread.title}
         </Text>
         <View layout={STATUS_CLUSTER_LAYOUT}>
+          {live.creator === null ? null : (
+            <PersonInitials person={live.creator} opacity={fadeOpacity} />
+          )}
           {props.hasQueuedMessages ? (
             <Icon name="tray.and.arrow.up" size={12} color={tone.muted} opacity={fadeOpacity} />
           ) : null}
@@ -1431,6 +1441,8 @@ function ThreadListRowView(props: ThreadRowData) {
   ) : null;
 
   const hostPressure = useThreadHostPressureNote(thread.environmentId, thread.id);
+  const people = useEnvironmentPeople(thread.environmentId);
+  const creator = otherPersonBadge(thread.createdByPersonId, people, m);
   const projectTitle = project?.title ?? "";
   const openThread = () => {
     rememberActiveThreadSearch();
@@ -1463,6 +1475,7 @@ function ThreadListRowView(props: ThreadRowData) {
         };
   const live: ThreadCardLive = {
     hostPressure,
+    creator,
     onOpenPullRequest: (pr) => {
       if (selectionMode) return;
       if (pr.opensList) {
@@ -1602,6 +1615,7 @@ function ThreadListRowView(props: ThreadRowData) {
             />
           )}
         </View>
+        {creator === null ? null : <PersonInitials person={creator} />}
         {hostPressure === null ? null : (
           <ThreadHostPressureIcon
             note={hostPressure}

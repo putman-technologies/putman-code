@@ -122,6 +122,10 @@
       "types": "./src/userMessage.ts",
       "default": "./src/userMessage.ts"
     },
+    "./account-initials": {
+      "types": "./src/accountInitials.ts",
+      "default": "./src/accountInitials.ts"
+    },
     "./prompt-links": {
       "types": "./src/promptLinks.ts",
       "default": "./src/promptLinks.ts"
@@ -365,6 +369,10 @@
     "./state/peerLinks": {
       "types": "./src/state/peerLinks.ts",
       "default": "./src/state/peerLinks.ts"
+    },
+    "./state/people": {
+      "types": "./src/state/people.ts",
+      "default": "./src/state/people.ts"
     },
     "./state/environmentHttpAuth": {
       "types": "./src/state/environmentHttpAuth.ts",

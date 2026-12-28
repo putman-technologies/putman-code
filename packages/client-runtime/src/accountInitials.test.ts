@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { initialsOf } from "./accountInitials";
+import { initialsOf } from "./accountInitials.ts";
 
 describe("initialsOf", () => {
   it("uses the first and last words of the name", () => {

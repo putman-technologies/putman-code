@@ -93,6 +93,7 @@ import {
 } from "./AssistantCitationSheet.tsx";
 import { ForkButton } from "./ForkButton.tsx";
 import { GuestBubbleTint, GuestMessageName } from "./guestMessageStyle.tsx";
+import { MessageSenderName } from "./MessageSenderName.tsx";
 import { MessageMarkdown, useThreadLinkPress } from "./MessageMarkdown.tsx";
 import { useLinkedThreadReach } from "./ThreadAgentsScreen.tsx";
 import { useThreadInspectorPreviewOpener } from "./threadInspectorContext.ts";
@@ -494,6 +495,11 @@ const UserMessage = memo(function UserMessage(props: {
           </Text>
         ) : presentation.attribution === "guest" ? (
           <GuestMessageName name={presentation.guestName ?? m(msg("Guest"))} />
+        ) : presentation.attribution === null && message.createdBy === "user" ? (
+          <MessageSenderName
+            environmentId={threadRef.environmentId}
+            personId={message.senderPersonId}
+          />
         ) : null}
         {media.length > 0 ? (
           <UserMessageMedia threadRef={threadRef} attachments={media} maxWidth={mediaWidth} />

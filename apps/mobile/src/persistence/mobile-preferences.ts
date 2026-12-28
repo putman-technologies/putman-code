@@ -66,6 +66,8 @@ const isHostPressureDismissal = Schema.is(HostPressureDismissal);
 const ThreadListFilters = Schema.Struct({
   environmentId: Schema.NullOr(EnvironmentId),
   projectKey: Schema.NullOr(Schema.String),
+  /** Hides threads other people started, on environments that have people. */
+  mineOnly: Schema.optional(Schema.Boolean),
 });
 export type ThreadListFilters = typeof ThreadListFilters.Type;
 

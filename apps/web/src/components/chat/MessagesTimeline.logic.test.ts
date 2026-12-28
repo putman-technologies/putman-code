@@ -25,7 +25,7 @@ import {
 } from "../../test-fixtures";
 import type { TurnDiffSummary } from "../../types";
 import { describe, expect, it } from "vite-plus/test";
-import { MessageId, RunId } from "@t3tools/contracts";
+import { MessageId, PersonId, RunId } from "@t3tools/contracts";
 import {
   computeStableMessagesTimelineRows,
   deriveMessagesTimelineRows,
@@ -642,6 +642,50 @@ describe("deriveMessagesTimelineRows", () => {
       groupedWithPrevious: false,
     });
     expect(byId.get("second-steer")).toMatchObject({
+      groupedWithNext: false,
+      groupedWithPrevious: true,
+    });
+  });
+
+  it("starts a new stack when a different person sends the next message", () => {
+    const runId = RunId.make("shared-run");
+    const time = (second: number) => new Date(Date.UTC(2026, 0, 1, 0, 0, second)).toISOString();
+    const message = (id: string, second: number, senderPersonId?: PersonId): TimelineEntry => ({
+      kind: "message",
+      id,
+      createdAt: time(second),
+      message: {
+        id: MessageId.make(id),
+        role: "user",
+        text: id,
+        runId,
+        ...(senderPersonId ? { senderPersonId } : {}),
+        createdAt: time(second),
+        updatedAt: time(second),
+        streaming: false,
+      },
+    });
+    const joelene = PersonId.make("person-joelene");
+    const rows = deriveMessagesTimelineRows({
+      timelineEntries: [
+        message("owner", 0),
+        message("joelene-1", 1, joelene),
+        message("joelene-2", 2, joelene),
+      ],
+      latestRun: { runId, status: "completed", startedAt: time(0), completedAt: time(3) },
+      isWorking: false,
+      expandedRunIds: new Set(),
+      turnDiffSummaries: [],
+      supportsConversationRollback: false,
+    });
+
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    expect(byId.get("owner")).not.toHaveProperty("groupedWithNext");
+    expect(byId.get("joelene-1")).toMatchObject({
+      groupedWithNext: true,
+      groupedWithPrevious: false,
+    });
+    expect(byId.get("joelene-2")).toMatchObject({
       groupedWithNext: false,
       groupedWithPrevious: true,
     });

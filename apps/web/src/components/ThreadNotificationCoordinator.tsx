@@ -25,6 +25,8 @@ import { isWindowsPlatform } from "../lib/utils";
 import { environmentSummaries } from "../state/presentation";
 import { environmentShell } from "../state/shell";
 import { environmentThreadShells } from "../state/threads";
+import { environmentPeopleAtom } from "../state/people";
+import { isOwnThread } from "@t3tools/client-runtime/state/people";
 import {
   hasDesktopNotifications,
   hasNotificationSound,
@@ -315,6 +317,7 @@ export function startThreadNotifications(
       environmentThreadShells.pendingSubagentRequestsAtom(environmentId),
     );
     const delegatedUnderParent = registry.get(environmentThreadShells.delegatedUnderParentAtom);
+    const people = registry.get(environmentPeopleAtom(environmentId));
     const changed: Array<[NotificationState | undefined, NotificationState]> = [];
     for (const rawThread of threads) {
       if (
@@ -381,8 +384,11 @@ export function startThreadNotifications(
       entry.gate.observe(state.thread.id, prior, state, {
         // PutmanCode: an AI-handled Factory chat never notifies, like an archived one.
         archived: state.thread.archivedAt !== null || state.thread.factoryAt != null,
+        // PutmanCode: with people added, only the chats this person started notify.
         quiet:
-          state.raw.latestRunStopRequested === true || !inProjectScope(environmentId, state.thread),
+          state.raw.latestRunStopRequested === true ||
+          !inProjectScope(environmentId, state.thread) ||
+          !isOwnThread(state.raw, people),
         snoozed: isSnoozedForNotification(state.thread, state.completedAt, now),
       });
     }
@@ -426,10 +432,13 @@ export function startThreadNotifications(
       environmentThreadShells.delegatedUnderParentAtom,
       reobserve,
     );
+    // Keeps the people directory live, so whose chat is whose is known when one changes.
+    const unsubscribePeople = registry.subscribe(environmentPeopleAtom(environmentId), reobserve);
     entry.unsubscribe = () => {
       unsubscribeShell();
       unsubscribeRequests();
       unsubscribeDelegated();
+      unsubscribePeople();
       entry.gate.clear();
     };
     return entry;

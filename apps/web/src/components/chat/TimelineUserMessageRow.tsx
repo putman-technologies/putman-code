@@ -68,6 +68,9 @@ import {
   SnapShotAttachmentDetails,
 } from "./SnapShotAttachmentDetails";
 import { GuestMessageName, guestBubbleClassName } from "./guestMessageStyle";
+import { otherPersonBadge } from "@t3tools/client-runtime/state/people";
+import { useEnvironmentPeople } from "../../state/people";
+import { PersonInitials } from "../PersonInitials";
 import { MessageCopyButton } from "./MessageCopyButton";
 import { promptLinkFor } from "../promptLinks/copyPromptLink";
 import { PierreEntryIcon } from "./PierreEntryIcon";
@@ -613,6 +616,13 @@ function UserTimelineRow({
     (attachment) => !isImageAttachment(attachment) && !isFileAttachment(attachment),
   );
   const userMessage = resolveUserMessagePresentation(row.message);
+  // PutmanCode: on an environment shared with people, a message someone else typed carries their name.
+  const environmentPeople = useEnvironmentPeople(ctx.activeThreadEnvironmentId);
+  const sender =
+    userMessage.attribution === null
+      ? otherPersonBadge(row.message.senderPersonId, environmentPeople, m)
+      : null;
+  const ownAuthorLabel = sender?.name ?? gt({ context: "author of the user's own message" })`You`;
   // Messages from other agents fold to one line so the user's own messages stay easy to find.
   const folded = userMessage.attribution === "agent";
   const [expanded, setExpanded] = useState(false);
@@ -1074,6 +1084,12 @@ function UserTimelineRow({
           <GuestMessageName name={userMessage.guestName} />
         </div>
       ) : null}
+      {sender !== null && !row.groupedWithPrevious ? (
+        <p aria-hidden className="me-1 flex items-center gap-1.5 text-2xs text-muted-foreground">
+          <PersonInitials badge={sender} />
+          {sender.name}
+        </p>
+      ) : null}
       <UserMessageIntentMarker
         intent={row.message.inputIntent}
         unread={row.projectedItem?.item.status === "pending"}
@@ -1081,9 +1097,7 @@ function UserTimelineRow({
       {mediaAboveText ? (
         <div className="flex max-w-[80%] justify-end">
           {/* The heading leads the media so screen readers reach it before the images. */}
-          <MessageAuthorHeading>
-            {gt({ context: "author of the user's own message" })`You`}
-          </MessageAuthorHeading>
+          <MessageAuthorHeading>{ownAuthorLabel}</MessageAuthorHeading>
           {mediaBlock}
         </div>
       ) : null}
@@ -1092,11 +1106,7 @@ function UserTimelineRow({
           className="flex max-w-[80%] flex-col items-end gap-1"
           onCopyCapture={onBodyCopyCapture}
         >
-          {mediaAboveText ? null : (
-            <MessageAuthorHeading>
-              {gt({ context: "author of the user's own message" })`You`}
-            </MessageAuthorHeading>
-          )}
+          {mediaAboveText ? null : <MessageAuthorHeading>{ownAuthorLabel}</MessageAuthorHeading>}
           <UserFileCards
             files={otherUserFiles}
             copyMarkdownFor={fileCopyMarkdown}
@@ -1124,7 +1134,7 @@ function UserTimelineRow({
             {folded
               ? senderLabel
               : userMessage.guestName === undefined
-                ? gt({ context: "author of the user's own message" })`You`
+                ? ownAuthorLabel
                 : gt`${{ name: userMessage.guestName }} (guest)`}
           </MessageAuthorHeading>
         )}

@@ -13,6 +13,7 @@ import type {
   OrchestrationV2ProviderFailureClass,
   OrchestrationV2ThreadProjection,
   OrchestrationV2ThreadShell,
+  PersonId,
   PlanId,
   ProjectId,
   ProviderDriverKind,
@@ -192,6 +193,8 @@ function threadRunStatusIsActive(status: ThreadRuntimeSummary["status"]): boolea
 
 export interface EnvironmentThreadShell {
   readonly environmentId: EnvironmentId;
+  /** The member who started it. Absent: the owner. */
+  readonly createdByPersonId?: PersonId | undefined;
   /** Set only while `threadFollowsConnection`, so a phase change leaves idle rows as they are. */
   readonly connectionPhase?: EnvironmentConnectionPhase | undefined;
   /** A task it delegated to a linked environment is at work while it has no state of its own. */
@@ -373,6 +376,9 @@ export function presentThreadShell(
   const branchPullRequest = thread.branchPullRequest ?? null;
   return {
     environmentId,
+    ...(thread.createdByPersonId === undefined
+      ? {}
+      : { createdByPersonId: thread.createdByPersonId }),
     id: thread.id,
     projectId: thread.projectId,
     title:

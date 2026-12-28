@@ -131,6 +131,9 @@ import {
 } from "../ThreadStatusIndicators";
 import { pickSnoozePreset, resolveSnoozePresets, type SnoozePreset } from "../Sidebar.snooze";
 import { useThreadShell } from "../../state/entities";
+import { useEnvironmentPeople } from "../../state/people";
+import { otherPersonBadge } from "@t3tools/client-runtime/state/people";
+import { PersonInitials } from "../PersonInitials";
 import { ProjectFavicon, type ProjectFaviconProject } from "../ProjectFavicon";
 import { ThreadSearchMatchExcerpt } from "../ThreadSearchMatch";
 import { makeWorkspaceFileDropHandlers } from "../chat/workspaceFileDrop";
@@ -921,6 +924,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   } = props;
   const threadRef = scopeThreadRef(thread.environmentId, thread.id);
   const threadKey = scopedThreadKey(threadRef);
+  // PutmanCode: a chat someone else started carries their initials; owners without people see none.
+  const environmentPeople = useEnvironmentPeople(thread.environmentId);
+  const startedBy = otherPersonBadge(thread.createdByPersonId, environmentPeople, messages);
+  const startedByInitials =
+    startedBy === null ? null : (
+      <PersonInitials badge={startedBy} label={gt`Started by ${{ name: startedBy.name }}`} />
+    );
   const canOperateThread = useEnvironmentScope(thread.environmentId, AuthOrchestrationOperateScope);
   const canTriageThread = !useEnvironmentScopeDenied(
     thread.environmentId,
@@ -1670,6 +1680,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       case "title":
         return (
           <>
+            {startedByInitials}
             {title}
             {isRegeneratingTitle ? (
               <span role="status" className="sr-only">
@@ -1914,6 +1925,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             )}
             {outline ? projectFavicon : null}
             {draftIndicator}
+            {startedByInitials}
             {title}
             {outline ? (
               // The title keeps most of the line: a long machine name truncates first.

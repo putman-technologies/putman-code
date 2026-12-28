@@ -99,6 +99,7 @@ import {
 } from "../../platform/startupTrace.ts";
 import type { DetailRoutes } from "../../routes.ts";
 import { beginNewChat, selectNewChatProject } from "../../state/newChat.ts";
+import { mineOnlyThreads, peopleByEnvironmentAtom } from "../../state/people.ts";
 import { preferencesAtom, readPreferences, savePreferences } from "../../state/preferences.ts";
 import {
   environmentOperateScopesAtom,
@@ -551,7 +552,11 @@ function ChatsContent() {
       : steadyNavigationThreadShellsAtom,
   );
   const launching = useAtomValue(launchingChatsAtom);
-  const threads = useMemo(() => withLaunchingThreads(shells, launching), [shells, launching]);
+  const peopleByEnvironment = useAtomValue(peopleByEnvironmentAtom);
+  const allThreads = useMemo(
+    () => withLaunchingThreads(shells, launching, peopleByEnvironment),
+    [shells, launching, peopleByEnvironment],
+  );
   const allPendingTasks = useAtomValue(pendingTasksAtom);
   const pendingOrder = useAtomValue(pendingThreadOrderAtom);
   const projects = useAtomValue(environmentProjects.projectsAtom);
@@ -583,6 +588,13 @@ function ChatsContent() {
     [environments],
   );
   const savedFilters = preferences.threadListFilters;
+  // "My threads" is offered only while some environment has people.
+  const offersMineOnly = peopleByEnvironment.size > 0;
+  const mineOnly = offersMineOnly && savedFilters.mineOnly === true;
+  const threads = useMemo(
+    () => (mineOnly ? mineOnlyThreads(allThreads, peopleByEnvironment) : allThreads),
+    [allThreads, mineOnly, peopleByEnvironment],
+  );
   const environmentFilter: EnvironmentId | "all" =
     savedFilters.environmentId !== null &&
     filterEnvironments.some(
@@ -689,6 +701,23 @@ function ChatsContent() {
         projectFilter,
         (value) => saveFilters({ projectKey: value === "all" ? null : value }),
       ),
+      ...(offersMineOnly
+        ? [
+            filterGroup(
+              m(msg({ context: "filter menu heading" })`Threads`),
+              [
+                { value: "all" as const, label: m(msg("All threads")) },
+                {
+                  value: "mine" as const,
+                  label: m(msg("My threads")),
+                  systemImage: "person.crop.circle",
+                },
+              ],
+              mineOnly ? "mine" : "all",
+              (value) => saveFilters({ mineOnly: value === "mine" }),
+            ),
+          ]
+        : []),
     ];
     return { chipGroups, chipsKey: JSON.stringify(chipGroups.map((group) => group.items)) };
   }, [
@@ -696,6 +725,8 @@ function ChatsContent() {
     filterEnvironments,
     m,
     machineByEnvironmentId,
+    mineOnly,
+    offersMineOnly,
     projectFilter,
     projectOptions,
     saveFilters,
@@ -757,7 +788,7 @@ function ChatsContent() {
 
   const [settledVisibleCount, setSettledVisibleCount] = useState(THREAD_LIST_SETTLED_INITIAL_COUNT);
   const [selection, setSelection] = useState<ThreadSelectionState>(IDLE_THREAD_SELECTION);
-  const settledResetKey = `${environmentFilter}:${projectFilter}:${searchQuery}`;
+  const settledResetKey = `${environmentFilter}:${projectFilter}:${searchQuery}:${mineOnly}`;
   const [lastSettledResetKey, setLastSettledResetKey] = useState(settledResetKey);
   const resetSelection = lastSettledResetKey !== settledResetKey;
   if (resetSelection) {
@@ -1210,23 +1241,28 @@ function ChatsContent() {
               title: m(msg("No results")),
               detail: m(msg`No threads matching "${{ query: searchQuery }}".`),
             }
-          : projectScope !== null
+          : mineOnly
             ? {
-                title: m(msg`No threads in ${{ name: projectScope.title }}`),
-                detail: m(msg("Choose another project or create a new task.")),
+                title: m(msg("No threads you started")),
+                detail: m(msg("Choose All threads to see everyone's threads.")),
               }
-            : environmentFilter !== "all"
+            : projectScope !== null
               ? {
-                  title:
-                    selectedEnvironmentLabel === null
-                      ? m(msg("No threads in this environment"))
-                      : m(msg`No threads in ${{ name: selectedEnvironmentLabel }}`),
-                  detail: m(msg("Choose another environment or create a new task.")),
+                  title: m(msg`No threads in ${{ name: projectScope.title }}`),
+                  detail: m(msg("Choose another project or create a new task.")),
                 }
-              : {
-                  title: m(msg("No threads yet")),
-                  detail: m(msg("Create a task to start a new coding session.")),
-                };
+              : environmentFilter !== "all"
+                ? {
+                    title:
+                      selectedEnvironmentLabel === null
+                        ? m(msg("No threads in this environment"))
+                        : m(msg`No threads in ${{ name: selectedEnvironmentLabel }}`),
+                    detail: m(msg("Choose another environment or create a new task.")),
+                  }
+                : {
+                    title: m(msg("No threads yet")),
+                    detail: m(msg("Create a task to start a new coding session.")),
+                  };
 
   const [rows] = useState(() => createListDataSource<Rows>({ isContentEqualByType: rowContent }));
   const [noticeClearance, setNoticeClearance] = useState(0);
@@ -1266,8 +1302,9 @@ function ChatsContent() {
     [rows, renderers, insets.left, insets.right, listBottomPadding],
   );
 
+  // Every thread, not only the shown ones, so the filter chips stay to turn "My threads" off.
   const hasAnyThreads =
-    threads.some((thread) => thread.archivedAt === null) ||
+    allThreads.some((thread) => thread.archivedAt === null) ||
     allPendingTasks.length > 0 ||
     layout.settledCount > 0 ||
     (boringSidebarEnabled &&
