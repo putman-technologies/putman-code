@@ -3823,6 +3823,43 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
     }),
   );
 
+  it.effect("pushes nothing for a member's pull request without their own token", () =>
+    Effect.gen(function* () {
+      const repoDir = yield* makeTempDir("t3code-git-manager-");
+      yield* initRepo(repoDir);
+      const remoteDir = yield* createBareRemote();
+      yield* runGit(repoDir, ["remote", "add", "origin", remoteDir]);
+      yield* runGit(repoDir, ["push", "-u", "origin", "main"]);
+      yield* runGit(repoDir, ["checkout", "-b", "feature/member"]);
+      NodeFS.writeFileSync(NodePath.join(repoDir, "member.txt"), "member\n");
+      yield* runGit(repoDir, ["add", "member.txt"]);
+      yield* runGit(repoDir, ["commit", "-m", "Member commit"]);
+      const { manager, providerCalls } = yield* makeManager({
+        providerScenario: { prListSequence: [[], []] },
+      });
+
+      // As an agent's pull_request_create calls it: the member acts, and no Git policy is set.
+      const refused = yield* manager
+        .createPullRequest({
+          cwd: repoDir,
+          projectId: ProjectId.make("project-1"),
+          title: "Feature",
+          body: "Body",
+        })
+        .pipe(
+          actingAs({ personId: PersonId.make("sam"), gitHubToken: () => Effect.succeedNone }),
+          Effect.flip,
+        );
+      expect(refused).toMatchObject({
+        detail: expect.stringContaining("Pushing needs your own GitHub token"),
+      });
+      expect(
+        (yield* runGit(repoDir, ["ls-remote", "origin", "refs/heads/feature/member"])).stdout,
+      ).toBe("");
+      expect(created(providerCalls)).toEqual([]);
+    }),
+  );
+
   it.effect("createPullRequest pushes the branch before opening its PR", () =>
     Effect.gen(function* () {
       const repoDir = yield* makeTempDir("t3code-git-manager-");

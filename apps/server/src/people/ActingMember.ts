@@ -10,6 +10,7 @@ import * as Path from "effect/Path";
 import type * as Redacted from "effect/Redacted";
 
 import * as ServerConfig from "../config.ts";
+import * as PersonGit from "../vcs/PersonGit.ts";
 import * as PersonEnvironment from "./PersonEnvironment.ts";
 
 /** The member a call runs for. Absent for the owner, whose calls run as they always have. */
@@ -50,6 +51,16 @@ export const ActingMembers = Context.Reference<(personId: PersonId) => ActingMem
 );
 
 export const layer = Layer.effect(ActingMembers, makeActingMembers);
+
+/**
+ * Runs work any viewer's call may start and every viewer shares, such as status polls and their
+ * background fetches, as the server rather than as the member whose call happened to start it.
+ */
+export const asServer = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
+  effect.pipe(
+    Effect.provideService(ActingMember, undefined),
+    Effect.provideService(PersonGit.PersonGit, null),
+  );
 
 /** Runs `effect` for `member`, or unchanged for the owner. */
 export const actingAs =

@@ -246,7 +246,10 @@ is a row in `people`, and sees a project when `project_shares` names them for it
   rewritten to HTTPS), and an inline helper for `https://github.com` that answers with the
   member's `GH_TOKEN` or `GITHUB_TOKEN`, read from `STOKE_GIT_TOKEN` in its environment, never
   from a command line. `GIT_AUTHOR_NAME` and `GIT_AUTHOR_EMAIL` from the env file sign their
-  commits. Without a token they may commit, but a push is refused before Git starts.
+  commits. Without a token they may commit, but a push is refused before Git starts. Any other
+  push, fetch, pull or clone a member's call reaches, their agents' MCP tools included, gets the
+  same policy from the acting member when no caller set one. Status polls and their background
+  fetches are shared by every viewer, so they run as the server whoever's call started them.
 - **The owner's personal tools stay the owner's.** A member's thread gets no computer use,
   passwords, scheduled tasks, workflows (runs included), linked environments or environment MCP
   servers ([`McpToolAccess.ts`](../../apps/server/src/mcp/McpToolAccess.ts)), and its tools list

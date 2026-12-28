@@ -319,11 +319,13 @@ const GIT_IDENTITY = [
 export const personGitPolicy = Effect.fn("PersonEnvironment.gitPolicy")(function* (
   folders: PeopleFolders,
   personId: PersonId,
+  /** Their github.com token, when the caller already knows how to read it. */
+  gitHubToken?: Effect.Effect<Option.Option<Redacted.Redacted<string>>>,
 ) {
   const file = yield* readEnvFile(folders, personId);
   const windows = (yield* HostProcess.Platform) === "win32";
   const key = nameKey(windows);
-  const token = yield* personGitHubToken(folders, personId, "github.com");
+  const token = yield* gitHubToken ?? personGitHubToken(folders, personId, "github.com");
   const env: Record<string, string | undefined> = Object.fromEntries(
     ownerCredentialNames(yield* HostProcess.Environment, windows).map((name) => [name, undefined]),
   );

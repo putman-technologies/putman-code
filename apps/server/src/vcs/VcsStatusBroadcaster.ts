@@ -42,6 +42,7 @@ import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import type * as GitVcsDriver from "./GitVcsDriver.ts";
 import { VcsAutomaticFetchInterval } from "./VcsAutomaticFetchInterval.ts";
+import * as ActingMember from "../people/ActingMember.ts";
 
 const VCS_STATUS_REFRESH_FAILURE_BASE_DELAY = Duration.seconds(30);
 const VCS_STATUS_REFRESH_FAILURE_MAX_DELAY = Duration.minutes(15);
@@ -964,6 +965,7 @@ export const make = Effect.gen(function* () {
       Effect.ensuring(Deferred.succeed(localDone, undefined)),
       Effect.andThen(refreshRemoteAndLocalTotals(cwd, rawCwd, null)),
       Effect.ignoreCause({ log: true }),
+      ActingMember.asServer,
       Effect.forkIn(broadcasterScope),
     );
     yield* Deferred.await(localDone);
@@ -1140,6 +1142,7 @@ export const make = Effect.gen(function* () {
       return Ref.make<ReadonlyMap<string, number>>(new Map([[demandCwd, 1]])).pipe(
         Effect.flatMap((demandCwds) =>
           makeRemoteRefreshLoop(cwd, demandCwds, refreshImmediately).pipe(
+            ActingMember.asServer,
             Effect.forkIn(broadcasterScope),
             Effect.map((fiber) => {
               const nextPollers = new Map(activePollers);
@@ -1242,7 +1245,10 @@ export const make = Effect.gen(function* () {
         );
         if (followUp !== undefined) return followUp;
         // The broadcaster scope owns the work, so one caller's interrupt does not cancel it for the rest.
-        yield* runQueuedRefreshes(rawCwd, requested).pipe(Effect.forkIn(broadcasterScope));
+        yield* runQueuedRefreshes(rawCwd, requested).pipe(
+          ActingMember.asServer,
+          Effect.forkIn(broadcasterScope),
+        );
         return requested;
       }),
     );
@@ -1502,6 +1508,7 @@ export const make = Effect.gen(function* () {
           ),
           // Subscribers wait for the watch, so one that cannot start must not hold them.
           Effect.ensuring(Deferred.succeed(ready, undefined)),
+          ActingMember.asServer,
           Effect.forkIn(broadcasterScope),
         );
         const nextWatchers = new Map(activeWatchers).set(cwd, {
@@ -1634,6 +1641,7 @@ export const make = Effect.gen(function* () {
           ...remoteRefreshFailureDiagnostics(cause),
         }),
       ),
+      ActingMember.asServer,
       Effect.forkIn(broadcasterScope),
     );
     return { refName, isRepo };

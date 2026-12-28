@@ -75,9 +75,28 @@ import {
 } from "../git/remoteRefs.ts";
 import { makeIsServerInternalPath } from "../auth/serverInternalPaths.ts";
 import * as ServerConfig from "../config.ts";
+import * as ActingMember from "../people/ActingMember.ts";
+import * as PersonEnvironment from "../people/PersonEnvironment.ts";
 import { sourceControlDefinitions } from "../sourceControl/sourceControlDefinitions.ts";
 
 const CHECKPOINT_REFS_PREFIX_SLASH = `${CHECKPOINT_REFS_PREFIX}/`;
+
+const REMOTE_COMMANDS = new Set(["clone", "fetch", "ls-remote", "pull", "push", "submodule"]);
+
+/** Whether a Git command can reach a remote, by the subcommand that follows Git's own options. */
+const reachesRemote = (args: ReadonlyArray<string>) => {
+  let skipNext = false;
+  for (const arg of args) {
+    if (skipNext) {
+      skipNext = false;
+    } else if (arg === "-c" || arg === "-C") {
+      skipNext = true;
+    } else if (!arg.startsWith("-")) {
+      return REMOTE_COMMANDS.has(arg);
+    }
+  }
+  return false;
+};
 
 function filterPrivateCheckpointRefs(stdout: string): string {
   if (!stdout.includes(CHECKPOINT_REFS_PREFIX_SLASH)) {
@@ -1288,6 +1307,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
   const digest = yield* Digest.Digest;
   const random = yield* SecureRandom.SecureRandom;
   const hostPlatform = yield* HostProcess.Platform;
+  const peopleFolders = PersonEnvironment.peopleFolders(path, stateDir);
   const serviceScope = yield* Effect.scope;
   // Keyed by worktree path: a refresh writes beside the index, so removal stops it first.
   const indexRefreshes = yield* FiberMap.make<string>();
@@ -1607,7 +1627,25 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
         );
         const hostEnv = yield* HostProcess.Environment;
         const personGit = yield* PersonGit.PersonGit;
-        const person = personGit === null ? null : yield* personGit;
+        // A member's call that reaches a remote with no policy set gets theirs, never the owner's.
+        const member =
+          personGit === null && (input.pushes === true || reachesRemote(commandInput.args))
+            ? yield* ActingMember.ActingMember
+            : undefined;
+        const person =
+          personGit !== null
+            ? yield* personGit
+            : member === undefined
+              ? null
+              : yield* PersonEnvironment.personGitPolicy(
+                  peopleFolders,
+                  member.personId,
+                  member.gitHubToken("github.com"),
+                ).pipe(
+                  Effect.provideService(FileSystem.FileSystem, fileSystem),
+                  Effect.provideService(HostProcess.Environment, hostEnv),
+                  Effect.provideService(HostProcess.Platform, hostPlatform),
+                );
         if (person?.pushRefusal !== undefined && input.pushes === true) {
           return yield* new GitCommandError({
             ...gitCommandContext(commandInput),
@@ -2564,6 +2602,8 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
           Effect.asVoid,
           Effect.tapError(() => recordStatusRemoteRefreshFailure(key)),
           Effect.tapCause((cause) => Effect.logWarning("Background Git fetch failed", cause)),
+          // Every viewer of the repository shares this fetch, whoever's poll started it.
+          ActingMember.asServer,
         );
         const started = yield* Effect.raceFirst(
           Effect.uninterruptibleMask((restore) =>

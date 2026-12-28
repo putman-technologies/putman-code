@@ -9,6 +9,7 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 
 import * as ServerConfig from "../config.ts";
+import * as ActingMember from "../people/ActingMember.ts";
 import { peopleFolders, personGitPolicy } from "../people/PersonEnvironment.ts";
 import * as GitVcsDriver from "./GitVcsDriver.ts";
 import * as PersonGit from "./PersonGit.ts";
@@ -95,6 +96,42 @@ it.layer(layer)("a member's Git", (it) => {
         .execute({ operation: "PersonGit.test.push", cwd, args: ["push"], pushes: true })
         .pipe(asMember(""), Effect.provideService(HostProcess.Environment, env), Effect.flip);
       expect(refused.detail).toContain("Pushing needs your own GitHub token");
+    }),
+  );
+
+  it.effect("gives a member's call that reaches a remote their policy when none was set", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const cwd = yield* fs.makeTempDirectoryScoped({ prefix: "t3-person-git-repo-" });
+      const driver = yield* GitVcsDriver.GitVcsDriver;
+      const run = (args: ReadonlyArray<string>, pushes?: true) =>
+        driver.execute({
+          operation: "PersonGit.test",
+          cwd,
+          args,
+          allowNonZeroExit: true,
+          ...(pushes === undefined ? {} : { pushes }),
+        });
+      const asJoelene = Effect.provideService(ActingMember.ActingMember, {
+        personId: joelene,
+        gitHubToken: () => Effect.succeedNone,
+      });
+      yield* run(["init", "-q"]);
+      yield* run(["remote", "add", "origin", "git@github.com:acme/private.git"]);
+      const getUrl = run(["-c", "core.quotePath=false", "ls-remote", "--get-url", "origin"]);
+      const url = (effect: typeof getUrl) =>
+        effect.pipe(Effect.map((result) => result.stdout.trim()));
+
+      // The owner reaches the remote as configured; a member only over HTTPS, without SSH keys.
+      expect(yield* url(getUrl)).toBe("git@github.com:acme/private.git");
+      expect(yield* url(getUrl.pipe(asJoelene))).toBe("https://github.com/acme/private.git");
+      // With no token in their env file, their push stops before Git starts.
+      const refused = yield* run(["push", "origin", "HEAD"], true).pipe(asJoelene, Effect.flip);
+      expect(refused.detail).toContain("Pushing needs your own GitHub token");
+      // Shared work a member's call starts runs as the server.
+      expect(yield* url(getUrl.pipe(ActingMember.asServer, asJoelene))).toBe(
+        "git@github.com:acme/private.git",
+      );
     }),
   );
 });
