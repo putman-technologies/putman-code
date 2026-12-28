@@ -6,7 +6,7 @@ import { SharedTooltipTrigger } from "./ui/shared-tooltip";
 /** A person's initials in a circle, named by its tooltip and accessible label. */
 export function PersonInitials({
   badge,
-  label = badge.name,
+  label: labelProp,
   size = "sm",
 }: {
   readonly badge: PersonBadge;
@@ -14,6 +14,7 @@ export function PersonInitials({
   readonly label?: string;
   readonly size?: "sm" | "md";
 }) {
+  const label = labelProp ?? badge.name;
   return (
     <SharedTooltipTrigger
       render={
