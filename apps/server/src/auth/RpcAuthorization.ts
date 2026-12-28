@@ -758,6 +758,8 @@ export const RPC_PERSON_ACCESS = {
   [WS_METHODS.subscribeDeviceState]: "owner",
   [WS_METHODS.subscribeServerConfig]: "filtered",
   [WS_METHODS.subscribeServerLifecycle]: "any",
+  // The machine's CPU, memory, disk and network load name no project.
+  [WS_METHODS.subscribeHostTelemetry]: "any",
   [WS_METHODS.subscribeAuthAccess]: "owner",
   [WS_METHODS.subscribeResourceTelemetry]: "owner",
   [ORCHESTRATION_V2_WS_METHODS.dispatchCommand]: commandTargets,
