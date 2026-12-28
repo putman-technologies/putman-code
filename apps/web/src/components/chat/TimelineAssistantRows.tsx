@@ -21,6 +21,7 @@ import { Button } from "../ui/button";
 import { ProposedPlanCard } from "./ProposedPlanCard";
 import { HtmlRenderFrame } from "./HtmlRenderFrame";
 import { McpAppFrame } from "./McpAppFrame";
+import { TimelinePreviewCard } from "./TimelinePreviewCard";
 import { readResponseSubagents, useAssistantMessageText } from "../../state/entities";
 import { MessageCopyButton } from "./MessageCopyButton";
 import { AssistantCitationSource } from "./AssistantCitationSource";
@@ -47,6 +48,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
     !row.message.streaming && !row.suppressEmptyResponse && text.trim().length === 0
       ? gt`(empty response)`
       : text;
+  const previewCard = row.message.streaming ? undefined : ctx.previewCards?.get(row.message.id);
 
   return (
     <>
@@ -106,6 +108,9 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
             }}
             onReply={ctx.onAnswerApprovalQuestion}
           />
+        ) : null}
+        {previewCard && ctx.threadRef ? (
+          <TimelinePreviewCard card={previewCard} threadRef={ctx.threadRef} />
         ) : null}
         {!row.showAssistantMeta &&
         !row.assistantMetaBelow &&
