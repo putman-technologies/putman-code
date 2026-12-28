@@ -6,13 +6,15 @@ import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
-import { HttpRouter, HttpServer } from "effect/http";
+import { HttpClient, HttpRouter, HttpServer } from "effect/http";
 import * as Socket from "effect/socket/Socket";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import {
   AuthOrchestrationOperateScope,
+  AuthOrchestrationReadScope,
   AuthSessionId,
   LOCAL_DEVICE_HOST_ID,
+  PersonId,
 } from "@t3tools/contracts";
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
 import * as SessionStore from "../auth/SessionStore.ts";
@@ -138,5 +140,49 @@ it.live("closes an upstream socket that is still connecting without an unhandled
     connection.resume();
     yield* Fiber.interrupt(reading);
     yield* Effect.promise(() => abandoned);
+  }),
+);
+
+it.effect("keeps a member out of the owner's device hub", () =>
+  Effect.gen(function* () {
+    const readinessChecks: Array<string | undefined> = [];
+    const services = yield* Layer.build(
+      HttpRouter.serve(DeviceHubProxy.layer, { disableListenLog: true }).pipe(
+        Layer.provideMerge(NodeHttpServer.layerTest),
+        Layer.provide(
+          Layer.mock(SessionStore.SessionStore, {
+            cookieName: "test",
+            legacyCookieName: undefined,
+            awaitInvalidation: () => Effect.never,
+          }),
+        ),
+        Layer.provide(
+          Layer.succeed(EnvironmentAuth.EnvironmentAuth, {
+            authenticateWebSocketUpgrade: () =>
+              Effect.succeed({
+                sessionId: AuthSessionId.make("member"),
+                subject: "member",
+                method: "browser-session-cookie",
+                scopes: [AuthOrchestrationReadScope, AuthOrchestrationOperateScope],
+                personId: PersonId.make("member"),
+              }),
+          } as unknown as EnvironmentAuth.EnvironmentAuth["Service"]),
+        ),
+        Layer.provide(
+          Layer.succeed(DeviceService.DeviceService, {
+            currentReadiness: (hostId) =>
+              Effect.sync(() => {
+                readinessChecks.push(hostId);
+                return null;
+              }),
+          } as DeviceService.DeviceService["Service"]),
+        ),
+      ),
+    );
+    const response = yield* Context.get(services, HttpClient.HttpClient).get(
+      "/api/device-hub/api/devices?wsTicket=test",
+    );
+    expect(response.status).toBe(404);
+    expect(readinessChecks).toEqual([]);
   }),
 );

@@ -216,6 +216,10 @@ const handler = Effect.gen(function* () {
   const session = yield* authenticateMediaRequest(
     controlsDevice ? AuthOrchestrationOperateScope : AuthOrchestrationReadScope,
   );
+  // Devices and simulators are the owner's machines.
+  if (session.personId !== undefined) {
+    return HttpServerResponse.text("Not Found", { status: 404 });
+  }
   const sessions = yield* SessionStore.SessionStore;
   const invalidated = sessions.awaitInvalidation(session.sessionId).pipe(
     Effect.catchTags({

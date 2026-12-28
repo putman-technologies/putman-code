@@ -2,6 +2,7 @@ import * as NodeHttpServerRequest from "@effect/platform-node/NodeHttpServerRequ
 import {
   AuthOrchestrationReadScope,
   AuthPreviewOperateScope,
+  type PersonId,
   PREVIEW_STREAM_HOST_SETUP_CLOSE_CODE,
   PREVIEW_STREAM_UNAVAILABLE_CLOSE_CODE,
   PreviewStreamHostSetup,
@@ -24,6 +25,7 @@ import * as Socket from "effect/socket/Socket";
 
 import { authenticateMediaRequest, failEnvironmentInternal } from "../auth/http.ts";
 import * as SessionStore from "../auth/SessionStore.ts";
+import * as People from "../people/People.ts";
 import { assetResponseHeaders } from "../http.ts";
 import * as PreviewBrowser from "./PreviewBrowser.ts";
 import * as PreviewBrowserHost from "./PreviewBrowserHost.ts";
@@ -83,6 +85,23 @@ const parseMessage = (chunk: Uint8Array | string): unknown => {
   }
 };
 
+/**
+ * What a session may do in a thread's browser tab: the owner anything; a member watches a
+ * thread they can read and drives, downloads from or uploads to only one they started.
+ */
+const memberMay = Effect.fnUntraced(function* (
+  session: { readonly personId?: PersonId | undefined },
+  threadId: string,
+  operate: boolean,
+) {
+  if (session.personId === undefined) return true;
+  const people = yield* People.People;
+  return yield* people.allows(
+    session.personId,
+    operate ? { operates: [threadId] } : { threads: [threadId] },
+  );
+});
+
 // Request middleware owns tracing, including long-lived WebSocket sessions.
 const makeHandler = Effect.fnUntraced(function* (browser: ServerBrowser.ServerBrowser["Service"]) {
   const request = yield* HttpServerRequest.HttpServerRequest;
@@ -104,14 +123,20 @@ const makeHandler = Effect.fnUntraced(function* (browser: ServerBrowser.ServerBr
   }
   const session = yield* authenticateMediaRequest(AuthOrchestrationReadScope);
   const params = url.value.searchParams;
-  const canOperate =
-    session.scopes.includes(AuthPreviewOperateScope) && params.get("interactive") !== "false";
   const paused = params.get("paused") === "true";
   const threadId = params.get("threadId") ?? "";
   const tabId = params.get("tabId") ?? "";
-  if (threadId.length === 0 || tabId.length === 0) {
+  if (
+    threadId.length === 0 ||
+    tabId.length === 0 ||
+    !(yield* memberMay(session, threadId, false))
+  ) {
     return HttpServerResponse.text("Not Found", { status: 404 });
   }
+  const canOperate =
+    session.scopes.includes(AuthPreviewOperateScope) &&
+    params.get("interactive") !== "false" &&
+    (yield* memberMay(session, threadId, true));
   const sessions = yield* SessionStore.SessionStore;
   const stream = Effect.scoped(
     Effect.gen(function* () {
@@ -348,7 +373,10 @@ const serveDownload = Effect.fnUntraced(function* (
   browser: ServerBrowser.ServerBrowser["Service"],
   params: URLSearchParams,
 ) {
-  yield* authenticateMediaRequest(AuthOrchestrationReadScope);
+  const session = yield* authenticateMediaRequest(AuthOrchestrationReadScope);
+  if (!(yield* memberMay(session, params.get("threadId") ?? "", true))) {
+    return HttpServerResponse.text("Not Found", { status: 404 });
+  }
   const download = yield* browser.openDownload({
     threadId: params.get("threadId") ?? "",
     tabId: params.get("tabId") ?? "",
@@ -369,7 +397,10 @@ const UPLOAD_MAX_FILES = 20;
 // The request span already covers this upload route.
 const receiveUpload = Effect.fnUntraced(
   function* (browser: ServerBrowser.ServerBrowser["Service"], params: URLSearchParams) {
-    yield* authenticateMediaRequest(AuthPreviewOperateScope);
+    const session = yield* authenticateMediaRequest(AuthPreviewOperateScope);
+    if (!(yield* memberMay(session, params.get("threadId") ?? "", true))) {
+      return HttpServerResponse.text("Not Found", { status: 404 });
+    }
     const request = yield* HttpServerRequest.HttpServerRequest;
     const fs = yield* FileSystem.FileSystem;
     const parts = yield* request.multipart.pipe(
