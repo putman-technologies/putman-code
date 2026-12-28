@@ -153,6 +153,8 @@ const TERMINAL_ENV_BLOCKLIST = new Set([
   "ZELLIJ",
   "ZELLIJ_SESSION_NAME",
   "ZELLIJ_PANE_ID",
+  // Only a member's terminal carries the person marker, and only the one its launch sets.
+  PersonEnvironment.PERSON_MARKER,
 ]);
 const nowIso = Effect.map(DateTime.now, DateTime.formatIso);
 const MAX_TERMINAL_LABEL_LENGTH = 128;
@@ -203,7 +205,7 @@ export class TerminalManager extends Context.Service<
   {
     /** `closeOnInterrupt` closes what a cancelled open started before another open can reuse it. */
     readonly open: (
-      input: TerminalOpenInput,
+      input: TerminalOpenInput & TerminalLaunchPerson,
       options?: { readonly closeOnInterrupt?: boolean },
     ) => Effect.Effect<TerminalSessionSnapshot, TerminalError>;
 
@@ -2230,9 +2232,10 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
           : options.resolvePersonEnvironment === undefined
             ? { env: {}, unset: [] }
             : yield* options.resolvePersonEnvironment(personId);
+      const marker = personId === undefined ? {} : { [PersonEnvironment.PERSON_MARKER]: personId };
       if (input.providerInstanceId === undefined) {
         if (person === undefined) return input;
-        const resolved: Input = { ...input, env: { ...person.env, ...input.env } };
+        const resolved: Input = { ...input, env: { ...person.env, ...input.env, ...marker } };
         return Object.assign(resolved, { unsetEnv: person.unset });
       }
       const resolver = options.resolveProviderInstanceEnvironment;
@@ -2242,10 +2245,10 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
         });
       }
       const instance = yield* resolver(input.providerInstanceId, input.env, personId);
-      const env = { ...person?.env, ...instance.env };
+      const env = { ...person?.env, ...instance.env, ...marker };
       const resolved: Input = { ...input, env };
       return Object.assign(resolved, {
-        unsetEnv: [...(person?.unset ?? []).filter((name) => !(name in env)), ...instance.unset],
+        unsetEnv: [...(person?.unset ?? []), ...instance.unset].filter((name) => !(name in env)),
       });
     },
   );

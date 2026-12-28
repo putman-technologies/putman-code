@@ -232,9 +232,15 @@ const ensureHomes = Effect.fn("PersonEnvironment.ensureHomes")(function* (
 const nameKey = (windows: boolean) => (name: string) => (windows ? name.toUpperCase() : name);
 
 /**
+ * Set in every member process and never in the owner's, so a host's shell start-up files can skip
+ * loading the owner's keys. Neither the env file nor the instance config can change or unset it.
+ */
+export const PERSON_MARKER = "STOKE_PERSON_ID";
+
+/**
  * What a member-bound instance runs with: the instance's own variables, kept first where the
  * registry matches a live instance's secrets by position, the owner's inherited credentials
- * unset, the person's CLI config paths, then the member's env file, which wins.
+ * unset, the person's CLI config paths, the member's env file, then the person marker.
  */
 export const personInstanceEnvironment = Effect.fn("PersonEnvironment.instanceEnvironment")(
   function* (
@@ -258,6 +264,8 @@ export const personInstanceEnvironment = Effect.fn("PersonEnvironment.instanceEn
         .map((name) => ({ name, value: "", sensitive: false, unset: true as const })),
       ...paths,
       ...file.map(({ name, value }) => ({ name, value, sensitive: true })),
+      // Last, so it wins over anything above that names it.
+      { name: PERSON_MARKER, value: personId, sensitive: false },
     ];
     return environment;
   },
@@ -275,9 +283,12 @@ export const personTerminalEnvironment = Effect.fn("PersonEnvironment.terminalEn
       CODEX_HOME: folders.home(personId, HOME_FOLDERS.codex),
       ...personConfigPaths(folders, personId),
     };
-    for (const { name, value } of yield* readEnvFile(folders, personId)) env[name] = value;
     const windows = (yield* HostProcess.Platform) === "win32";
     const key = nameKey(windows);
+    for (const { name, value } of yield* readEnvFile(folders, personId)) {
+      if (key(name) !== PERSON_MARKER) env[name] = value;
+    }
+    env[PERSON_MARKER] = personId;
     const set = new Set(Object.keys(env).map(key));
     return {
       env,

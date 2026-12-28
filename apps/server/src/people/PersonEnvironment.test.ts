@@ -162,6 +162,7 @@ it.effect("runs a member's agents on their env file, with none of the owner's cr
         AWS_ACCESS_KEY_ID: "member-access-key",
         AWS_SECRET_ACCESS_KEY: "member-secret",
         AWS_REGION: "us-east-1",
+        STOKE_PERSON_ID: joelene,
       });
       expect(environment.filter(({ unset }) => unset === true).map(({ name }) => name)).toEqual([
         "CLOUDFLARE_API_TOKEN",
@@ -192,7 +193,12 @@ it.effect("still drops the owner's credentials when a member has no env file", (
       const environment = yield* personInstanceEnvironment(folders, joelene, []);
       const spawned = yield* mergeProviderInstanceEnvironment(environment, ownerEnvironment);
 
-      expect(spawned).toEqual({ PATH: "/usr/bin", HOME: "/home/owner", ...configPaths(stateDir) });
+      expect(spawned).toEqual({
+        PATH: "/usr/bin",
+        HOME: "/home/owner",
+        ...configPaths(stateDir),
+        STOKE_PERSON_ID: joelene,
+      });
     }),
   ),
 );
@@ -209,6 +215,7 @@ it.effect("opens a member's terminals on their own homes and env file", () =>
         CODEX_HOME: `${stateDir}/people/${joelene}/codex`,
         ...configPaths(stateDir),
         AWS_PROFILE: "joelene",
+        STOKE_PERSON_ID: joelene,
       });
       expect(terminal.unset).toEqual([
         "AWS_ACCESS_KEY_ID",
@@ -224,4 +231,33 @@ it.effect("opens a member's terminals on their own homes and env file", () =>
       ]);
     }),
   ),
+);
+
+// Shell start-up files read STOKE_PERSON_ID to skip the owner's keys, so a member must not clear it.
+it.effect(
+  "marks every member process with the person, whatever the env file or instance says",
+  () =>
+    withState(({ folders }) =>
+      Effect.gen(function* () {
+        yield* writeEnvFile(folders, "STOKE_PERSON_ID=\n");
+
+        const instance = yield* personInstanceEnvironment(folders, joelene, [
+          { name: "STOKE_PERSON_ID", value: "", sensitive: false, unset: true },
+        ]);
+        const spawned = yield* mergeProviderInstanceEnvironment(instance, {
+          ...ownerEnvironment,
+          STOKE_PERSON_ID: "someone-else",
+        });
+        const terminal = yield* personTerminalEnvironment(folders, joelene).pipe(
+          Effect.provideService(HostProcess.Environment, {
+            ...ownerEnvironment,
+            STOKE_PERSON_ID: "someone-else",
+          }),
+        );
+
+        expect(spawned.STOKE_PERSON_ID).toBe(joelene);
+        expect(terminal.env.STOKE_PERSON_ID).toBe(joelene);
+        expect(terminal.unset).not.toContain("STOKE_PERSON_ID");
+      }),
+    ),
 );

@@ -5,8 +5,11 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, expect, it } from "@effect/vitest";
 import {
+  PersonId,
   ProjectId,
   TerminalNotRunningError,
+  ThreadId,
+  type OrchestrationV2ThreadShell,
   type TerminalEvent,
   type TerminalOpenInput,
   type TerminalSessionSnapshot,
@@ -53,9 +56,10 @@ const makeHarness = Effect.fn(function* (options: {
   readonly previousSession?: TerminalSessionSnapshot;
   readonly shell?: string | null;
   readonly trigger?: "setup" | "settle";
+  readonly createdByPersonId?: PersonId;
 }) {
   const listeners = new Set<(event: TerminalEvent) => Effect.Effect<void>>();
-  const opens: TerminalOpenInput[] = [];
+  const opens: Array<TerminalOpenInput & TerminalManager.TerminalLaunchPerson> = [];
   const closed: Array<string | undefined> = [];
   const openedSessions: TerminalSessionSnapshot[] = [];
   let session = options.previousSession;
@@ -112,7 +116,15 @@ const makeHarness = Effect.fn(function* (options: {
         terminals,
         Layer.mock(ProjectService.ProjectService)({}),
         Layer.mock(ProjectionStore.ProjectionStoreV2)({
-          getThreadShell: () => Effect.succeed(null),
+          getThreadShell: () =>
+            Effect.succeed(
+              options.createdByPersonId === undefined
+                ? null
+                : ({
+                    id: ThreadId.make(threadId),
+                    createdByPersonId: options.createdByPersonId,
+                  } as unknown as OrchestrationV2ThreadShell),
+            ),
         }),
         ServerSettings.layerTest(),
         NodeCrypto.layer,
@@ -153,6 +165,7 @@ const setup = Effect.fn(function* (
     readonly previousSession?: TerminalSessionSnapshot;
     readonly shell?: string | null;
     readonly trigger?: "setup" | "settle";
+    readonly createdByPersonId?: PersonId;
   } = {},
 ) {
   const harness = yield* makeHarness(options);
@@ -163,6 +176,14 @@ const setup = Effect.fn(function* (
 });
 
 describe("ProjectSetupScriptRunner", () => {
+  it.effect("runs a member's thread setup on the member's keys", () =>
+    Effect.gen(function* () {
+      const joelene = PersonId.make("person:joelene");
+      const { opens } = yield* setup({ createdByPersonId: joelene });
+      expect(opens.map((input) => input.personId)).toEqual([joelene]);
+    }),
+  );
+
   it.effect("writes immediately when the spawned fallback is PowerShell", () =>
     Effect.gen(function* () {
       const { writes } = yield* setup({

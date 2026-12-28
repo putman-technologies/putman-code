@@ -209,6 +209,18 @@ is a row in `people`, and sees a project when `project_shares` names them for it
   config files, `CLOUDSDK_CONFIG`, `AZURE_CONFIG_DIR`, `KUBECONFIG` and `DOCKER_CONFIG` into the
   member's folder. A missing file reads as empty and still unsets them. See
   [`PersonEnvironment.ts`](../../apps/server/src/people/PersonEnvironment.ts).
+- **Every member process carries `STOKE_PERSON_ID`.** Unsetting variables is not enough: a
+  terminal starts an interactive shell that reads `~/.bashrc`, and Codex runs commands with
+  `bash -lc`, which reads `~/.profile`. If those files load the owner's keys (for example by
+  sourcing `~/.config/cloudflare/env`), a member's shell gets them back. So the server sets
+  `STOKE_PERSON_ID=<personId>` in every member process: their provider sessions, their terminals,
+  and setup scripts in threads they started. It sets it last, so neither the member's env file,
+  the instance's variables nor a client's terminal variables can change or unset it, and it never
+  passes an inherited `STOKE_PERSON_ID` to the owner's terminals. **A host's shell start-up files
+  must respect it:** anything in `~/.bashrc`, `~/.profile`, `~/.zshrc` and similar that loads the
+  owner's credentials must be skipped when it is set, for example
+  `[ -z "$STOKE_PERSON_ID" ] && . ~/.config/cloudflare/env`. The server cannot enforce this; a
+  start-up file that ignores the marker hands the owner's keys to members.
 - **Forge writes use the member's own token.** A member's pull request and issue calls must name
   a repository or tracker of the project they name. Reads in it may use the owner's forge
   sign-in; writes (merge, comment, review, labels, create) use `GH_TOKEN` or `GITHUB_TOKEN` from

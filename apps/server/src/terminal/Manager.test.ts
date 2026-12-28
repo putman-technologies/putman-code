@@ -2204,7 +2204,11 @@ it.layer(
       const joelene = PersonId.make("person:joelene");
       const asked: Array<PersonId> = [];
       const { manager, ptyAdapter } = yield* createManager(5, {
-        env: { AWS_ACCESS_KEY_ID: "owner-key", TEST_TERMINAL_KEEP: "keep-me" },
+        env: {
+          AWS_ACCESS_KEY_ID: "owner-key",
+          TEST_TERMINAL_KEEP: "keep-me",
+          STOKE_PERSON_ID: "inherited",
+        },
         resolvePersonEnvironment: (personId) =>
           Effect.sync(() => {
             asked.push(personId);
@@ -2218,7 +2222,10 @@ it.layer(
       yield* manager.open(openInput({ threadId: "thread-owner" }));
       // The server stamps the thread creator's person; clients cannot send one.
       const memberInput = {
-        ...openInput({ threadId: "thread-joelene", env: { CLIENT_FLAG: "1" } }),
+        ...openInput({
+          threadId: "thread-joelene",
+          env: { CLIENT_FLAG: "1", STOKE_PERSON_ID: "" },
+        }),
         personId: joelene,
       };
       yield* manager.open(memberInput);
@@ -2226,6 +2233,8 @@ it.layer(
       expect(asked).toEqual([joelene]);
       expect(ptyAdapter.spawnInputs[0]?.env.AWS_ACCESS_KEY_ID).toBe("owner-key");
       expect(ptyAdapter.spawnInputs[0]?.env).not.toHaveProperty("AWS_PROFILE");
+      // Shell start-up files skip the owner's keys on this marker, so the owner's shell never has it.
+      expect(ptyAdapter.spawnInputs[0]?.env).not.toHaveProperty("STOKE_PERSON_ID");
       const memberEnv = ptyAdapter.spawnInputs[1]?.env;
       expect(memberEnv).not.toHaveProperty("AWS_ACCESS_KEY_ID");
       expect(memberEnv).toMatchObject({
@@ -2233,6 +2242,7 @@ it.layer(
         AWS_PROFILE: "joelene",
         CLIENT_FLAG: "1",
         TEST_TERMINAL_KEEP: "keep-me",
+        STOKE_PERSON_ID: joelene,
       });
     }),
   );
