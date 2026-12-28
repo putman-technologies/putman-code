@@ -311,6 +311,7 @@ import * as ReviewService from "./review/ReviewService.ts";
 import * as ProjectEnrichmentService from "./project/ProjectEnrichmentService.ts";
 import * as ProjectService from "./project/ProjectService.ts";
 import * as PersonEnvironment from "./people/PersonEnvironment.ts";
+import * as PersonGit from "./vcs/PersonGit.ts";
 import { isProjectFolder } from "./people/projectFolder.ts";
 import { threadWorkspaceRoot } from "./project/threadWorkspaceRoot.ts";
 import * as ManagedProjectFolders from "./project/ManagedProjectFolders.ts";
@@ -2429,6 +2430,19 @@ export const layerWsRpc = (
       const databaseStorage = yield* DatabaseStorage.DatabaseStorage;
       const serverSettings = yield* ServerSettings.ServerSettingsService;
       const hostEnvironment = yield* HostProcess.Environment;
+      const memberGitFileSystem = yield* FileSystem.FileSystem;
+      /** A member's commits, pushes and fetches run on their own credentials, never the owner's. */
+      const asMemberGit = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+        memberId === undefined
+          ? effect
+          : Effect.provideService(
+              effect,
+              PersonGit.PersonGit,
+              PersonEnvironment.personGitPolicy(peopleFolders, memberId).pipe(
+                Effect.provideService(FileSystem.FileSystem, memberGitFileSystem),
+                Effect.provideService(HostProcess.Environment, hostEnvironment),
+              ),
+            );
       const secretResolver = yield* SecretResolver.SecretResolver;
       const peerLinks = yield* PeerLinks.PeerLinks;
       const peerLinkRequests = yield* PeerLinkRequests.PeerLinkRequests;
@@ -4788,6 +4802,7 @@ export const layerWsRpc = (
             ),
         [WS_METHODS.vcsPull]: (input) =>
           gitWorkflow.pullCurrentBranch(input.cwd).pipe(
+            asMemberGit,
             Effect.matchCauseEffect({
               onFailure: (cause) => Effect.failCause(cause),
               onSuccess: (result) =>
@@ -4802,17 +4817,19 @@ export const layerWsRpc = (
           >((queue) =>
             Effect.context<Effect.Services<ReturnType<typeof assertCheckoutIdle>>>().pipe(
               Effect.flatMap((services) =>
-                gitWorkflow.runStackedAction(input, {
-                  actionId: input.actionId,
-                  progressReporter: {
-                    publish: (event) => Queue.offer(queue, event).pipe(Effect.asVoid),
-                  },
-                  // Checked once the branch name is ready: preparing it can take a while.
-                  beforeCheckout: assertCheckoutIdle(
-                    "GitWorkflowService.runStackedAction",
-                    input.cwd,
-                  ).pipe(Effect.provide(services)),
-                }),
+                gitWorkflow
+                  .runStackedAction(input, {
+                    actionId: input.actionId,
+                    progressReporter: {
+                      publish: (event) => Queue.offer(queue, event).pipe(Effect.asVoid),
+                    },
+                    // Checked once the branch name is ready: preparing it can take a while.
+                    beforeCheckout: assertCheckoutIdle(
+                      "GitWorkflowService.runStackedAction",
+                      input.cwd,
+                    ).pipe(Effect.provide(services)),
+                  })
+                  .pipe(asMemberGit),
               ),
               Effect.matchCauseEffect({
                 // Earlier steps (branch, commit) may have landed before the failing one.
@@ -4854,7 +4871,7 @@ export const layerWsRpc = (
             ? assertCheckoutIdle("GitWorkflowService.preparePullRequestThread", input.cwd)
             : Effect.void
           ).pipe(
-            Effect.andThen(gitWorkflow.preparePullRequestThread(input)),
+            Effect.andThen(gitWorkflow.preparePullRequestThread(input).pipe(asMemberGit)),
             Effect.tap(() => refreshGitStatus(input.cwd)),
           ),
         [WS_METHODS.vcsListRefs]: (input) => gitWorkflow.listRefs(input),
@@ -4872,7 +4889,7 @@ export const layerWsRpc = (
             ),
             Effect.filterOrElse(
               (created) => created !== null,
-              () => gitWorkflow.createWorktree(input),
+              () => gitWorkflow.createWorktree(input).pipe(asMemberGit),
             ),
             Effect.tap(() => refreshGitStatus(input.cwd)),
           ),
@@ -4909,7 +4926,7 @@ export const layerWsRpc = (
             ? assertCheckoutIdle("GitWorkflowService.createRef", input.cwd)
             : Effect.void
           ).pipe(
-            Effect.andThen(gitWorkflow.createRef(input)),
+            Effect.andThen(gitWorkflow.createRef(input).pipe(asMemberGit)),
             Effect.tap(() =>
               input.switchRef
                 ? vcsStatusBroadcaster.refreshAfterCheckout(input.cwd)
@@ -4918,7 +4935,7 @@ export const layerWsRpc = (
           ),
         [WS_METHODS.vcsSwitchRef]: (input) =>
           assertCheckoutIdle("GitWorkflowService.switchRef", input.cwd).pipe(
-            Effect.andThen(gitWorkflow.switchRef(input)),
+            Effect.andThen(gitWorkflow.switchRef(input).pipe(asMemberGit)),
             Effect.tap(() => vcsStatusBroadcaster.refreshAfterCheckout(input.cwd)),
           ),
         [WS_METHODS.vcsInit]: (input) =>

@@ -1280,7 +1280,20 @@ describe("member access", () => {
         action: "commit",
         threadId: ownThread,
       }),
-    ).toEqual({ operates: [ownThread], projects: [undefined] });
+    ).toEqual({
+      operates: [ownThread],
+      projects: [undefined],
+      // Its pushes and fetches go out on the member's credentials, from a folder of the project.
+      folders: [{ threadId: ownThread, folder: "/repo" }],
+    });
+    expect(
+      access[WS_METHODS.gitRunStackedAction]({
+        actionId: "a",
+        cwd: "/elsewhere",
+        action: "push",
+        projectId: sharedProject,
+      }),
+    ).toMatchObject({ folders: [{ projectId: sharedProject, folder: "/elsewhere" }] });
     expect(
       access[WS_METHODS.gitPreparePullRequestThread]({
         cwd: "/repo",

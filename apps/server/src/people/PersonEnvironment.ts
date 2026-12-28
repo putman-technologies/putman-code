@@ -11,6 +11,8 @@ import {
 import * as NodeUtil from "node:util";
 
 import * as HostProcess from "@t3tools/shared/HostProcess";
+
+import type { PersonGitPolicy } from "../vcs/PersonGit.ts";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
@@ -298,3 +300,64 @@ export const personTerminalEnvironment = Effect.fn("PersonEnvironment.terminalEn
     };
   },
 );
+
+/** Where a member's Git credential helper reads their token from; never on a command line. */
+const GIT_TOKEN_VARIABLE = "STOKE_GIT_TOKEN";
+const GIT_TOKEN_HELPER = `!f() { test "$1" = get || return 0; echo username=x-access-token; echo "password=$${GIT_TOKEN_VARIABLE}"; }; f`;
+const GIT_IDENTITY = [
+  ["GIT_AUTHOR_NAME", "GIT_COMMITTER_NAME"],
+  ["GIT_AUTHOR_EMAIL", "GIT_COMMITTER_EMAIL"],
+] as const;
+
+/**
+ * A member's Git commands, such as the commit and push buttons': their terminal environment
+ * without the owner's credentials, no helper, askpass or SSH key of the owner's, and GitHub over
+ * HTTPS on their own GH_TOKEN or GITHUB_TOKEN. Their env file's GIT_AUTHOR_NAME and EMAIL sign the
+ * commits. Without a token they may still commit, but not push.
+ */
+export const personGitPolicy = Effect.fn("PersonEnvironment.gitPolicy")(function* (
+  folders: PeopleFolders,
+  personId: PersonId,
+) {
+  const file = yield* readEnvFile(folders, personId);
+  const windows = (yield* HostProcess.Platform) === "win32";
+  const key = nameKey(windows);
+  const token = yield* personGitHubToken(folders, personId, "github.com");
+  const env: Record<string, string | undefined> = Object.fromEntries(
+    ownerCredentialNames(yield* HostProcess.Environment, windows).map((name) => [name, undefined]),
+  );
+  Object.assign(env, personConfigPaths(folders, personId));
+  for (const { name, value } of file) if (key(name) !== PERSON_MARKER) env[name] = value;
+  for (const [author, committer] of GIT_IDENTITY) {
+    if (env[author] !== undefined && env[committer] === undefined) env[committer] = env[author];
+  }
+  Object.assign(env, {
+    GIT_TERMINAL_PROMPT: "0",
+    // Empty, so Git asks neither these nor `core.askPass`, which could hold the owner's sign-in.
+    GIT_ASKPASS: "",
+    SSH_ASKPASS: "",
+    // The owner's SSH keys sit in the shared home, so a member's Git never uses SSH.
+    GIT_SSH: undefined,
+    GIT_SSH_COMMAND: "false",
+    [GIT_TOKEN_VARIABLE]: Option.isSome(token) ? Redacted.value(token.value) : undefined,
+    [PERSON_MARKER]: personId,
+  });
+  const policy: PersonGitPolicy = {
+    env,
+    config: [
+      // Empty first: drops every helper the owner's config set, URL-specific ones included.
+      ["credential.helper", ""],
+      ...(Option.isSome(token)
+        ? ([["credential.https://github.com.helper", GIT_TOKEN_HELPER]] as const)
+        : []),
+      ["url.https://github.com/.insteadOf", "git@github.com:"],
+      ["url.https://github.com/.insteadOf", "ssh://git@github.com/"],
+    ],
+    ...(Option.isSome(token)
+      ? {}
+      : {
+          pushRefusal: `Pushing needs your own GitHub token. Ask the environment's owner to put GH_TOKEN in your env file (people/${personId}/env on the server), so the push is not made with the owner's sign-in.`,
+        }),
+  };
+  return policy;
+});

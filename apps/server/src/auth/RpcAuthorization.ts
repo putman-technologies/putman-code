@@ -707,14 +707,27 @@ export const RPC_PERSON_ACCESS = {
   // Names no project or thread, only a folder.
   [WS_METHODS.vcsPull]: "owner",
   [WS_METHODS.vcsRefreshStatus]: "any",
-  // A member's call must name the project or thread it works for.
-  [WS_METHODS.gitRunStackedAction]: (input) =>
-    input.threadId === undefined && input.projectId === undefined
+  // A member's call must name the project or thread it works for, in a folder of that project.
+  [WS_METHODS.gitRunStackedAction]: (input) => {
+    const place: Place | undefined =
+      input.threadId !== undefined
+        ? { threadId: input.threadId }
+        : input.projectId !== undefined
+          ? { projectId: input.projectId }
+          : undefined;
+    return place === undefined
       ? "owner"
-      : { operates: [input.threadId], projects: [input.projectId] },
+      : {
+          operates: [input.threadId],
+          projects: [input.projectId],
+          folders: folderOf(place, input.cwd),
+        };
+  },
   [WS_METHODS.gitResolvePullRequest]: "owner",
   [WS_METHODS.gitPreparePullRequestThread]: (input) =>
-    input.threadId === undefined ? "owner" : { operates: [input.threadId] },
+    input.threadId === undefined
+      ? "owner"
+      : { operates: [input.threadId], folders: folderOf({ threadId: input.threadId }, input.cwd) },
   [WS_METHODS.vcsListRefs]: "any",
   [WS_METHODS.vcsCreateWorktree]: "any",
   [WS_METHODS.vcsRemoveWorktree]: "any",

@@ -226,7 +226,19 @@ is a row in `people`, and sees a project when `project_shares` names them for it
   sign-in; writes (merge, comment, review, labels, create) use `GH_TOKEN` or `GITHUB_TOKEN` from
   the member's env file and are refused without one, and on forges other than GitHub
   ([`ActingMember.ts`](../../apps/server/src/people/ActingMember.ts)). MCP tools run as the member
-  who calls them, so the same rules hold for their agents.
+  who calls them, so the same rules hold for their agents. A member's token wins over any
+  credential pinned around the call, and the account a member's client routes and verifies pull
+  request calls by is the one their own token signs in as, never the owner's.
+- **A member's commit and push buttons use their own Git credentials.** The call must name a
+  project or thread the member works in and a folder of that project. The commit and push, and
+  the fetches of preparing a pull request thread, creating a worktree or switching a branch, run
+  under [`PersonGit`](../../apps/server/src/vcs/PersonGit.ts): the owner's inherited credentials
+  unset, every credential helper from the owner's Git config dropped, no askpass and no SSH (the
+  owner's keys sit in the shared home; GitHub SSH remotes are rewritten to HTTPS), and an inline
+  helper for `https://github.com` that answers with the member's `GH_TOKEN` or `GITHUB_TOKEN`,
+  read from `STOKE_GIT_TOKEN` in its environment, never from a command line. `GIT_AUTHOR_NAME`
+  and `GIT_AUTHOR_EMAIL` from the env file sign their commits. Without a token they may commit,
+  but a push is refused before Git starts.
 - **The owner's personal tools stay the owner's.** A member's thread gets no computer use,
   passwords, scheduled tasks, workflows (runs included), linked environments or environment MCP
   servers ([`McpToolAccess.ts`](../../apps/server/src/mcp/McpToolAccess.ts)), and its tools list
@@ -244,8 +256,8 @@ is a row in `people`, and sees a project when `project_shares` names them for it
   whose sign-ins their agents use, and who did what. A member's agents and terminals still run as
   the server's OS user, the same one the owner's run as, so they can read any file that user can,
   as the next section describes. That includes the owner's SSH keys and any sign-in kept in a file
-  rather than in the variables unset above. Pushes from the commit and pull request buttons, and
-  title and commit message generation, still use the owner's Git credentials and model sign-in.
+  rather than in the variables unset above. Title and commit message generation still use the
+  owner's model sign-in.
 
 ## The environment is the filesystem boundary
 

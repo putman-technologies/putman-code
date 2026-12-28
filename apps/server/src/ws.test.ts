@@ -142,6 +142,7 @@ import * as DirectEndpoints from "./environment/DirectEndpoints.ts";
 import * as EnvironmentAuth from "./auth/EnvironmentAuth.ts";
 import * as EnvironmentTheme from "./environmentTheme.ts";
 import * as GitWorkflowService from "./git/GitWorkflowService.ts";
+import * as PersonGit from "./vcs/PersonGit.ts";
 import * as HostResources from "./resourceTelemetry/HostResources.ts";
 import * as HostTelemetry from "./resourceTelemetry/HostTelemetry.ts";
 import * as ManagedProjectFolders from "./project/ManagedProjectFolders.ts";
@@ -3533,6 +3534,101 @@ it.effect("a git action that fails partway still refreshes the repository status
       ),
     ),
   ),
+);
+
+it.effect(
+  "a member's git action runs on their own Git credentials, the owner's on the server's",
+  () =>
+    Effect.gen(function* () {
+      const failure = new GitManagerError({ operation: "test", cwd: "/repo", detail: "stop" });
+      const exits = yield* Queue.unbounded<Exit.Exit<unknown, unknown>>();
+      const ran: Array<string> = [];
+      const services = Layer.mergeAll(
+        layerUnusedConfigRpcServices,
+        Layer.mock(GitWorkflowService.GitWorkflowService)({
+          runStackedAction: () =>
+            Effect.flatMap(PersonGit.PersonGit, (git) =>
+              Effect.sync(() => ran.push(git === null ? "server" : "member")),
+            ).pipe(Effect.andThen(Effect.fail(failure))),
+        }),
+        Layer.mock(VcsStatusBroadcaster.VcsStatusBroadcaster)({
+          refreshStatus: () => Effect.fail(failure),
+        }),
+        Layer.mock(ExternalLauncher.ExternalLauncher)({}),
+        Layer.mock(ProviderRegistry.ProviderRegistry)({}),
+        Layer.mock(UsageLimitSources.UsageLimitSources)({}),
+        Layer.mock(RemoteOpenTargets.RemoteOpenTargets)({}),
+        Layer.mock(DirectEndpoints.DirectEndpoints)({}),
+        Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({ namedProjectsRoot: "/unused" }),
+        Layer.mock(ThreadWorkspaceService.ThreadWorkspaceService)({}),
+        Layer.mock(ServerEnvironment.ServerEnvironment)({}),
+        Layer.mock(EnvironmentAuth.EnvironmentAuth)({}),
+      );
+      const browser = yield* ServerBrowser.ServerBrowser;
+      const run = Effect.fnUntraced(function* (personId: PersonId | undefined) {
+        const server = yield* RpcServer.makeNoSerialization(WsRpcGroup, {
+          ...WS_RPC_SERVER_OPTIONS,
+          onFromServer: (response) =>
+            response._tag === "Exit" ? Queue.offer(exits, response.exit) : Effect.void,
+        }).pipe(
+          Effect.provide(
+            layerWsRpc(
+              {
+                sessionId: AuthSessionId.make(`git-${personId ?? "owner"}`),
+                subject: "git-test",
+                method: "browser-session-cookie",
+                scopes: [AuthSourceControlWriteScope],
+                ...(personId === undefined ? {} : { personId }),
+              },
+              {},
+              browser,
+              () => Effect.void,
+              { secretReferences: true },
+            ).pipe(
+              Layer.provide(services),
+              Layer.merge(
+                RpcAuthorization.layer(
+                  [AuthSourceControlWriteScope],
+                  undefined,
+                  personId === undefined
+                    ? undefined
+                    : {
+                        acting: { personId, gitHubToken: () => Effect.succeedNone },
+                        allows: () => Effect.succeed(true),
+                        servesFolder: () => Effect.succeed(true),
+                      },
+                ),
+              ),
+            ),
+          ),
+        );
+        yield* server.write(0, {
+          _tag: "Request",
+          id: RpcMessage.RequestId("git"),
+          tag: WS_METHODS.gitRunStackedAction,
+          payload: {
+            actionId: "action",
+            cwd: "/repo",
+            action: "commit_push",
+            projectId: ProjectId.make("project"),
+          },
+          headers: Headers.empty,
+        });
+        const exit = yield* Queue.take(exits);
+        assert.deepEqual(Exit.isFailure(exit) ? Cause.squash(exit.cause) : exit, failure);
+      });
+      yield* run(undefined);
+      yield* run(PersonId.make("person:sam"));
+      assert.deepEqual(ran, ["server", "member"]);
+    }).pipe(
+      Effect.provide(
+        Layer.mergeAll(
+          Layer.fresh(layerConfigSources),
+          Layer.mock(PreviewAutomationBroker.PreviewAutomationBroker)({}),
+          Layer.mock(ServerBrowser.ServerBrowser)({}),
+        ),
+      ),
+    ),
 );
 
 // Pruned history cannot be replayed: a cursor below the boundary must resync from a snapshot,
