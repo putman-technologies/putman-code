@@ -14,6 +14,7 @@ import {
   type OrchestrationV2DomainEvent,
   type OrchestrationV2Run,
   type OrchestrationProjectShell,
+  PersonId,
   type PullRequestRef,
   type PullRequestStack,
   type PullRequestSummary,
@@ -164,6 +165,7 @@ function makeSummary(
 interface HarnessOptions {
   readonly invalidate?: PullRequestService.PullRequestService["Service"]["invalidate"];
   readonly batchesReads?: (input: PullRequestRef) => boolean;
+  readonly servesRepository?: (input: { readonly repository: string }) => boolean;
   readonly snapshot: TestShellSnapshot;
   readonly summary?: (
     input: PullRequestRef,
@@ -228,6 +230,7 @@ const makeHarness = Effect.fn("makePullRequestSyncHarness")(function* (options: 
     Layer.mock(PullRequestService.PullRequestService)({
       withSharedProjectReads: (effect) => effect,
       batchesReads: (input) => Effect.succeed(options.batchesReads?.(input) ?? true),
+      servesRepository: (input) => Effect.succeed(options.servesRepository?.(input) ?? true),
       summary,
       stack,
       invalidate: options.invalidate ?? (() => Effect.void),
@@ -258,6 +261,9 @@ const makeHarness = Effect.fn("makePullRequestSyncHarness")(function* (options: 
                 },
                 settledOverride: thread.settledOverride,
                 settledAt: thread.settledAt === null ? null : DateTime.makeUnsafe(thread.settledAt),
+                ...(thread.createdByPersonId === undefined
+                  ? {}
+                  : { createdByPersonId: thread.createdByPersonId }),
                 pullRequests: thread.pullRequests,
               })),
           ),
@@ -487,6 +493,47 @@ describe("PullRequestSyncReactor", () => {
         );
         assert.strictEqual((yield* Ref.get(fixture.stackCalls)).length, 1);
         assert.strictEqual(yield* Ref.get(fixture.shellSnapshotReads), 0);
+      }).pipe(Effect.provide(fixture.layer));
+    }),
+  );
+
+  it.effect("reads a teammate's links only from the project's own repositories", () =>
+    Effect.gen(function* () {
+      yield* TestClock.setTime(Date.parse(NOW));
+      const fixture = yield* makeHarness({
+        snapshot: makeSnapshot([
+          makeThread("teammate", {
+            createdByPersonId: PersonId.make("joelene"),
+            pullRequests: [
+              makeLink(1),
+              makeLink(2, null, {
+                repository: "acme/private",
+                url: "https://github.com/acme/private/pull/2",
+              }),
+            ],
+          }),
+          // The owner's links are read as before, whatever repository they name.
+          makeThread("owner", {
+            pullRequests: [
+              makeLink(3, null, {
+                repository: "acme/private",
+                url: "https://github.com/acme/private/pull/3",
+              }),
+            ],
+          }),
+        ]),
+        servesRepository: (input) => input.repository === "owner/repository",
+      });
+
+      yield* Effect.gen(function* () {
+        yield* startAndSweep(fixture);
+
+        assert.deepStrictEqual(
+          (yield* Ref.get(fixture.summaryCalls))
+            .map((call) => `${call.repository}#${call.number}`)
+            .sort(),
+          ["acme/private#3", "owner/repository#1"],
+        );
       }).pipe(Effect.provide(fixture.layer));
     }),
   );

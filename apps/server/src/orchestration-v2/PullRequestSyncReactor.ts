@@ -555,9 +555,25 @@ export const make = Effect.gen(function* () {
     const nowMs = DateTime.toEpochMillis(now);
     const nowIso = DateTime.formatIso(now);
 
+    // A teammate's link is read on the environment's sign-in only when it names one of the
+    // project's own repositories, which the teammate can already see.
+    const served = new Map<string, boolean>();
+    const servesTeammate = Effect.fnUntraced(function* (entry: LinkEntry) {
+      const ref = referenceOf(entry);
+      const key = `${ref.projectId}\0${ref.host}\0${ref.repository.toLowerCase()}`;
+      const known = served.get(key);
+      if (known !== undefined) return known;
+      const result = yield* pullRequests.servesRepository(ref);
+      served.set(key, result);
+      return result;
+    });
+
     const groups = new Map<string, Array<LinkEntry>>();
     for (const thread of threads) {
       for (const link of visibleThreadPullRequests(thread.pullRequests ?? [])) {
+        if (thread.createdByPersonId !== undefined && !(yield* servesTeammate({ thread, link }))) {
+          continue;
+        }
         // Reads depend on the project's checkout and credentials, including their failures.
         const key = `${thread.projectId}\0${threadPullRequestKeyOf(link)}`;
         const entries = groups.get(key) ?? [];

@@ -562,6 +562,12 @@ const make = Effect.gen(function* () {
     const scope = yield* McpInvocationContext.requireMcpCapability("pull-requests");
     const threadId = input.threadId ?? scope.thread?.threadId;
     if (threadId === undefined) return yield* new PullRequestThreadRequiredError();
+    // A watch links the pull request, so a member's is held to the project's repositories.
+    if (watching && (yield* access) !== undefined) {
+      const thread = yield* requireThread(PullRequestLinkFailedError, threadId);
+      const project = yield* projectOf(thread, PullRequestLinkFailedError);
+      yield* requireLinkable(thread, yield* resolveTarget(input, project));
+    }
     return yield* watches
       .setWatching({ threadId, target: input, watching, until: input.until })
       .pipe(

@@ -327,10 +327,16 @@ describe("pull request toolkit handlers", () => {
           .call("link_pull_requests", { urls: ["https://github.com/acme/private/pull/3"] })
           .pipe(Effect.flip),
       ).toMatchObject({ _tag: "PullRequestProjectNotFoundError" });
+      // A watch links its pull request, so it too stays inside the project's repositories.
+      expect(
+        yield* shared
+          .call("watch_pull_request", { url: "https://github.com/acme/private/pull/4" })
+          .pipe(Effect.flip),
+      ).toMatchObject({ _tag: "PullRequestProjectNotFoundError", repository: "acme/private" });
       expect((yield* Ref.get(shared.commands)).map((command) => command.type)).toEqual([
         "thread.pull-request.link",
       ]);
-      expect(actedAs).toEqual([member, member, member]);
+      expect(actedAs).toEqual([member, member, member, member]);
       // Review guides run on the owner's model sign-in.
       expect(
         yield* shared

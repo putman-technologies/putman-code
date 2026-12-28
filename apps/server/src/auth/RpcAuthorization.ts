@@ -322,7 +322,7 @@ export interface RepositoryTarget {
 /** A repository named for a thread, which must be one of the thread's project's own checkouts. */
 export interface ThreadRepositoryTarget {
   readonly threadId: ThreadId;
-  readonly host: string;
+  readonly host?: string | undefined;
   readonly repository: string;
 }
 
@@ -386,11 +386,20 @@ const commandTargets = (command: OrchestrationV2Command): MemberTargets => {
           ),
         ],
       };
-    case "thread.metadata.update":
+    case "thread.metadata.update": {
+      const linked = command.linkedPullRequest;
       return {
         operates: [command.threadId],
         folders: folderOf({ threadId: command.threadId }, command.worktreePath),
+        // A linked pull request is read for its thread with the environment's forge sign-in.
+        ...(linked === undefined || linked === null
+          ? {}
+          : {
+              projects: [linked.projectId],
+              threadRepositories: [{ threadId: command.threadId, repository: linked.repository }],
+            }),
       };
+    }
     // Forking is how a member continues someone else's thread as their own.
     case "thread.fork":
       return { threads: [command.sourceThreadId], creates: [command.targetThreadId] };
@@ -425,6 +434,7 @@ const commandTargets = (command: OrchestrationV2Command): MemberTargets => {
       return { operates: [command.threadId], projects: [command.projectId] };
     // A linked pull request is read for its thread with the environment's forge sign-in.
     case "thread.pull-request.link":
+    case "thread.pull-request.watch":
       return { operates: [command.threadId], threadRepositories: [command] };
     // Clients mark a thread read as it opens; ws.ts leaves another person's read state alone.
     case "thread.visit":

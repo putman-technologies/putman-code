@@ -1159,8 +1159,43 @@ describe("member access", () => {
         expect(yield* link("org/unshared").pipe(Effect.flip)).toMatchObject({
           _tag: "EnvironmentAuthorizationError",
         });
+        // Watching or relinking a pull request links it too.
+        const watch = (repository: string) =>
+          client[ORCHESTRATION_V2_WS_METHODS.dispatchCommand]({
+            type: "thread.pull-request.watch",
+            commandId: CommandId.make(`watch-${repository}`),
+            threadId: ownThread,
+            host: "github.com",
+            repository,
+            number: 7,
+            watching: true,
+          });
+        const relink = (repository: string) =>
+          client[ORCHESTRATION_V2_WS_METHODS.dispatchCommand]({
+            type: "thread.metadata.update",
+            commandId: CommandId.make(`relink-${repository}`),
+            threadId: ownThread,
+            linkedPullRequest: {
+              projectId: sharedProject,
+              repository,
+              number: 7,
+              url: `https://github.com/${repository}/pull/7`,
+            },
+          });
+        yield* watch("org/shared");
+        yield* relink("org/shared");
+        for (const refused of [watch("org/unshared"), relink("org/unshared")]) {
+          expect(yield* refused.pipe(Effect.flip)).toMatchObject({
+            _tag: "EnvironmentAuthorizationError",
+          });
+        }
         // The handler learns who is acting, so a write can use only their own forge token.
-        expect(handled).toEqual(["merge org/shared as member", "thread.pull-request.link"]);
+        expect(handled).toEqual([
+          "merge org/shared as member",
+          "thread.pull-request.link",
+          "thread.pull-request.watch",
+          "thread.metadata.update",
+        ]);
       }),
   );
 

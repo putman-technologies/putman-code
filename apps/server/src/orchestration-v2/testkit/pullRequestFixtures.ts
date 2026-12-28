@@ -1,6 +1,7 @@
 import type {
   ModelSelection,
   OrchestrationV2ThreadShell,
+  PersonId,
   ProjectId,
   RuntimeMode,
   ThreadId,
@@ -28,6 +29,7 @@ export interface PullRequestTestThread {
   readonly archivedAt: string | null;
   readonly settledOverride: OrchestrationV2ThreadShell["settledOverride"];
   readonly settledAt: string | null;
+  readonly createdByPersonId?: PersonId;
 }
 
 export function v2PullRequestThread(thread: PullRequestTestThread): OrchestrationV2ThreadShell {
