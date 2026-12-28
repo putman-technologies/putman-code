@@ -51,7 +51,7 @@ Routes T3 Code finds for a machine you added through T3 Connect still sign in th
 
 On the desktop, open **Settings → Sharing & access**, choose the VPS under **Showing access for**, and select **Authorized clients → Create link**. On the phone, connect to the same tailnet, open **Add environment**, scan the new QR code, and tap the checkmark. Each phone gets its own pairing link and the permissions selected by its issuer.
 
-The VPS administrator provisions the HTTPS address once for the running PutmanCode environment. The desktop and VPS runtime need the remote QR and address discovery updates respectively. The server checks that the HTTPS address answers with its own environment ID before offering it. If the VPS has no mobile address, contact the host administrator. For a long-lived deployment, run the service on a fixed loopback port so the private HTTPS route continues to reach it after restarts.
+The VPS administrator provisions the HTTPS address once for the running Stoke environment. The desktop and VPS runtime need the remote QR and address discovery updates respectively. The server checks that the HTTPS address answers with its own environment ID before offering it. If the VPS has no mobile address, contact the host administrator. For a long-lived deployment, run the service on a fixed loopback port so the private HTTPS route continues to reach it after restarts.
 
 ### Tailscale HTTPS
 
@@ -72,7 +72,7 @@ T3 Code learns which machines stay online. A machine that is online less than 22
 
 In the desktop app, open **Settings → Environments → Add environment → SSH** and enter a host or SSH alias (e.g. `user@example.com`). T3 Code downloads its runtime to `~/.t3/runtime` on the Linux or Apple Silicon macOS host, starts or reuses a server, and manages port forwarding automatically.
 
-- PutmanCode publishes its own server only for glibc-based Linux. Macs and musl-based Linux hosts such as Alpine get the upstream T3 Code runtime, which has no Lyd or Second Brain. **Server Status** flags those hosts.
+- Stoke publishes its own server only for glibc-based Linux. Macs and musl-based Linux hosts such as Alpine get the upstream T3 Code runtime, which has no Lyd or Second Brain. **Server Status** flags those hosts.
 - Provider CLIs must be on a non-interactive login shell's `PATH` (check with `ssh user@example.com 'sh -lc "command -v claude codex"'`).
 - For 2FA/Duo hosts on macOS/Linux, enable SSH `ControlMaster` in `~/.ssh/config` and open a terminal SSH session first.
 - Revoke unused SSH sessions in **Settings → Sharing & access** or `t3 auth session revoke <id>`.
@@ -153,7 +153,7 @@ Over a link with less than full access, the thread arrives limited the way that 
 Agents can see and use your Mac's screen: take screenshots, click, scroll, type, and press keys. An agent on a VPS or another computer can do this on a linked Mac, for example "open my Mac's calendar and add lunch with Sam on Friday".
 
 - **Full access only**: Nothing asks you before each click, so the agent's thread must run in Full access, and a linked machine needs a link with **Full access** to your Mac. Link it again with Full access to allow it.
-- **macOS permissions**: The first time, macOS asks you to allow PutmanCode under **System Settings → Privacy & Security → Screen & System Audio Recording** and **Accessibility**. Quit and reopen PutmanCode after allowing screen recording.
+- **macOS permissions**: The first time, macOS asks you to allow Stoke under **System Settings → Privacy & Security → Screen & System Audio Recording** and **Accessibility**. Quit and reopen Stoke after allowing screen recording.
 - **Unlocked screen**: The Mac has to be awake and unlocked. A sleeping display is woken, but a locked screen stops the agent until you unlock it.
 - Only the Mac's main display is used. Key combos assume a US keyboard layout; typed text works in any language.
 

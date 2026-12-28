@@ -1,6 +1,6 @@
-# PutmanCode telemetry
+# Stoke telemetry
 
-PutmanCode disables anonymous product usage reporting. The bundled server has no product analytics transport, and inherited PostHog settings cannot enable one. SSH launchers started by PutmanCode also disable usage reporting in compatible upstream runtimes. Independently managed remote servers control their own settings.
+Stoke disables anonymous product usage reporting. The bundled server has no product analytics transport, and inherited PostHog settings cannot enable one. SSH launchers started by Stoke also disable usage reporting in compatible upstream runtimes. Independently managed remote servers control their own settings.
 
 ## Desktop error reports
 
@@ -8,7 +8,7 @@ Official desktop builds can send error reports to Putman Technologies' own error
 
 ## Relay connection diagnostics
 
-The browser, desktop, mobile, and SSH clients never send relay spans to T3 or Axiom. A relay trace URL or token in an old build configuration cannot enable that exporter. The browser sends local diagnostic spans to the PutmanCode environment you connected to. That environment controls any explicitly configured OpenTelemetry export.
+The browser, desktop, mobile, and SSH clients never send relay spans to T3 or Axiom. A relay trace URL or token in an old build configuration cannot enable that exporter. The browser sends local diagnostic spans to the Stoke environment you connected to. That environment controls any explicitly configured OpenTelemetry export.
 
 ## Mobile app diagnostics
 

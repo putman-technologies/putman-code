@@ -29,7 +29,7 @@ Click the **Update** button at the bottom of the sidebar (web or desktop) to upd
 
 Each server checks npm/Homebrew/pnpm using its own local registry and proxy settings.
 
-`t3 update` and **Update server** download from [PutmanCode's releases](https://github.com/putman-technologies/putman-code/releases), which build servers for Linux (x64 and arm64). Set `T3CODE_RELEASE_BASE_URL` to use a mirror instead.
+`t3 update` and **Update server** download from [Stoke's releases](https://github.com/putman-technologies/putman-code/releases), which build servers for Linux (x64 and arm64). Set `T3CODE_RELEASE_BASE_URL` to use a mirror instead.
 
 ## Update providers
 
