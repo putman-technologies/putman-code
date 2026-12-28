@@ -3,6 +3,7 @@ import {
   type NodeId,
   type OrchestrationV2ProviderCapabilities,
   type OrchestrationV2ProviderThread,
+  type PersonId,
   ProviderDriverKind,
   ProviderInstanceId,
   type ProviderSessionId,
@@ -23,6 +24,8 @@ import type { Calls } from "./Calls.ts";
 
 export interface StoryProviderConfig {
   readonly driver?: string;
+  /** The member this instance belongs to; absent: the owner's. */
+  readonly personId?: PersonId;
   readonly capabilities?: Partial<
     Omit<OrchestrationV2ProviderCapabilities, "turns" | "threads" | "sessions">
   > & {

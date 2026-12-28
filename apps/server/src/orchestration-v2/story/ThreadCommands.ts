@@ -8,6 +8,7 @@ import {
   type OrchestrationV2Notification,
   type OrchestrationV2StoredEvent,
   type OrchestrationV2ThreadProjection,
+  type PersonId,
   type ProjectId,
   type ProviderApprovalDecision,
   type ProviderInteractionMode,
@@ -628,7 +629,12 @@ export const Thread = {
   fork: (
     sourceThreadId: ThreadId,
     targetThreadId: ThreadId,
-    options: { readonly title?: string; readonly sideChat?: boolean } = {},
+    options: {
+      readonly title?: string;
+      readonly sideChat?: boolean;
+      /** The member who forks; absent: the owner. */
+      readonly createdByPersonId?: PersonId;
+    } = {},
   ): CommandBuilder => ({
     _tag: "CommandBuilder",
     label: `${options.sideChat === true ? "sideChat" : "thread.fork"} (${sourceThreadId} → ${targetThreadId})`,
@@ -643,6 +649,9 @@ export const Thread = {
         sourcePoint: { type: "latest_stable" },
         ...(options.title === undefined ? {} : { title: options.title }),
         ...(options.sideChat === undefined ? {} : { sideChat: options.sideChat }),
+        ...(options.createdByPersonId === undefined
+          ? {}
+          : { createdByPersonId: options.createdByPersonId }),
         createdBy: "user",
         creationSource: "web",
       }),

@@ -1,4 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
+import { PersonId } from "@t3tools/contracts";
 
 import { Provider, Story, Thread } from "../Story.ts";
 
@@ -62,6 +63,66 @@ describe("Spec: Thread Fork, Side Chats & Merge Back", () => {
         Story.turnStarts(child, /PARENT_DISCOVERY_42[\s\S]*build on discovery/),
         Story.emit(Provider.turnCompleted(child)),
         Story.runs(child, ["completed"]),
+      );
+    },
+  );
+
+  it.effect(
+    "moves a fork onto its forker's own sign-ins and carries the conversation over as context",
+    () => {
+      const sam = PersonId.make("person:sam");
+      const peopleStory = Story.make({
+        name: "people-fork",
+        providers: {
+          codex: { driver: "codex" },
+          "codex-sam": { driver: "codex", personId: sam },
+        },
+      });
+      const parent = Thread.ref("owner-parent");
+      const samFork = Thread.ref("sam-fork");
+      const ownerFork = Thread.ref("owner-fork-of-sam");
+      const strangerFork = Thread.ref("stranger-fork");
+      return peopleStory(
+        Story.runningTurn(parent, "owner context"),
+        Story.emit(Provider.assistantMessage(parent, "OWNER_DISCOVERY_7")),
+        Story.emit(Provider.turnCompleted(parent)),
+
+        // Sam may not use the owner's sign-ins: no native fork of the owner's session, but a fresh
+        // session on Sam's instance that starts with the parent's history.
+        Story.when(Thread.fork(parent, samFork, { createdByPersonId: sam })),
+        Story.projection(samFork, (p) => {
+          assert.equal(p.thread.modelSelection.instanceId, "codex-sam");
+          assert.equal(p.thread.providerInstanceId, "codex-sam");
+        }),
+        Story.when(Thread.send(samFork, "continue as Sam")),
+        Story.turnStarts(samFork, /OWNER_DISCOVERY_7[\s\S]*continue as Sam/),
+        Story.emit(Provider.assistantMessage(samFork, "SAM_FINDING_3")),
+        Story.emit(Provider.turnCompleted(samFork)),
+        Story.projection(samFork, (p) => {
+          assert.deepEqual(
+            p.runs.map((run) => run.providerInstanceId),
+            ["codex-sam"],
+          );
+          assert.equal(p.contextTransfers[0]?.resolution?.strategy, "portable_context");
+        }),
+
+        // Merging back carries Sam's transcript, not Sam's session, into the owner's next turn.
+        Story.when(Thread.mergeBack(samFork, parent)),
+        Story.when(Thread.send(parent, "apply Sam's findings")),
+        Story.turnStarts(parent, /SAM_FINDING_3[\s\S]*apply Sam's findings/),
+        Story.emit(Provider.turnCompleted(parent)),
+
+        // The owner's fork of Sam's thread moves back onto the owner's instance the same way.
+        Story.when(Thread.fork(samFork, ownerFork)),
+        Story.projection(ownerFork, (p) => {
+          assert.equal(p.thread.modelSelection.instanceId, "codex");
+        }),
+
+        // Someone with no instance of their own cannot fork at all.
+        Story.when(
+          Thread.fork(parent, strangerFork, { createdByPersonId: PersonId.make("person:ada") }),
+        ),
+        Story.rejected("OrchestratorDispatchError", /no provider instance of your own/),
       );
     },
   );

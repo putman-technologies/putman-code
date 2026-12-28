@@ -293,6 +293,8 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
           }
           const targetThreadId = ThreadId.make(`${commandId}:fork`);
           const title = firstLineTitle(input.title);
+          // The fork is the calling thread's person's, so it runs on their sign-ins.
+          const { person } = yield* McpInvocationContext.McpInvocationContext;
           const result = yield* threads
             .dispatch({
               type: "thread.fork",
@@ -303,6 +305,7 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
               ...(title === undefined ? {} : { title }),
               createdBy: "agent",
               creationSource: "mcp",
+              ...(person === undefined ? {} : { createdByPersonId: person }),
             })
             .pipe(Effect.mapError(dispatchFailure));
           return { sequence: result.sequence, targetThreadId };

@@ -241,6 +241,7 @@ import {
 } from "@t3tools/provider-core/server/subagentProjection";
 import {
   forkableSourceRunStatusError,
+  forkModelSelectionFor,
   isForkableSourceRunStatus,
   ThreadForkServiceV2,
 } from "./ThreadForkService.ts";
@@ -6854,11 +6855,24 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         type: "fork",
       }),
     );
+    const settings = yield* serverSettings.getSettings.pipe(Effect.orDie);
+    const forkModelSelection = forkModelSelectionFor({
+      settings,
+      projectId: sourceProjection.thread.projectId,
+      personId: command.createdByPersonId,
+      source: sourceProjection.thread.modelSelection,
+    });
+    if (forkModelSelection === null) {
+      return yield* new OrchestratorDispatchError({
+        commandId: command.commandId,
+        commandType: command.type,
+        cause:
+          "This thread runs on someone else's provider sign-in, and you have no provider instance of your own to continue it on. Ask the environment's owner to add one that belongs to you.",
+      });
+    }
     // A fork the user sees as its own thread stays with its source's group, and an ungrouped
     // source joins a new one with it. A side chat does not. The source's lock is held here.
-    const groupsFork =
-      command.sideChat !== true &&
-      (yield* serverSettings.getSettings.pipe(Effect.orDie)).threadGroupsEnabled;
+    const groupsFork = command.sideChat !== true && settings.threadGroupsEnabled;
     const sourceGroup = sourceProjection.thread.group ?? undefined;
     const madeGroup =
       groupsFork && sourceGroup === undefined ? newGroupFor(sourceProjection.thread) : undefined;
@@ -6886,6 +6900,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         ...(command.createdByPersonId === undefined
           ? {}
           : { createdByPersonId: command.createdByPersonId }),
+        ...(forkModelSelection === undefined ? {} : { modelSelection: forkModelSelection }),
         createdAt: now,
       })
       .pipe(mapDispatchError(command));

@@ -1,5 +1,8 @@
 import {
   ContextTransferId,
+  DEFAULT_MODEL_BY_PROVIDER,
+  defaultInstanceIdForDriver,
+  type ModelSelection,
   OrchestrationV2Actor,
   OrchestrationV2AppThread,
   OrchestrationV2ContextSourcePoint,
@@ -10,6 +13,12 @@ import {
   OrchestrationV2Run,
   OrchestrationV2ThreadProjection,
   PersonId,
+  type ProjectId,
+  ProviderDriverKind,
+  ProviderInstanceId,
+  providerInstanceUsableBy,
+  resolveProjectProviderInstanceEnabled,
+  type ServerSettings,
   ThreadGroup,
   ThreadId,
 } from "@t3tools/contracts";
@@ -50,6 +59,48 @@ export function forkableSourceRunStatusError(
   return `Fork source run ${run.id} is ${run.status}; in-progress and rolled-back runs cannot be forked.`;
 }
 
+/**
+ * The model a fork runs on when its forker may not use its source's instance, which signs in as
+ * someone else: the forker's instance of the source's driver, else their first enabled one.
+ * `undefined` keeps the source's; `null` means the forker has no instance to continue on.
+ */
+export function forkModelSelectionFor(input: {
+  readonly settings: Pick<ServerSettings, "providerInstances" | "projectSettingsOverrides">;
+  readonly projectId: ProjectId;
+  /** Who forks; absent for the owner. */
+  readonly personId: PersonId | undefined;
+  readonly source: ModelSelection;
+}): ModelSelection | null | undefined {
+  const { settings, projectId, personId, source } = input;
+  const instances = settings.providerInstances;
+  if (providerInstanceUsableBy(instances, personId, source.instanceId)) return undefined;
+  const driverOf = (instanceId: ProviderInstanceId) =>
+    (Object.hasOwn(instances, instanceId) ? instances[instanceId]?.driver : undefined) ??
+    ProviderDriverKind.make(instanceId);
+  const sourceDriver = driverOf(source.instanceId);
+  // Built-in drivers' default instances run unconfigured, and only ever as the owner.
+  const defaults =
+    personId === undefined
+      ? [sourceDriver, ...Object.keys(DEFAULT_MODEL_BY_PROVIDER)].map((driver) =>
+          defaultInstanceIdForDriver(ProviderDriverKind.make(driver)),
+        )
+      : [];
+  const usable = [
+    ...new Set([...defaults, ...Object.keys(instances).map((id) => ProviderInstanceId.make(id))]),
+  ].filter(
+    (instanceId) =>
+      providerInstanceUsableBy(instances, personId, instanceId) &&
+      resolveProjectProviderInstanceEnabled(settings, projectId, instanceId),
+  );
+  const sameDriver = usable.find((instanceId) => driverOf(instanceId) === sourceDriver);
+  if (sameDriver !== undefined) return { ...source, instanceId: sameDriver };
+  for (const instanceId of usable) {
+    const model = DEFAULT_MODEL_BY_PROVIDER[driverOf(instanceId)];
+    if (model !== undefined) return { instanceId, model };
+  }
+  return null;
+}
+
 export interface ThreadForkServiceV2Shape {
   readonly plan: (input: {
     readonly sourceProjection: Pick<OrchestrationV2ThreadProjection, "thread">;
@@ -68,6 +119,8 @@ export interface ThreadForkServiceV2Shape {
     readonly creationSource: OrchestrationV2CreationSource;
     /** Who forks; absent means the owner, whoever started the source. */
     readonly createdByPersonId?: PersonId;
+    /** From `forkModelSelectionFor`, when the forker may not use the source's instance. */
+    readonly modelSelection?: ModelSelection;
     readonly createdAt: DateTime.Utc;
   }) => Effect.Effect<ThreadForkPlanV2, ThreadForkPlanError>;
 }
@@ -121,6 +174,13 @@ export const layer: Layer.Layer<ThreadForkServiceV2> = Layer.succeed(
         ...(input.createdByPersonId === undefined
           ? {}
           : { createdByPersonId: input.createdByPersonId }),
+        // A fresh session on the forker's instance carries the conversation over as context.
+        ...(input.modelSelection === undefined
+          ? {}
+          : {
+              modelSelection: input.modelSelection,
+              providerInstanceId: input.modelSelection.instanceId,
+            }),
         ...(input.group === undefined ? {} : { group: input.group }),
         // PR context follows the conversation; watching remains the source thread's responsibility.
         pullRequests: input.sourceProjection.thread.pullRequests?.map(
@@ -175,6 +235,7 @@ export const layer: Layer.Layer<ThreadForkServiceV2> = Layer.succeed(
           sourceRun?.providerInstanceId ?? input.sourceProjection.thread.providerInstanceId,
         // Only native forks retain this context; portable handoffs rebuild it.
         sourceTokenUsage:
+          input.modelSelection === undefined &&
           (sourceRun?.status === "completed" || sourceRun?.status === "waiting") &&
           input.sourceProviderThread?.nativeThreadRef?.strength === "strong"
             ? input.sourceTokenUsage

@@ -114,7 +114,13 @@ const run = Effect.fn("Story.run")(function* (
           runEffectWorker: false,
           settings: {
             providerInstances: Object.fromEntries(
-              adapters.map(({ instanceId, driver }) => [instanceId, { driver, enabled: true }]),
+              adapters.map(({ instanceId, driver }, index) => {
+                const personId = providers[index]?.[1].personId;
+                return [
+                  instanceId,
+                  { driver, enabled: true, ...(personId === undefined ? {} : { personId }) },
+                ];
+              }),
             ),
           },
         },

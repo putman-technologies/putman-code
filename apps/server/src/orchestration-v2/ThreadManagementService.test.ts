@@ -273,7 +273,18 @@ it.effect("records who started a thread, who sent its messages, and who forked i
       createdByPersonId: ada,
     });
     expect((yield* orchestrator.getThreadProjection(forkId)).thread.createdByPersonId).toBe(ada);
-  }).pipe(Effect.provide(makeLayer()));
+  }).pipe(
+    Effect.provide(
+      makeLayer({
+        settings: {
+          providerInstances: {
+            [codexInstanceId]: { driver, personId: sam },
+            [ProviderInstanceId.make("codex-ada")]: { driver, personId: ada },
+          },
+        },
+      }),
+    ),
+  );
 });
 
 it.effect(
