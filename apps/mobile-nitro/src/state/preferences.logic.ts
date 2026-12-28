@@ -238,6 +238,8 @@ export type IssueSavedView = typeof IssueSavedView.Type;
 const ThreadListFilters = Schema.Struct({
   environmentId: Schema.NullOr(EnvironmentId),
   projectKey: Schema.NullOr(Schema.String),
+  /** Hides threads other people started, on environments that have people. */
+  mineOnly: Schema.optional(Schema.Boolean),
 });
 
 const ThreadProjectRef = Schema.Struct({

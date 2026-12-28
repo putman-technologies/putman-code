@@ -1,5 +1,6 @@
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
+import type { EnvironmentPeople } from "@t3tools/client-runtime/state/people";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { asLaunchingThread } from "@t3tools/client-runtime/state/thread-inbox";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
@@ -172,6 +173,8 @@ export const pendingTasksAtom = Atom.make((get): ReadonlyArray<PendingTask> => {
 export function withLaunchingThreads(
   threads: ReadonlyArray<EnvironmentThreadShell>,
   sending: ReadonlyArray<QueuedNewChat>,
+  /** Who this app is on each environment with people; its launches are theirs. */
+  people?: ReadonlyMap<EnvironmentId, EnvironmentPeople>,
 ): ReadonlyArray<EnvironmentThreadShell> {
   if (sending.length === 0) return threads;
   const launches = new Map(sending.map((chat) => [`${chat.environmentId}:${chat.threadId}`, chat]));
@@ -181,21 +184,21 @@ export function withLaunchingThreads(
     return asLaunchingThread(thread);
   });
   for (const chat of launches.values()) {
+    const shell = pendingThreadCreationShell(
+      {
+        ...chat,
+        creation: {
+          projectId: chat.projectId,
+          branch: chat.branch,
+          workspaceMode: chat.workspaceMode,
+          worktreePath: null,
+        },
+      },
+      chat.title,
+    );
+    const creator = people?.get(chat.environmentId)?.selfPersonId;
     listed.push(
-      asLaunchingThread(
-        pendingThreadCreationShell(
-          {
-            ...chat,
-            creation: {
-              projectId: chat.projectId,
-              branch: chat.branch,
-              workspaceMode: chat.workspaceMode,
-              worktreePath: null,
-            },
-          },
-          chat.title,
-        ),
-      ),
+      asLaunchingThread(creator === undefined ? shell : { ...shell, createdByPersonId: creator }),
     );
   }
   return listed;
