@@ -1,5 +1,6 @@
 import {
   type ApnsEnvironment,
+  PersonId,
   type PushDevicePlatform,
   PushDeviceError,
   type RegisterPushDeviceInput,
@@ -94,22 +95,30 @@ export class DirectPush extends Context.Service<
     readonly isActive: Effect.Effect<boolean>;
     readonly registerDevice: (
       input: RegisterPushDeviceInput,
+      personId?: PersonId | undefined,
     ) => Effect.Effect<RegisterPushDeviceResult, PushDeviceError>;
+    /** Forgets the phone only if it is the caller's. */
     readonly unregisterDevice: (
       input: UnregisterPushDeviceInput,
+      personId?: PersonId | undefined,
     ) => Effect.Effect<UnregisterPushDeviceResult, PushDeviceError>;
-    readonly sendTest: (input: SendTestPushInput) => Effect.Effect<SendTestPushResult>;
+    readonly sendTest: (
+      input: SendTestPushInput,
+      personId?: PersonId | undefined,
+    ) => Effect.Effect<SendTestPushResult>;
     /**
-     * PutmanCode: a computer's PutmanCode window reports whether its owner is using it. Phone
-     * alerts wait while one is, since the owner sees the chat there, and go out once none is,
+     * PutmanCode: a computer's PutmanCode window reports whether its person is using it. Their
+     * phone alerts wait while one is, since they see the chat there, and go out once none is,
      * unless their chat was answered, settled or opened meanwhile.
      */
     readonly reportDeskPresence: (
       input: ReportDeskPresenceInput,
+      personId?: PersonId | undefined,
     ) => Effect.Effect<ReportDeskPresenceResult>;
     /** PutmanCode: an iPhone lists the Live Activity cards it shows for this server. */
     readonly reportLiveActivities: (
       input: ReportLiveActivitiesInput,
+      personId?: PersonId | undefined,
     ) => Effect.Effect<ReportLiveActivitiesResult, PushDeviceError>;
     /**
      * PutmanCode: a chat's read watermark moved (`thread.visit-recorded`). A held alert for news
@@ -119,10 +128,14 @@ export class DirectPush extends Context.Service<
       readonly threadId: ThreadId;
       readonly lastVisitedAt: string;
     }) => Effect.Effect<void>;
-    /** Called with each newly published thread state; alerts only on real transitions. */
+    /**
+     * Called with each newly published thread state; alerts only on real transitions, and only the
+     * phones of the thread's creator (`personId`, absent for the owner, read with a state).
+     */
     readonly publishThreadState: (input: {
       readonly threadId: ThreadId;
       readonly state: RelayAgentActivityState | null;
+      readonly personId?: PersonId | undefined;
     }) => Effect.Effect<void>;
   }
 >()("t3/push/DirectPush") {}
@@ -160,6 +173,8 @@ const LIVE_ACTIVITY_THROTTLED_INTERVAL_MS = 10 * 1000;
 const StoredPushDevice = Schema.Struct({
   token: Schema.String,
   platform: Schema.Literals(["android", "ios"]),
+  /** The person whose session registered the phone; absent for the owner. */
+  personId: Schema.optional(PersonId),
   appId: Schema.optional(Schema.String),
   apnsEnvironment: Schema.optional(Schema.Literals(["production", "development"])),
   label: Schema.optional(Schema.String),
@@ -457,13 +472,19 @@ export const makeWithLiveActivitySync = Effect.gen(function* () {
 
   const memoryByThread = new Map<ThreadId, ThreadAlertMemory>();
 
-  /** Delivers one alert to every phone that can get it, and forgets phones their service dropped. */
+  /**
+   * Delivers one alert to every phone of `personId` that can get it, and forgets phones their
+   * service dropped.
+   */
   const sendToPhones = Effect.fnUntraced(function* (
+    personId: PersonId | undefined,
     alert: PhoneAlert,
     details: Readonly<Record<string, unknown>>,
   ) {
     const senders = yield* cachedSenders;
-    const targets = (yield* loadDevices).filter((device) => canReach(senders, device.platform));
+    const targets = (yield* loadDevices).filter(
+      (device) => device.personId === personId && canReach(senders, device.platform),
+    );
     if (targets.length === 0) return;
     const gone = new Set<string>();
     yield* Effect.forEach(
@@ -493,34 +514,55 @@ export const makeWithLiveActivitySync = Effect.gen(function* () {
     }
   });
 
-  // PutmanCode: the latest report from each PutmanCode window on a computer.
-  const deskReports = new Map<string, { readonly active: boolean; readonly atMs: number }>();
-  /** When the newest "in use" report runs out, or null when no computer is in use now. */
-  const deskInUseUntil = (nowMs: number): number | null => {
+  // PutmanCode: the latest report from each PutmanCode window on a computer, with its person.
+  const deskReports = new Map<
+    string,
+    { readonly active: boolean; readonly atMs: number; readonly personId: PersonId | undefined }
+  >();
+  /** When `personId`'s newest "in use" report runs out, or null when they use no computer now. */
+  const deskInUseUntil = (personId: PersonId | undefined, nowMs: number): number | null => {
     let newestMs: number | null = null;
     for (const [clientId, report] of deskReports) {
       if (nowMs - report.atMs > DESK_PRESENCE_TTL_MS) deskReports.delete(clientId);
-      else if (report.active) newestMs = Math.max(newestMs ?? report.atMs, report.atMs);
+      else if (report.active && report.personId === personId) {
+        newestMs = Math.max(newestMs ?? report.atMs, report.atMs);
+      }
     }
     return newestMs === null ? null : newestMs + DESK_PRESENCE_TTL_MS;
   };
-  const ownerAtDesk = (nowMs: number) => deskInUseUntil(nowMs) !== null;
+  const atDesk = (personId: PersonId | undefined, nowMs: number) =>
+    deskInUseUntil(personId, nowMs) !== null;
 
-  // PutmanCode: alerts held back while the owner is at a computer, the latest per chat. They are
-  // delayed, not dropped: once no computer reports being in use they go out, unless their chat was
-  // answered, settled or opened meanwhile.
+  // Who started each chat with live state or a held alert; absent for the owner's chats.
+  const personByThread = new Map<ThreadId, PersonId>();
+
+  // PutmanCode: alerts held back while their person is at a computer, the latest per chat. They
+  // are delayed, not dropped: once that person's computers stop reporting being in use they go
+  // out, unless their chat was answered, settled or opened meanwhile.
   const heldByThread = new Map<ThreadId, HeldThreadAlert>();
+  /** When the next held alert may go out: now, or when its person's desk report runs out. */
+  const heldFlushAtMs = (nowMs: number): number | null => {
+    let earliestMs: number | null = null;
+    for (const personId of new Set([...heldByThread.keys()].map((id) => personByThread.get(id)))) {
+      const untilMs = deskInUseUntil(personId, nowMs);
+      if (untilMs === null) return nowMs;
+      earliestMs = Math.min(earliestMs ?? untilMs, untilMs);
+    }
+    return earliestMs;
+  };
   // Each chat's read watermark (`lastVisitedAt`), kept for chats with live state or a held alert.
   const visitedAtByThread = new Map<ThreadId, number>();
   let flushTimer: Fiber.Fiber<void> | undefined;
 
   const flushHeldAlerts: Effect.Effect<void> = Effect.gen(function* () {
     const nowMs = yield* Clock.currentTimeMillis;
-    // A window reported in use after this flush was planned.
-    if (ownerAtDesk(nowMs)) return yield* scheduleHeldFlush(nowMs);
-    const candidates = [...heldByThread];
-    heldByThread.clear();
-    const due: Array<HeldThreadAlert> = [];
+    // A person whose window reported in use after this flush was planned keeps theirs held.
+    const candidates = [...heldByThread].filter(
+      ([threadId]) => !atDesk(personByThread.get(threadId), nowMs),
+    );
+    for (const [threadId] of candidates) heldByThread.delete(threadId);
+    if (heldByThread.size > 0) yield* scheduleHeldFlush(nowMs);
+    const dueByPerson = new Map<PersonId | undefined, Array<HeldThreadAlert>>();
     for (const [threadId, held] of candidates) {
       // Re-checked now against the latest state published for the chat and its read watermark.
       const reason = !heldAlertStillDue(held, memoryByThread.get(threadId))
@@ -528,45 +570,49 @@ export const makeWithLiveActivitySync = Effect.gen(function* () {
         : heldAlertSeen(held, visitedAtByThread.get(threadId))
           ? "opened"
           : null;
-      if (reason === null) due.push(held);
-      else yield* Effect.logInfo("held phone alert dropped", { threadId, reason });
+      if (reason === null) {
+        const personId = personByThread.get(threadId);
+        dueByPerson.set(personId, [...(dueByPerson.get(personId) ?? []), held]);
+      } else yield* Effect.logInfo("held phone alert dropped", { threadId, reason });
     }
-    if (due.length === 0) return;
-    if (due.length <= MAX_SEPARATE_HELD_ALERTS) {
-      yield* Effect.forEach(
-        due,
-        (held) =>
-          sendToPhones(agentAlert(held.state), {
-            threadId: held.state.threadId,
-            kind: held.kind,
-            phase: held.state.phase,
-            held: true,
-          }),
-        { discard: true },
-      );
-      return;
+    for (const [personId, due] of dueByPerson) {
+      if (due.length <= MAX_SEPARATE_HELD_ALERTS) {
+        yield* Effect.forEach(
+          due,
+          (held) =>
+            sendToPhones(personId, agentAlert(held.state), {
+              threadId: held.state.threadId,
+              kind: held.kind,
+              phase: held.state.phase,
+              held: true,
+            }),
+          { discard: true },
+        );
+        continue;
+      }
+      yield* sendToPhones(personId, heldAlertsSummary(due.map((held) => held.state)), {
+        kind: "summary",
+        chats: due.length,
+        held: true,
+      });
     }
-    yield* sendToPhones(heldAlertsSummary(due.map((held) => held.state)), {
-      kind: "summary",
-      chats: due.length,
-      held: true,
-    });
   }).pipe(
     Effect.catchCause((cause) =>
       Effect.logWarning("held phone alerts could not be sent", { cause: Cause.pretty(cause) }),
     ),
   );
 
-  /** Sends held alerts once the last "in use" report runs out; re-planned on every report. */
+  /** Sends held alerts once their person's last "in use" report runs out; re-planned on reports. */
   const scheduleHeldFlush = Effect.fn("DirectPush.scheduleHeldFlush")(function* (nowMs: number) {
     const previous = flushTimer;
     flushTimer = undefined;
     if (previous !== undefined) yield* Fiber.interrupt(previous);
     if (heldByThread.size === 0) return;
-    const untilMs = deskInUseUntil(nowMs);
+    const untilMs = heldFlushAtMs(nowMs);
+    if (untilMs === null) return;
     // Forked into the service's scope, so a window that closes mid-flush can't cut it short;
     // the report that ended the hold still waits for it.
-    if (untilMs === null) {
+    if (untilMs === nowMs) {
       yield* Fiber.join(yield* flushHeldAlerts.pipe(Effect.forkIn(scope)));
       return;
     }
@@ -581,12 +627,14 @@ export const makeWithLiveActivitySync = Effect.gen(function* () {
     );
   });
 
-  // PutmanCode: iPhone Live Activities. One card per phone for this server's agents.
+  // PutmanCode: iPhone Live Activities. One card per phone for its person's agents on this server.
   const liveThreads = new Map<ThreadId, LiveThreadState>();
   const liveSessions = new Map<string, LiveActivitySession>();
-  // When the work last ended, so a finished card shows the result for a while before it ends.
-  let liveWasWorking = false;
-  let liveWorkEndedAtMs: number | null = null;
+  // Per person, when the work last ended, so a finished card shows the result for a while.
+  const liveWorkByPerson = new Map<
+    PersonId | undefined,
+    { readonly wasWorking: boolean; readonly endedAtMs: number | null }
+  >();
   // ActivityKit ignores a push no newer than the card's content, so each one gets a later stamp.
   let lastLiveTimestamp = 0;
   const nextLiveTimestamp = (nowMs: number) => {
@@ -762,8 +810,8 @@ export const makeWithLiveActivitySync = Effect.gen(function* () {
         );
         return;
       }
-      // Like the alerts held meanwhile, the card appears once the owner leaves the computer.
-      if (registration.startToken === undefined || ownerAtDesk(nowMs)) return;
+      // Like the alerts held meanwhile, the card appears once its person leaves the computer.
+      if (registration.startToken === undefined || atDesk(device.personId, nowMs)) return;
       const outcome = yield* sendLive(
         senders,
         device,
@@ -846,19 +894,41 @@ export const makeWithLiveActivitySync = Effect.gen(function* () {
     // Read after the waits above, so the card and the linger clock match the same moment.
     const nowMs = yield* Clock.currentTimeMillis;
     for (const [threadId, entry] of liveThreads) {
-      if (isExpiredLiveThreadState(entry, nowMs)) liveThreads.delete(threadId);
+      if (isExpiredLiveThreadState(entry, nowMs)) {
+        liveThreads.delete(threadId);
+        if (!heldByThread.has(threadId)) personByThread.delete(threadId);
+      }
     }
     if (senders === null || senders.apns === null) return;
-    const base = makeLiveActivityAggregate({ states: liveThreads.values(), nowMs });
-    const working = base !== null && base.activeCount > 0;
-    if (working) liveWorkEndedAtMs = null;
-    else if (liveWasWorking) liveWorkEndedAtMs = nowMs;
-    liveWasWorking = working;
-    const lingering =
-      liveWorkEndedAtMs !== null && nowMs - liveWorkEndedAtMs < LIVE_ACTIVITY_LINGER_MS;
+    const people = new Set([...liveWorkByPerson.keys(), ...devices.map((d) => d.personId)]);
+    const cardByPerson = new Map(
+      [...people].map((personId) => {
+        const base = makeLiveActivityAggregate({
+          states: [...liveThreads]
+            .filter(([threadId]) => personByThread.get(threadId) === personId)
+            .map(([, entry]) => entry),
+          nowMs,
+        });
+        const working = base !== null && base.activeCount > 0;
+        const previous = liveWorkByPerson.get(personId);
+        const endedAtMs = working
+          ? null
+          : previous?.wasWorking === true
+            ? nowMs
+            : (previous?.endedAtMs ?? null);
+        liveWorkByPerson.set(personId, { wasWorking: working, endedAtMs });
+        const lingering = endedAtMs !== null && nowMs - endedAtMs < LIVE_ACTIVITY_LINGER_MS;
+        return [personId, { base, working, lingering }] as const;
+      }),
+    );
     yield* Effect.forEach(
       devices,
-      (device) => syncLiveDevice({ senders, device, base, working, lingering, nowMs }),
+      (device) => {
+        const card = cardByPerson.get(device.personId);
+        return card === undefined
+          ? Effect.void
+          : syncLiveDevice({ senders, device, ...card, nowMs });
+      },
       { concurrency: 4, discard: true },
     );
   });
@@ -923,30 +993,32 @@ export const makeWithLiveActivitySync = Effect.gen(function* () {
 
   const reportDeskPresence: DirectPush["Service"]["reportDeskPresence"] = Effect.fn(
     "DirectPush.reportDeskPresence",
-  )(function* (input) {
+  )(function* (input, personId) {
     const nowMs = yield* Clock.currentTimeMillis;
-    const wasAtDesk = ownerAtDesk(nowMs);
-    deskReports.delete(input.clientId);
-    deskReports.set(input.clientId, { active: input.active, atMs: nowMs });
+    const wasAtDesk = atDesk(personId, nowMs);
+    // A window reports under its own session's person, so one id can't hold another's alerts.
+    const clientKey = personId === undefined ? input.clientId : `${personId}:${input.clientId}`;
+    deskReports.delete(clientKey);
+    deskReports.set(clientKey, { active: input.active, atMs: nowMs, personId });
     // Windows that stopped reporting age out above; this caps a flood of fresh ids.
     while (deskReports.size > MAX_DESK_CLIENTS) {
       const oldest = deskReports.keys().next().value;
       if (oldest === undefined) break;
       deskReports.delete(oldest);
     }
-    const atDesk = ownerAtDesk(nowMs);
-    if (atDesk !== wasAtDesk) {
+    const nowAtDesk = atDesk(personId, nowMs);
+    if (nowAtDesk !== wasAtDesk) {
       yield* Effect.logInfo(
-        atDesk
+        nowAtDesk
           ? "PutmanCode is in use on a computer; holding phone alerts"
           : "PutmanCode is no longer in use on a computer; phone alerts resume",
-        { heldAlerts: heldByThread.size },
+        { heldAlerts: heldByThread.size, ...(personId === undefined ? {} : { personId }) },
       );
     }
     // Leaving sends what was held at once; another "in use" report pushes the send back.
     if (heldByThread.size > 0) yield* scheduleHeldFlush(nowMs);
-    // A Live Activity waiting for the owner to leave the computer starts now.
-    if (wasAtDesk && !atDesk) yield* scheduleLiveActivitySync;
+    // A Live Activity waiting for its person to leave the computer starts now.
+    if (wasAtDesk && !nowAtDesk) yield* scheduleLiveActivitySync;
     return {};
   });
 
@@ -972,6 +1044,7 @@ export const makeWithLiveActivitySync = Effect.gen(function* () {
       readonly threadId: ThreadId;
       readonly state: RelayAgentActivityState | null;
     }) {
+      const personId = personByThread.get(threadId);
       const previous = memoryByThread.get(threadId);
       const memory = nextThreadAlertMemory(state);
       if (memory === undefined) {
@@ -990,9 +1063,9 @@ export const makeWithLiveActivitySync = Effect.gen(function* () {
         }
         return;
       }
-      // The owner is looking at PutmanCode on a computer, so the phone waits. A newer alert for
-      // the chat replaces the one held before it.
-      if (ownerAtDesk(nowMs)) {
+      // The chat's person is looking at PutmanCode on a computer, so the phone waits. A newer
+      // alert for the chat replaces the one held before it.
+      if (atDesk(personId, nowMs)) {
         heldByThread.set(threadId, { kind, state });
         yield* Effect.logInfo("phone alert held back: PutmanCode is in use on a computer", {
           threadId,
@@ -1003,7 +1076,7 @@ export const makeWithLiveActivitySync = Effect.gen(function* () {
       }
       // Newer news replaces an alert still waiting for its flush.
       heldByThread.delete(threadId);
-      yield* sendToPhones(agentAlert(state), { threadId, kind, phase: state.phase });
+      yield* sendToPhones(personId, agentAlert(state), { threadId, kind, phase: state.phase });
     },
     (effect, { threadId }) =>
       effect.pipe(
@@ -1017,13 +1090,20 @@ export const makeWithLiveActivitySync = Effect.gen(function* () {
     "DirectPush.publishThreadState",
   )(function* (input) {
     const nowMs = yield* Clock.currentTimeMillis;
+    if (input.state !== null) {
+      if (input.personId === undefined) personByThread.delete(input.threadId);
+      else personByThread.set(input.threadId, input.personId);
+    }
     if (input.state === null) liveThreads.delete(input.threadId);
     else liveThreads.set(input.threadId, { state: input.state, receivedAtMs: nowMs });
     yield* publishThreadAlert(input);
+    if (input.state === null && !heldByThread.has(input.threadId)) {
+      personByThread.delete(input.threadId);
+    }
     yield* scheduleLiveActivitySync;
   });
 
-  const registerDevice: DirectPush["Service"]["registerDevice"] = (input) =>
+  const registerDevice: DirectPush["Service"]["registerDevice"] = (input, personId) =>
     storeLock
       .withPermits(1)(
         Effect.gen(function* () {
@@ -1037,13 +1117,19 @@ export const makeWithLiveActivitySync = Effect.gen(function* () {
               ? current.find(
                   (device) =>
                     device.token !== input.token &&
+                    device.personId === personId &&
                     device.liveActivities?.startToken === liveActivities.startToken,
                 )
               : undefined;
-          const keptCards = existing?.liveActivityCards ?? previousOwner?.liveActivityCards;
+          // A phone signed in as someone else now starts with no cards of theirs.
+          const keptCards =
+            (existing !== undefined && existing.personId === personId
+              ? existing.liveActivityCards
+              : undefined) ?? previousOwner?.liveActivityCards;
           const updated: StoredPushDevice = {
             token: input.token,
             platform: input.platform,
+            ...(personId === undefined ? {} : { personId }),
             ...(input.platform === "ios" && input.appId !== undefined
               ? { appId: input.appId }
               : {}),
@@ -1108,12 +1194,22 @@ export const makeWithLiveActivitySync = Effect.gen(function* () {
       )
       .pipe(Effect.tap(() => scheduleLiveActivitySync));
 
-  const unregisterDevice: DirectPush["Service"]["unregisterDevice"] = (input) =>
-    removeTokens(new Set([input.token])).pipe(Effect.as({}));
+  const unregisterDevice: DirectPush["Service"]["unregisterDevice"] = (input, personId) =>
+    loadDevices.pipe(
+      Effect.flatMap((current) =>
+        current.some((device) => device.token === input.token && device.personId !== personId)
+          ? Effect.void
+          : removeTokens(new Set([input.token])),
+      ),
+      Effect.as({}),
+    );
 
   const sendTest: DirectPush["Service"]["sendTest"] = Effect.fn("DirectPush.sendTest")(
-    function* (input) {
+    function* (input, personId) {
       const stored = (yield* loadDevices).find((device) => device.token === input.token);
+      if (stored !== undefined && stored.personId !== personId) {
+        return { sent: false, reason: "This phone is signed in as someone else on this server." };
+      }
       const platform = input.platform ?? stored?.platform ?? "android";
       const target: PushTarget = {
         token: input.token,
@@ -1153,13 +1249,16 @@ export const makeWithLiveActivitySync = Effect.gen(function* () {
     return (yield* loadDevices).some((device) => canReach(senders, device.platform));
   }).pipe(Effect.orElseSucceed(() => false));
 
-  const reportLiveActivities: DirectPush["Service"]["reportLiveActivities"] = (input) =>
+  const reportLiveActivities: DirectPush["Service"]["reportLiveActivities"] = (input, personId) =>
     storeLock
       .withPermits(1)(
         Effect.gen(function* () {
           const current = yield* loadDevices;
           const device = current.find(
-            (entry) => entry.token === input.deviceToken && entry.platform === "ios",
+            (entry) =>
+              entry.token === input.deviceToken &&
+              entry.platform === "ios" &&
+              entry.personId === personId,
           );
           if (device?.liveActivities === undefined) return false;
           const now = DateTime.formatIso(yield* DateTime.now);

@@ -19,6 +19,8 @@ import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 
 import type { McpProviderSessionTools } from "@t3tools/provider-core/server/mcpSession";
 
+import { environmentReferenceNames } from "./mcpEnvironmentReferences.ts";
+
 /**
  * A thread's tools from secret-materialized settings: project overrides, then
  * the thread's own, disabled servers dropped. The fingerprint covers the full
@@ -42,6 +44,30 @@ export function resolveAgentTools(
     (name) => !isT3McpServer(settings, name),
   );
   return agentTools(servers, effective.disabledSkills, agentServersOff);
+}
+
+/**
+ * A member's thread keeps only servers its project defines that hold no secret, OAuth sign-in or
+ * `${VAR}` reference: the environment's servers and the values they read are the owner's.
+ */
+export function memberAgentTools(
+  settings: ServerSettings,
+  projectId: ProjectId,
+  tools: McpProviderSessionTools,
+): McpProviderSessionTools {
+  const projectServers = settings.projectSettingsOverrides[projectId]?.mcpServers ?? {};
+  const servers = tools.servers.filter(({ name, transport }) => {
+    if (!Object.hasOwn(projectServers, name) || projectServers[name]?.transport === undefined) {
+      return false;
+    }
+    if (transport.type !== "stdio" && transport.oauth !== undefined) return false;
+    const variables = transport.type === "stdio" ? transport.env : transport.headers;
+    return (
+      !variables.some((variable) => variable.sensitive) &&
+      environmentReferenceNames([{ name, transport }]).length === 0
+    );
+  });
+  return agentTools(servers, tools.disabledSkills, tools.disabledAgentMcpServers);
 }
 
 export function agentTools(

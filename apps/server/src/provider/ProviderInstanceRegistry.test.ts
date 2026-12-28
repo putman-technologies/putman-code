@@ -9,6 +9,7 @@ import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
   EnvironmentId,
+  PersonId,
   type ClaudeSettings,
   type CodexSettings,
   ProviderDriverKind,
@@ -1007,6 +1008,59 @@ describe("ProviderInstanceRegistry secret environment", () => {
       expect(yield* registry.listUnavailable).toEqual([]);
       expect(fixture.created).toHaveLength(1);
     });
+  });
+
+  // An owner's instance must start exactly as before people existed.
+  it.effect("adds a member's environment to their instances only", () => {
+    const joelene = PersonId.make("person:joelene");
+    const memberInstanceId = ProviderInstanceId.make("fake_joelene");
+    const created = new Map<ProviderInstanceId, ResolvedProviderInstanceEnvironment>();
+    const asked: Array<PersonId> = [];
+    const driver: AnyProviderDriver = {
+      driverKind,
+      metadata: { displayName: "Fake" },
+      configSchema: Schema.Unknown,
+      defaultConfig: () => ({}),
+      create: (input) =>
+        Effect.sync(() => {
+          created.set(input.instanceId, input.environment);
+          return { instanceId: input.instanceId, enabled: input.enabled } as ProviderInstance;
+        }),
+    };
+    const environment = [{ name: "BASE_URL", value: "https://example.test", sensitive: false }];
+    const configMap: ProviderInstanceConfigMap = {
+      [instanceId]: { driver: driverKind, environment },
+      [memberInstanceId]: { driver: driverKind, personId: joelene, environment },
+    };
+    return Effect.gen(function* () {
+      yield* makeProviderInstanceRegistry({
+        drivers: [driver],
+        configMap,
+        personEnvironment: (personId, configured) =>
+          Effect.sync(() => {
+            asked.push(personId);
+            return [
+              ...configured,
+              { name: "AWS_SECRET_ACCESS_KEY", value: "", sensitive: false, unset: true },
+              { name: "AWS_ACCESS_KEY_ID", value: "member-key", sensitive: true },
+            ];
+          }),
+      });
+
+      expect(asked).toEqual([joelene]);
+      expect(created.get(instanceId)).toEqual(environment);
+      expect(created.get(memberInstanceId)).toEqual([
+        ...environment,
+        { name: "AWS_SECRET_ACCESS_KEY", value: "", sensitive: false, unset: true },
+        { name: "AWS_ACCESS_KEY_ID", value: "member-key", sensitive: true },
+      ]);
+    }).pipe(
+      Effect.provideService(SecretResolver.SecretResolver, {
+        label: (provider) => Effect.succeed(provider),
+        read: () => Effect.die("no secrets to read"),
+        invalidate: () => Effect.void,
+      }),
+    );
   });
 
   it.effect("starts without waiting for secrets to be read", () => {

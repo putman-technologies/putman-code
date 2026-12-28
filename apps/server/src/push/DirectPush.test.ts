@@ -2,7 +2,7 @@
 import * as NodeCrypto from "node:crypto";
 
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, PersonId, ThreadId } from "@t3tools/contracts";
 import type { RelayAgentActivityState } from "@t3tools/contracts/relay";
 import { describe, expect, it } from "@effect/vitest";
 import * as Deferred from "effect/Deferred";
@@ -813,4 +813,139 @@ describe("DirectPush", () => {
       }).pipe(Effect.scoped),
     );
   });
+});
+
+describe("DirectPush with teammates", () => {
+  const joelene = PersonId.make("person:joelene");
+  const finish = (service: DirectPush.DirectPush["Service"], thread: string, personId?: PersonId) =>
+    Effect.gen(function* () {
+      const threadId = ThreadId.make(thread);
+      yield* service.publishThreadState({ threadId, state: activity("running", thread), personId });
+      yield* service.publishThreadState({
+        threadId,
+        state: activity("completed", thread),
+        personId,
+      });
+    });
+  const alertedTokens = (sent: ReadonlyArray<ApnsRequest>) =>
+    sent
+      .filter((request) => request.headers["apns-push-type"] === "alert")
+      .map((request) => decodeURIComponent(request.path.replace("/3/device/", "")));
+  const twoIphones = (apple: ReturnType<typeof fakeApple>) =>
+    Effect.gen(function* () {
+      const made = yield* makeService(fakeGoogle().client, apple.transport);
+      yield* made.installAppleKey;
+      yield* registerIphone(made.service, "owner-iphone");
+      yield* made.service.registerDevice(
+        {
+          token: "joelene-iphone",
+          platform: "ios",
+          appId: "com.putmantechnologies.putmancode",
+          apnsEnvironment: "production",
+          label: "iPhone",
+        },
+        joelene,
+      );
+      return made;
+    });
+
+  it.effect("alerts only the phones of the person who started the chat", () =>
+    Effect.gen(function* () {
+      const google = fakeGoogle();
+      const { service, installKey, readDevices } = yield* makeService(google.client);
+      yield* installKey;
+      yield* register(service, "owner-phone");
+      yield* service.registerDevice({ token: "joelene-phone", platform: "android" }, joelene);
+
+      yield* finish(service, "thread-owner");
+      expect(google.sent.map((message) => message.token)).toEqual(["owner-phone"]);
+      yield* finish(service, "thread-joelene", joelene);
+      expect(google.sent.map((message) => message.token)).toEqual(["owner-phone", "joelene-phone"]);
+      // Phones the owner registered before people existed stay the owner's.
+      expect((yield* readDevices).devices).toMatchObject([
+        { token: "joelene-phone", personId: joelene },
+        { token: "owner-phone" },
+      ]);
+      expect((yield* readDevices).devices[1]).not.toHaveProperty("personId");
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("holds a chat's alert only while its own person is at a computer", () =>
+    Effect.gen(function* () {
+      const apple = fakeApple();
+      const { service } = yield* twoIphones(apple);
+
+      yield* service.reportDeskPresence({ clientId: "joelene-laptop", active: true }, joelene);
+      yield* finish(service, "thread-owner");
+      yield* finish(service, "thread-joelene", joelene);
+      expect(alertedTokens(apple.sent)).toEqual(["owner-iphone"]);
+
+      // The same window id from the owner's session neither holds nor frees Joelene's alerts.
+      yield* service.reportDeskPresence({ clientId: "joelene-laptop", active: false });
+      expect(alertedTokens(apple.sent)).toEqual(["owner-iphone"]);
+      yield* service.reportDeskPresence({ clientId: "joelene-laptop", active: false }, joelene);
+      expect(alertedTokens(apple.sent)).toEqual(["owner-iphone", "joelene-iphone"]);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("keeps a teammate from forgetting, testing or reading the owner's phone", () =>
+    Effect.gen(function* () {
+      const apple = fakeApple();
+      const { service, readDevices } = yield* twoIphones(apple);
+
+      yield* service.unregisterDevice({ token: "owner-iphone" }, joelene);
+      expect((yield* readDevices).devices.map((device) => device.token)).toContain("owner-iphone");
+      expect((yield* service.sendTest({ token: "owner-iphone" }, joelene)).sent).toBe(false);
+      expect(
+        yield* service.reportLiveActivities(
+          { deviceToken: "owner-iphone", activities: [{ activityId: "card-a" }] },
+          joelene,
+        ),
+      ).toEqual({ liveActivities: false });
+      expect(apple.sent).toEqual([]);
+
+      yield* service.unregisterDevice({ token: "joelene-iphone" }, joelene);
+      expect((yield* readDevices).devices.map((device) => device.token)).toEqual(["owner-iphone"]);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("starts each person's Live Activity card for their own chats only", () =>
+    Effect.gen(function* () {
+      const apple = fakeApple();
+      const made = yield* makeService(fakeGoogle().client, apple.transport);
+      yield* made.installAppleKey;
+      const registerLive = (token: string, startToken: string, personId?: PersonId) =>
+        made.service.registerDevice(
+          {
+            token,
+            platform: "ios",
+            appId: "com.putmantechnologies.putmancode",
+            apnsEnvironment: "production",
+            liveActivities: { link: "putmancode:///?liveActivity=env-1", startToken },
+          },
+          personId,
+        );
+      yield* registerLive("owner-iphone", "owner-start");
+      yield* registerLive("joelene-iphone", "joelene-start", joelene);
+      const starts = () =>
+        apple.sent
+          .filter((request) => request.headers["apns-push-type"] === "liveactivity")
+          .map((request) => decodeURIComponent(request.path.replace("/3/device/", "")));
+
+      yield* made.service.publishThreadState({
+        threadId: ThreadId.make("thread-joelene"),
+        state: activity("running", "thread-joelene"),
+        personId: joelene,
+      });
+      yield* made.syncLiveActivities;
+      expect(starts()).toEqual(["joelene-start"]);
+
+      yield* made.service.publishThreadState({
+        threadId: ThreadId.make("thread-owner"),
+        state: activity("running", "thread-owner"),
+      });
+      yield* made.syncLiveActivities;
+      expect(starts()).toEqual(["joelene-start", "owner-start"]);
+    }).pipe(Effect.scoped),
+  );
 });

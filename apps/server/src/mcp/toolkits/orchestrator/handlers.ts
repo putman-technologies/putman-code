@@ -108,56 +108,73 @@ const handlers = {
         );
     }),
   ),
-  schedule_task: McpToolAccess.either(
-    (input) => input.scheduledTaskId === undefined,
-    McpToolAccess.startsThreads(
-      () => ({}),
-      ({ prompt, schedule, ...input }) =>
-        Effect.gen(function* () {
-          if (prompt === undefined || schedule === undefined) {
-            return yield* new OrchestratorMcpFailure({
-              code: "invalid_request",
-              message: "A new scheduled task needs `prompt` and `schedule`.",
+  schedule_task: McpToolAccess.ownerOnly(
+    "schedule tasks",
+    McpToolAccess.either(
+      (input) => input.scheduledTaskId === undefined,
+      McpToolAccess.startsThreads(
+        () => ({}),
+        ({ prompt, schedule, ...input }) =>
+          Effect.gen(function* () {
+            if (prompt === undefined || schedule === undefined) {
+              return yield* new OrchestratorMcpFailure({
+                code: "invalid_request",
+                message: "A new scheduled task needs `prompt` and `schedule`.",
+              });
+            }
+            const scope = yield* McpInvocationContext.McpInvocationContext;
+            const service = yield* OrchestratorMcpService.OrchestratorMcpService;
+            return yield* service.scheduleTask(scope, { ...input, prompt, schedule });
+          }),
+        // A scheduled run starts long after its caller, with nothing to carry the link.
+        { refused: "schedule tasks in this environment" },
+      ),
+      McpToolAccess.writes(
+        ({
+          scheduledTaskId,
+          prompt,
+          title,
+          schedule,
+          enabled,
+          freshSession,
+          bindToCurrentThread,
+        }) =>
+          Effect.gen(function* () {
+            if (scheduledTaskId === undefined) return yield* Effect.die("unreachable");
+            const scope = yield* McpInvocationContext.McpInvocationContext;
+            const service = yield* OrchestratorMcpService.OrchestratorMcpService;
+            return yield* service.updateScheduledTask(scope, {
+              scheduledTaskId,
+              prompt,
+              title,
+              schedule,
+              enabled,
+              freshSession,
+              bindToCurrentThread,
             });
-          }
-          const scope = yield* McpInvocationContext.McpInvocationContext;
-          const service = yield* OrchestratorMcpService.OrchestratorMcpService;
-          return yield* service.scheduleTask(scope, { ...input, prompt, schedule });
-        }),
-      // A scheduled run starts long after its caller, with nothing to carry the link.
-      { refused: "schedule tasks in this environment" },
-    ),
-    McpToolAccess.writes(
-      ({ scheduledTaskId, prompt, title, schedule, enabled, freshSession, bindToCurrentThread }) =>
-        Effect.gen(function* () {
-          if (scheduledTaskId === undefined) return yield* Effect.die("unreachable");
-          const scope = yield* McpInvocationContext.McpInvocationContext;
-          const service = yield* OrchestratorMcpService.OrchestratorMcpService;
-          return yield* service.updateScheduledTask(scope, {
-            scheduledTaskId,
-            prompt,
-            title,
-            schedule,
-            enabled,
-            freshSession,
-            bindToCurrentThread,
-          });
-        }),
+          }),
+      ),
     ),
   ),
-  list_scheduled_tasks: McpToolAccess.reads((input) =>
-    Effect.gen(function* () {
-      const scope = yield* McpInvocationContext.McpInvocationContext;
-      const service = yield* OrchestratorMcpService.OrchestratorMcpService;
-      return yield* service.listScheduledTasks(scope, input);
-    }),
+  list_scheduled_tasks: McpToolAccess.ownerOnly(
+    "see scheduled tasks",
+    McpToolAccess.reads((input) =>
+      Effect.gen(function* () {
+        const scope = yield* McpInvocationContext.McpInvocationContext;
+        const service = yield* OrchestratorMcpService.OrchestratorMcpService;
+        return yield* service.listScheduledTasks(scope, input);
+      }),
+    ),
   ),
-  delete_scheduled_task: McpToolAccess.writes((input) =>
-    Effect.gen(function* () {
-      const scope = yield* McpInvocationContext.McpInvocationContext;
-      const service = yield* OrchestratorMcpService.OrchestratorMcpService;
-      return yield* service.deleteScheduledTask(scope, input);
-    }),
+  delete_scheduled_task: McpToolAccess.ownerOnly(
+    "delete scheduled tasks",
+    McpToolAccess.writes((input) =>
+      Effect.gen(function* () {
+        const scope = yield* McpInvocationContext.McpInvocationContext;
+        const service = yield* OrchestratorMcpService.OrchestratorMcpService;
+        return yield* service.deleteScheduledTask(scope, input);
+      }),
+    ),
   ),
   request_secret: McpToolAccess.actsAsCaller((input) =>
     Effect.gen(function* () {
@@ -233,49 +250,55 @@ const handlers = {
       return yield* service.waitForThread(scope, input);
     }),
   ),
-  t3_thread_handoff: McpToolAccess.writesThreads(
-    () => [],
-    (input) =>
+  t3_thread_handoff: McpToolAccess.ownerOnly(
+    "move threads to other machines",
+    McpToolAccess.writesThreads(
+      () => [],
+      (input) =>
+        Effect.gen(function* () {
+          const scope = yield* McpInvocationContext.McpInvocationContext;
+          const handoff = yield* ThreadHandoff.ThreadHandoff;
+          // An agent only asks: the user confirms in the thread and picks the machine.
+          const proposed = yield* handoff
+            .propose(scope, {
+              environmentId: input.environmentId,
+              projectId: input.projectId,
+              continuationPrompt: input.continuationPrompt,
+            })
+            .pipe(
+              Effect.mapError(
+                (error) =>
+                  new OrchestratorMcpFailure({
+                    code:
+                      error.reason === "not_found"
+                        ? "thread_not_found"
+                        : error.reason === "refused"
+                          ? "invalid_request"
+                          : "orchestration_error",
+                    message: error.message,
+                  }),
+              ),
+            );
+          return {
+            state: "proposed" as const,
+            environmentId: proposed.environmentId ?? null,
+            label: proposed.label ?? null,
+            message: `The user was asked to confirm the move${
+              proposed.label === undefined ? "" : ` to ${proposed.label}`
+            } in a card. End your turn: the thread moves if they accept and stays here if they decline. Do not ask again.`,
+          };
+        }),
+    ),
+  ),
+  t3_environment_links: McpToolAccess.ownerOnly(
+    "reach linked environments",
+    McpToolAccess.reads(() =>
       Effect.gen(function* () {
         const scope = yield* McpInvocationContext.McpInvocationContext;
-        const handoff = yield* ThreadHandoff.ThreadHandoff;
-        // An agent only asks: the user confirms in the thread and picks the machine.
-        const proposed = yield* handoff
-          .propose(scope, {
-            environmentId: input.environmentId,
-            projectId: input.projectId,
-            continuationPrompt: input.continuationPrompt,
-          })
-          .pipe(
-            Effect.mapError(
-              (error) =>
-                new OrchestratorMcpFailure({
-                  code:
-                    error.reason === "not_found"
-                      ? "thread_not_found"
-                      : error.reason === "refused"
-                        ? "invalid_request"
-                        : "orchestration_error",
-                  message: error.message,
-                }),
-            ),
-          );
-        return {
-          state: "proposed" as const,
-          environmentId: proposed.environmentId ?? null,
-          label: proposed.label ?? null,
-          message: `The user was asked to confirm the move${
-            proposed.label === undefined ? "" : ` to ${proposed.label}`
-          } in a card. End your turn: the thread moves if they accept and stays here if they decline. Do not ask again.`,
-        };
+        const forwarding = yield* PeerForwarding.PeerForwarding;
+        return yield* forwarding.links(scope);
       }),
-  ),
-  t3_environment_links: McpToolAccess.reads(() =>
-    Effect.gen(function* () {
-      const scope = yield* McpInvocationContext.McpInvocationContext;
-      const forwarding = yield* PeerForwarding.PeerForwarding;
-      return yield* forwarding.links(scope);
-    }),
+    ),
   ),
   // A link lets every agent here reach the other environment, so it is an
   // environment setting: full access, and never for linked work.

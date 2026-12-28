@@ -5,7 +5,7 @@ import {
   OrchestratorMcpFailure,
 } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
-import { Tool, Toolkit } from "effect/ai";
+import { McpSchema, Tool, Toolkit } from "effect/ai";
 import * as EnvironmentTheme from "../../../environmentTheme.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as ThreadCommandExecutor from "../../../orchestration-v2/ThreadCommandExecutor.ts";
@@ -66,6 +66,8 @@ const ThemeSetTool = Tool.make("t3_theme_set", {
     appearance: Schema.optionalKey(Appearance),
     published: Schema.Boolean,
   }),
-}).annotate(Tool.Destructive, true);
+})
+  .annotate(Tool.Destructive, true)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromMembers);
 
 export const ThemeToolkit = Toolkit.make(ThemeReadTool, ThemeSetTool);

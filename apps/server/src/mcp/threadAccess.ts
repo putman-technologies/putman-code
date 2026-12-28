@@ -33,6 +33,7 @@ import * as PeerLinks from "../peer/PeerLinks.ts";
 import { resolveInteractionMode, resolveRuntimeMode } from "./delegatedTaskModes.ts";
 import { fencingLinkOrigin } from "./linkOrigin.ts";
 import * as McpInvocationContext from "./McpInvocationContext.ts";
+import { canSeeProject, memberAccess, projectNotShared } from "./memberAccess.ts";
 
 const delegatedTaskPrefix = "thread:delegated-task:";
 
@@ -322,17 +323,22 @@ export const assertBroadestAccess = (context: Caller, what: string) => {
       );
 };
 
-export const resolveProjectId = (context: Caller, projectId: ProjectId | undefined) =>
-  projectId !== undefined
-    ? Effect.succeed(projectId)
-    : context.caller !== undefined
-      ? Effect.succeed(context.caller.projectId)
-      : Effect.fail(
-          new OrchestratorMcpFailure({
-            code: "target_required",
-            message: "Pass projectId: this MCP client is not running inside a T3 thread.",
-          }),
-        );
+export const resolveProjectId = Effect.fn("mcp.resolveProjectId")(function* (
+  context: Caller,
+  projectId: ProjectId | undefined,
+) {
+  const resolved = projectId ?? context.caller?.projectId;
+  if (resolved === undefined) {
+    return yield* new OrchestratorMcpFailure({
+      code: "target_required",
+      message: "Pass projectId: this MCP client is not running inside a T3 thread.",
+    });
+  }
+  if (!canSeeProject(yield* memberAccess(context.scope), resolved)) {
+    return yield* projectNotShared(resolved);
+  }
+  return resolved;
+});
 
 const resolveThreadId = (context: Caller, threadId: ThreadId | undefined) =>
   threadId !== undefined
@@ -359,6 +365,12 @@ export const readThread = Effect.fn("mcp.readThread")(function* <
       targetId,
       "The thread was not found.",
     );
+  }
+  if (!canSeeProject(yield* memberAccess(context.scope), shell.projectId)) {
+    return yield* new OrchestratorMcpFailure({
+      code: "thread_not_found",
+      message: "The thread was not found.",
+    });
   }
   const projection = yield* context.threads
     .getProjectThreadRecords({ projectId: shell.projectId, threadId: targetId }, fields, {

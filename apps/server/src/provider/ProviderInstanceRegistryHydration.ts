@@ -19,6 +19,7 @@ import type * as SqlClient from "effect/sql/SqlClient";
 import * as Path from "effect/Path";
 import * as Stream from "effect/Stream";
 
+import * as PersonEnvironment from "../people/PersonEnvironment.ts";
 import * as ManagedProviders from "../policy/managedProviders.ts";
 import * as Settings from "../serverSettings.ts";
 import * as SecretResolver from "../secrets/SecretResolver.ts";
@@ -52,10 +53,17 @@ type ProviderInstanceRegistryHydrationEnv =
   // Adapter ids read which subagent threads predate short ids.
   | SqlClient.SqlClient;
 
+/** `people` gives members' Claude and Codex instances their own homes (`PersonEnvironment`). */
 export const deriveProviderInstanceConfigMap = (
   settings: ServerSettings,
+  people?: PersonEnvironment.PeopleFolders,
 ): ProviderInstanceConfigMap => {
   const merged: Record<string, ProviderInstanceConfig> = { ...settings.providerInstances };
+  if (people !== undefined) {
+    for (const [instanceId, entry] of Object.entries(merged)) {
+      merged[instanceId] = PersonEnvironment.withPersonHomes(entry, people);
+    }
+  }
 
   for (const driver of BUILT_IN_DRIVERS) {
     if (driver.metadata.hasDefaultInstance === false) continue;
@@ -138,6 +146,7 @@ export const layerSettingsWatcher = (
   settingsChanges: Stream.Stream<ServerSettings>,
   // The settings the registry was built from: a change queued during startup differs from these.
   initialSettings: ServerSettings | undefined,
+  people?: PersonEnvironment.PeopleFolders,
 ) =>
   Layer.effectDiscard(
     Effect.gen(function* () {
@@ -151,7 +160,7 @@ export const layerSettingsWatcher = (
           serverSettings.getSettings.pipe(
             Effect.flatMap((current) =>
               Effect.gen(function* () {
-                yield* mutator.reconcile(deriveProviderInstanceConfigMap(current));
+                yield* mutator.reconcile(deriveProviderInstanceConfigMap(current, people));
                 // Reconcile leaves instances parked on an unreadable secret alone,
                 // and a corrected secret provider is what can make them readable.
                 const next = vaultConfigs(current);
@@ -187,16 +196,26 @@ export const layer: Layer.Layer<
     const initialSettings: ServerSettings | undefined = yield* serverSettings.getSettings.pipe(
       Effect.orElseSucceed(() => undefined),
     );
+    const people = PersonEnvironment.peopleFolders(
+      yield* Path.Path,
+      (yield* ServerConfig.ServerConfig).stateDir,
+    );
     const initialConfigMap =
       initialSettings === undefined
         ? ({} as ProviderInstanceConfigMap)
-        : deriveProviderInstanceConfigMap(initialSettings);
+        : deriveProviderInstanceConfigMap(initialSettings, people);
 
     // Drivers launch from the host environment, minus launch overrides a policy ignores.
     const hostEnvironment = ManagedProviders.providerHostEnvironment(
       serverSettings.managedPolicy,
       yield* HostProcess.Environment,
     );
+    const fileSystem = yield* FileSystem.FileSystem;
+    const personEnvironment: ProviderInstanceRegistry.PersonEnvironment = (personId, configured) =>
+      PersonEnvironment.personInstanceEnvironment(people, personId, configured).pipe(
+        Effect.provideService(FileSystem.FileSystem, fileSystem),
+        Effect.provideService(HostProcess.Environment, hostEnvironment),
+      );
     // Instances of drivers the policy leaves out stay listed, as unavailable, so their threads
     // explain why instead of losing their provider.
     const layerMutable = ProviderInstanceRegistry.layer({
@@ -204,6 +223,7 @@ export const layer: Layer.Layer<
       configMap: initialConfigMap,
       blockedReason: (driver) =>
         ManagedProviders.disallowedDriverReason(serverSettings.managedPolicy, driver),
+      personEnvironment,
     }).pipe(
       Layer.provide(ProviderOrchestrationAdapterInfrastructure.layer),
       Layer.provide(AcpRegistrySupport.layerFromHost),
@@ -212,7 +232,7 @@ export const layer: Layer.Layer<
       Layer.provide(SecretResolver.layer),
     );
 
-    return layerSettingsWatcher(settingsChanges, initialSettings).pipe(
+    return layerSettingsWatcher(settingsChanges, initialSettings, people).pipe(
       Layer.provideMerge(layerMutable),
     );
   }),

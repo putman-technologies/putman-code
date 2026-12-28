@@ -68,6 +68,7 @@ import {
   isOrchestrationV2WorkActive,
   latestProviderTurnForAttempt,
   orchestratorMcpThreadReadOnly,
+  providerInstanceUsableBy,
   resolveProjectProviderInstanceEnabled,
   liveQuestionRequestIds,
   SECRET_REQUEST_UNSAVED_NOTE,
@@ -163,6 +164,7 @@ import * as SecretRequests from "../secrets/SecretRequests.ts";
 import * as PeerForwarding from "../peer/PeerForwarding.ts";
 import * as OverflowRouting from "../peer/OverflowRouting.ts";
 import * as RemoteDelegation from "../peer/RemoteDelegation.ts";
+import { canSeeProject, memberAccess, memberRefused, projectNotShared } from "./memberAccess.ts";
 
 const DEFAULT_SECRET_REQUEST_TIMEOUT_MS = 10 * 60 * 1_000;
 const MAX_SECRET_REQUEST_TIMEOUT_MS = 60 * 60 * 1_000;
@@ -1549,6 +1551,25 @@ const make = Effect.gen(function* () {
       ),
     );
 
+  /** `requireProject`, where a project not shared with a member's thread does not exist. */
+  const requireVisibleProject = Effect.fn("OrchestratorMcpService.requireVisibleProject")(
+    function* (scope: McpInvocationScope, projectId: ProjectId) {
+      if (!canSeeProject(yield* memberAccess(scope), projectId)) {
+        return yield* projectNotShared(projectId);
+      }
+      return yield* requireProject(projectId);
+    },
+  );
+
+  /** A member's thread in a project no longer shared with them starts nothing more there. */
+  const requireCallerProjectVisible = Effect.fn(
+    "OrchestratorMcpService.requireCallerProjectVisible",
+  )(function* (scope: McpInvocationScope, parent: Pick<OrchestrationV2ThreadProjection, "thread">) {
+    if (!canSeeProject(yield* memberAccess(scope), parent.thread.projectId)) {
+      return yield* projectNotShared(parent.thread.projectId);
+    }
+  });
+
   const projectDefaultModelSelection = Effect.fn(
     "OrchestratorMcpService.projectDefaultModelSelection",
   )(function* (project: Effect.Success<ReturnType<typeof requireProject>>) {
@@ -1664,6 +1685,9 @@ const make = Effect.gen(function* () {
         `Thread ${threadId} was not found.`,
       );
     }
+    if (!canSeeProject(yield* memberAccess(scope), shell.projectId)) {
+      return yield* failure("thread_not_found", `Thread ${threadId} was not found.`);
+    }
     // Keeps legacy import and project validation; callers read only the thread row.
     return yield* threadManagement
       .getProjectThreadRecords({ projectId: shell.projectId, threadId }, [])
@@ -1773,6 +1797,9 @@ const make = Effect.gen(function* () {
         `Thread ${threadId} is no longer available.`,
       );
     }
+    if (!canSeeProject(yield* memberAccess(scope), shell.projectId)) {
+      return yield* failure("thread_not_found", `Thread ${threadId} is no longer available.`);
+    }
     const input = { projectId: shell.projectId, threadId: shell.id };
     // Acknowledging a caller's child-task result matches it against every run and transfer.
     if (
@@ -1847,6 +1874,7 @@ const make = Effect.gen(function* () {
         projectId: parent.thread.projectId,
         commandId,
         instanceId: target.modelSelection.instanceId,
+        personId: parent.thread.createdByPersonId,
       })
       .pipe(Effect.mapError(threadManagementFailure));
 
@@ -1946,6 +1974,7 @@ const make = Effect.gen(function* () {
           (yield* threadManagement.isProviderInstanceEnabledForProject({
             projectId: input.parent.thread.projectId,
             instanceId: candidate.instanceId,
+            personId: input.parent.thread.createdByPersonId,
           }));
         if (enabledForProject) {
           instanceId = candidate.instanceId;
@@ -2591,7 +2620,8 @@ const make = Effect.gen(function* () {
     parent: Pick<OrchestrationV2ThreadProjection, "thread">,
     input: OrchestratorMcpDelegateTaskInput,
   ) {
-    if (Option.isNone(overflowRouting)) return undefined;
+    // Linked machines sign in as this environment's owner.
+    if (Option.isNone(overflowRouting) || scope.person !== undefined) return undefined;
     const requested = input.target;
     if (
       input.isolation !== "worktree" ||
@@ -3166,11 +3196,16 @@ const make = Effect.gen(function* () {
       );
       const enabledForCaller = (provider: ServerProvider) =>
         parent === undefined ||
-        resolveProjectProviderInstanceEnabled(
+        (resolveProjectProviderInstanceEnabled(
           settings,
           parent.thread.projectId,
           provider.instanceId,
-        );
+        ) &&
+          providerInstanceUsableBy(
+            settings.providerInstances,
+            parent.thread.createdByPersonId,
+            provider.instanceId,
+          ));
       const providerInstances = yield* Effect.serviceOption(
         ProviderInstanceRegistry.ProviderInstanceRegistry,
       );
@@ -3343,6 +3378,9 @@ const make = Effect.gen(function* () {
           : PeerForwarding.remoteTarget(callerScope, input.target.environmentId);
       if (input.target !== undefined && environmentId !== undefined) {
         yield* requireCapability(callerScope);
+        if (callerScope.person !== undefined) {
+          return yield* memberRefused("reach linked environments");
+        }
         const scope = yield* requireThreadScope(callerScope, "delegate_task");
         // The task's child runs as an ordinary thread there; this thread keeps the task.
         const { taskId } = yield* remoteDelegation.delegate(scope, {
@@ -3355,6 +3393,7 @@ const make = Effect.gen(function* () {
           : readTask(scope, taskId, false, true);
       }
       const { scope, parent } = yield* loadThreadCaller(callerScope, "delegate_task");
+      yield* requireCallerProjectVisible(scope, parent);
       // While this machine is busy, a task that can run anywhere starts on the linked machine
       // Settings name. If that fails before anything can have started there, it runs here.
       const overflow = yield* overflowTarget(scope, parent, input);
@@ -3805,6 +3844,7 @@ const make = Effect.gen(function* () {
     createThreads: Effect.fn("OrchestratorMcpService.createThreads")(
       function* (callerScope, input) {
         const { scope, parent } = yield* loadThreadCaller(callerScope, "create_threads");
+        yield* requireCallerProjectVisible(scope, parent);
         const parentRun = ThreadManagementService.latestActiveRun(parent);
         if (
           parentRun === undefined ||
@@ -3889,6 +3929,9 @@ const make = Effect.gen(function* () {
                   type: "thread.create",
                   createdBy: "agent",
                   creationSource: "mcp",
+                  ...(parent.thread.createdByPersonId === undefined
+                    ? {}
+                    : { createdByPersonId: parent.thread.createdByPersonId }),
                   commandId,
                   threadId,
                   projectId: parent.thread.projectId,
@@ -4036,8 +4079,9 @@ const make = Effect.gen(function* () {
             "Pass projectId, or allProjects: true for every project. This MCP client is not running inside a T3 thread.",
           );
       if (!input.allProjects && input.projectId !== undefined) {
-        yield* requireProject(input.projectId);
+        yield* requireVisibleProject(scope, input.projectId);
       }
+      const access = yield* memberAccess(scope);
       const listFailure = (error: unknown) =>
         failure("orchestration_error", `Unable to list threads: ${errorMessage(error)}`);
       const projectThreads = yield* threadManagement
@@ -4067,6 +4111,7 @@ const make = Effect.gen(function* () {
             )
           : null;
       const candidates = projectThreads
+        .filter((thread) => canSeeProject(access, thread.projectId))
         .filter((thread) => mayBeLiveIds === null || mayBeLiveIds.has(thread.id))
         .filter(
           (thread) =>

@@ -21,6 +21,8 @@ import {
   type ServerSettings as ServerSettingsValue,
   ThreadId,
   type OrchestrationV2TurnItem,
+  type PersonId,
+  providerInstanceUsableBy,
   type ProviderThreadId,
   type ProviderTurnId,
 } from "@t3tools/contracts";
@@ -66,7 +68,8 @@ import {
 } from "@t3tools/provider-core/server/mcpSession";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as McpGateway from "../mcp/McpGateway.ts";
-import { agentTools, resolveAgentTools } from "../mcp/resolveAgentTools.ts";
+import { UNRESOLVED_PERSON } from "../mcp/McpInvocationContext.ts";
+import { agentTools, memberAgentTools, resolveAgentTools } from "../mcp/resolveAgentTools.ts";
 import {
   environmentReferenceNames,
   expandEnvironmentReferences,
@@ -599,6 +602,12 @@ export const layerWithOptions = (
             const settings = yield* serverSettings.value.getSettings;
             settingsRead = settings;
             const thread = yield* projectionStore.getThread(threadId);
+            const person = thread.createdByPersonId;
+            // A member's thread never reads the owner's servers, secrets or shell variables.
+            const threadTools = (tools: McpProviderSessionTools) =>
+              person === undefined
+                ? withEnvironmentReferences(threadId, tools)
+                : Effect.succeed(memberAgentTools(settings, thread.projectId, tools));
             const mcpProject = {
               id: thread.projectId,
               servers: new Set(
@@ -627,8 +636,7 @@ export const layerWithOptions = (
                     !deviceOverridden &&
                     settings.enableAgentDeviceAccess,
                   // Project tool settings are keyed by id, so they apply without the project.
-                  tools: yield* withEnvironmentReferences(
-                    threadId,
+                  tools: yield* threadTools(
                     resolveAgentTools(settings, thread.projectId, thread.toolOverrides),
                   ),
                 };
@@ -638,8 +646,7 @@ export const layerWithOptions = (
               mcpProject,
               browser: effective.enableAgentBrowserAccess,
               device: settings.enableDeviceSupport && effective.enableAgentDeviceAccess,
-              tools: yield* withEnvironmentReferences(
-                threadId,
+              tools: yield* threadTools(
                 resolveAgentTools(settings, thread.projectId, thread.toolOverrides),
               ),
             };
@@ -761,10 +768,12 @@ export const layerWithOptions = (
             readonly authorizationHeader: string;
           },
           tools: McpProviderSessionTools,
+          person: PersonId | undefined,
         ) {
           if (Option.isNone(mcpGateway)) return tools;
           return yield* mcpGateway.value.route({
-            enabled: yield* mcpGatewayEnabled,
+            // The gateway signs in with the owner's tokens, so a member's thread never routes.
+            enabled: person === undefined && (yield* mcpGatewayEnabled),
             providerInstanceId,
             threadId,
             credentialId: credential.providerSessionId,
@@ -813,9 +822,13 @@ export const layerWithOptions = (
             if (Option.getOrElse(backgroundWait, () => false)) {
               capabilities.add("background-wait");
             }
-            const subagent = yield* projectionStore.getThread(threadId).pipe(
-              Effect.map((thread) => thread.lineage.relationshipToParent === "subagent"),
-              Effect.orElseSucceed(() => false),
+            const { subagent, person } = yield* projectionStore.getThread(threadId).pipe(
+              Effect.map((thread) => ({
+                subagent: thread.lineage.relationshipToParent === "subagent",
+                person: thread.createdByPersonId,
+              })),
+              // An unread creator is nobody's: owner tools stay walled off until a read works.
+              Effect.orElseSucceed(() => ({ subagent: false, person: UNRESOLVED_PERSON })),
             );
             const existing = yield* mcpSessions.read(threadId);
             if (existing !== undefined) {
@@ -842,7 +855,8 @@ export const layerWithOptions = (
                 (Option.isNone(backgroundWait) ||
                   resolved.capabilities.has("background-wait") === backgroundWait.value) &&
                 // A credential issued while the lineage read failed is replaced once it works.
-                (resolved.thread.subagent === true) === subagent
+                (resolved.thread.subagent === true) === subagent &&
+                resolved.person === person
               ) {
                 // The credential stays; the user's tools are re-read on
                 // every prepare so a reopened process picks up an edit. Routing reads the
@@ -858,6 +872,7 @@ export const layerWithOptions = (
                       providerInstanceId,
                       existing,
                       tools,
+                      person,
                     ),
                   });
                 }).pipe(
@@ -887,6 +902,7 @@ export const layerWithOptions = (
               browserToolsAvailable,
               capabilities,
               subagent,
+              person,
             });
             yield* mcpSessions.set({
               ...credential.config,
@@ -897,6 +913,7 @@ export const layerWithOptions = (
                 providerInstanceId,
                 credential.config,
                 tools,
+                person,
               ),
               hasPendingWake: projectionStore
                 .getThreadRecords(threadId, ["runs", "subagents"])
@@ -3523,6 +3540,43 @@ export const layerWithOptions = (
           ),
         );
 
+      // The one place every run reaches an instance, so no switch can hand a member's thread the
+      // owner's sign-ins or the owner's thread a member's.
+      const checkPerson = Effect.fn("ProviderSessionManagerV2.checkPerson")(function* (input: {
+        readonly threadId: ThreadId;
+        readonly providerSessionId: ProviderSessionId;
+        readonly instanceId: ProviderInstanceId;
+      }) {
+        if (Option.isNone(serverSettings)) return;
+        const [settings, thread] = yield* Effect.all([
+          serverSettings.value.getSettings,
+          projectionStore.findThread(input.threadId),
+        ]).pipe(
+          Effect.mapError(
+            (cause) =>
+              new ProviderSessionOpenError({
+                instanceId: input.instanceId,
+                providerSessionId: input.providerSessionId,
+                cause,
+              }),
+          ),
+        );
+        if (
+          !providerInstanceUsableBy(
+            settings.providerInstances,
+            thread?.createdByPersonId,
+            input.instanceId,
+          )
+        ) {
+          return yield* new ProviderSessionOpenError({
+            instanceId: input.instanceId,
+            providerSessionId: input.providerSessionId,
+            cause:
+              "This provider instance signs in as someone else, so this thread cannot use it. Pick one of your own provider instances.",
+          });
+        }
+      });
+
       return ProviderSessionManagerV2.of({
         shutdown,
         checkCompatible: Effect.fn("ProviderSessionManagerV2.checkCompatible")(function* (input) {
@@ -3553,6 +3607,7 @@ export const layerWithOptions = (
                 instanceId: input.modelSelection.instanceId,
                 expectedDriver: input.expectedDriver,
               };
+              yield* checkPerson({ ...target, threadId: input.threadId });
               if (existing !== undefined) {
                 yield* checkDriver(target, existing.runtime.driver);
                 const attached = existing.attachedThreadIds.has(input.threadId);

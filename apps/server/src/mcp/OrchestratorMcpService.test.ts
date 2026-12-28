@@ -14,6 +14,7 @@ import {
   type OrchestratorMcpCapabilitiesResult,
   type Project,
   OrchestratorMcpTarget,
+  PersonId,
   type OrchestrationV2ThreadShell,
   type ScheduledTask,
   type ScheduledTaskUpsertInput,
@@ -70,6 +71,7 @@ import * as ThreadManagementService from "../orchestration-v2/ThreadManagementSe
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import { buildUnavailableProviderSnapshot } from "../provider/unavailableProviderSnapshot.ts";
 import * as ProjectService from "../project/ProjectService.ts";
+import * as People from "../people/People.ts";
 import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as SecretRequests from "../secrets/SecretRequests.ts";
@@ -4632,6 +4634,43 @@ describe("OrchestratorMcpService thread list", () => {
         ["thread:a-awaiting-command"],
       );
     }).pipe(Effect.provide(service)),
+  );
+
+  it.effect("lists a teammate's agent only the projects shared with them", () =>
+    Effect.gen(function* () {
+      const mcp = yield* OrchestratorMcpService.OrchestratorMcpService;
+      const joelene = PersonId.make("person:joelene");
+      const member: McpInvocationScope = { ...client, person: joelene };
+      const listed = yield* mcp.listThreads(member, { allProjects: true });
+      const refused = yield* mcp
+        .listThreads(member, { projectId: ProjectId.make("project:b") })
+        .pipe(Effect.flip);
+
+      assert.deepStrictEqual(
+        listed.threads.map((thread) => thread.projectId),
+        ["project:a", "project:a", "project:a"],
+      );
+      assert.equal(listed.total, 3);
+      assert.deepStrictEqual(
+        [refused.code, refused.message],
+        ["invalid_request", "Project project:b was not found."],
+      );
+    }).pipe(
+      Effect.provide(
+        Layer.mock(People.People)({
+          accessFor: (personId) =>
+            Effect.succeed(
+              personId === undefined
+                ? { kind: "owner" as const }
+                : {
+                    kind: "member" as const,
+                    personId,
+                    sharedProjectIds: new Set([ProjectId.make("project:a")]),
+                  },
+            ),
+        }).pipe(Layer.merge(service)),
+      ),
+    ),
   );
 
   it.effect("builds shells only for the threads on the page", () =>

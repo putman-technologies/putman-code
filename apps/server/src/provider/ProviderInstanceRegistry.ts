@@ -1,4 +1,5 @@
 import {
+  type PersonId,
   PROVIDER_DISPLAY_NAMES,
   providerInstanceConfigEnabledFlag,
   ProviderInstanceId,
@@ -155,6 +156,12 @@ interface CheckedSecret {
   readonly value: string;
 }
 
+/** What an instance bound to a member runs with, from the variables it configures itself. */
+export type PersonEnvironment = (
+  personId: PersonId,
+  configured: ResolvedProviderInstanceEnvironment,
+) => Effect.Effect<ResolvedProviderInstanceEnvironment>;
+
 const sameReference = (a: SecretReference, b: SecretReference) =>
   a.provider === b.provider && a.reference === b.reference;
 
@@ -163,6 +170,7 @@ const sameReference = (a: SecretReference, b: SecretReference) =>
 const readInstanceSecrets = Effect.fn("ProviderInstanceRegistry.readInstanceSecrets")(function* <R>(
   driver: AnyProviderDriver<R> | undefined,
   entry: ProviderInstanceConfig,
+  personEnvironment: PersonEnvironment | undefined,
   checked?: CheckedSecret,
 ) {
   const variables = entry.environment ?? [];
@@ -187,7 +195,7 @@ const readInstanceSecrets = Effect.fn("ProviderInstanceRegistry.readInstanceSecr
     const secret = values[index++];
     return secret === undefined || secret.trim() === "" ? undefined : secret;
   };
-  const environment: ResolvedProviderInstanceEnvironment = variables.flatMap((variable) => {
+  const configured: ResolvedProviderInstanceEnvironment = variables.flatMap((variable) => {
     if (typeof variable.value === "string") return [{ ...variable, value: variable.value }];
     const secret = next();
     if (secret === undefined) {
@@ -196,6 +204,10 @@ const readInstanceSecrets = Effect.fn("ProviderInstanceRegistry.readInstanceSecr
     }
     return [{ ...variable, value: secret, sensitive: true }];
   });
+  const environment =
+    entry.personId === undefined || personEnvironment === undefined
+      ? configured
+      : yield* personEnvironment(entry.personId, configured);
   const config = configFields.flatMap(({ field, key }) => {
     const secret = next();
     if (secret !== undefined) return [{ field, key, value: secret }];
@@ -268,6 +280,7 @@ const buildEntry = Effect.fn("ProviderInstanceRegistry.buildEntry")(function* <R
   readonly entry: ProviderInstanceConfig;
   readonly deferSecrets: boolean;
   readonly carriedSecrets?: InstanceSecrets | undefined;
+  readonly personEnvironment: PersonEnvironment | undefined;
 }): Effect.fn.Return<
   | { readonly kind: "live"; readonly live: LiveEntry }
   | {
@@ -356,7 +369,7 @@ const buildEntry = Effect.fn("ProviderInstanceRegistry.buildEntry")(function* <R
   const { secrets, unreadable } = carriedSecrets
     ? { secrets: carriedSecrets, unreadable: [] }
     : enabled
-      ? yield* readInstanceSecrets(driver, entry)
+      ? yield* readInstanceSecrets(driver, entry, input.personEnvironment)
       : {
           secrets: { environment: withoutSecretReferences(entry.environment ?? []), config: [] },
           unreadable: [],
@@ -441,13 +454,14 @@ const makeReconcile = <R>(input: {
   readonly driversById: ReadonlyMap<ProviderDriverKind, AnyProviderDriver<R>>;
   readonly blockedReason: BlockedReason;
   readonly parentScope: Scope.Scope;
+  readonly personEnvironment: PersonEnvironment | undefined;
 }): ((
   configMap: ProviderInstanceConfigMap,
   rebuild?: ReadonlySet<ProviderInstanceId>,
   deferSecrets?: boolean,
   carried?: ReadonlyMap<ProviderInstanceId, InstanceSecrets>,
 ) => Effect.Effect<void, never, R | SecretResolver.SecretResolver>) => {
-  const { state, driversById, blockedReason, parentScope } = input;
+  const { state, driversById, blockedReason, parentScope, personEnvironment } = input;
   return (configMap, rebuild = new Set(), deferSecrets = false, carried = new Map()) =>
     Effect.gen(function* () {
       const previousEntries = yield* Ref.get(state.entries);
@@ -558,6 +572,7 @@ const makeReconcile = <R>(input: {
           entry,
           deferSecrets,
           carriedSecrets: carried.get(instanceId),
+          personEnvironment,
         });
         if (result.kind === "live") {
           builtEntries.set(instanceId, result.live);
@@ -609,6 +624,7 @@ export const makeProviderInstanceRegistry = Effect.fn(
   readonly configMap: ProviderInstanceConfigMap;
   /** A reason to show instead of running a driver, such as an administrator's policy. */
   readonly blockedReason?: BlockedReason | undefined;
+  readonly personEnvironment?: PersonEnvironment | undefined;
 }): Effect.fn.Return<
   {
     readonly registry: ProviderInstanceRegistry["Service"];
@@ -643,6 +659,7 @@ export const makeProviderInstanceRegistry = Effect.fn(
     driversById,
     blockedReason: input.blockedReason ?? (() => undefined),
     parentScope,
+    personEnvironment: input.personEnvironment,
   });
   const configMapRef = yield* Ref.make(input.configMap);
   const semaphore = yield* Semaphore.make(1);
@@ -688,6 +705,7 @@ export const makeProviderInstanceRegistry = Effect.fn(
             const { secrets, unreadable } = yield* readInstanceSecrets(
               driversById.get(entry.driver),
               entry,
+              input.personEnvironment,
               checked,
             );
             if (unreadable.length === 0) carried.set(instanceId, secrets);
@@ -710,6 +728,7 @@ export const makeProviderInstanceRegistry = Effect.fn(
         const { secrets, unreadable } = yield* readInstanceSecrets(
           driversById.get(entry.driver),
           entry,
+          input.personEnvironment,
         );
         // A failed re-read keeps the working instance and the value it already holds.
         if (unreadable.length === 0 && !Equal.equals(secrets, current.secrets)) {
@@ -820,6 +839,7 @@ export const layer = <R>(input: {
   readonly drivers: ReadonlyArray<AnyProviderDriver<R>>;
   readonly configMap: ProviderInstanceConfigMap;
   readonly blockedReason?: BlockedReason | undefined;
+  readonly personEnvironment?: PersonEnvironment | undefined;
 }): Layer.Layer<
   ProviderInstanceRegistry | ProviderInstanceRegistryMutator.ProviderInstanceRegistryMutator,
   never,

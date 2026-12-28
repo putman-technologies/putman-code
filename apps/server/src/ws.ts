@@ -2288,6 +2288,7 @@ export const layerWsRpc = (
       const terminalManager = yield* TerminalManager.TerminalManager;
       const prepareTerminalLaunch = yield* makePrepareTerminalLaunch(
         threadManagement.getThreadShell,
+        currentSession.personId,
       );
       const previewManager = yield* PreviewManager.PreviewManager;
       const portDiscovery = yield* PortScanner.PortDiscovery;
@@ -3702,11 +3703,16 @@ export const layerWsRpc = (
           ),
         [WS_METHODS.serverProbe]: (_input) =>
           Effect.map(DateTime.now, (now) => ({ serverTime: DateTime.formatIso(now) })),
-        [WS_METHODS.serverRegisterPushDevice]: (input) => directPush.registerDevice(input),
-        [WS_METHODS.serverUnregisterPushDevice]: (input) => directPush.unregisterDevice(input),
-        [WS_METHODS.serverSendTestPush]: (input) => directPush.sendTest(input),
-        [WS_METHODS.serverReportDeskPresence]: (input) => directPush.reportDeskPresence(input),
-        [WS_METHODS.serverReportLiveActivities]: (input) => directPush.reportLiveActivities(input),
+        [WS_METHODS.serverRegisterPushDevice]: (input) =>
+          directPush.registerDevice(input, currentSession.personId),
+        [WS_METHODS.serverUnregisterPushDevice]: (input) =>
+          directPush.unregisterDevice(input, currentSession.personId),
+        [WS_METHODS.serverSendTestPush]: (input) =>
+          directPush.sendTest(input, currentSession.personId),
+        [WS_METHODS.serverReportDeskPresence]: (input) =>
+          directPush.reportDeskPresence(input, currentSession.personId),
+        [WS_METHODS.serverReportLiveActivities]: (input) =>
+          directPush.reportLiveActivities(input, currentSession.personId),
         [WS_METHODS.serverGetConfig]: (_input) =>
           loadServerConfig({
             usageLimitsCommand: false,

@@ -42,7 +42,9 @@ import {
   type TerminalWriteInput,
   ClaudeSettings,
   CodexSettings,
+  type PersonId,
   ProviderInstanceId,
+  providerInstanceUsableBy,
 } from "@t3tools/contracts";
 import { makeKeyedCoalescingWorker } from "@t3tools/shared/KeyedCoalescingWorker";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
@@ -79,6 +81,7 @@ import * as SynchronizedRef from "effect/SynchronizedRef";
 
 import packageJson from "../../package.json" with { type: "json" };
 import * as ServerConfig from "../config.ts";
+import * as PersonEnvironment from "../people/PersonEnvironment.ts";
 import {
   mergeProviderInstanceEnvironment,
   withVendorCliInstallPath,
@@ -2006,6 +2009,14 @@ interface LaunchEnvironmentUnset {
   readonly unsetEnv?: ReadonlyArray<string>;
 }
 
+/**
+ * Set by the server, never by a client: the member whose terminal this is, from its thread's
+ * creator (or the session for a terminal with no thread). Their overlay replaces the owner's keys.
+ */
+export interface TerminalLaunchPerson {
+  readonly personId?: PersonId | undefined;
+}
+
 function normalizedRuntimeEnv(
   env: Record<string, string> | undefined,
 ): Record<string, string> | null {
@@ -2046,10 +2057,14 @@ interface TerminalManagerOptions {
   resolveProviderInstanceEnvironment?: (
     providerInstanceId: string,
     env: Record<string, string> | undefined,
+    personId: PersonId | undefined,
   ) => Effect.Effect<
     ProviderInstanceTerminalEnvironment,
     TerminalProviderInstanceNotFoundError | TerminalProviderEnvironmentError
   >;
+  resolvePersonEnvironment?: (
+    personId: PersonId,
+  ) => Effect.Effect<ProviderInstanceTerminalEnvironment>;
 }
 
 interface ProviderInstanceTerminalEnvironment {
@@ -2069,13 +2084,19 @@ export const resolveProviderInstanceTerminalEnvironment = Effect.fn(
   readonly path: Path.Path;
   readonly rawProviderInstanceId: string;
   readonly env: Record<string, string> | undefined;
+  /** A member may open only their own instances' terminals; the owner, any. */
+  readonly personId?: PersonId | undefined;
 }) {
   const providerInstanceId = ProviderInstanceId.make(input.rawProviderInstanceId);
   const settings = yield* input.serverSettings.getSettings.pipe(
     Effect.mapError((cause) => new TerminalProviderEnvironmentError({ providerInstanceId, cause })),
   );
   const instance = input.deriveProviderInstanceConfigMap(settings)[providerInstanceId];
-  if (instance === undefined) {
+  if (
+    instance === undefined ||
+    (input.personId !== undefined &&
+      !providerInstanceUsableBy(settings.providerInstances, input.personId, providerInstanceId))
+  ) {
     return yield* new TerminalProviderInstanceNotFoundError({ providerInstanceId });
   }
 
@@ -2129,23 +2150,36 @@ export const resolveProviderInstanceTerminalEnvironment = Effect.fn(
 export const make = Effect.fn("TerminalManager.make")(function* (
   deriveConfigMap: typeof deriveProviderInstanceConfigMap,
 ) {
-  const { terminalLogsDir, providerStatusCacheDir, baseDir } = yield* ServerConfig.ServerConfig;
+  const { terminalLogsDir, providerStatusCacheDir, baseDir, stateDir } =
+    yield* ServerConfig.ServerConfig;
   const ptyAdapter = yield* PtyAdapter.PtyAdapter;
   const portDiscovery = yield* PortScanner.PortDiscovery;
   const nativeTelemetry = yield* NativeTelemetryClient.NativeTelemetryClient;
   const serverSettings = yield* ServerSettings.ServerSettingsService;
   const path = yield* Path.Path;
+  const fileSystem = yield* FileSystem.FileSystem;
+  const people = PersonEnvironment.peopleFolders(path, stateDir);
   const resolveProviderInstanceEnvironment = Effect.fn(
     "terminal.resolveProviderInstanceEnvironment",
-  )((rawProviderInstanceId: string, env: Record<string, string> | undefined) =>
-    resolveProviderInstanceTerminalEnvironment({
-      deriveProviderInstanceConfigMap: deriveConfigMap,
-      serverSettings,
-      path,
-      rawProviderInstanceId,
-      env,
-    }),
+  )(
+    (
+      rawProviderInstanceId: string,
+      env: Record<string, string> | undefined,
+      personId: PersonId | undefined,
+    ) =>
+      resolveProviderInstanceTerminalEnvironment({
+        deriveProviderInstanceConfigMap: (settings) => deriveConfigMap(settings, people),
+        serverSettings,
+        path,
+        rawProviderInstanceId,
+        env,
+        personId,
+      }),
   );
+  const resolvePersonEnvironment = (personId: PersonId) =>
+    PersonEnvironment.personTerminalEnvironment(people, personId).pipe(
+      Effect.provideService(FileSystem.FileSystem, fileSystem),
+    );
   return yield* makeWithOptions({
     logsDir: terminalLogsDir,
     ptyAdapter,
@@ -2159,6 +2193,7 @@ export const make = Effect.fn("TerminalManager.make")(function* (
     registerTerminalProcesses: portDiscovery.registerTerminalProcesses,
     unregisterTerminal: portDiscovery.unregisterTerminal,
     resolveProviderInstanceEnvironment,
+    resolvePersonEnvironment,
   });
 });
 
@@ -2182,22 +2217,36 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
   const shellResolver = options.shellResolver ?? (() => defaultShellResolver(platform, baseEnv));
   const processRunner = yield* ProcessRunner.ProcessRunner;
   const resolveLaunchInputEnvironment = Effect.fn("terminal.resolveLaunchInputEnvironment")(
-    function* <Input extends TerminalOpenInput | TerminalAttachInput>(
+    function* <Input extends (TerminalOpenInput | TerminalAttachInput) & TerminalLaunchPerson>(
       input: Input,
     ): Effect.fn.Return<
       Input & LaunchEnvironmentUnset,
       TerminalProviderInstanceNotFoundError | TerminalProviderEnvironmentError
     > {
-      if (input.providerInstanceId === undefined) return input;
+      const { personId } = input;
+      const person =
+        personId === undefined
+          ? undefined
+          : options.resolvePersonEnvironment === undefined
+            ? { env: {}, unset: [] }
+            : yield* options.resolvePersonEnvironment(personId);
+      if (input.providerInstanceId === undefined) {
+        if (person === undefined) return input;
+        const resolved: Input = { ...input, env: { ...person.env, ...input.env } };
+        return Object.assign(resolved, { unsetEnv: person.unset });
+      }
       const resolver = options.resolveProviderInstanceEnvironment;
       if (resolver === undefined) {
         return yield* new TerminalProviderInstanceNotFoundError({
           providerInstanceId: ProviderInstanceId.make(input.providerInstanceId),
         });
       }
-      const { env, unset } = yield* resolver(input.providerInstanceId, input.env);
+      const instance = yield* resolver(input.providerInstanceId, input.env, personId);
+      const env = { ...person?.env, ...instance.env };
       const resolved: Input = { ...input, env };
-      return Object.assign(resolved, { unsetEnv: unset });
+      return Object.assign(resolved, {
+        unsetEnv: [...(person?.unset ?? []).filter((name) => !(name in env)), ...instance.unset],
+      });
     },
   );
   // Share one process table per poll; per-terminal scans can exhaust PIDs on busy hosts.

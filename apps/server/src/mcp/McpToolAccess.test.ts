@@ -3,6 +3,8 @@ import {
   EnvironmentId,
   OrchestratorMcpEnvironmentTarget,
   OrchestratorMcpFailure,
+  PersonId,
+  ProjectId,
   ProviderInstanceId,
   ProviderInteractionMode,
   RuntimeMode,
@@ -17,6 +19,7 @@ import * as Sink from "effect/Sink";
 import * as Stream from "effect/Stream";
 import { McpSchema, McpServer, Tool, Toolkit } from "effect/ai";
 import * as PeerForwarding from "../peer/PeerForwarding.ts";
+import * as People from "../people/People.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import * as McpHttpServer from "./McpHttpServer.ts";
 import * as McpInvocationContext from "./McpInvocationContext.ts";
@@ -539,5 +542,125 @@ it.effect("refuses to build a thread-bound tool that outside clients would be of
     expect(Exit.isFailure(built) && Cause.pretty(built.cause)).toContain(
       "reads_as_caller acts as its calling thread",
     );
+  }),
+);
+
+// A teammate's thread: Joelene's, in the one project shared with her.
+const joelene = PersonId.make("person:joelene");
+const sharedProject = ProjectId.make("project:mcp-test");
+const memberThreadId = ThreadId.make("thread:member");
+const memberOtherThreadId = ThreadId.make("thread:member-other");
+const memberUnsharedThreadId = ThreadId.make("thread:member-unshared");
+const memberShells = new Map([
+  ...shells,
+  [memberThreadId, { ...liveThreadShell(memberThreadId), createdByPersonId: joelene }],
+  [memberOtherThreadId, { ...liveThreadShell(memberOtherThreadId), createdByPersonId: joelene }],
+  [
+    memberUnsharedThreadId,
+    {
+      ...liveThreadShell(memberUnsharedThreadId),
+      projectId: ProjectId.make("project:unshared"),
+      createdByPersonId: joelene,
+    },
+  ],
+]);
+const member: McpInvocationContext.McpInvocationScope = {
+  ...threadCaller(memberThreadId),
+  person: joelene,
+};
+const memberThreads = Layer.mock(ThreadManagement.ThreadManagementService)({
+  getThreadShell: (threadId) => Effect.succeed(memberShells.get(threadId) ?? null),
+});
+const memberPeople = Layer.mock(People.People)({
+  accessFor: (personId) =>
+    Effect.succeed(
+      personId === undefined
+        ? { kind: "owner" as const }
+        : { kind: "member" as const, personId, sharedProjectIds: new Set([sharedProject]) },
+    ),
+});
+
+const PersonalToolkit = Toolkit.make(
+  Tool.make("controls_computer", probe),
+  Tool.make("uses_passwords", probe),
+  Tool.make("writes_environment", probe),
+  Tool.make("writes_owner_work", probe),
+  Tool.make("owner_only_reads", probe),
+  Tool.make("writes_threads", {
+    ...probe,
+    parameters: Schema.Struct({ threadId: Schema.optional(ThreadId) }),
+  }),
+);
+const personalServer = McpHttpServer.toolkitRegistration(
+  PersonalToolkit,
+  McpToolAccess.toLayer(PersonalToolkit, {
+    controls_computer: McpToolAccess.controlsComputer(() => ran),
+    uses_passwords: McpToolAccess.usesPasswords(() => ran),
+    writes_environment: McpToolAccess.writesEnvironment(() => ran),
+    writes_owner_work: McpToolAccess.writesOwnerWork("drive owner work", () => ran),
+    owner_only_reads: McpToolAccess.ownerOnly(
+      "see scheduled tasks",
+      McpToolAccess.reads(() => ran),
+    ),
+    writes_threads: McpToolAccess.writesThreads(
+      (input) => [input.threadId],
+      () => ran,
+    ),
+  }),
+).pipe(
+  Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
+  Layer.provideMerge(memberThreads),
+  Layer.provideMerge(memberPeople),
+);
+
+it.effect.each([
+  ["controls_computer", fullAccess, {}, "ran"],
+  ["controls_computer", member, {}, "capability_denied"],
+  ["uses_passwords", fullAccess, {}, "ran"],
+  ["uses_passwords", member, {}, "capability_denied"],
+  ["writes_environment", member, {}, "capability_denied"],
+  ["writes_owner_work", member, {}, "capability_denied"],
+  ["owner_only_reads", fullAccess, {}, "ran"],
+  ["owner_only_reads", member, {}, "capability_denied"],
+
+  // A teammate acts in threads they started, and only in shared projects.
+  ["writes_threads", member, {}, "ran"],
+  ["writes_threads", member, { threadId: memberOtherThreadId }, "ran"],
+  ["writes_threads", member, { threadId: fullAccessThreadId }, "capability_denied"],
+  ["writes_threads", member, { threadId: memberUnsharedThreadId }, "capability_denied"],
+  ["writes_threads", fullAccess, { threadId: memberOtherThreadId }, "ran"],
+] as const)("personal %s from %o with %o: %s", ([tool, scope, args, expected]) =>
+  call(tool, scope, args).pipe(
+    Effect.map((outcome) => expect(outcome).toBe(expected)),
+    Effect.provide(personalServer),
+  ),
+);
+
+// Links sign in as this environment's owner, so a teammate's call never goes over one.
+it.effect.each([
+  ["reads", member, { environmentId: box }, "capability_denied"],
+  ["writes_threads", member, { environmentId: box }, "capability_denied"],
+  ["reads", member, { environmentId: here }, "here"],
+  [
+    "reads",
+    { ...fullAccess, person: undefined },
+    { environmentId: box },
+    "reads in environment-box",
+  ],
+] as const)("a teammate's linked %s with %o: %s", ([tool, scope, args, expected]) =>
+  call(tool, scope, args).pipe(
+    Effect.map((outcome) => expect(outcome).toBe(expected)),
+    Effect.provide(linkedProbeServer.pipe(Layer.provideMerge(memberPeople))),
+  ),
+);
+
+it.effect("hides the owner's personal tools from a teammate's thread", () =>
+  Effect.gen(function* () {
+    const visibleTo = (scope: McpInvocationContext.McpInvocationScope) =>
+      Effect.sync(McpInvocationContext.hiddenFromMembers).pipe(
+        Effect.provideService(McpInvocationContext.McpInvocationContext, scope),
+      );
+    expect(yield* visibleTo(fullAccess)).toBe(true);
+    expect(yield* visibleTo(member)).toBe(false);
   }),
 );

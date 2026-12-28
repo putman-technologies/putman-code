@@ -333,14 +333,17 @@ export const layer = McpToolAccess.toLayer(EnvironmentToolkit, {
         : executor.withLock(scope.thread.threadId, update);
     }),
   ),
-  t3_mcp_servers_read: McpToolAccess.reads(({ projectId }) =>
-    Effect.gen(function* () {
-      const { settings } = yield* access;
-      const current = yield* settings.getSettings.pipe(Effect.mapError(unavailable));
-      if (projectId === undefined) return mcpServersView(current.mcpServers);
-      yield* requireProject(projectId);
-      return mcpServersView(current.projectSettingsOverrides[projectId]?.mcpServers ?? {});
-    }),
+  t3_mcp_servers_read: McpToolAccess.ownerOnly(
+    "read this environment's MCP servers",
+    McpToolAccess.reads(({ projectId }) =>
+      Effect.gen(function* () {
+        const { settings } = yield* access;
+        const current = yield* settings.getSettings.pipe(Effect.mapError(unavailable));
+        if (projectId === undefined) return mcpServersView(current.mcpServers);
+        yield* requireProject(projectId);
+        return mcpServersView(current.projectSettingsOverrides[projectId]?.mcpServers ?? {});
+      }),
+    ),
   ),
   t3_mcp_server_update: McpToolAccess.writesEnvironment(({ projectId, name, server }, check) =>
     Effect.gen(function* () {
