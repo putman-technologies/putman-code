@@ -309,6 +309,7 @@ import { linkCreatedPullRequest } from "./git/linkCreatedPullRequest.ts";
 import * as ReviewService from "./review/ReviewService.ts";
 import * as ProjectEnrichmentService from "./project/ProjectEnrichmentService.ts";
 import * as ProjectService from "./project/ProjectService.ts";
+import * as PersonEnvironment from "./people/PersonEnvironment.ts";
 import { isProjectFolder } from "./people/projectFolder.ts";
 import { threadWorkspaceRoot } from "./project/threadWorkspaceRoot.ts";
 import * as ManagedProjectFolders from "./project/ManagedProjectFolders.ts";
@@ -2420,6 +2421,7 @@ export const layerWsRpc = (
       const serverSelfUpdate = yield* ServerSelfUpdate.ServerSelfUpdate;
       const npmRelease = yield* NpmRelease.NpmRelease;
       const config = yield* ServerConfig.ServerConfig;
+      const peopleFolders = PersonEnvironment.peopleFolders(yield* Path.Path, config.stateDir);
       const lifecycleEvents = yield* ServerLifecycleEvents.ServerLifecycleEvents;
       const storageCleanup = yield* StorageCleanup.StorageCleanup;
       const databaseStorage = yield* DatabaseStorage.DatabaseStorage;
@@ -3198,7 +3200,16 @@ export const layerWsRpc = (
         [WS_METHODS.playbookConfigure]: (input) => playbook.configure(playbookCaller, input),
         [WS_METHODS.playbookProposeChange]: (input) =>
           playbook.proposeChange(playbookCaller, input),
-        [WS_METHODS.peopleSubscribe]: () => people.streamDirectory(currentSession.personId),
+        [WS_METHODS.peopleSubscribe]: () =>
+          people
+            .streamDirectory(currentSession.personId)
+            .pipe(
+              Stream.map((directory) =>
+                currentSession.personId === undefined
+                  ? PersonEnvironment.withEnvFiles(peopleFolders, directory)
+                  : directory,
+              ),
+            ),
         [WS_METHODS.peopleMutate]: (mutation) =>
           people.mutate(mutation).pipe(
             Effect.catchTags({

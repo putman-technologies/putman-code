@@ -15,7 +15,16 @@ import {
   type ProjectId,
 } from "@t3tools/contracts";
 import { msg, T, useGT, Var, plural, part } from "gt-react";
-import { EllipsisIcon, FolderIcon, LinkIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import {
+  CheckIcon,
+  CopyIcon,
+  EllipsisIcon,
+  FolderIcon,
+  LinkIcon,
+  PencilIcon,
+  PlusIcon,
+  Trash2Icon,
+} from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import {
@@ -28,6 +37,7 @@ import { authEnvironment } from "~/state/auth";
 import { useProjects } from "~/state/entities";
 import { peopleEnvironment } from "~/state/people";
 import { useEnvironmentQuery } from "~/state/query";
+import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { PersonInitials } from "../PersonInitials";
 import { Button } from "../ui/button";
@@ -305,6 +315,17 @@ export function PeopleSettings({
                 </div>
               </div>
             </div>
+            <div className="space-y-0.5 ps-6 pb-2 sm:ps-8">
+              <PersonDetail label={gt`ID`} value={person.personId} />
+              {person.envFile ? (
+                <>
+                  <PersonDetail label={gt`Env file`} value={person.envFile} />
+                  <p className="text-xs text-muted-foreground/80">
+                    <T>Put their GH_TOKEN and cloud keys in it, one NAME=value per line.</T>
+                  </p>
+                </>
+              ) : null}
+            </div>
             {personLinks.length > 0 || personSessions.length > 0 ? (
               <div className="ps-6 sm:ps-8">{renderAccess(personLinks, personSessions)}</div>
             ) : null}
@@ -328,6 +349,29 @@ export function PeopleSettings({
         }}
       />
     </FoldedSettingsSection>
+  );
+}
+
+/** A value the owner copies to set a person up on the server, such as their env file's path. */
+function PersonDetail({ label, value }: { readonly label: string; readonly value: string }) {
+  const gt = useGT();
+  const { copyToClipboard, isCopied } = useCopyToClipboard();
+  return (
+    <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+      <span className="shrink-0">{label}</span>
+      <code className="min-w-0 truncate font-mono text-foreground/80" dir="ltr">
+        {value}
+      </code>
+      <Button
+        type="button"
+        size="icon-xs"
+        variant="ghost-muted"
+        aria-label={gt`Copy ${{ label }}`}
+        onClick={() => copyToClipboard(value, undefined)}
+      >
+        {isCopied ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
+      </Button>
+    </div>
   );
 }
 

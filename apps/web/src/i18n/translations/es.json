@@ -19214,6 +19214,8 @@
   "78822fd449ffd6ce": ["Projects shared with ", ["name"]],
   "bbb57d41a79888e0": "Invite link",
   "9f06f839d33cb550": ["Más acciones para ", ["name"]],
+  "c8019acf909f8456": "ID",
+  "6c3cd7e54a013930": "Env file",
   "52017140b7147a51": ["Could not rename ", ["name"]],
   "d540ecb12eef8174": "Add a person",
   "9b218f06c57494ab": "Rename person",
@@ -19231,6 +19233,7 @@
     }
   ],
   "b9c3a5637be6f951": "Remove…",
+  "a139b5688ead91d5": "Put their GH_TOKEN and cloud keys in it, one NAME=value per line.",
   "64cad5dbe2ac0863": "Then share projects with them and send them an invite link. They see only the projects you share.",
   "e4fb6f05a843a642": "Email (optional)",
   "53603225929f7ff9": "Enter an email address, or leave it empty.",

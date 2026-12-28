@@ -24,6 +24,8 @@ export const PersonSummary = Schema.Struct({
   sharedProjectIds: Schema.optionalKey(Schema.Array(ProjectId)),
   /** A removed member keeps a row so the threads and messages they left still name them. */
   removedAt: Schema.optionalKey(Schema.DateTimeUtc),
+  /** Sent to the owner's sessions only: the server path of the member's env file. */
+  envFile: Schema.optionalKey(Schema.String),
 });
 export type PersonSummary = typeof PersonSummary.Type;
 

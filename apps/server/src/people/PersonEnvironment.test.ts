@@ -12,6 +12,7 @@ import {
   personInstanceEnvironment,
   personTerminalEnvironment,
   unboundDriverReason,
+  withEnvFiles,
   withPersonHomes,
 } from "./PersonEnvironment.ts";
 
@@ -109,6 +110,24 @@ it("runs no person's instance of a driver that would use the owner's sign-ins", 
   expect(unboundDriverReason(driver("cursor"), undefined)).toBeUndefined();
   expect(unboundDriverReason(driver("cursor"), joelene)).toContain("owner's sign-ins");
 });
+
+it.effect("tells the owner where each member's env file is", () =>
+  withState(({ stateDir, folders }) =>
+    Effect.sync(() => {
+      expect(
+        withEnvFiles(folders, {
+          revision: 3,
+          people: [{ personId: joelene, name: "Joelene" }],
+        }),
+      ).toEqual({
+        revision: 3,
+        people: [
+          { personId: joelene, name: "Joelene", envFile: `${stateDir}/people/${joelene}/env` },
+        ],
+      });
+    }),
+  ),
+);
 
 it.effect("keeps a strange person id inside the people folder", () =>
   withState(({ stateDir, folders }) =>

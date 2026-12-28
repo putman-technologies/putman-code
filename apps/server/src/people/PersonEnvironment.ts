@@ -2,6 +2,7 @@ import {
   isPersonBindableDriver,
   personBoundDriverMessage,
   PROVIDER_DISPLAY_NAMES,
+  type PeopleDirectory,
   type PersonId,
   type ProviderDriverKind,
   type ProviderInstanceConfig,
@@ -47,6 +48,18 @@ export const peopleFolders = (path: Path.Path, stateDir: string): PeopleFolders 
     config: (personId, relative) => path.join(personDir(personId), ...relative.split("/")),
   };
 };
+
+/** The owner's directory, with where each member's env file is read from. */
+export const withEnvFiles = (
+  folders: PeopleFolders,
+  directory: PeopleDirectory,
+): PeopleDirectory => ({
+  ...directory,
+  people: directory.people.map((person) => ({
+    ...person,
+    envFile: folders.envFile(person.personId),
+  })),
+});
 
 /** An instance a hand-edited settings file gives a person, of a driver that would use the owner's sign-ins. */
 export const unboundDriverReason = (driver: ProviderDriverKind, personId: PersonId | undefined) =>
