@@ -59,7 +59,7 @@ checked_installer() {
   [[ -s $feed ]] || fail "$feed is missing"
   [[ "$(feed_value "$feed" version)" == "$expected" ]] || fail "$feed is not for $expected"
   exe=$(feed_value "$feed" path)
-  [[ $exe == "Putman-Code-$expected-x64.exe" ]] || fail "$feed names an unexpected installer '$exe'"
+  [[ $exe == "Stoke-$expected-x64.exe" ]] || fail "$feed names an unexpected installer '$exe'"
   [[ -s $folder/$exe && -s $folder/$exe.blockmap ]] || fail "$exe or its block map is missing from $folder"
   [[ "$(openssl dgst -sha512 -binary "$folder/$exe" | base64 -w 0)" == "$(feed_value "$feed" sha512)" ]] ||
     fail "$exe does not match the SHA-512 in $feed"
@@ -131,7 +131,8 @@ has_asset() {
 }
 
 change gh release upload "$tag" --clobber "${uploads[@]}"
-jq -r --arg keep "$installer" '.assets[].name | select(test("^Putman-Code-.+-x64\\.exe(\\.blockmap)?$")) |
+# Installers before Stoke 2.0 were named Putman-Code-<version>-x64.exe.
+jq -r --arg keep "$installer" '.assets[].name | select(test("^(Stoke|Putman-Code)-.+-x64\\.exe(\\.blockmap)?$")) |
   select(. != $keep and . != $keep + ".blockmap")' <<<"$release" |
   while read -r stale; do
     echo "Removing the older Windows file $stale"

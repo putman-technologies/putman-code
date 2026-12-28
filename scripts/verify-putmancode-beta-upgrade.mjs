@@ -199,6 +199,17 @@ try {
     await NodeTimersPromises.setTimeout(1000);
   }
   NodeAssert.equal(installed, expectedVersion, "Native update must replace the installed app");
+  // A Mac update keeps the bundle's path, but its executable takes the new product name.
+  const relaunched = mac
+    ? NodePath.join(
+        NodePath.dirname(executable),
+        NodeChildProcess.execFileSync(
+          "/usr/libexec/PlistBuddy",
+          ["-c", "Print :CFBundleExecutable", NodePath.resolve(resources, "../Info.plist")],
+          { encoding: "utf8" },
+        ).trim(),
+      )
+    : executable;
   const processQuery = mac
     ? () =>
         NodeChildProcess.execFileSync("ps", ["-ax", "-o", "pid=,command="], { encoding: "utf8" })
@@ -208,7 +219,7 @@ try {
             return (
               match &&
               Number(match[1]) !== initial.pid &&
-              (match[2] === executable || match[2].startsWith(executable + " "))
+              (match[2] === relaunched || match[2].startsWith(relaunched + " "))
             );
           })
     : () =>
@@ -230,7 +241,7 @@ try {
         : []
             .concat(JSON.parse(found))
             .some(
-              (p) => p.Id !== initial.pid && p.Path?.toLowerCase() === executable.toLowerCase(),
+              (p) => p.Id !== initial.pid && p.Path?.toLowerCase() === relaunched.toLowerCase(),
             );
     } catch {
       /* Waiting for the replacement process. */

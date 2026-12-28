@@ -58,8 +58,11 @@ jobs:
             grep -Fx -B 1 "$version" | head -n 1)
           [[ -n "$previous" && "$previous" != "$version" ]]
           gh release view "v$previous" --repo "$repo" --json isDraft,isPrerelease | jq -e '.isPrerelease and (.isDraft | not)' >/dev/null
-          gh release download "v$previous" --repo "$repo" --dir mac/previous --pattern "PutmanCode-$previous-macOS-arm64.dmg"
-          gh release download "v$previous" --repo "$repo" --dir windows/previous --pattern "Putman-Code-$previous-x64.exe"
+          # Releases before Stoke 2.0 carry PutmanCode names.
+          gh release download "v$previous" --repo "$repo" --dir mac/previous \
+            --pattern "Stoke-$previous-macOS-arm64.dmg" --pattern "PutmanCode-$previous-macOS-arm64.dmg"
+          gh release download "v$previous" --repo "$repo" --dir windows/previous \
+            --pattern "Stoke-$previous-x64.exe" --pattern "Putman-Code-$previous-x64.exe"
           echo "previous=$previous" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -131,26 +134,32 @@ jobs:
           version=$(node -p 'require("./apps/desktop/package.json").version')
           mkdir -p "$RUNNER_TEMP/previous-app" "$RUNNER_TEMP/new-app"
           mount="$RUNNER_TEMP/previous-install-image"
-          hdiutil attach -nobrowse -readonly -mountpoint "$mount" "feed/previous/PutmanCode-$PREVIOUS_VERSION-macOS-arm64.dmg"
+          images=(feed/previous/*-"$PREVIOUS_VERSION"-macOS-arm64.dmg)
+          [[ ${#images[@]} -eq 1 && -f "${images[0]}" ]]
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount" "${images[0]}"
           trap 'hdiutil detach "$mount" -force >/dev/null' EXIT
-          ditto "$mount/PutmanCode.app" "$RUNNER_TEMP/previous-app/PutmanCode.app"
-          ditto -x -k "feed/Putman-Code-$version-arm64.zip" "$RUNNER_TEMP/new-app"
-          previous="$RUNNER_TEMP/previous-app/PutmanCode.app"
-          candidate="$RUNNER_TEMP/new-app/PutmanCode.app"
+          apps=("$mount"/*.app)
+          [[ ${#apps[@]} -eq 1 && -d "${apps[0]}" ]]
+          # Keep the previous bundle's name: Squirrel updates it in place, as on people's Macs.
+          previous="$RUNNER_TEMP/previous-app/$(basename "${apps[0]}")"
+          ditto "${apps[0]}" "$previous"
+          ditto -x -k "feed/Stoke-$version-arm64.zip" "$RUNNER_TEMP/new-app"
+          candidate="$RUNNER_TEMP/new-app/Stoke.app"
           requirement=$(codesign -dr- "$previous" 2>&1 | sed -n 's/^designated => //p')
           [[ "$requirement" == *"certificate leaf"* ]]
           codesign --verify --deep --strict -R="$requirement" "$candidate"
           if codesign --verify -R="$requirement" /usr/bin/true 2>/dev/null; then exit 1; fi
-          node verification/verify-putmancode-beta-upgrade.mjs "$previous/Contents/MacOS/PutmanCode" "$PWD/feed" "$version" "$PREVIOUS_VERSION"
-          image="$RUNNER_TEMP/PutmanCode-$version-macOS-arm64.dmg"
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$previous/Contents/Info.plist")
+          node verification/verify-putmancode-beta-upgrade.mjs "$previous/Contents/MacOS/$executable" "$PWD/feed" "$version" "$PREVIOUS_VERSION"
+          image="$RUNNER_TEMP/Stoke-$version-macOS-arm64.dmg"
           ln -s /Applications "$RUNNER_TEMP/new-app/Applications"
-          hdiutil create -quiet -volname "PutmanCode $version" -srcfolder "$RUNNER_TEMP/new-app" -format UDZO "$image"
+          hdiutil create -quiet -volname "Stoke $version" -srcfolder "$RUNNER_TEMP/new-app" -format UDZO "$image"
           hdiutil verify "$image"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: success() && runner.os == 'macOS'
         with:
           name: verified-beta-dmg
-          path: ${{ runner.temp }}/PutmanCode-*-macOS-arm64.dmg
+          path: ${{ runner.temp }}/Stoke-*-macOS-arm64.dmg
           if-no-files-found: error
           compression-level: 0
           retention-days: 7

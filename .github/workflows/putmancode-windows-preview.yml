@@ -112,7 +112,7 @@ jobs:
       - name: Install the downloaded EXE for the current user
         run: |
           $target = Join-Path $env:RUNNER_TEMP 'PutmanCodePreview'
-          $setup = Get-Item "installer/Putman-Code-$env:PREVIEW_VERSION-x64.exe"
+          $setup = Get-Item "installer/Stoke-$env:PREVIEW_VERSION-x64.exe"
           $process = Start-Process -FilePath $setup.FullName -ArgumentList '/S',"/D=$target" -Wait -PassThru
           if ($process.ExitCode -ne 0) { throw "Installer exit code $($process.ExitCode)" }
           if (!(Test-Path "$target/PutmanCode.exe")) { throw "Installed executable missing" }
@@ -137,7 +137,7 @@ jobs:
       - name: Upload verified Windows installer
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: PutmanCode-${{ env.PREVIEW_VERSION }}-Windows-x64
+          name: Stoke-${{ env.PREVIEW_VERSION }}-Windows-x64
           path: installer/*.exe
           compression-level: 0
           if-no-files-found: error
