@@ -186,10 +186,12 @@ is a row in `people`, and sees a project when `project_shares` names them for it
   checkouts and bound trackers, and folders, which must be the project's checkout, a folder in it
   or one of its git worktrees ([`projectFolder.ts`](../../apps/server/src/people/projectFolder.ts)).
   A draft's terminals belong to whoever opened them first
-  ([`DraftTerminals.ts`](../../apps/server/src/terminal/DraftTerminals.ts)), and terminal, output,
-  setup, search and browser streams end once their thread leaves the member's view. Unsharing a
-  project stops the member's running turns and closes their terminals in its threads, and their
-  draft terminals, which name no project; removing a person does that in all of their threads
+  ([`DraftTerminals.ts`](../../apps/server/src/terminal/DraftTerminals.ts)). That is kept in
+  memory, so after a restart a member who opens a draft first gets it without the scrollback saved
+  under it, which could be someone else's. Terminal, output, setup, search and browser streams
+  end once their thread leaves the member's view. Unsharing a project stops the member's running
+  turns and closes their terminals in its threads, and their draft terminals, which name no
+  project; removing a person does that in all of their threads
   ([`MemberRevocation.ts`](../../apps/server/src/people/MemberRevocation.ts)).
 - **A member reads every thread in a shared project but acts only in their own.** In a thread
   someone else started, the member's message would run on that person's sign-ins and tools.

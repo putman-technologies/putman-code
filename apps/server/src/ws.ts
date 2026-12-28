@@ -2385,7 +2385,13 @@ export const layerWsRpc = (
         threadManagement.getThreadShell(ThreadId.make(threadId)).pipe(
           Effect.orElseSucceed(() => null),
           Effect.flatMap((thread) =>
-            thread === null ? draftTerminals.claim(threadId, memberId) : Effect.void,
+            thread === null
+              ? DraftTerminals.claimDraft(
+                  threadId,
+                  memberId,
+                  terminalManager.close({ threadId, deleteHistory: true }),
+                )
+              : Effect.void,
           ),
         );
       /** A member sees the dev servers of threads they can read and of drafts they opened. */
