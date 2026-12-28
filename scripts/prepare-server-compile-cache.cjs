@@ -31,16 +31,31 @@ module.exports = async ({ appOutDir, electronPlatformName, arch, packager }) => 
     return;
   }
   const product = packager.appInfo.productFilename;
+  const macApp = path.join(appOutDir, `${product}.app`);
+  // The executable can keep an older name than the product (Stoke ships PutmanCode inside
+  // Stoke.app, and PutmanCode.exe), so take it from Info.plist or the Windows build options.
+  const macExecutable = () => {
+    try {
+      const plist = fs.readFileSync(path.join(macApp, "Contents", "Info.plist"), "utf8");
+      const match = /<key>CFBundleExecutable<\/key>\s*<string>([^<]+)<\/string>/.exec(plist);
+      if (match) return match[1];
+    } catch {
+      /* No Info.plist: electron-builder names the executable after the product. */
+    }
+    return product;
+  };
   const resources =
     electronPlatformName === "darwin"
-      ? path.join(appOutDir, `${product}.app`, "Contents", "Resources")
+      ? path.join(macApp, "Contents", "Resources")
       : path.join(appOutDir, "resources");
   const executable =
     electronPlatformName === "darwin"
-      ? path.join(appOutDir, `${product}.app`, "Contents", "MacOS", product)
+      ? path.join(macApp, "Contents", "MacOS", macExecutable())
       : path.join(
           appOutDir,
-          electronPlatformName === "win32" ? `${product}.exe` : packager.executableName,
+          electronPlatformName === "win32"
+            ? `${packager.platformSpecificBuildOptions?.executableName ?? product}.exe`
+            : packager.executableName,
         );
   const helper = path.join(
     resources,
