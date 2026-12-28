@@ -105,7 +105,7 @@ export const AUTH_SCOPE_OPTIONS: ReadonlyArray<{
   {
     scope: AuthRelayWriteScope,
     title: msg("Manage relay"),
-    description: msg("Update relay preferences or unlink PutmanCode Connect."),
+    description: msg("Update relay preferences or unlink Stoke Connect."),
   },
   {
     scope: AuthPersonalAssistantScope,
@@ -118,7 +118,7 @@ export const AUTH_SCOPE_OPTIONS: ReadonlyArray<{
     scope: AuthRelayConfigureScope,
     title: msg("Configure relay (admin)"),
     description: msg(
-      "Set up or replace PutmanCode Connect, including its trusted pairing credential issuer.",
+      "Set up or replace Stoke Connect, including its trusted pairing credential issuer.",
     ),
   },
 ];

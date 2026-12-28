@@ -1455,7 +1455,7 @@ export const RelayApi = HttpApi.make("RelayApi")
     RelayMobileTelemetryGroup,
     RelayAccountWebhooksGroup,
   )
-  .annotate(OpenApi.Title, "PutmanCode Relay API")
+  .annotate(OpenApi.Title, "Stoke Relay API")
   .annotate(OpenApi.Version, "1.0.0")
   .annotate(
     OpenApi.Description,

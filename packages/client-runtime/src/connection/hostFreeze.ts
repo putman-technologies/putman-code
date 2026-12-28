@@ -33,6 +33,6 @@ export function hostFreezeNotice(
               },
             )}).`,
           )
-        : resolve(msg`PutmanCode on ${{ host: hostLabel }} was too busy to answer.`),
+        : resolve(msg`Stoke on ${{ host: hostLabel }} was too busy to answer.`),
   };
 }

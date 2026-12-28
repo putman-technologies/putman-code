@@ -171,10 +171,10 @@ describe("connection presentation", () => {
     expect(upstreamRuntimeWarning(environment("SshConnectionTarget", "0.1.10"))).toEqual({
       title: "This server runs an older runtime without Lyd and Second Brain",
       reason:
-        "PutmanCode publishes its own server only for glibc Linux, so SSH hosts on macOS or musl Linux run the upstream open-source server 0.1.10.",
+        "Stoke publishes its own server only for glibc Linux, so SSH hosts on macOS or musl Linux run the upstream open-source server 0.1.10.",
     });
     expect(upstreamRuntimeWarning(environment("BearerConnectionTarget", "0.1.10"))?.reason).toBe(
-      "It runs the upstream open-source server 0.1.10 instead of a PutmanCode server.",
+      "It runs the upstream open-source server 0.1.10 instead of a Stoke server.",
     );
     expect(upstreamRuntimeWarning(environment("SshConnectionTarget", "1.0.0-beta.16"))).toBeNull();
     expect(upstreamRuntimeWarning(environment("SshConnectionTarget", null))).toBeNull();

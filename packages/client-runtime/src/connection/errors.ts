@@ -54,7 +54,7 @@ export function environmentMismatchError(input: {
   return new ConnectionBlockedError({
     reason: "configuration",
     ...translatableDetail(
-      msg`This address now runs a different PutmanCode install (${{ actual: input.actual }}, not ${{ expected: input.expected }}). Remove this connection and add it again.`,
+      msg`This address now runs a different Stoke install (${{ actual: input.actual }}, not ${{ expected: input.expected }}). Remove this connection and add it again.`,
     ),
   });
 }

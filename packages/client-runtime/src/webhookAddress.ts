@@ -21,7 +21,7 @@ export function webhookAddress(
     return {
       address: endpoint.path,
       copyable: false,
-      note: resolve(msg("Link this environment to PutmanCode Connect for a public URL.")),
+      note: resolve(msg("Link this environment to Stoke Connect for a public URL.")),
     };
   }
   const url = new URL(endpoint.path, httpBaseUrl);
@@ -30,13 +30,11 @@ export function webhookAddress(
     copyable: true,
     note: isLocalLoopbackHost(url.hostname)
       ? resolve(
-          msg(
-            "Only this computer can call this address. Link PutmanCode Connect for a public URL.",
-          ),
+          msg("Only this computer can call this address. Link Stoke Connect for a public URL."),
         )
       : resolve(
           msg(
-            "Works wherever this environment's address is reachable, for example over Tailscale or your own proxy. Link PutmanCode Connect for a public URL.",
+            "Works wherever this environment's address is reachable, for example over Tailscale or your own proxy. Link Stoke Connect for a public URL.",
           ),
         ),
   };

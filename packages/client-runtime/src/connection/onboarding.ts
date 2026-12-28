@@ -282,7 +282,7 @@ const pairDirectlyConnection = Effect.fn("clientRuntime.connection.onboarding.pa
       learned?._tag !== "BearerConnectionProfile"
     ) {
       return yield* directPairingError(
-        msg("Only an address PutmanCode Connect found can be paired directly."),
+        msg("Only an address Stoke Connect found can be paired directly."),
       );
     }
     const mintCode = Effect.gen(function* () {
@@ -299,13 +299,11 @@ const pairDirectlyConnection = Effect.fn("clientRuntime.connection.onboarding.pa
       );
       if (!signsInThroughConnect(active)) {
         return yield* directPairingError(
-          msg("Connect to this environment through PutmanCode Connect before pairing directly."),
+          msg("Connect to this environment through Stoke Connect before pairing directly."),
         );
       }
       if (!supportsDirectPairing(prepared.descriptor)) {
-        return yield* directPairingError(
-          msg("Update PutmanCode on this environment to pair directly."),
-        );
+        return yield* directPairingError(msg("Update Stoke on this environment to pair directly."));
       }
       return yield* executeConnectedEnvironmentHttpRequest({
         group: "auth",
@@ -365,7 +363,7 @@ const pairDirectlyConnection = Effect.fn("clientRuntime.connection.onboarding.pa
     });
     const directPairing = { generation, routeId: input.routeId };
     if (!(yield* registry.register(registration, { directPairing }))) {
-      return yield* directPairingError(msg("You signed out of PutmanCode Connect while pairing."));
+      return yield* directPairingError(msg("You signed out of Stoke Connect while pairing."));
     }
   },
 );

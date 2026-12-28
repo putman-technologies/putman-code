@@ -1017,7 +1017,7 @@ const devRunnerCli = Command.make("dev-runner", {
   ),
   t3Home: Flag.String("home-dir").pipe(
     Flag.withDescription(
-      "Explicit PutmanCode data directory; runtime state is stored under userdata (equivalent to PUTMANCODE_HOME). Inside a git worktree this defaults to that worktree's own .putman-code so dev state stays off the shared home.",
+      "Explicit Stoke data directory; runtime state is stored under userdata (equivalent to PUTMANCODE_HOME). Inside a git worktree this defaults to that worktree's own .putman-code so dev state stays off the shared home.",
     ),
     Flag.optional,
     Flag.map(Option.getOrUndefined),

@@ -25,6 +25,9 @@ describe("resolveT3McpToolPresentation", () => {
         "PutmanCode ",
         "PutmanCode · ",
         "mcp__PutmanCode__",
+        "Stoke ",
+        "Stoke · ",
+        "mcp__Stoke__",
         "t3-code · ",
       ]) {
         expect(resolveT3McpToolPresentation(`${prefix}${tool} completed`), tool).toEqual(

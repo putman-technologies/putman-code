@@ -302,7 +302,7 @@ export function createPutmanPlusClient(options: ClientOptions) {
   };
 
   async function accessToken() {
-    if (!session) throw new PutmanPlusApiError(401, "Sign in to PutmanPlus.");
+    if (!session) throw new PutmanPlusApiError(401, "Sign in to Stoke+.");
     if (tokens && Date.now() < tokens.expiresAt) return tokens.accessToken;
     tokens = await auth.refresh(session.refreshToken);
     return tokens.accessToken;
@@ -318,7 +318,7 @@ export function createPutmanPlusClient(options: ClientOptions) {
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       });
     } catch {
-      throw new PutmanPlusApiError(0, "Could not reach PutmanPlus.");
+      throw new PutmanPlusApiError(0, "Could not reach Stoke+.");
     }
     const data = (await response.json().catch(() => ({}))) as { error?: string };
     if (!response.ok) {
@@ -709,14 +709,14 @@ export function createPutmanPlusClient(options: ClientOptions) {
       enabled: async () => auth.twoStepEnabled(await accessToken()),
       /** The secret and otpauth:// link to show as a QR code. Nothing changes until `finish`. */
       async begin() {
-        if (!session) throw new PutmanPlusApiError(401, "Sign in to PutmanPlus.");
+        if (!session) throw new PutmanPlusApiError(401, "Sign in to Stoke+.");
         const secret = await auth.associateTotp(await accessToken());
         return { secret, uri: totpSetupUri(session.email, secret) };
       },
       finish: async (code: string) => auth.enableTotp(await accessToken(), code),
       /** Turning it off takes the password again, checked by Cognito, not just this session. */
       async turnOff(password: string) {
-        if (!session) throw new PutmanPlusApiError(401, "Sign in to PutmanPlus.");
+        if (!session) throw new PutmanPlusApiError(401, "Sign in to Stoke+.");
         const step = await auth.signIn(session.email, password);
         // An account without 2-step gets a whole new session from the check; end it right away.
         if (step.kind === "signedIn")
@@ -770,7 +770,7 @@ export function createPutmanPlusClient(options: ClientOptions) {
     },
     async newRecoveryKey() {
       const { envelope, revision } = await readKeys();
-      if (!envelope || !accountKey) throw new PutmanPlusApiError(409, "Unlock PutmanPlus first.");
+      if (!envelope || !accountKey) throw new PutmanPlusApiError(409, "Unlock Stoke+ first.");
       const replaced = replaceRecoveryKey(envelope, accountKey);
       await writeKeys(replaced.envelope, revision);
       return replaced.recoveryKey;

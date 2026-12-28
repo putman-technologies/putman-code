@@ -601,9 +601,9 @@ describe("CursorAdapterV2", () => {
         notices = harness.turnItems(turn).filter((item) => item.type === "system_notice").length;
         const sent = sentMessages.at(-1)!;
         return [
-          sent.includes("## PutmanCode orchestration"),
-          sent.includes("## PutmanCode devices"),
-          sent.includes("## PutmanCode browser"),
+          sent.includes("## Stoke orchestration"),
+          sent.includes("## Stoke devices"),
+          sent.includes("## Stoke browser"),
           sent.includes("<runtime_info>"),
         ] as const;
       });
