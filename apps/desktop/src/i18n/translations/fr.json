@@ -1,6 +1,6 @@
 {
-  "eb28e5eb58539c43": "Échec du démarrage de PutmanCode",
-  "edca06b78d404619": "Ce dossier PutmanCode home est indisponible",
+  "f9082595600e2fca": "Échec du démarrage de Stoke",
+  "88c31f329ff9b5a7": "Ce dossier Stoke home est indisponible",
   "a296e790f9a214aa": ["Passer à ", ["requestedApp"], " ?"],
   "0ce4afa127b42905": [
     "Le changement fermera ",
@@ -18,7 +18,7 @@
     ["requestedApp"],
     " vous-même pour continuer."
   ],
-  "51a330b840dd08c3": "Saisissez l’URL racine d’un serveur de développement PutmanCode actif sur cet appareil, votre réseau local ou votre tailnet.",
+  "c4123cb55df169d9": "Saisissez l’URL racine d’un serveur de développement Stoke actif sur cet appareil, votre réseau local ou votre tailnet.",
   "be9c862bf6362cf6": "Saisissez le chemin complet du dossier de compilation contenant index.html.",
   "2fcf62b16083c240": "Impossible d’enregistrer le choix de l’interface",
   "e65bbe9fcd576a10": "OK",
@@ -29,69 +29,69 @@
     " est disponible. Elle peut contenir un correctif."
   ],
   "72dea87608e4858d": ["Mettre à jour vers ", ["version"]],
-  "078a360c645703d8": [
+  "b6970adc2ce626da": [
     "Téléchargement de ",
     ["version"],
-    ". PutmanCode redémarrera une fois le téléchargement terminé."
+    ". Stoke redémarrera une fois le téléchargement terminé."
   ],
-  "1d7df35436fdd84c": [
+  "58f633271e9f4313": [
     "Téléchargement de ",
     ["version"],
     " (",
     ["percent"],
-    " %). PutmanCode redémarrera une fois le téléchargement terminé."
+    " %). Stoke redémarrera une fois le téléchargement terminé."
   ],
   "542df728e6d87def": "Consultez la page des versions pour trouver une mise à jour.",
   "c53bda742e62e95f": "Ouvrir les versions",
-  "2f730e6e38ade30b": "La politique gérée de votre organisation a empêché PutmanCode de démarrer. Envoyez les détails ci-dessous à votre administrateur informatique.",
+  "6d4fcea9bf051374": "La politique gérée de votre organisation a empêché Stoke de démarrer. Envoyez les détails ci-dessous à votre administrateur informatique.",
   "4b99117c06a10209": ["Version ", ["version"], ". Journaux : ", ["logDir"]],
-  "4d7a74ff2791e9bc": [
+  "e2780de2ae8e2dce": [
     "Version ",
     ["version"],
-    ". PutmanCode réessaie en arrière-plan. Journaux : ",
+    ". Stoke réessaie en arrière-plan. Journaux : ",
     ["logDir"]
   ],
-  "b65d8fd1d751b1fa": "PutmanCode n’a pas pu démarrer",
+  "4a2ee4247fc5ea66": "Stoke n’a pas pu démarrer",
   "2a1bb6d6e945a5e9": "Copier les détails",
   "36376190a4b2e0fa": "Quitter",
   "8ac85f6f6b935f15": "Le serveur n’a écrit aucune sortie.",
-  "e93665753e255a29": "Cette version de PutmanCode ne prend pas en charge l’historique des migrations de la base de données. Utilisez la version qui a écrit en dernier dans la base ou installez une mise à jour compatible.",
+  "34c99d2f77b5e93b": "Cette version de Stoke ne prend pas en charge l’historique des migrations de la base de données. Utilisez la version qui a écrit en dernier dans la base ou installez une mise à jour compatible.",
   "4f12f349194f1c68": "Le backend WSL est toujours indisponible",
-  "eb28493c503f43d1": "PutmanCode utilisera le backend Windows pour ce lancement et réessaiera WSL au prochain démarrage de l’app.",
+  "fefbd6f880eeeda0": "Stoke utilisera le backend Windows pour ce lancement et réessaiera WSL au prochain démarrage de l’app.",
   "1d2cdba7f33a334f": "Le backend WSL n’a pas pu démarrer",
-  "33c2f9ea942a2c67": "Retour au backend Windows pour que PutmanCode puisse s’ouvrir. Réactivez le backend WSL depuis Paramètres > Partage et accès une fois la distribution WSL réparée.",
-  "24f178eaaf006bd9": "Un autre serveur PutmanCode, comme le service en arrière-plan, utilise ce répertoire de données, ou un ancien service en arrière-plan est configuré pour lui. Arrêtez ce serveur ou essayez `t3 update`. Si l’ancien lanceur ne peut pas se mettre à jour, exécutez `t3 service uninstall` puis, si vous le souhaitez, réinstallez avec `t3 service install` depuis une CLI à jour. Utilisez `npx t3@latest` si `t3` est absent ou obsolète, et passez `--base-dir` avec le dossier PutmanCode home du service à chaque commande. Rouvrez ensuite PutmanCode. Vous pouvez aussi définir un PUTMANCODE_HOME distinct et vous appairer avec le serveur en cours d’exécution.",
-  "66f4867948c7914e": [
-    "Le service en arrière-plan PutmanCode utilise ce dossier PutmanCode home (PID ",
+  "10c85862e2e5e255": "Retour au backend Windows pour que Stoke puisse s’ouvrir. Réactivez le backend WSL depuis Paramètres > Partage et accès une fois la distribution WSL réparée.",
+  "c6911e71d988abbe": "Un autre serveur Stoke, comme le service en arrière-plan, utilise ce répertoire de données, ou un ancien service en arrière-plan est configuré pour lui. Arrêtez ce serveur ou essayez `t3 update`. Si l’ancien lanceur ne peut pas se mettre à jour, exécutez `t3 service uninstall` puis, si vous le souhaitez, réinstallez avec `t3 service install` depuis une CLI à jour. Utilisez `npx t3@latest` si `t3` est absent ou obsolète, et passez `--base-dir` avec le dossier Stoke home du service à chaque commande. Rouvrez ensuite Stoke. Vous pouvez aussi définir un PUTMANCODE_HOME distinct et vous appairer avec le serveur en cours d’exécution.",
+  "c827fa7a6496082a": [
+    "Le service en arrière-plan Stoke utilise ce dossier Stoke home (PID ",
     ["pid"],
     ", port ",
     ["port"],
     ", version ",
     ["version"],
-    "). Arrêtez-le avec `t3 service uninstall`, en passant `--base-dir` avec ce dossier PutmanCode home, puis rouvrez PutmanCode. Vous pouvez aussi définir un PUTMANCODE_HOME distinct et vous appairer avec le serveur en cours d’exécution."
+    "). Arrêtez-le avec `t3 service uninstall`, en passant `--base-dir` avec ce dossier Stoke home, puis rouvrez Stoke. Vous pouvez aussi définir un PUTMANCODE_HOME distinct et vous appairer avec le serveur en cours d’exécution."
   ],
-  "a4281be7fb5aed7b": [
-    "Le service en arrière-plan PutmanCode utilise ce dossier PutmanCode home (PID ",
+  "f41da6c5d7c2f6e6": [
+    "Le service en arrière-plan Stoke utilise ce dossier Stoke home (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). Arrêtez-le avec `t3 service uninstall`, en passant `--base-dir` avec ce dossier PutmanCode home, puis rouvrez PutmanCode. Vous pouvez aussi définir un PUTMANCODE_HOME distinct et vous appairer avec le serveur en cours d’exécution."
+    "). Arrêtez-le avec `t3 service uninstall`, en passant `--base-dir` avec ce dossier Stoke home, puis rouvrez Stoke. Vous pouvez aussi définir un PUTMANCODE_HOME distinct et vous appairer avec le serveur en cours d’exécution."
   ],
-  "f01f79e2e9d24f7c": [
-    "Un autre serveur PutmanCode (par exemple `t3 serve`, ou un serveur lancé via SSH) utilise ce dossier PutmanCode home (PID ",
+  "b549c1ac7b77af05": [
+    "Un autre serveur Stoke (par exemple `t3 serve`, ou un serveur lancé via SSH) utilise ce dossier Stoke home (PID ",
     ["pid"],
     ", port ",
     ["port"],
     ", version ",
     ["version"],
-    "). Si une application PutmanCode sur une autre machine l’a lancé via SSH, cette application le relance : supprimez ou déconnectez l’environnement SSH là-bas, ou quittez cette application. Arrêtez ensuite le serveur et rouvrez PutmanCode. Vous pouvez aussi définir un PUTMANCODE_HOME distinct et vous appairer avec le serveur en cours d’exécution."
+    "). Si une application Stoke sur une autre machine l’a lancé via SSH, cette application le relance : supprimez ou déconnectez l’environnement SSH là-bas, ou quittez cette application. Arrêtez ensuite le serveur et rouvrez Stoke. Vous pouvez aussi définir un PUTMANCODE_HOME distinct et vous appairer avec le serveur en cours d’exécution."
   ],
-  "f28720f969cac135": [
-    "Un autre serveur PutmanCode (par exemple `t3 serve`, ou un serveur lancé via SSH) utilise ce dossier PutmanCode home (PID ",
+  "7cc555dc3d0248cd": [
+    "Un autre serveur Stoke (par exemple `t3 serve`, ou un serveur lancé via SSH) utilise ce dossier Stoke home (PID ",
     ["pid"],
     ", port ",
     ["port"],
-    "). Si une application PutmanCode sur une autre machine l’a lancé via SSH, cette application le relance : supprimez ou déconnectez l’environnement SSH là-bas, ou quittez cette application. Arrêtez ensuite le serveur et rouvrez PutmanCode. Vous pouvez aussi définir un PUTMANCODE_HOME distinct et vous appairer avec le serveur en cours d’exécution."
+    "). Si une application Stoke sur une autre machine l’a lancé via SSH, cette application le relance : supprimez ou déconnectez l’environnement SSH là-bas, ou quittez cette application. Arrêtez ensuite le serveur et rouvrez Stoke. Vous pouvez aussi définir un PUTMANCODE_HOME distinct et vous appairer avec le serveur en cours d’exécution."
   ],
   "9a65fa87f47839b8": [["agent"], " utilise l’écran"],
   "234adbcce9b14ab9": [["agent"], " utilise ", ["app"]],
@@ -109,17 +109,17 @@
   "bec9cd92b8557fb9": "Configurer l’accessibilité",
   "b4083a48aa3b4572": "Configurer l’accès complet au disque",
   "399c67c8d01fcfa7": "Fermer l’assistant d’autorisations",
-  "3c1673d798dcb77e": "↑ Faites glisser PutmanCode dans la liste ci-dessus",
-  "9b5aa484dea931b8": "Faites glisser PutmanCode vers Réglages Système, ou cliquez pour l’afficher dans le Finder",
+  "8daf54249670d19c": "↑ Faites glisser Stoke dans la liste ci-dessus",
+  "355bc83acce41c98": "Faites glisser Stoke vers Réglages Système, ou cliquez pour l’afficher dans le Finder",
   "8930286b4c6e67d8": "Aucune autorité de confiance n’a émis ce certificat.",
   "fafa28a9a0c86ad8": "Ce certificat ne correspond pas à cette adresse.",
   "534feb3050ddeb82": "Ce certificat a expiré ou n’est pas encore valide.",
   "b5c3a0e2519a5be0": [["origin"], " veut utiliser votre caméra et votre micro"],
   "b1ae3d5ae4066f18": [["origin"], " veut utiliser votre micro"],
   "fae6dfa023d0a4a4": [["origin"], " veut utiliser votre caméra"],
-  "202be3cc6892b3c2": "macOS a empêché PutmanCode d’utiliser votre caméra et votre micro",
-  "a3bad386f689396e": "macOS a empêché PutmanCode d’utiliser votre micro",
-  "34a4436935a1fd4c": "macOS a empêché PutmanCode d’utiliser votre caméra",
+  "c0b8d9c5c3721ba8": "macOS a empêché Stoke d’utiliser votre caméra et votre micro",
+  "4a4605375c9c74fd": "macOS a empêché Stoke d’utiliser votre micro",
+  "292156bd111b124c": "macOS a empêché Stoke d’utiliser votre caméra",
   "c345d00924a92be1": "Ouvrir",
   "7fbe6d61df6b59b8": ["Ouvrir ce lien ", ["protocol"], " ?"],
   "e2bde7802b0fb8b2": ["Une page du navigateur veut ouvrir une autre application :\n\n", ["url"]],
@@ -131,7 +131,7 @@
   "b6885e2f5a4dda1a": ["Empreinte : ", ["fingerprint"]],
   "adb80c5e0028772a": "Faites-lui confiance uniquement si vous savez que ce certificat appartient au site. Effacer les cookies de ce profil de navigateur l’oublie.",
   "08b5d738539b7463": ["Impossible de faire confiance au certificat de ", ["host"]],
-  "526612b757a8c193": "PutmanCode n’a pas pu enregistrer cette approbation, la page reste donc bloquée. Vérifiez que le disque n’est pas plein et que son dossier de données est accessible en écriture, puis réessayez.",
+  "2037ce2d611e9581": "Stoke n’a pas pu enregistrer cette approbation, la page reste donc bloquée. Vérifiez que le disque n’est pas plein et que son dossier de données est accessible en écriture, puis réessayez.",
   "68efd8afc5acda41": "Autoriser",
   "b99b41c2bbd45a69": "Bloquer",
   "50f30c68d9047924": [["origin"], " souhaite connaître votre position"],
@@ -139,7 +139,7 @@
     ["origin"],
     " veut voir le texte et les images copiés dans le presse-papiers"
   ],
-  "8a9a53e10c85d59b": "Autorisez PutmanCode dans Réglages Système › Confidentialité et sécurité, puis redémarrez PutmanCode.",
+  "02725a904e19ca8c": "Autorisez Stoke dans Réglages Système › Confidentialité et sécurité, puis redémarrez Stoke.",
   "3dc72d36f773ee32": "Quitter",
   "21da1557b49dac2b": "Rester",
   "91e43e48467582a4": "Quitter cette page ?",
@@ -151,20 +151,20 @@
   "936b24e87270b744": "Nightly",
   "e0b83984bb26f730": "Stable",
   "401d077e95c45668": "Vous êtes à jour !",
-  "9ea5432c1461b09c": ["PutmanCode ", ["version"], " est actuellement la version la plus récente."],
+  "c068f9719f5c43d7": ["Stoke ", ["version"], " est actuellement la version la plus récente."],
   "bc180ba81f137d59": "Mise à jour disponible",
-  "59d8d6d23cc2b53e": "Une nouvelle version de PutmanCode est disponible.",
-  "8e1252907af47159": ["PutmanCode ", ["version"], " est disponible."],
-  "6240caad5d16ea56": ["Vous utilisez PutmanCode ", ["version"], "."],
+  "41a6ef9f38160589": "Une nouvelle version de Stoke est disponible.",
+  "d69777b4070fb255": ["Stoke ", ["version"], " est disponible."],
+  "88d579d37ff3c32e": ["Vous utilisez Stoke ", ["version"], "."],
   "716c7a6c7bba40ad": "Télécharger",
   "e821adbeb7085e2f": "Plus tard",
   "6b1b0f96f8c91702": "Téléchargement de la mise à jour",
-  "9ef82b05ec7e8044": "Une nouvelle version de PutmanCode est déjà en cours de téléchargement.",
-  "be94a6e4581241ca": ["PutmanCode ", ["version"], " est déjà en cours de téléchargement."],
+  "771baef751495d7e": "Une nouvelle version de Stoke est déjà en cours de téléchargement.",
+  "5cce09260c4d9ca3": ["Stoke ", ["version"], " est déjà en cours de téléchargement."],
   "e53efea34895f488": "Mise à jour prête",
-  "53234a4c63ad46db": "Une nouvelle version de PutmanCode est prête à être installée.",
-  "ea7f5de9f9af6bcd": ["PutmanCode ", ["version"], " est prêt à être installé."],
-  "b97226a1f2a0b186": "PutmanCode va redémarrer pour l’installer. Les tâches en cours seront interrompues.",
+  "e51d5ac3f6242fc0": "Une nouvelle version de Stoke est prête à être installée.",
+  "63e55b96344c44f5": ["Stoke ", ["version"], " est prêt à être installé."],
+  "1db11bc82fd4b0a3": "Stoke va redémarrer pour l’installer. Les tâches en cours seront interrompues.",
   "2a756fa33474e953": "Redémarrer",
   "ff98238d55935e08": "Échec de la recherche de mises à jour",
   "fd5639b545281ae6": "Impossible de rechercher des mises à jour.",
@@ -223,7 +223,7 @@
   "212f81a832f97856": "Tout ramener au premier plan",
   "b6cdad5a66a21f36": "Aide",
   "cfbdf75fdb0c8102": "Interface personnalisée",
-  "ce1b3cef7bb0c923": "PutmanCode chargera cette interface au démarrage. Revenez à l’originale via Affichage.",
+  "d7c820433337634a": "Stoke chargera cette interface au démarrage. Revenez à l’originale via Affichage.",
   "8186594f19285dea": "URL du serveur de développement ou dossier de compilation",
   "d0e24bc088b596e9": "Parcourir…",
   "823f1de841139edb": "N’utilisez que du code de confiance.",

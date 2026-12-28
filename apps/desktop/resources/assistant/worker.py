@@ -1,4 +1,4 @@
-"""PutmanCode's single-user Linux assistant. Requests arrive over the user's SSH session."""
+"""Stoke's single-user Linux assistant. Requests arrive over the user's SSH session."""
 import argparse
 import fcntl
 import json
@@ -70,7 +70,7 @@ def install():
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     # Run the service with the interpreter that installed it; python3 is not always /usr/bin/python3.
     unit = f"""[Unit]
-Description=PutmanCode personal assistant
+Description=Stoke personal assistant
 [Service]
 Type=exec
 ExecStart={sys.executable} %h/.local/share/putmancode-assistant/worker.py serve
@@ -99,7 +99,7 @@ def phone_keys(db):
 
 def push(keys, message):
     body = urllib.parse.urlencode({"user": keys["user_key"], "token": keys["token"],
-                                  "title": "PutmanCode Assistant", "message": message}).encode()
+                                  "title": "Stoke Assistant", "message": message}).encode()
     with urllib.request.urlopen("https://api.pushover.net/1/messages.json", body, timeout=12) as reply:
         if json.load(reply).get("status") != 1:
             raise ValueError("Pushover declined the notification. Check both keys.")
