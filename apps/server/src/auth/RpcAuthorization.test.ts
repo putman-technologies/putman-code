@@ -1149,6 +1149,45 @@ describe("member access", () => {
       }),
   );
 
+  it("keeps the owner's devices, forge sign-in and unnamed folders from members", () => {
+    const access = RpcAuthorization.RPC_PERSON_ACCESS;
+    for (const method of [
+      WS_METHODS.deviceList,
+      WS_METHODS.deviceAction,
+      WS_METHODS.deviceShutdown,
+      WS_METHODS.subscribeDeviceState,
+      WS_METHODS.previewStopLocalServer,
+      WS_METHODS.sourceControlLookupRepository,
+      WS_METHODS.sourceControlStar,
+      WS_METHODS.sourceControlStarred,
+      WS_METHODS.sourceControlAppAccess,
+      WS_METHODS.vcsPull,
+      WS_METHODS.gitResolvePullRequest,
+      WS_METHODS.pullRequestsGenerateReviewGuide,
+    ]) {
+      expect(access[method], method).toBe("owner");
+    }
+    // A git call that names neither project nor thread reaches whatever folder it names.
+    expect(
+      access[WS_METHODS.gitRunStackedAction]({ actionId: "a", cwd: "/repo", action: "commit" }),
+    ).toBe("owner");
+    expect(
+      access[WS_METHODS.gitRunStackedAction]({
+        actionId: "a",
+        cwd: "/repo",
+        action: "commit",
+        threadId: ownThread,
+      }),
+    ).toEqual({ operates: [ownThread], projects: [undefined] });
+    expect(
+      access[WS_METHODS.gitPreparePullRequestThread]({
+        cwd: "/repo",
+        reference: "7",
+        mode: "local",
+      }),
+    ).toBe("owner");
+  });
+
   it("lets a member fork any thread they can read, into a thread of their own", () => {
     const fork = RpcAuthorization.RPC_PERSON_ACCESS[ORCHESTRATION_V2_WS_METHODS.dispatchCommand]({
       type: "thread.fork",
