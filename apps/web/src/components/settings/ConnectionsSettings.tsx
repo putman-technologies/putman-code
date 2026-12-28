@@ -25,6 +25,7 @@ import {
   EnvironmentId,
   resolveEnvironmentMachineKind,
 } from "@t3tools/contracts";
+import { offersPeople } from "@t3tools/client-runtime/state/people";
 import { orderPinnedEnvironmentsFirst } from "@t3tools/client-runtime/state/presentation";
 import {
   isAtomCommandInterrupted,
@@ -55,6 +56,7 @@ import { RenameEnvironmentDialog } from "./RenameEnvironmentDialog";
 import { FoldedSettingsSection } from "./FoldedSettingsSection";
 import { EnvironmentsMap } from "./EnvironmentsMap";
 import { LinkedEnvironmentsSettings } from "./LinkedEnvironmentsSettings";
+import { PeopleSettings } from "./PeopleSettings";
 import { textDirection } from "~/textDirection";
 import { type AddEnvironmentPrefill, addEnvironmentPrefillAtom } from "~/state/linkedThreadView";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
@@ -811,6 +813,14 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
   const visibleDesktopPairingLinks = desktopPairingLinks.filter(
     (pairingLink) => pairingLink.connectDeviceRequest === undefined,
   );
+  // Members' invites and devices are listed under each person in People.
+  const showsPeople = showsAccess && canReadAccess && offersPeople(accessEnvironment?.serverConfig);
+  const ownerPairingLinks = showsPeople
+    ? visibleDesktopPairingLinks.filter((pairingLink) => pairingLink.personId === undefined)
+    : visibleDesktopPairingLinks;
+  const ownerClientSessions = showsPeople
+    ? desktopClientSessions.filter((clientSession) => clientSession.personId === undefined)
+    : desktopClientSessions;
   const connectDeviceRequests = desktopPairingLinks.filter(
     (pairingLink) => pairingLink.connectDeviceRequest !== undefined,
   );
@@ -1186,12 +1196,12 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
       managed={tailscaleHttpsEndpoint?.status === "available" ? undefined : remoteClientsDenial}
     />
   );
-  const newestPairingLink = visibleDesktopPairingLinks.find(
+  const newestPairingLink = ownerPairingLinks.find(
     (pairingLink) => pairingLink.id === newestPairingLinkId,
   );
   const renderPairingClientsList = (
-    pairingLinks: typeof visibleDesktopPairingLinks,
-    clientSessions: typeof desktopClientSessions,
+    pairingLinks: ReadonlyArray<(typeof visibleDesktopPairingLinks)[number]>,
+    clientSessions: ReadonlyArray<ServerClientSessionRecord>,
   ) => (
     <PairingClientsList
       servedByEnvironment={isPrimaryAccess}
@@ -1224,7 +1234,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
           <p className="text-xs text-destructive">{desktopAccessManagementError}</p>
         </div>
       ) : null}
-      {renderPairingClientsList(visibleDesktopPairingLinks, desktopClientSessions)}
+      {renderPairingClientsList(ownerPairingLinks, ownerClientSessions)}
     </>
   );
   const renderNetworkAccessRow = () => (
@@ -1509,11 +1519,7 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                   ? renderPairingClientsList([newestPairingLink], [])
                   : undefined
               }
-              summary={summarizeAuthorizedClients(
-                desktopClientSessions,
-                visibleDesktopPairingLinks,
-                m,
-              )}
+              summary={summarizeAuthorizedClients(ownerClientSessions, ownerPairingLinks, m)}
               control={
                 canWriteAccess ? (
                   <AuthorizedClientsHeaderAction
@@ -1550,6 +1556,16 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
                 )}
               </ScrollArea>
             </FoldedSettingsSection>
+          ) : null}
+          {showsPeople ? (
+            <PeopleSettings
+              environmentId={accessEnvironmentId}
+              canWrite={canWriteAccess}
+              pairingLinks={visibleDesktopPairingLinks}
+              clientSessions={desktopClientSessions}
+              renderAccess={renderPairingClientsList}
+              onInviteCreated={handlePairingLinkCreated}
+            />
           ) : null}
           {canReadAccess &&
           connectDevices !== null &&
