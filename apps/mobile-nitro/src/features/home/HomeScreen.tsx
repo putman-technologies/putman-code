@@ -53,6 +53,7 @@ import {
   toProjectFolderGroups,
   type HomeProjectScope,
 } from "@t3tools/client-runtime/state/home-project-scopes";
+import { canActInThread } from "@t3tools/client-runtime/state/people";
 import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
 import { createThreadRowProviderInstanceResolver } from "@t3tools/client-runtime/state/thread-provider-instance";
 import {
@@ -1025,6 +1026,8 @@ function ChatsContent() {
           const scope = operateScopes.get(environmentId);
           return scope === undefined ? true : !scope.denied;
         },
+        ownsReadState: (thread) =>
+          canActInThread(thread, peopleByEnvironment.get(thread.environmentId) ?? null),
       }),
     [
       selectedThreads,
@@ -1034,6 +1037,7 @@ function ChatsContent() {
       listEnvironments.pinningEnvironmentIds,
       listEnvironments.titleRegenerationEnvironmentIds,
       operateScopes,
+      peopleByEnvironment,
     ],
   );
   const latestBulkStateRef = useRef({ selectionMode, deletingSelection, bulkPlan });

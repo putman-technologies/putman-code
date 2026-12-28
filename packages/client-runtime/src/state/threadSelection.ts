@@ -152,6 +152,8 @@ export function resolveBulkThreadActions(input: {
   readonly titleRegenerationEnvironmentIds: ReadonlySet<EnvironmentId>;
   readonly canOperateEnvironment: (environmentId: EnvironmentId) => boolean;
   readonly isTriageAllowed: (environmentId: EnvironmentId) => boolean;
+  /** False for a thread whose read state belongs to someone else, like a member viewing another person's thread. */
+  readonly ownsReadState?: (thread: EnvironmentThreadShell) => boolean;
   readonly queuedThreadKeys?: ReadonlySet<string>;
 }): BulkThreadActionsPlan {
   const settle: EnvironmentThreadShell[] = [];
@@ -196,6 +198,7 @@ export function resolveBulkThreadActions(input: {
     }
     if (
       canOperate &&
+      input.ownsReadState?.(thread) !== false &&
       thread.latestRun?.completedAt != null &&
       threadRuntimeCanArchive(thread.runtime)
     ) {

@@ -46,6 +46,7 @@ import { openThreadWorkspaceDialog, readCanMoveThreadWorkspace } from "../state/
 import { openThreadHandoffDialog, readCanMoveThreads } from "../state/threadHandoff";
 import { threadEnvironment } from "../state/threads";
 import { threadTriagePermitted, useOrchestrationCommand } from "../state/use-orchestration-command";
+import { readCanActInThread } from "../state/people";
 import { readEnvironmentScope } from "../state/session";
 import {
   readEnvironmentServerConfigLoaded,
@@ -176,7 +177,9 @@ export function useThreadActionMenu(input: {
       canSnoozeNow: canSnooze(thread, { now: now.toISOString() }),
       isRegeneratingTitle,
       isRunning: !threadRuntimeCanArchive(thread.runtime),
-      hasCompletedRun: canMarkLatestRunUnread(thread.latestRun),
+      canMarkUnread:
+        canMarkLatestRunUnread(thread.latestRun) &&
+        readCanActInThread(threadRef.environmentId, thread),
       supports,
       snoozePresets,
       canShareWithGuest,

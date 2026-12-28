@@ -169,7 +169,7 @@ import {
   readEnvironmentSupportsThreadFactory,
 } from "../state/entities";
 import { environmentPresentations } from "../state/presentation";
-import { peopleByEnvironmentAtom } from "../state/people";
+import { peopleByEnvironmentAtom, readCanActInThread } from "../state/people";
 import { primaryServerKeybindingsAtom } from "../state/server";
 import { environmentProjects } from "../state/projects";
 import { threadEnvironment } from "../state/threads";
@@ -3116,7 +3116,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       // Same rule as the single-thread menu: only a settled, completed run can be marked unread.
       const markUnreadThreads = selectedThreads.filter(
         (thread) =>
-          canMarkLatestRunUnread(thread.latestRun) && threadRuntimeCanArchive(thread.runtime),
+          canMarkLatestRunUnread(thread.latestRun) &&
+          threadRuntimeCanArchive(thread.runtime) &&
+          readCanActInThread(thread.environmentId, thread),
       );
       // Presets sync across environments, so the first selected thread's stand for all.
       const menuOpenedAt = new Date();
@@ -3459,7 +3461,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               canSnoozeNow: canSnooze(thread, { now: new Date().toISOString() }),
               isRegeneratingTitle,
               isRunning: !threadRuntimeCanArchive(thread.runtime),
-              hasCompletedRun: canMarkLatestRunUnread(thread.latestRun),
+              canMarkUnread:
+                canMarkLatestRunUnread(thread.latestRun) &&
+                readCanActInThread(thread.environmentId, thread),
               canShareWithGuest: appAtomRegistry.get(
                 canShareWithGuestAtom(threadRef.environmentId),
               ),

@@ -1,4 +1,6 @@
+import { useAtomValue } from "@effect/atom-react";
 import type { MenuAction } from "@react-native-menu/menu";
+import { canActInThread } from "@t3tools/client-runtime/state/people";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import type { SnoozePreset } from "@t3tools/client-runtime/state/thread-settled";
 import {
@@ -32,6 +34,7 @@ import { useHardwareBack } from "../../lib/backHandler";
 import { cn } from "../../lib/cn";
 import { useStableCallback } from "../../lib/useStableCallback";
 import { MOBILE_SHAPE } from "../../lib/designTokens";
+import { peopleByEnvironmentAtom } from "../../state/people";
 import {
   DEFAULT_THREAD_ROW_PERMISSIONS,
   type ThreadRowPermissions,
@@ -103,6 +106,7 @@ export function useThreadListSelection(input: {
   readonly selectionBar: ReactNode;
 } {
   const m = useMessages();
+  const peopleByEnvironment = useAtomValue(peopleByEnvironmentAtom);
 
   const { active, selection, onSelectionChange } = input;
   const visibleKeys = input.visibleThreads.map(threadSelectionKey);
@@ -143,6 +147,8 @@ export function useThreadListSelection(input: {
         input.rowPermissionsByEnvironmentId.get(environmentId) ?? DEFAULT_THREAD_ROW_PERMISSIONS;
       return permissions.canOperateThread || permissions.triageOnly;
     },
+    ownsReadState: (thread) =>
+      canActInThread(thread, peopleByEnvironment.get(thread.environmentId) ?? null),
     queuedThreadKeys: input.queuedThreadKeys,
   });
 

@@ -256,6 +256,7 @@ export function resolveThreadSwipeButtons(
   thread: Pick<EnvironmentThreadShell, "pinnedAt" | "latestRun" | "runtime">,
   canOperate: boolean,
   pinningSupported: boolean,
+  ownsReadState = true,
 ) {
   if (defaults.primary === "unsnooze" || hasDefaultThreadSwipes(preferences)) return defaults;
   function resolve(id: ThreadSwipePreferences["full"]) {
@@ -265,7 +266,11 @@ export function resolveThreadSwipeButtons(
     if (id === "pin") return pinningSupported ? (thread.pinnedAt == null ? "pin" : "unpin") : null;
     if (
       id === "mark-unread" &&
-      !(thread.latestRun?.completedAt != null && threadRuntimeCanArchive(thread.runtime))
+      !(
+        ownsReadState &&
+        thread.latestRun?.completedAt != null &&
+        threadRuntimeCanArchive(thread.runtime)
+      )
     )
       return null;
     return id;

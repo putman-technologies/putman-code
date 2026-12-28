@@ -127,8 +127,11 @@ export interface ThreadActionMenuState {
   readonly isRegeneratingTitle: boolean;
   /** Archive rejects attached providers, so disable it while running. */
   readonly isRunning: boolean;
-  /** The server marks unread against the latest run's completion, so in-flight runs cannot be. */
-  readonly hasCompletedRun: boolean;
+  /**
+   * The latest run finished on its own, which the server marks unread against, and the viewer may
+   * move the thread's read marker, which a member may not on a thread someone else started.
+   */
+  readonly canMarkUnread: boolean;
   readonly supports: {
     readonly settlement: boolean;
     readonly autoSettleOptOut: boolean;
@@ -419,7 +422,7 @@ export function buildSidebarThreadMenuItems(
             : { id: "factory" as const, label: resolve(msg("Mark as factory")) },
         ]
       : []),
-    ...(state.hasCompletedRun && !state.isRunning
+    ...(state.canMarkUnread && !state.isRunning
       ? [{ id: "mark-unread" as const, label: resolve(msg("Mark unread")) }]
       : []),
   ];
@@ -640,7 +643,7 @@ export function buildThreadActionMenuItems(
           },
         ]
       : []),
-    ...(state.hasCompletedRun && !state.isRunning
+    ...(state.canMarkUnread && !state.isRunning
       ? [{ id: "mark-unread" as const, label: resolve(msg("Mark unread")), icon: "mail-open" }]
       : []),
     ...(state.canShareWithGuest

@@ -127,7 +127,7 @@ import {
 } from "@t3tools/client-runtime/state/thread-list";
 import { threadCanArchive } from "../home/threadArchive";
 import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
-import { otherPersonBadge } from "@t3tools/client-runtime/state/people";
+import { canActInThread, otherPersonBadge } from "@t3tools/client-runtime/state/people";
 import {
   THREAD_LIST_V2_SETTLED_PAGE_COUNT,
   threadListV2ShowMoreAccessibilityLabel,
@@ -1551,6 +1551,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
   const hostPressure = props.preview ? null : liveHostPressure;
   const people = useEnvironmentPeople(props.preview ? null : thread.environmentId);
   const creator = otherPersonBadge(thread.createdByPersonId, people, m);
+  const ownsReadState = canActInThread(thread, people);
   const firstIssue = thread.issues?.[0];
   const issueCount = thread.issues?.length ?? 0;
   const issueBadgeLabel =
@@ -1834,7 +1835,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
   }, [gt, props.canGroupThreads, props.threadGroups, thread.group]);
   const secondaryMetaItems = useMemo<MenuAction[]>(
     () => [
-      ...(thread.latestRun?.completedAt != null && threadCanArchive(thread.runtime)
+      ...(ownsReadState && thread.latestRun?.completedAt != null && threadCanArchive(thread.runtime)
         ? [{ id: "mark-unread", title: gt`Mark unread`, image: "envelope.badge" }]
         : []),
       ...buildThreadTitleRegenerationMenuItems(
@@ -1848,6 +1849,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     [
       gt,
       m,
+      ownsReadState,
       props.titleRegenerationSupported,
       thread.latestRun,
       thread.runtime,
@@ -2198,6 +2200,7 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
     thread,
     canOperateThread,
     props.pinningSupported,
+    ownsReadState,
   );
   function swipeButton(id: typeof buttons.primary) {
     if (id === null) return null;

@@ -9,7 +9,11 @@ import {
   workingDurationShownMs,
 } from "@t3tools/client-runtime/state/models";
 import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
-import { otherPersonBadge, type PersonBadge } from "@t3tools/client-runtime/state/people";
+import {
+  canActInThread,
+  otherPersonBadge,
+  type PersonBadge,
+} from "@t3tools/client-runtime/state/people";
 import type {
   EnvironmentProject,
   EnvironmentThreadShell,
@@ -1169,6 +1173,8 @@ function ThreadListRowView(props: ThreadRowData) {
   const denied = context.operateDenied;
   // Until the host answers, only settle, snooze and their undo are offered: they can queue.
   const triageOnly = !denied && !canOperate;
+  const people = useEnvironmentPeople(thread.environmentId);
+  const ownsReadState = canActInThread(thread, people);
 
   const regenerating = thread.titleRegeneration != null;
 
@@ -1368,6 +1374,7 @@ function ThreadListRowView(props: ThreadRowData) {
       canShareWithGuest: canShareWithGuest(sharePermitted, config),
       canMoveWorkspace,
       canContinueElsewhere,
+      ownsReadState,
       canTurnIntoProject:
         thread.worktreePath !== null &&
         project?.isScratch === true &&
@@ -1385,6 +1392,7 @@ function ThreadListRowView(props: ThreadRowData) {
         thread,
         canOperate,
         context.pinningSupported,
+        ownsReadState,
       );
   const canSwipe =
     (customButtons?.primary !== null || customButtons.secondary !== null) &&
@@ -1441,7 +1449,6 @@ function ThreadListRowView(props: ThreadRowData) {
   ) : null;
 
   const hostPressure = useThreadHostPressureNote(thread.environmentId, thread.id);
-  const people = useEnvironmentPeople(thread.environmentId);
   const creator = otherPersonBadge(thread.createdByPersonId, people, m);
   const projectTitle = project?.title ?? "";
   const openThread = () => {
@@ -1797,6 +1804,7 @@ function threadRowMenu(input: {
   readonly canMoveWorkspace: boolean;
   readonly canContinueElsewhere: boolean;
   readonly canTurnIntoProject: boolean;
+  readonly ownsReadState: boolean;
   readonly resolve: MessageResolver;
 }): MenuEntry[] {
   const { thread, context, resolve: m } = input;
@@ -1875,7 +1883,9 @@ function threadRowMenu(input: {
       ]
     : [];
   const secondaryMeta: RowMenuAction[] = [
-    ...(thread.latestRun?.completedAt != null && threadRuntimeCanArchive(thread.runtime)
+    ...(input.ownsReadState &&
+    thread.latestRun?.completedAt != null &&
+    threadRuntimeCanArchive(thread.runtime)
       ? [{ id: "mark-unread", title: m(msg("Mark unread")), image: "envelope.badge" }]
       : []),
     ...(context.titleRegenerationSupported

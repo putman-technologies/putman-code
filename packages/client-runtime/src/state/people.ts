@@ -73,6 +73,15 @@ export const isOwnThread = (
   people: EnvironmentPeople | null,
 ): boolean => people === null || thread.createdByPersonId === people.selfPersonId;
 
+/** The owner acts in every thread; a member only in the ones they started. */
+export const canActInThread = (
+  thread: { readonly createdByPersonId?: PersonId | undefined },
+  people: EnvironmentPeople | null,
+): boolean =>
+  people === null ||
+  people.selfPersonId === undefined ||
+  thread.createdByPersonId === people.selfPersonId;
+
 export interface PersonBadge {
   readonly name: string;
   readonly initials: string;

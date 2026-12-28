@@ -1,14 +1,16 @@
 import { useAtomValue } from "@effect/atom-react";
 import {
+  canActInThread,
   createPeopleEnvironmentAtoms,
   environmentPeopleOf,
   type EnvironmentPeople,
   offersPeople,
 } from "@t3tools/client-runtime/state/people";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId, PersonId } from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 
 import { connectionAtomRuntime } from "../connection/runtime";
+import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentPresentations, environmentSummaries } from "./presentation";
 
 export const peopleEnvironment = createPeopleEnvironmentAtoms(connectionAtomRuntime);
@@ -54,3 +56,9 @@ export function useEnvironmentPeople(
     environmentId === null ? NO_ENVIRONMENT_PEOPLE : environmentPeopleAtom(environmentId),
   );
 }
+
+/** Read when a menu opens: the owner acts in every thread, a member only in the ones they started. */
+export const readCanActInThread = (
+  environmentId: EnvironmentId,
+  thread: { readonly createdByPersonId?: PersonId | undefined },
+) => canActInThread(thread, appAtomRegistry.get(environmentPeopleAtom(environmentId)));

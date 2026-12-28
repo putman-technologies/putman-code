@@ -18,7 +18,7 @@ const baseState: ThreadActionMenuState = {
   canSnoozeNow: true,
   isRegeneratingTitle: false,
   isRunning: false,
-  hasCompletedRun: true,
+  canMarkUnread: true,
   supports: {
     settlement: true,
     autoSettleOptOut: true,
