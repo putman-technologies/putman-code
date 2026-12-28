@@ -27,7 +27,7 @@ Use the **"Applying settings for …"** selector at the top of Settings (web/des
 Once you add people in **Settings → Sharing & access → People** (see [Remote access](./remote-access.md#share-projects-with-people)):
 
 - **Shared with**: In **Settings → Projects**, pick who sees a project. **Only you** keeps it to yourself. A person sees a shared project's threads, yours included, and starts their own there.
-- **Belongs to**: On a provider instance in **Settings → Providers**, pick the person whose threads use it. Their threads never use yours, so give each person at least one instance of their own. Claude and Codex instances that belong to someone keep their sign-ins in that person's folder on the server unless you set a home folder.
+- **Belongs to**: On a Claude or Codex instance in **Settings → Providers**, pick the person whose threads use it. Their threads never use yours, so give each person at least one instance of their own. An instance that belongs to someone keeps its sign-ins in that person's folder on the server unless you set a home folder. Other providers would sign in as you, so they cannot belong to a person yet.
 
 ## Project icons and multi-repo projects
 

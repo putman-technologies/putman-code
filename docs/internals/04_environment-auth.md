@@ -182,6 +182,12 @@ is a row in `people`, and sees a project when `project_shares` names them for it
   and a function names the projects and threads `People.allows` checks: threads to read, threads
   to act in, and threads about to be created. `dispatchCommand` takes these from the command. The
   owner skips the check. HTTP routes use `requireThreadVisible` and `requireProjectVisible`.
+  Rules can also name repositories and issue scopes, which must be the named project's own
+  checkouts and bound trackers, and folders, which must be the project's checkout, a folder in it
+  or one of its git worktrees ([`projectFolder.ts`](../../apps/server/src/people/projectFolder.ts)).
+  A draft's terminals belong to whoever opened them first
+  ([`DraftTerminals.ts`](../../apps/server/src/terminal/DraftTerminals.ts)), and terminal, output,
+  setup and search streams end once their thread leaves the member's view.
 - **A member reads every thread in a shared project but acts only in their own.** In a thread
   someone else started, the member's message would run on that person's sign-ins and tools.
   Forking is how a member continues such a thread: the fork moves to an instance the forker may
@@ -192,25 +198,42 @@ is a row in `people`, and sees a project when `project_shares` names them for it
   `senderPersonId` on messages and on answers to approvals and questions.
 - **A member's agents run on their own sign-ins.** A provider instance with a `personId` (Belongs
   to, in its settings) serves only that person's threads; the owner's threads use only instances
-  without one. A member's Claude and Codex instances sign in under
-  `<stateDir>/people/<personId>/claude` and `codex` unless the owner chose another home. The
-  server reads `<stateDir>/people/<personId>/env` (dotenv, kept at 0600) into that member's
-  agents and terminals, and unsets the owner's inherited credentials (`AWS_*`, `CLOUDFLARE_*`,
-  `INFISICAL_*`, `OP_*`, GitHub tokens, Anthropic and OpenAI keys, `CLAUDE_CONFIG_DIR` and
-  `CODEX_HOME`). A missing file reads as empty and still unsets them. See
+  without one. Only Claude and Codex can belong to a person, since only they sign in under
+  `<stateDir>/people/<personId>/claude` and `codex` (unless the owner chose another home):
+  settings refuse binding another driver, and the registry leaves one bound by hand unavailable.
+  The server reads `<stateDir>/people/<personId>/env` (dotenv, kept at 0600; People settings shows
+  the path) into that member's agents and terminals. It unsets the owner's inherited credentials:
+  `AWS_*`, `AZURE_*`, `ARM_*`, `CLOUDFLARE_*`, `CLOUDSDK_*`, `GOOGLE_*`, `INFISICAL_*`, `OP_*`,
+  `SSH_AUTH_SOCK`, forge, model and registry tokens, and any name ending in `_API_KEY`, `_TOKEN`,
+  `_SECRET`, `_ACCESS_KEY` or `_PASSWORD`. It points `GH_CONFIG_DIR`, the AWS credentials and
+  config files, `CLOUDSDK_CONFIG`, `AZURE_CONFIG_DIR`, `KUBECONFIG` and `DOCKER_CONFIG` into the
+  member's folder. A missing file reads as empty and still unsets them. See
   [`PersonEnvironment.ts`](../../apps/server/src/people/PersonEnvironment.ts).
+- **Forge writes use the member's own token.** A member's pull request and issue calls must name
+  a repository or tracker of the project they name. Reads in it may use the owner's forge
+  sign-in; writes (merge, comment, review, labels, create) use `GH_TOKEN` or `GITHUB_TOKEN` from
+  the member's env file and are refused without one, and on forges other than GitHub
+  ([`ActingMember.ts`](../../apps/server/src/people/ActingMember.ts)). MCP tools run as the member
+  who calls them, so the same rules hold for their agents.
 - **The owner's personal tools stay the owner's.** A member's thread gets no computer use,
-  passwords, scheduled tasks, workflows, linked environments or environment MCP servers
-  ([`McpToolAccess.ts`](../../apps/server/src/mcp/McpToolAccess.ts)). A member's streams carry
-  only their own provider instances and usage limits, and no tracker accounts. Phone alerts go to
-  the phones of whoever started the thread.
+  passwords, scheduled tasks, workflows (runs included), linked environments or environment MCP
+  servers ([`McpToolAccess.ts`](../../apps/server/src/mcp/McpToolAccess.ts)), and its tools list
+  shows only the project's MCP servers and the member's own skills. Members get no devices, device
+  hub, cloud speech or voice cleanup, review guides, or forge lookups outside a project. A
+  member's streams carry only their own provider instances and usage limits, and no tracker
+  accounts. Phone alerts go to the phones of whoever started the thread, and a member cannot take
+  over a phone registered to someone else.
+- **Browser tabs use their thread's person's profiles.** A thread's server browser tabs open
+  profiles in the namespace of the person who started it (`person:<personId>:<profileId>` under
+  `server-browser/profiles`), with that person's catalog and default. Clearing a profile acts on
+  the caller's own. A member watches a browser stream in threads they can read, and drives it,
+  downloads and uploads included, only in their own.
 - **This is not a sandbox.** Members are trusted teammates. People decide what each person sees,
   whose sign-ins their agents use, and who did what. A member's agents and terminals still run as
   the server's OS user, the same one the owner's run as, so they can read any file that user can,
   as the next section describes. That includes the owner's SSH keys and any sign-in kept in a file
-  rather than in the variables unset above. Server features that use the host's Git and `gh`
-  credentials, such as T3 Code's own pull request tools, and title and commit message generation,
-  still run as the owner.
+  rather than in the variables unset above. Pushes from the commit and pull request buttons, and
+  title and commit message generation, still use the owner's Git credentials and model sign-in.
 
 ## The environment is the filesystem boundary
 
