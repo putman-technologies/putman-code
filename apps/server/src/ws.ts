@@ -13,8 +13,10 @@ import {
   canSeeProject,
   canSeeThread,
   makeMemberShellFilter,
+  makeMemberTerminalFilter,
   providersForMember,
   settingsForMember,
+  usageLimitSourcesForMember,
   visibleEntries,
   visibleThreads,
 } from "./people/visibility.ts";
@@ -3124,8 +3126,10 @@ export const layerWsRpc = (
             () => issueTrackers.list,
             (view) =>
               issueTrackers.list.pipe(
+                // Tracker accounts name the owner's sign-ins and every team they reach.
                 Effect.map((list) => ({
-                  ...list,
+                  trackers: [],
+                  accounts: [],
                   bindings: visibleEntries(view, list.bindings),
                   ...(list.accountBindings === undefined
                     ? {}
@@ -4828,40 +4832,28 @@ export const layerWsRpc = (
           return memberId === undefined
             ? events
             : Stream.unwrap(
-                Effect.map(followMemberView(memberId), (currentView) =>
-                  events.pipe(
+                Effect.map(followMemberView(memberId), (currentView) => {
+                  const forMember = makeMemberTerminalFilter();
+                  return events.pipe(
                     Stream.mapEffect(
                       Effect.fnUntraced(function* (event): Effect.fn.Return<
                         TerminalMetadataStreamEvent | undefined
                       > {
-                        const view = yield* currentView;
-                        if (event.type === "snapshot") {
-                          const visible = new Set(
-                            yield* visibleThreadIds(
-                              view,
-                              event.terminals.map((terminal) => terminal.threadId),
-                            ),
-                          );
-                          return {
-                            ...event,
-                            terminals: event.terminals.filter((terminal) =>
-                              visible.has(terminal.threadId),
-                            ),
-                          };
-                        }
-                        // A removal names only ids, and its thread may already be gone.
-                        if (event.type === "remove") return event;
-                        return (yield* visibleThreadIds(view, [event.terminal.threadId])).length ===
-                          0
-                          ? undefined
-                          : event;
+                        const threadIds =
+                          event.type === "snapshot"
+                            ? event.terminals.map((terminal) => terminal.threadId)
+                            : event.type === "upsert"
+                              ? [event.terminal.threadId]
+                              : [];
+                        const visible = yield* visibleThreadIds(yield* currentView, threadIds);
+                        return forMember(event, new Set(visible));
                       }),
                     ),
                     Stream.filter(
                       (event): event is TerminalMetadataStreamEvent => event !== undefined,
                     ),
-                  ),
-                ),
+                  );
+                }),
               );
         },
         [WS_METHODS.previewOpen]: (input) => previewManager.open(input),
@@ -5075,6 +5067,25 @@ export const layerWsRpc = (
               const usageLimitSourceUpdates =
                 input.usageLimitSources === true
                   ? usageLimitSources.streamChanges.pipe(
+                      (changes) =>
+                        memberId === undefined
+                          ? changes
+                          : changes.pipe(
+                              Stream.mapEffect((sources) =>
+                                Effect.map(
+                                  Effect.all([
+                                    serverSettings.getSettings,
+                                    providerRegistry.getProviders,
+                                  ]),
+                                  ([settings, providers]) =>
+                                    usageLimitSourcesForMember(
+                                      providersForMember(memberId, settings, providers),
+                                      sources,
+                                    ),
+                                ),
+                              ),
+                              Stream.changesWith((previous, next) => sameJsonValue(previous, next)),
+                            ),
                       Stream.map((sources) => ({
                         version: 1 as const,
                         type: "usageLimitSourcesUpdated" as const,

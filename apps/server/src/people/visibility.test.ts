@@ -4,6 +4,8 @@ import type {
   OrchestrationV2ShellSnapshot,
   OrchestrationV2ShellStreamItem,
   OrchestrationV2ThreadShell,
+  TerminalSummary,
+  UsageLimitSourceSnapshot,
 } from "@t3tools/contracts";
 import {
   DEFAULT_SERVER_SETTINGS,
@@ -12,6 +14,7 @@ import {
   ProviderDriverKind,
   ProviderInstanceId,
   ThreadId,
+  UsageLimitSourceId,
 } from "@t3tools/contracts";
 
 import type { MemberView } from "./People.ts";
@@ -19,8 +22,10 @@ import {
   canOperateThread,
   filterShellSnapshot,
   makeMemberShellFilter,
+  makeMemberTerminalFilter,
   providersForMember,
   settingsForMember,
+  usageLimitSourcesForMember,
 } from "./visibility.ts";
 
 const sam = PersonId.make("sam");
@@ -152,5 +157,80 @@ describe("member settings", () => {
   it("shows the member only the provider instances bound to them", () => {
     const providers = [{ instanceId: own }, { instanceId: owners }, { instanceId: "built-in" }];
     expect(providersForMember(sam, settings, providers)).toEqual([{ instanceId: own }]);
+  });
+});
+
+describe("member terminals", () => {
+  const terminal = (threadId: string) => ({ threadId, terminalId: "term" }) as TerminalSummary;
+  const sees = (...threadIds: string[]) => new Set(threadIds);
+
+  it("tells a member only about terminals they were shown", () => {
+    const narrow = makeMemberTerminalFilter();
+    expect(
+      narrow({ type: "snapshot", terminals: [terminal("a"), terminal("b")] }, sees("a")),
+    ).toEqual({ type: "snapshot", terminals: [terminal("a")] });
+    expect(narrow({ type: "remove", threadId: "b", terminalId: "term" }, sees())).toBeUndefined();
+    expect(narrow({ type: "upsert", terminal: terminal("b") }, sees())).toBeUndefined();
+    // A shown terminal whose thread leaves the member is removed once, then stays unmentioned.
+    expect(narrow({ type: "upsert", terminal: terminal("a") }, sees())).toEqual({
+      type: "remove",
+      threadId: "a",
+      terminalId: "term",
+    });
+    expect(narrow({ type: "remove", threadId: "a", terminalId: "term" }, sees())).toBeUndefined();
+    expect(narrow({ type: "upsert", terminal: terminal("a") }, sees("a"))).toEqual({
+      type: "upsert",
+      terminal: terminal("a"),
+    });
+    expect(narrow({ type: "remove", threadId: "a", terminalId: "term" }, sees())).toEqual({
+      type: "remove",
+      threadId: "a",
+      terminalId: "term",
+    });
+  });
+});
+
+describe("member usage limits", () => {
+  const source = (
+    id: string,
+    fields: Partial<UsageLimitSourceSnapshot> & Pick<UsageLimitSourceSnapshot, "kind">,
+  ): UsageLimitSourceSnapshot => ({
+    id: UsageLimitSourceId.make(id),
+    label: id,
+    checkedAt: "2026-12-28T00:00:00.000Z",
+    accounts: [],
+    ...fields,
+  });
+  const quota = (id: string, providerInstanceId?: ProviderInstanceId) => ({
+    id,
+    label: id,
+    ...(providerInstanceId === undefined ? {} : { providerInstanceId }),
+    windows: [],
+  });
+
+  it("shows a member only the hubs and quota accounts behind their own instances", () => {
+    const own = ProviderInstanceId.make("codex-sam");
+    const owners = ProviderInstanceId.make("codex");
+    const samsHub = source("sams-hub", { kind: "cliproxy", origin: "https://sam.example" });
+    const quotas = source("quotas", {
+      kind: "http",
+      quotaAccounts: [quota("sam", own), quota("owner", owners), quota("unnamed")],
+    });
+    const sources = [
+      samsHub,
+      source("owners-hub", { kind: "cliproxy", origin: "https://owner.example" }),
+      source("hub-without-origin", { kind: "cliproxy" }),
+      quotas,
+      source("owners-quotas", { kind: "http", quotaAccounts: [quota("owner", owners)] }),
+    ];
+    const memberProviders = [
+      { instanceId: own, auth: { status: "authenticated", endpoint: "https://sam.example" } },
+      { instanceId: ProviderInstanceId.make("claude-sam"), auth: { status: "authenticated" } },
+    ] as const;
+    expect(usageLimitSourcesForMember(memberProviders, sources)).toEqual([
+      samsHub,
+      { ...quotas, quotaAccounts: [quota("sam", own)] },
+    ]);
+    expect(usageLimitSourcesForMember([], sources)).toEqual([]);
   });
 });

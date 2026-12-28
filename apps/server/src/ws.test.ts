@@ -7122,7 +7122,7 @@ const memberFixture = (() => {
       installed: true,
       version: "1.0.0",
       status: "ready",
-      auth: { status: "authenticated" },
+      auth: { status: "authenticated", endpoint: `https://${instanceId}.example` },
       checkedAt: "2026-12-28T00:00:00.000Z",
       models: [],
       slashCommands: [],
@@ -7218,6 +7218,14 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
         }),
       );
     const bothThreads = [f.shell(f.sharedThread, f.shared), f.shell(f.hiddenThread, f.hidden)];
+    const hub = (instanceId: ProviderInstanceId) => ({
+      id: UsageLimitSourceId.make(`hub-${instanceId}`),
+      kind: "cliproxy" as const,
+      label: instanceId,
+      origin: `https://${instanceId}.example`,
+      checkedAt: "2026-12-28T00:00:00.000Z",
+      accounts: [],
+    });
     const services = Layer.mergeAll(
       layerUnusedConfigRpcServices,
       Layer.mock(People.People)({
@@ -7252,7 +7260,8 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
       }),
       Layer.mock(IssueTrackerConnections.IssueTrackerConnections)({
         list: Effect.succeed({
-          trackers: [],
+          trackers: [{ tracker: "linear", account: "owner@example.com" }],
+          accounts: [{ tracker: "linear", accountId: "second", account: "owner@example.com" }],
           bindings: both,
           accountBindings: { [f.hidden]: true },
         } as never),
@@ -7290,6 +7299,7 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
               { type: "upsert", terminal: terminal(f.sharedThread) },
               { type: "upsert", terminal: terminal(f.hiddenThread) },
               { type: "remove", threadId: f.hiddenThread, terminalId: "term" },
+              { type: "remove", threadId: f.sharedThread, terminalId: "term" },
             ] as const,
             listener,
             { discard: true },
@@ -7351,7 +7361,9 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
       Layer.mock(UsageLimitSources.UsageLimitSources)({
         current: Effect.succeed([]),
         refresh: Effect.void,
-        streamChanges: Stream.never,
+        streamChanges: Stream.make([hub(f.ownInstance), hub(f.ownersInstance)]).pipe(
+          Stream.concat(Stream.never),
+        ),
       }),
       Layer.mock(ExternalLauncher.ExternalLauncher)({
         resolveAvailableEditors: () => Effect.succeed([]),
@@ -7445,9 +7457,15 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
       f.sharedThread,
     ]);
     const memberTrackers = yield* member[WS_METHODS.issueTrackersList]({});
-    expect((yield* owner[WS_METHODS.issueTrackersList]({})).bindings).toEqual(both);
-    expect(memberTrackers.bindings).toEqual({ [f.shared]: true });
-    expect(memberTrackers.accountBindings).toEqual({});
+    const ownerTrackers = yield* owner[WS_METHODS.issueTrackersList]({});
+    expect(ownerTrackers.bindings).toEqual(both);
+    expect(ownerTrackers.trackers).toHaveLength(1);
+    expect(memberTrackers).toEqual({
+      trackers: [],
+      accounts: [],
+      bindings: { [f.shared]: true },
+      accountBindings: {},
+    });
 
     // Config and settings: only the member's providers, shared overrides, no MCP servers.
     const ownerConfig = yield* owner[WS_METHODS.serverGetConfig]({});
@@ -7478,6 +7496,18 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
       memberStream?.type === "snapshot" &&
         memberStream.config.providers.map((row) => row.instanceId),
     ).toEqual([f.ownInstance]);
+    const firstSources = (client: typeof owner) =>
+      client[WS_METHODS.subscribeServerConfig]({ usageLimitSources: true }).pipe(
+        Stream.filter((event) => event.type === "usageLimitSourcesUpdated"),
+        Stream.take(1),
+        Stream.runCollect,
+      );
+    expect((yield* firstSources(owner))[0]).toMatchObject({
+      payload: { sources: [hub(f.ownInstance), hub(f.ownersInstance)] },
+    });
+    expect((yield* firstSources(member))[0]).toMatchObject({
+      payload: { sources: [hub(f.ownInstance)] },
+    });
 
     // Pull requests: listings narrow to shared projects; an unshared project lists nothing.
     yield* owner[WS_METHODS.pullRequestsList]({ state: "open" });
@@ -7527,11 +7557,11 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
     expect((yield* member[WS_METHODS.mcpGatewayServers]({})).servers).toEqual([]);
     const terminals = (client: typeof owner, count: number) =>
       client[WS_METHODS.subscribeTerminalMetadata]({}).pipe(Stream.take(count), Stream.runCollect);
-    expect(yield* terminals(owner, 4)).toHaveLength(4);
+    expect(yield* terminals(owner, 5)).toHaveLength(5);
     expect(yield* terminals(member, 3)).toEqual([
       { type: "snapshot", terminals: [terminal(f.sharedThread)] },
       { type: "upsert", terminal: terminal(f.sharedThread) },
-      { type: "remove", threadId: f.hiddenThread, terminalId: "term" },
+      { type: "remove", threadId: f.sharedThread, terminalId: "term" },
     ]);
     expect(
       yield* owner[WS_METHODS.subscribePreviewEvents]({}).pipe(Stream.runCollect),

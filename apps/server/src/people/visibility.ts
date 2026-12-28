@@ -3,7 +3,10 @@ import type {
   OrchestrationV2ShellStreamItem,
   OrchestrationV2ThreadShell,
   PersonId,
+  ServerProvider,
   ServerSettings,
+  TerminalMetadataStreamEvent,
+  UsageLimitSourceSnapshot,
 } from "@t3tools/contracts";
 
 import type { MemberView, ThreadOwner } from "./People.ts";
@@ -132,6 +135,64 @@ export const providersForMember = <P extends { readonly instanceId: string }>(
         provider.instanceId
       ]?.personId === personId,
   );
+
+/**
+ * The usage-limit sources behind a member's own provider instances: a hub one of them signs in
+ * through, and the quota accounts an HTTP source names for one of them. The rest are other people's.
+ */
+export const usageLimitSourcesForMember = (
+  memberProviders: ReadonlyArray<Pick<ServerProvider, "instanceId" | "auth">>,
+  sources: ReadonlyArray<UsageLimitSourceSnapshot>,
+): ReadonlyArray<UsageLimitSourceSnapshot> => {
+  const endpoints = new Set(memberProviders.map((provider) => provider.auth.endpoint));
+  const instanceIds = new Set<string>(memberProviders.map((provider) => provider.instanceId));
+  return sources.flatMap((source) => {
+    if (source.kind === "cliproxy") {
+      return source.origin !== undefined && endpoints.has(source.origin) ? [source] : [];
+    }
+    const quotaAccounts = (source.quotaAccounts ?? []).filter(
+      (account) =>
+        account.providerInstanceId !== undefined && instanceIds.has(account.providerInstanceId),
+    );
+    return quotaAccounts.length === 0 ? [] : [{ ...source, accounts: [], quotaAccounts }];
+  });
+};
+
+/**
+ * Narrows one subscriber's terminal metadata to the threads a member sees. A terminal they were
+ * shown that leaves them is sent as removed once; terminals they never saw stay unmentioned.
+ */
+export function makeMemberTerminalFilter() {
+  const shown = new Set<string>();
+  const key = (threadId: string, terminalId: string) => `${threadId}\u0000${terminalId}`;
+  return (
+    event: TerminalMetadataStreamEvent,
+    visibleThreadIds: ReadonlySet<string>,
+  ): TerminalMetadataStreamEvent | undefined => {
+    switch (event.type) {
+      case "snapshot": {
+        const terminals = event.terminals.filter((terminal) =>
+          visibleThreadIds.has(terminal.threadId),
+        );
+        shown.clear();
+        for (const terminal of terminals) shown.add(key(terminal.threadId, terminal.terminalId));
+        return { ...event, terminals };
+      }
+      case "upsert": {
+        const { threadId, terminalId } = event.terminal;
+        if (visibleThreadIds.has(threadId)) {
+          shown.add(key(threadId, terminalId));
+          return event;
+        }
+        return shown.delete(key(threadId, terminalId))
+          ? { type: "remove", threadId, terminalId }
+          : undefined;
+      }
+      case "remove":
+        return shown.delete(key(event.threadId, event.terminalId)) ? event : undefined;
+    }
+  };
+}
 
 /** Environment MCP servers hold the owner's secrets, so a member sees none. */
 export function settingsForMember(view: MemberView, settings: ServerSettings): ServerSettings {
