@@ -2861,9 +2861,8 @@ export function deriveMessagesTimelineRows(
       return { ...row, continuesWorkLog: true };
     }
     if (!timelineRowIsOwnUserMessage(row)) return row;
-    const previous = result[index - 1];
-    const groupedWithNext = timelineRowIsOwnUserMessage(result[index + 1]);
-    const groupedWithPrevious = timelineRowIsOwnUserMessage(previous);
+    const groupedWithNext = sameUserMessageSender(row, result[index + 1]);
+    const groupedWithPrevious = sameUserMessageSender(row, result[index - 1]);
     if (!groupedWithNext && !groupedWithPrevious) return row;
     return { ...row, groupedWithNext, groupedWithPrevious };
   });
@@ -2876,6 +2875,17 @@ function timelineRowIsOwnUserMessage(
     row?.kind === "message" &&
     row.message.role === "user" &&
     resolveUserMessagePresentation(row.message).attribution === null
+  );
+}
+
+// On an environment shared with people, a different person's message starts a new stack.
+function sameUserMessageSender(
+  row: Extract<MessagesTimelineRow, { kind: "message" }>,
+  neighbour: MessagesTimelineRow | undefined,
+): boolean {
+  return (
+    timelineRowIsOwnUserMessage(neighbour) &&
+    neighbour.message.senderPersonId === row.message.senderPersonId
   );
 }
 

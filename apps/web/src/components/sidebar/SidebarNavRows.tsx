@@ -9,7 +9,10 @@ import {
 import { useGT } from "gt-react";
 import type { ComponentProps, MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import { isElectron } from "../../env";
+import { AuthPersonalAssistantScope } from "@t3tools/contracts";
+import { usePrimaryEnvironmentId } from "../../state/environments";
 import { usePrimaryPlaybookOffered } from "../../state/playbook";
+import { useEnvironmentScopeDenied } from "../../state/session";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "../ui/sidebar";
 
@@ -66,6 +69,11 @@ export function SidebarNavRows({
   const path = useLocation({ select: (loc) => loc.pathname });
   // Shown only where the primary environment offers this device a playbook, or while it is open.
   const playbookOffered = usePrimaryPlaybookOffered() || path === "/playbook";
+  // A person signed in to someone else's environment cannot use its owner's Lyd.
+  const assistantDenied = useEnvironmentScopeDenied(
+    usePrimaryEnvironmentId(),
+    AuthPersonalAssistantScope,
+  );
   function follow(action: () => void) {
     if (isMobile) setOpenMobile(false);
     action();
@@ -119,7 +127,7 @@ export function SidebarNavRows({
             })
           : null}
         {projectsRow ? <SidebarMenuItem>{projectsRow}</SidebarMenuItem> : null}
-        {isElectron
+        {isElectron && !assistantDenied
           ? pageRow({
               label: gt`Lyd`,
               icon: MessageCircleIcon,
