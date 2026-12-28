@@ -113,6 +113,7 @@ function tool(
 
 // Codex registers "t3-code-direct" for T3 tools kept out of Code Mode.
 const T3_MCP_SERVER_ALIASES = new Set([
+  "stoke",
   "putmancode",
   "t3-code",
   "t3_code",
@@ -244,12 +245,12 @@ const T3_MCP_TOOLS: Readonly<Record<string, T3McpToolDefinition>> = {
     "schedule-delete",
   ),
   request_secret: tool(["Ask for", "Asking for", "Asked for", "a secret"], "secret-request"),
-  create_threads: tool(["Create", "Creating", "Created", "PutmanCode threads"], "thread-create"),
-  t3_thread_start: tool(["Start", "Starting", "Started", "a PutmanCode thread"], "thread-create"),
-  t3_thread_list: tool(["List", "Listing", "Listed", "PutmanCode threads"], "thread-list"),
-  t3_thread_read: tool(["Read", "Reading", "Read", "a PutmanCode thread"], "thread-read"),
-  t3_thread_send: tool(["Send", "Sending", "Sent", "to a PutmanCode thread"], "thread-send"),
-  t3_thread_wait: tool(["Wait", "Waiting", "Waited", "for a PutmanCode thread"], "thread-wait"),
+  create_threads: tool(["Create", "Creating", "Created", "Stoke threads"], "thread-create"),
+  t3_thread_start: tool(["Start", "Starting", "Started", "a Stoke thread"], "thread-create"),
+  t3_thread_list: tool(["List", "Listing", "Listed", "Stoke threads"], "thread-list"),
+  t3_thread_read: tool(["Read", "Reading", "Read", "a Stoke thread"], "thread-read"),
+  t3_thread_send: tool(["Send", "Sending", "Sent", "to a Stoke thread"], "thread-send"),
+  t3_thread_wait: tool(["Wait", "Waiting", "Waited", "for a Stoke thread"], "thread-wait"),
   t3_workflow_stop: tool(
     ["Stop", "Stopping", "Requested a stop for", "a workflow"],
     "workflow-stop",
@@ -259,7 +260,7 @@ const T3_MCP_TOOLS: Readonly<Record<string, T3McpToolDefinition>> = {
     "background-wait",
   ),
   t3_thread_interrupt: tool(
-    ["Interrupt", "Interrupting", "Requested an interrupt of", "a PutmanCode thread"],
+    ["Interrupt", "Interrupting", "Requested an interrupt of", "a Stoke thread"],
     "thread-interrupt",
   ),
   t3_worktree_handoff: tool(
@@ -424,7 +425,7 @@ const T3_MCP_TOOLS: Readonly<Record<string, T3McpToolDefinition>> = {
   t3_thread_transfers: tool(["Read", "Reading", "Read", "thread transfers"], "thread-transfers"),
   t3_thread_organize: tool(["Organize", "Organizing", "Organized", "a thread"], "thread-organize"),
   t3_thread_update: tool(
-    ["Update", "Updating", "Updated", "PutmanCode thread metadata"],
+    ["Update", "Updating", "Updated", "Stoke thread metadata"],
     "thread-update",
   ),
   t3_worktree_list: tool(["List", "Listing", "Listed", "workspace branches"], "worktree-list"),
@@ -522,16 +523,15 @@ function parseT3McpToolName(value: string): string | null {
   }
 
   const namespaceMatch =
-    /^(?<server>t3[-_]code[-_]direct|t3-code|t3_code|t3code|putmancode)(?:[.:/]|\s*·\s*)(?<tool>.+)$/i.exec(
+    /^(?<server>t3[-_]code[-_]direct|t3-code|t3_code|t3code|putmancode|stoke)(?:[.:/]|\s*·\s*)(?<tool>.+)$/i.exec(
       label,
     );
   if (namespaceMatch?.groups) {
     return namespaceMatch.groups.tool ?? null;
   }
 
-  const prefixed = /^(?:mcp[-_]{1,2})?(?:t3[-_ ]?code|putmancode)(?:__|[-_.:/ ])(?<tool>.+)$/i.exec(
-    label,
-  );
+  const prefixed =
+    /^(?:mcp[-_]{1,2})?(?:t3[-_ ]?code|putmancode|stoke)(?:__|[-_.:/ ])(?<tool>.+)$/i.exec(label);
   const candidate = prefixed?.groups?.tool ?? label;
   if (Object.hasOwn(T3_MCP_TOOLS, candidate)) return candidate;
   // OpenCode 2 thread prefixes can contain underscores; choose the longest known tool-name suffix.

@@ -114,7 +114,7 @@ function createWindow(
     resizable: false,
     show: false,
     skipTaskbar: true,
-    title: "PutmanCode Snapshot Animation",
+    title: "Stoke Snapshot Animation",
     transparent: true,
     webPreferences: {
       backgroundThrottling: false,

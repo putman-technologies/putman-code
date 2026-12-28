@@ -1524,7 +1524,7 @@ const make = Effect.gen(function* () {
         "",
         ...planning.plan.changes.map((change) => `- ${change}`),
         "",
-        `Proposed from PutmanCode's Engineering Playbook administration against ${loaded.revision.commit.slice(0, 12)}. Nothing changes until a maintainer merges this.`,
+        `Proposed from Stoke's Engineering Playbook administration against ${loaded.revision.commit.slice(0, 12)}. Nothing changes until a maintainer merges this.`,
       ].join("\n");
       const opened = yield* contents
         .proposeChange(current.host, loaded.revision.repository, {

@@ -110,7 +110,7 @@ describe("collectServerUpdateTargets", () => {
       ["no-scope", "no permission"],
       ["busy", "already updating"],
       ["manual", "needs a manual update"],
-      ["wsl-backend", "update PutmanCode on that machine"],
+      ["wsl-backend", "update Stoke on that machine"],
     ]);
   });
 });
@@ -221,11 +221,8 @@ describe("collectChannelSwitchTargets", () => {
         `its database has changes ${NIGHTLY} does not support yet; stay on Stable until Nightly has them`,
       ],
       ["old-desktop", "change the update track on that machine"],
-      ["behind-desktop", "update PutmanCode on that machine"],
-      [
-        "no-nightly",
-        "Example Corp manages PutmanCode updates. Only stable releases can be installed.",
-      ],
+      ["behind-desktop", "update Stoke on that machine"],
+      ["no-nightly", "Example Corp manages Stoke updates. Only stable releases can be installed."],
     ]);
   });
 });

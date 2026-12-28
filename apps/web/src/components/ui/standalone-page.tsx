@@ -23,9 +23,9 @@ export function StandalonePageHeader({
   return (
     <>
       <div className="flex items-baseline justify-between gap-3 text-muted-foreground">
-        <span className="flex items-center gap-2" role="img" aria-label="PutmanCode">
+        <span className="flex items-center gap-2" role="img" aria-label="Stoke">
           <PutmanCodeMark className="size-6 shrink-0" aria-hidden />
-          <span className="text-lg font-medium tracking-tight">PutmanCode</span>
+          <span className="text-lg font-medium tracking-tight">Stoke</span>
         </span>
         {context ? <span className="text-sm">{context}</span> : null}
       </div>

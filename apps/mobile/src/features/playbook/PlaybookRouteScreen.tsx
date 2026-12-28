@@ -237,14 +237,14 @@ function NoPlaybookEnvironment(props: {
       <EmptyState
         variant="plain"
         title={gt`Update your servers to use the Engineering Playbook`}
-        detail={gt`Their version of PutmanCode doesn't include the Engineering Playbook yet.`}
+        detail={gt`Their version of Stoke doesn't include the Engineering Playbook yet.`}
       />
     );
   return (
     <EmptyState
       variant="plain"
       title={gt`No connected server offers the Engineering Playbook`}
-      detail={gt`Connect to a server that runs a current version of PutmanCode.`}
+      detail={gt`Connect to a server that runs a current version of Stoke.`}
     />
   );
 }

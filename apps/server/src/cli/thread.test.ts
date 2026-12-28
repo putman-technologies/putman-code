@@ -296,7 +296,7 @@ it.effect("send answers the question a thread waits on instead of queuing behind
     );
     assert.strictEqual(
       error.message,
-      `Thread ${threadId} is waiting on 2 questions. Answer them in PutmanCode.`,
+      `Thread ${threadId} is waiting on 2 questions. Answer them in Stoke.`,
     );
     assert.deepStrictEqual(calls.at(-1)?.args, {
       action: "read",

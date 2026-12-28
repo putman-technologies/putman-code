@@ -401,8 +401,8 @@ export const makeWithSource = Effect.fn("PullRequestWatchReactor.makeWithSource"
     return record(target, null, {
       text:
         unusable === null
-          ? `PutmanCode stopped watching pull request #${target.link.number} (${target.link.url}) because it failed to read it from the host ${READ_FAILURE_LIMIT} times in a row. Check it yourself, and call watch_pull_request only if it is still open.`
-          : `PutmanCode stopped watching pull request #${target.link.number} (${target.link.url}) because the PutmanCode server cannot use the host: ${unusable} Fix that on the server, then call watch_pull_request only if it is still open.`,
+          ? `Stoke stopped watching pull request #${target.link.number} (${target.link.url}) because it failed to read it from the host ${READ_FAILURE_LIMIT} times in a row. Check it yourself, and call watch_pull_request only if it is still open.`
+          : `Stoke stopped watching pull request #${target.link.number} (${target.link.url}) because the Stoke server cannot use the host: ${unusable} Fix that on the server, then call watch_pull_request only if it is still open.`,
       notification: {
         source: { kind: "monitor" },
         outcome: "failed",

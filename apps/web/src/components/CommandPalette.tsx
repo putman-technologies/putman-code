@@ -1635,7 +1635,7 @@ function OpenCommandPaletteDialog(props: {
       value: "action:triage",
       searchTerms: ["triage", "bug", "issue", "report", "broken", "debug", "help", "support"],
       title: gt`Triage an issue`,
-      description: gt`An agent investigates a PutmanCode problem and helps file an issue`,
+      description: gt`An agent investigates a Stoke problem and helps file an issue`,
       icon: <BugIcon className={ITEM_ICON_CLASS} />,
       run: () => startTriage(triageEnvironmentId),
     });
@@ -2046,7 +2046,7 @@ function OpenCommandPaletteDialog(props: {
       "openclaw",
       "hermes",
     ],
-    title: gt`Use PutmanCode in another app (MCP)`,
+    title: gt`Use Stoke in another app (MCP)`,
     icon: <PlugIcon className={ITEM_ICON_CLASS} />,
     run: async () => {
       openUseInAnotherApp(
@@ -3101,7 +3101,7 @@ function OpenCommandPaletteDialog(props: {
               searchTerms: [],
               icon: <FolderGit2Icon className={ITEM_ICON_CLASS} />,
               title: gt`Save this project to Second Brain`,
-              description: gt`Remember project chats and files in PutmanCode.`,
+              description: gt`Remember project chats and files in Stoke.`,
               titleTrailingContent: (
                 <span className="pointer-events-none ms-auto flex">
                   <Checkbox checked={newProjectBrain} tabIndex={-1} aria-hidden />

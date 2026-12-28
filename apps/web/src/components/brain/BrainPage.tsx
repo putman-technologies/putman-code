@@ -265,7 +265,7 @@ function ProjectBrain({
     <div className="min-h-0 flex-1 overflow-auto scrollbar-gutter-both">
       <div className="mx-auto grid w-full max-w-3xl gap-5 px-5 py-5">
         <p className="text-sm text-muted-foreground">
-          {gt`Update PutmanCode on this project's server to use notes, the map and search.`}
+          {gt`Update Stoke on this project's server to use notes, the map and search.`}
         </p>
         <BrainEntries environmentId={props.project.environmentId} projectId={props.project.id} />
       </div>

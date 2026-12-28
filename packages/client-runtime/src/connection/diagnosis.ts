@@ -107,11 +107,11 @@ function headline(
     case "offline":
       return resolve(msg("This device is offline"));
     case "session_pending":
-      return resolve(msg("This device is still loading its PutmanCode Connect sign-in"));
+      return resolve(msg("This device is still loading its Stoke Connect sign-in"));
     case "approval_pending":
       return resolve(msg`${{ host }} is waiting for someone to approve this device`);
     case "outdated":
-      return resolve(msg`${{ host }} runs an older PutmanCode`);
+      return resolve(msg`${{ host }} runs an older Stoke`);
     case "clock_skew":
       return resolve(msg("This device's clock is off"));
     case "session_expired":
@@ -119,26 +119,26 @@ function headline(
     case "session_revoked":
       return resolve(msg`This device's access to ${{ host }} was revoked`);
     case "missing_credential":
-      return resolve(msg`PutmanCode on ${{ host }} did not receive this device's sign-in`);
+      return resolve(msg`Stoke on ${{ host }} did not receive this device's sign-in`);
     case "dpop_proof_rejected":
       return located.hop === "relay"
-        ? resolve(msg("PutmanCode Connect rejected this device's sign-in proof"))
-        : resolve(msg`PutmanCode on ${{ host }} rejected this device's sign-in proof`);
+        ? resolve(msg("Stoke Connect rejected this device's sign-in proof"))
+        : resolve(msg`Stoke on ${{ host }} rejected this device's sign-in proof`);
     case "not_linked":
-      return resolve(msg`${{ host }} is not linked to your PutmanCode Connect account`);
+      return resolve(msg`${{ host }} is not linked to your Stoke Connect account`);
     case "relay_error":
-      return resolve(msg("PutmanCode Connect returned an error"));
+      return resolve(msg("Stoke Connect returned an error"));
     case "tunnel_pending":
       return resolve(msg`${{ host }}'s tunnel is still being set up`);
     case "tunnel_not_enabled":
-      return resolve(msg`PutmanCode Connect is not turned on for ${{ host }}`);
+      return resolve(msg`Stoke Connect is not turned on for ${{ host }}`);
     case "released":
     case "tunnel_down":
       return resolve(msg`${{ host }}'s tunnel is offline`);
     case "origin_unreachable":
-      return resolve(msg`Tunnel works, but PutmanCode on ${{ host }} did not answer`);
+      return resolve(msg`Tunnel works, but Stoke on ${{ host }} did not answer`);
     case "invalid_response":
-      return resolve(msg`PutmanCode on ${{ host }} sent an unexpected answer`);
+      return resolve(msg`Stoke on ${{ host }} sent an unexpected answer`);
     case "dns":
       return resolve(msg`${{ host }}'s tunnel address did not resolve`);
     case "tls":
@@ -156,22 +156,22 @@ function headline(
       return resolve(msg("This device could not prepare the connection"));
     case "relay":
       return failure?.reason === "authentication"
-        ? resolve(msg("PutmanCode Connect did not accept this device's sign-in"))
-        : resolve(msg("This device can't reach PutmanCode Connect"));
+        ? resolve(msg("Stoke Connect did not accept this device's sign-in"))
+        : resolve(msg("This device can't reach Stoke Connect"));
     case "tunnel":
       // The relay already reached the host when this device fails on its own.
       return failure?.reason === "network" ||
         failure?.reason === "transport" ||
         failure?.reason === "timeout"
         ? resolve(msg`This device can't reach ${{ host }}'s tunnel`)
-        : resolve(msg`PutmanCode Connect could not reach ${{ host }}'s tunnel`);
+        : resolve(msg`Stoke Connect could not reach ${{ host }}'s tunnel`);
     case "server":
       if (failure?.reason === "permission") {
         return resolve(msg`This device does not have permission to access ${{ host }}`);
       }
       return failure?.reason === "authentication"
-        ? resolve(msg`PutmanCode on ${{ host }} did not accept this device`)
-        : resolve(msg`PutmanCode on ${{ host }} did not answer`);
+        ? resolve(msg`Stoke on ${{ host }} did not accept this device`)
+        : resolve(msg`Stoke on ${{ host }} did not answer`);
   }
 }
 
@@ -187,13 +187,11 @@ function steps(
   );
   switch (located.cause) {
     case "offline":
-      return [
-        resolve(msg("Connect this device to the internet. PutmanCode reconnects on its own.")),
-      ];
+      return [resolve(msg("Connect this device to the internet. Stoke reconnects on its own."))];
     case "session_pending":
       return [
-        resolve(msg("Wait a moment. PutmanCode retries on its own.")),
-        resolve(msg("If it keeps waiting, reload or restart PutmanCode on this device.")),
+        resolve(msg("Wait a moment. Stoke retries on its own.")),
+        resolve(msg("If it keeps waiting, reload or restart Stoke on this device.")),
       ];
     case "approval_pending": {
       const code =
@@ -212,7 +210,7 @@ function steps(
       ];
     }
     case "outdated":
-      return [resolve(msg`Update PutmanCode on ${{ host }}.`)];
+      return [resolve(msg`Update Stoke on ${{ host }}.`)];
     case "clock_skew":
       return [
         resolve(
@@ -223,7 +221,7 @@ function steps(
       return [
         relayPath
           ? resolve(
-              msg`This device's session on ${{ host }} expired. Retry, or sign out of PutmanCode Connect and sign in again.`,
+              msg`This device's session on ${{ host }} expired. Retry, or sign out of Stoke Connect and sign in again.`,
             )
           : resolve(
               msg`This device's session on ${{ host }} expired. Pair it again with a new pairing link from ${{ host }}.`,
@@ -242,9 +240,7 @@ function steps(
     case "missing_credential":
       return [
         relayPath
-          ? resolve(
-              msg("Retry. If it keeps failing, sign out of PutmanCode Connect and sign in again."),
-            )
+          ? resolve(msg("Retry. If it keeps failing, sign out of Stoke Connect and sign in again."))
           : resolve(
               msg`Check whether a reverse proxy in front of ${{ host }} is stripping the Authorization header, or pair this device again with a new pairing link from ${{ host }}.`,
             ),
@@ -252,9 +248,7 @@ function steps(
     case "dpop_proof_rejected":
       return [
         relayPath
-          ? resolve(
-              msg("Retry. If it keeps failing, sign out of PutmanCode Connect and sign in again."),
-            )
+          ? resolve(msg("Retry. If it keeps failing, sign out of Stoke Connect and sign in again."))
           : resolve(
               msg`Retry. If it keeps failing, check any proxy between this device and ${{ host }}, or pair this device again.`,
             ),
@@ -262,31 +256,25 @@ function steps(
     case "not_linked":
       return [
         resolve(
-          msg(
-            "Check that this device is signed in to the same PutmanCode Connect account as the host.",
-          ),
+          msg("Check that this device is signed in to the same Stoke Connect account as the host."),
         ),
-        resolve(
-          msg`On ${{ host }}, open Settings > Sharing & access and turn PutmanCode Connect on.`,
-        ),
+        resolve(msg`On ${{ host }}, open Settings > Sharing & access and turn Stoke Connect on.`),
       ];
     case "tunnel_pending":
-      return [resolve(msg("Wait a minute. PutmanCode retries on its own.")), checkHost];
+      return [resolve(msg("Wait a minute. Stoke retries on its own.")), checkHost];
     case "relay_error":
       return [
-        resolve(msg("Wait a few minutes. PutmanCode retries on its own.")),
+        resolve(msg("Wait a few minutes. Stoke retries on its own.")),
         resolve(msg("If it keeps failing, copy the diagnostics and report it.")),
       ];
     case "tunnel_not_enabled":
       return [
-        resolve(
-          msg`On ${{ host }}, open Settings > Sharing & access and turn PutmanCode Connect on.`,
-        ),
+        resolve(msg`On ${{ host }}, open Settings > Sharing & access and turn Stoke Connect on.`),
       ];
     case "released":
     case "tunnel_down":
       return [
-        resolve(msg`Make sure ${{ host }} is awake and PutmanCode is running on it.`),
+        resolve(msg`Make sure ${{ host }} is awake and Stoke is running on it.`),
         checkHost,
         resolve(
           msg`A VPN or Tailscale exit node on ${{ host }} can block the tunnel (port 7844). Turn it off or allow the tunnel.`,
@@ -294,7 +282,7 @@ function steps(
       ];
     case "origin_unreachable":
     case "invalid_response":
-      return [resolve(msg`Open or restart PutmanCode on ${{ host }}.`), checkHost];
+      return [resolve(msg`Open or restart Stoke on ${{ host }}.`), checkHost];
     // The relay saw these on its way to the host, so the fix is on the host.
     case "dns":
     case "tls":
@@ -308,17 +296,15 @@ function steps(
   switch (located.hop) {
     case "device":
       return [
-        resolve(msg("Restart PutmanCode on this device.")),
+        resolve(msg("Restart Stoke on this device.")),
         resolve(msg`If it keeps failing, remove ${{ host }} from this device and add it again.`),
       ];
     case "relay":
       return failure?.reason === "authentication"
-        ? [resolve(msg("Sign out of PutmanCode Connect and sign in again."))]
+        ? [resolve(msg("Sign out of Stoke Connect and sign in again."))]
         : [
             resolve(msg("Check this device's internet connection.")),
-            resolve(
-              msg("A VPN, firewall, or ad blocker on this device can block PutmanCode Connect."),
-            ),
+            resolve(msg("A VPN, firewall, or ad blocker on this device can block Stoke Connect.")),
           ];
     case "tunnel":
       return failure?.reason === "network" ||
@@ -334,7 +320,7 @@ function steps(
         return [
           relayPath
             ? resolve(
-                msg`This device's sign-in to ${{ host }} does not grant the required access. Retry, or sign out of PutmanCode Connect and sign in again.`,
+                msg`This device's sign-in to ${{ host }} does not grant the required access. Retry, or sign out of Stoke Connect and sign in again.`,
               )
             : resolve(
                 msg`This device's sign-in to ${{ host }} does not grant the required access. Pair it again with a pairing link from ${{ host }} that grants the needed permissions.`,
@@ -345,14 +331,14 @@ function steps(
         ? [
             relayPath
               ? resolve(
-                  msg`PutmanCode on ${{ host }} did not accept this device's sign-in. Retry, or sign out of PutmanCode Connect and sign in again.`,
+                  msg`Stoke on ${{ host }} did not accept this device's sign-in. Retry, or sign out of Stoke Connect and sign in again.`,
                 )
               : resolve(
                   msg`This device's sign-in to ${{ host }} expired or was revoked. Pair it again with a new pairing link from ${{ host }}.`,
                 ),
           ]
         : [
-            resolve(msg`Make sure PutmanCode is running on ${{ host }}.`),
+            resolve(msg`Make sure Stoke is running on ${{ host }}.`),
             resolve(msg("Retry. If it keeps failing, copy the diagnostics.")),
           ];
   }
@@ -416,7 +402,7 @@ function helpSection(
   }
 }
 
-const T3_CONNECT_NAME = "PutmanCode Connect";
+const T3_CONNECT_NAME = "Stoke Connect";
 
 const HOP_ORDER = {
   relay: ["device", "relay", "tunnel", "server"],
@@ -432,7 +418,7 @@ function hopLabel(hop: ConnectionHop, host: string, resolve: M): string {
     case "tunnel":
       return resolve(msg`${{ host }} tunnel`);
     case "server":
-      return resolve(msg`PutmanCode on ${{ host }}`);
+      return resolve(msg`Stoke on ${{ host }}`);
   }
 }
 
@@ -489,7 +475,7 @@ export function presentConnectionDiagnosis(
   );
   add(
     resolve(msg({ context: "diagnostics field label" })`Route`),
-    relayPath ? "PutmanCode Connect" : resolve(msg({ context: "connection route" })`Direct`),
+    relayPath ? "Stoke Connect" : resolve(msg({ context: "connection route" })`Direct`),
   );
   add(resolve(msg("App version")), input.clientVersion);
   add(resolve(msg("Host version")), input.serverVersion);
@@ -513,7 +499,7 @@ const HOP_MARK = { ok: "ok", failed: "FAILED", unchecked: "not checked" } as con
 /** One plain-text block for bug reports. */
 export function connectionDiagnosisText(hostLabel: string, diagnosis: ConnectionDiagnosis): string {
   return [
-    `PutmanCode connection to ${hostLabel}: ${diagnosis.headline}`,
+    `Stoke connection to ${hostLabel}: ${diagnosis.headline}`,
     "",
     ...diagnosis.hops.map((hop) => `${hop.label}: ${HOP_MARK[hop.result]}`),
     "",

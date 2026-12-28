@@ -908,7 +908,7 @@ describe("ClaudeAdapterV2 query policy, launch args, MCP config & redaction", ()
     assert.equal(systemPrompt.preset, "claude_code");
     assert.include(systemPrompt.append ?? "", "Use `delegate_task`");
     assert.include(systemPrompt.append ?? "", "call `t3_background_wait`");
-    assert.notInclude(systemPrompt.append ?? "", "## PutmanCode devices");
+    assert.notInclude(systemPrompt.append ?? "", "## Stoke devices");
 
     const logged = ClaudeAdapterV2.loggedClaudeQueryOptions(options);
     assert.equal(logged.hasMcpServers, true);

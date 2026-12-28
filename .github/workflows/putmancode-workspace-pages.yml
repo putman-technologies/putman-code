@@ -1,4 +1,4 @@
-name: Test PutmanCode workspace pages
+name: Test Stoke workspace pages
 on:
   pull_request:
     paths:

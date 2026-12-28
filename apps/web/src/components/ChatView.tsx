@@ -3466,7 +3466,7 @@ export default function ChatView(props: ChatViewProps) {
         : serverConfig === null
           ? gt`Side chats are not ready yet. Try again in a moment.`
           : serverConfig.environment.capabilities.sideChats !== true
-            ? gt`Update this environment's PutmanCode server to use side chats.`
+            ? gt`Update this environment's Stoke server to use side chats.`
             : poppedOut
               ? gt`Return to the main window to start a side chat.`
               : sideChatsOffered && !isServerThread

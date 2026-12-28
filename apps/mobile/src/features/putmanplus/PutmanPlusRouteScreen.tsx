@@ -61,7 +61,7 @@ function describe(gt: Gt, error: unknown, authenticator = false) {
     case "LimitExceeded":
       return gt`Too many attempts. Wait a few minutes and try again.`;
     case "Network":
-      return gt`Could not reach PutmanPlus. Check your connection.`;
+      return gt`Could not reach Stoke+. Check your connection.`;
     default:
       return gt`Something went wrong. Try again.`;
   }
@@ -514,10 +514,10 @@ function Servers() {
           ? gt`Couldn't reach ${{ server: login.server }}. It's on your Tailscale network, so turn on Tailscale on this phone, then tap Connect my servers.`
           : gt`Couldn't reach ${{ server: login.server }}. Check that this phone can reach it, then tap Connect my servers.`
         : approval.state === "waiting"
-          ? gt`Waiting for approval on your computer (${{ computers: approval.computers.join(", ") }}). Choose Allow in PutmanCode there.`
+          ? gt`Waiting for approval on your computer (${{ computers: approval.computers.join(", ") }}). Choose Allow in Stoke there.`
           : approval.state === "denied"
             ? gt`Denied on ${{ computer: approval.computer }}. If that was a mistake, tap Ask again.`
-            : gt`Your computer signs this phone in to your servers while PutmanCode is open on it, once you allow this phone there.`;
+            : gt`Your computer signs this phone in to your servers while Stoke is open on it, once you allow this phone there.`;
   return (
     <View className="gap-2">
       <SettingsSection title={gt`Servers`}>
@@ -607,7 +607,7 @@ function TwoStepSignIn() {
       {setup ? (
         <View className="gap-3 rounded-2xl border border-border-subtle p-4">
           <Text className="text-sm text-foreground">
-            {gt`Add PutmanPlus to your authenticator app: open the link below on this phone, or scan the code from another device. Then enter the 6-digit code it shows.`}
+            {gt`Add Stoke+ to your authenticator app: open the link below on this phone, or scan the code from another device. Then enter the 6-digit code it shows.`}
           </Text>
           <View className="items-center">
             <View className="rounded-lg bg-white p-2">
@@ -730,7 +730,7 @@ function SignedIn(props: { readonly onRecoveryKey: (recoveryKey: string) => void
       () => setBusy(false),
       () => {
         setBusy(false);
-        Dialog.alert(gt`Could not reach PutmanPlus. Check your connection.`);
+        Dialog.alert(gt`Could not reach Stoke+. Check your connection.`);
       },
     );
   };
@@ -793,8 +793,8 @@ function SignedIn(props: { readonly onRecoveryKey: (recoveryKey: string) => void
           disabled={busy}
           onPress={() =>
             Dialog.confirm({
-              title: gt`Delete your PutmanPlus account?`,
-              message: gt`This deletes everything PutmanPlus stores in the cloud: synced settings, servers, API keys and chat backups. Each device keeps its current settings.`,
+              title: gt`Delete your Stoke+ account?`,
+              message: gt`This deletes everything Stoke+ stores in the cloud: synced settings, servers, API keys and chat backups. Each device keeps its current settings.`,
               confirmText: gt`Delete account`,
               destructive: true,
               onConfirm: () => act(() => putmanPlus().deleteAccount()),
@@ -812,7 +812,7 @@ export function PutmanPlusRouteScreen() {
   const status = usePutmanPlusStatus();
   const [recoveryKey, setRecoveryKey] = useState<string | null>(null);
   return (
-    <SettingsScreen title={gt({ context: "product name" })`PutmanPlus`}>
+    <SettingsScreen title={gt({ context: "product name" })`Stoke+`}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}

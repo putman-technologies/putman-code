@@ -17,7 +17,7 @@ export interface LiveThreadState {
   readonly receivedAtMs: number;
 }
 
-const DEFAULT_LIVE_ACTIVITY_TITLE = "PutmanCode";
+const DEFAULT_LIVE_ACTIVITY_TITLE = "Stoke";
 /** Banners render five rows; the expanded Dynamic Island shows the top three. */
 const MAX_ACTIVITY_ROWS = 5;
 const MAX_SUMMARY_TEXT_LENGTH = 120;

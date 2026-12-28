@@ -3,14 +3,14 @@
   <id>com.t3tools.t3code</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
-  <name>PutmanCode</name>
+  <name>Stoke</name>
   <summary>Desktop GUI for coding agents</summary>
   <developer id="com.putmantech">
     <name>Putman Technologies</name>
   </developer>
   <description>
     <p>
-      PutmanCode is an open-source desktop app for coding agents. Work with your
+      Stoke is an open-source desktop app for coding agents. Work with your
       existing agent subscriptions, review code changes, and run commands in
       your projects.
     </p>

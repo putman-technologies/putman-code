@@ -268,7 +268,7 @@ export function SnapShotSettings() {
   const shortcutStatus = recording
     ? gt`Press your shortcut. Esc cancels.`
     : candidateConflict
-      ? gt`PutmanCode already uses this for "${{ command: commandLabel(candidateConflict, messages) }}".`
+      ? gt`Stoke already uses this for "${{ command: commandLabel(candidateConflict, messages) }}".`
       : shortcutCheck.status === "checking"
         ? gt`Checking shortcut…`
         : shortcutCheck.availability

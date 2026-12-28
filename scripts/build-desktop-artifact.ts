@@ -2888,10 +2888,19 @@ export function resolveDesktopAppId(version: string): string {
 }
 
 export function resolveDesktopProductName(version: string): string {
-  if (isSideBySidePreviewVersion(version)) return "PutmanCode Preview";
+  if (isSideBySidePreviewVersion(version)) return "Stoke Preview";
   return resolveDesktopUpdateChannel(version) === "nightly"
-    ? "PutmanCode (Nightly)"
-    : (desktopPackageJson.productName ?? "PutmanCode");
+    ? "Stoke (Nightly)"
+    : desktopPackageJson.productName;
+}
+
+/**
+ * The 1.x product name, kept as the Windows executable's: the NSIS upgrade keeps Start menu,
+ * desktop and taskbar shortcuts, and finds the running app to close, only when that file exists.
+ */
+export function resolveLegacyDesktopProductName(version: string): string {
+  if (isSideBySidePreviewVersion(version)) return "PutmanCode Preview";
+  return resolveDesktopUpdateChannel(version) === "nightly" ? "PutmanCode (Nightly)" : "PutmanCode";
 }
 
 export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
@@ -2914,7 +2923,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     afterPack: (yield* Path.Path).join(yield* RepoRoot, "scripts/prepare-server-compile-cache.cjs"),
     appId: resolveDesktopAppId(version),
     productName: resolveDesktopProductName(version),
-    artifactName: "Putman-Code-${version}-${arch}.${ext}",
+    artifactName: "Stoke-${version}-${arch}.${ext}",
     electronLanguages: [...DESKTOP_ELECTRON_LANGUAGES],
     // runAsNode stays on: the app starts its server, helpers and the `t3` shim by running this
     // binary as Node, and that mode still accepts inspector flags.
@@ -2987,23 +2996,22 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
         // macOS 26 offers Messages/Mail codes in every text field unless opted out.
         NSAutoFillRequiresTextContentTypeForOneTimeCodeOnMac: true,
         NSLocalNetworkUsageDescription:
-          "PutmanCode connects to devices on your local network for remote environments and commands run by terminals and coding agents.",
-        NSCalendarsUsageDescription:
-          "Commands you run in PutmanCode may need access to your calendars.",
+          "Stoke connects to devices on your local network for remote environments and commands run by terminals and coding agents.",
+        NSCalendarsUsageDescription: "Commands you run in Stoke may need access to your calendars.",
         NSCalendarsFullAccessUsageDescription:
-          "Commands you run in PutmanCode may need to read and write your calendar events.",
+          "Commands you run in Stoke may need to read and write your calendar events.",
         NSCalendarsWriteOnlyAccessUsageDescription:
-          "Commands you run in PutmanCode may need to add events to your calendars.",
+          "Commands you run in Stoke may need to add events to your calendars.",
         NSScreenCaptureUsageDescription:
-          "PutmanCode captures the active window when you use the window capture shortcut.",
+          "Stoke captures the active window when you use the window capture shortcut.",
         NSCameraUsageDescription:
-          "PutmanCode lets commands run by terminals and coding agents use the camera.",
+          "Stoke lets commands run by terminals and coding agents use the camera.",
         NSMicrophoneUsageDescription:
-          "PutmanCode lets commands run by terminals and coding agents use the microphone.",
+          "Stoke lets commands run by terminals and coding agents use the microphone.",
         NSAppleEventsUsageDescription:
-          "PutmanCode lets commands run by terminals and coding agents control other apps.",
+          "Stoke lets commands run by terminals and coding agents control other apps.",
         NSSpeechRecognitionUsageDescription:
-          "PutmanCode transcribes your dictation on this Mac when you choose Apple Speech.",
+          "Stoke transcribes your dictation on this Mac when you choose Apple Speech.",
         // macOS lists an app under Default web browser only when it opens web
         // pages as documents as well as http and https links (see protocols).
         ...(isSideBySidePreviewVersion(version)
@@ -3021,10 +3029,10 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       },
       // A side-by-side preview must not take links or the default-browser slot from the released app.
       protocols: isSideBySidePreviewVersion(version)
-        ? [{ name: "PutmanCode Preview", schemes: ["t3code-putman-preview"] }]
+        ? [{ name: "Stoke Preview", schemes: ["t3code-putman-preview"] }]
         : [
             {
-              name: "PutmanCode",
+              name: "Stoke",
               schemes: ["t3code-putman"],
             },
             {
@@ -3077,7 +3085,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       maintainer: "Putman Technologies <support@putmantech.com>",
       protocols: [
         {
-          name: "PutmanCode",
+          name: "Stoke",
           schemes: ["t3code", "t3code-dev"],
         },
       ],
@@ -3092,7 +3100,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     if (buildConfig.publish) {
       buildConfig.appImage = {
         artifactName:
-          updateChannel === "nightly" ? "T3-Code-Nightly-${arch}.${ext}" : "T3-Code-${arch}.${ext}",
+          updateChannel === "nightly" ? "Stoke-Nightly-${arch}.${ext}" : "Stoke-${arch}.${ext}",
       };
     }
     buildConfig.deb = {
@@ -3126,6 +3134,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     };
     const winConfig: Record<string, unknown> = {
       target: [target],
+      executableName: resolveLegacyDesktopProductName(version),
       icon: "icon.ico",
       // Smart App Control validates unpacked native libraries independently; sign them too.
       signExts: [".node", ".dll"],
@@ -4202,7 +4211,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     private: true,
     packageManager: rootPackageJson.packageManager,
     description:
-      "PutmanCode is an open-source desktop app for coding agents. Work with your existing agent subscriptions, review code changes, and run commands in your projects. Connect from desktop, web, or mobile to continue working remotely.",
+      "Stoke is an open-source desktop app for coding agents. Work with your existing agent subscriptions, review code changes, and run commands in your projects. Connect from desktop, web, or mobile to continue working remotely.",
     license: "MIT",
     homepage: "https://putmancode.putmantech.com",
     author: "Putman Technologies",
@@ -4527,7 +4536,7 @@ const buildDesktopArtifactCli = Command.make("build-desktop-artifact", {
     Flag.optional,
   ),
 }).pipe(
-  Command.withDescription("Build a desktop artifact for PutmanCode."),
+  Command.withDescription("Build a desktop artifact for Stoke."),
   Command.withHandler((input) => Effect.flatMap(resolveBuildOptions(input), buildDesktopArtifact)),
 );
 

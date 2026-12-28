@@ -83,7 +83,7 @@ const layerCapabilities = Layer.effectContext(
             return yield* new ConnectionBlockedError({
               reason: "authentication",
               detail: m(
-                msg`Sign in to ${{ product: "PutmanCode Connect" }} to connect this environment.`,
+                msg`Sign in to ${{ product: "Stoke Connect" }} to connect this environment.`,
               ),
             });
           }
@@ -99,7 +99,7 @@ const layerCapabilities = Layer.effectContext(
           if (token === null) {
             return yield* new ConnectionBlockedError({
               reason: "authentication",
-              detail: m(msg`The ${{ product: "PutmanCode Connect" }} session is unavailable.`),
+              detail: m(msg`The ${{ product: "Stoke Connect" }} session is unavailable.`),
             });
           }
           return token;

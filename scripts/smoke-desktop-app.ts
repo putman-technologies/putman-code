@@ -279,7 +279,7 @@ try {
       await filter.click();
       await page.getByRole("option", { name: /Hide settled chats/ }).click();
       await settled.waitFor({ state: "hidden" });
-      step = "opening PutmanPlus settings in the installed app";
+      step = "opening Stoke+ settings in the installed app";
       await footer.getByRole("button", { name: "Settings", exact: true }).click();
       await page.getByRole("button", { name: "Create an account", exact: true }).waitFor();
     }

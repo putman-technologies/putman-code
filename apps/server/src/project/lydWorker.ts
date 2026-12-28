@@ -75,7 +75,7 @@ export const requestLyd = Effect.fn("Lyd.request")(function* (action: AssistantA
   if (reply.code !== 0) {
     // Only return known setup guidance. Worker output can contain private task or notification data.
     const message = reply.stderr.includes("codex login")
-      ? "Install Codex on the VPS and sign in as the user running PutmanCode."
+      ? "Install Codex on the VPS and sign in as the user running Stoke."
       : reply.stderr.includes("systemctl")
         ? "Lyd needs a running systemd user session on the VPS."
         : "Lyd could not complete the request. Connect the worker and check its status.";

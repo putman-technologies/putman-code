@@ -450,10 +450,8 @@ export function linkPairingNotice(
       };
     case "offline":
       return {
-        title: resolve(msg`${{ target }} is not online in PutmanCode.`),
-        detail: resolve(
-          msg("Start PutmanCode there, then reconnect to link without a pairing code."),
-        ),
+        title: resolve(msg`${{ target }} is not online in Stoke.`),
+        detail: resolve(msg("Start Stoke there, then reconnect to link without a pairing code.")),
         reconnect: true,
       };
   }

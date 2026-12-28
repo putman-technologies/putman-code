@@ -29,8 +29,7 @@ const isAssistantHost = Schema.is(AssistantHost);
 const hostKey = "putmancode:personal-assistant:ssh-host";
 type Request = (host: string, action: AssistantAction) => Promise<AssistantState>;
 const request: Request = async (host, action) => {
-  if (!window.desktopBridge?.personalAssistant)
-    throw new Error("Update the PutmanCode desktop app.");
+  if (!window.desktopBridge?.personalAssistant) throw new Error("Update the Stoke desktop app.");
   return window.desktopBridge.personalAssistant({ host, action });
 };
 

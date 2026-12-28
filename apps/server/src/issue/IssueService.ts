@@ -974,7 +974,7 @@ const make = Effect.gen(function* () {
         if (found === null) {
           return yield* new IssueOperationError({
             operation: "resolveUrl",
-            detail: `No project in PutmanCode is on ${link.host}. Add any ${link.host} project to read its issues.`,
+            detail: `No project in Stoke is on ${link.host}. Add any ${link.host} project to read its issues.`,
           });
         }
         return found.resolved;

@@ -82,8 +82,7 @@ export function SecretProviderDialog({
           <DialogDescription>
             <T>
               Keys and tokens on <Var>{environmentLabel}</Var> can read values from it by name, and
-              chats there can look up and save passwords. PutmanCode uses the op CLI on that
-              machine.
+              chats there can look up and save passwords. Stoke uses the op CLI on that machine.
             </T>
           </DialogDescription>
         </DialogHeader>
@@ -187,8 +186,8 @@ export function SecretProviderDialog({
                 ) : null}
                 <p className="text-xs text-muted-foreground">
                   <T>
-                    Create one on 1Password.com under Developer → Service Accounts. PutmanCode keeps
-                    it in an owner-only file on the server and never shows it again.
+                    Create one on 1Password.com under Developer → Service Accounts. Stoke keeps it
+                    in an owner-only file on the server and never shows it again.
                   </T>
                 </p>
               </div>

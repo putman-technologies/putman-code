@@ -12227,7 +12227,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
           ${indexedField("$.pinnedAt")} AS pinned_at,
           ${indexedField("$.pinOrderKey")} AS pin_order_key,
           ${indexedField("$.snoozedUntil")} AS snoozed_until,
-          -- PutmanCode's Factory mark is not in migration 98's index, so this one field parses
+          -- Stoke's Factory mark is not in migration 98's index, so this one field parses
           -- each active payload: about 3 ms for 550 threads.
           ${indexedField("$.factoryAt")} AS factory_at,
           -- A superset of isLiveSubagentShell: the sources of its run status, pending request,

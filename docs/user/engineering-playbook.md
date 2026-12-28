@@ -1,6 +1,6 @@
 # Engineering Playbook
 
-The Engineering Playbook is a library of reviewed engineering prompts, kept in a private GitHub repository your team maintains. PutmanCode reads it on the server, shows it to the people you allow, and helps you run its workflows in a project one at a time or as a coordinated audit. GitHub stays the source of truth: PutmanCode never changes the library except by opening a pull request for review.
+The Engineering Playbook is a library of reviewed engineering prompts, kept in a private GitHub repository your team maintains. Stoke reads it on the server, shows it to the people you allow, and helps you run its workflows in a project one at a time or as a coordinated audit. GitHub stays the source of truth: Stoke never changes the library except by opening a pull request for review.
 
 Open it from **Engineering Playbook** in the sidebar, the book button in the composer, or the command palette. On a phone it is under **More → Engineering Playbook**.
 
@@ -12,7 +12,7 @@ An administrator connects the library once per environment in **Settings → Eng
 2. Choose who can use it (see [Who can see it](#who-can-see-it)).
 3. Select **Save**. The server syncs straight away, and **Sync now** runs a sync again at any time.
 
-PutmanCode reads the repository with the GitHub sign-in the environment already uses for source control (**Settings → Source control**). It needs read access to the repository, and write access only if you want to propose changes from PutmanCode. No new token or secret is added, and nothing from the library is stored in PutmanCode's source code or app builds.
+Stoke reads the repository with the GitHub sign-in the environment already uses for source control (**Settings → Source control**). It needs read access to the repository, and write access only if you want to propose changes from Stoke. No new token or secret is added, and nothing from the library is stored in Stoke's source code or app builds.
 
 The repository needs a `catalog.json` at its root listing each workflow's ID, title, category, version, status, mode, description and prompt file. Prompt files must sit at `prompts/<category>/<name>.md`. A coordinated audit is a catalog entry with `"kind": "multi-workflow"` and a `suite` describing its phases.
 
@@ -47,7 +47,7 @@ Nothing runs until you send it.
 
 The run then appears in **History** with the workflow's ID and version, the project, the date and its status. History records no prompt text, parameters or replies.
 
-The prompt asks the agent to end its report with a `playbook-findings` block. PutmanCode reads that block from the reply, so you can review each finding (severity, confidence, evidence, impact, recommendation and an acceptance test) and turn the ones you choose into issues. See [Findings and issues](#findings-and-issues).
+The prompt asks the agent to end its report with a `playbook-findings` block. Stoke reads that block from the reply, so you can review each finding (severity, confidence, evidence, impact, recommendation and an acceptance test) and turn the ones you choose into issues. See [Findings and issues](#findings-and-issues).
 
 ## Coordinated audits
 
@@ -91,7 +91,7 @@ In **Settings → Engineering Playbook**, administrators can also:
 - review sync errors and catalog warnings, such as a prompt file whose version disagrees with the catalog;
 - propose changes from a workflow's **Propose change** menu or the library: edit a workflow's title, description, category or prompt; approve, reject or retire it; bump its version; add a workflow; or rename a category.
 
-A proposal opens a pull request in the library repository with the catalog and prompt file changes, and it names no one. The library changes only after a maintainer merges it and PutmanCode syncs. Proposing needs write access to source control here, and a GitHub sign-in that can push branches to the repository.
+A proposal opens a pull request in the library repository with the catalog and prompt file changes, and it names no one. The library changes only after a maintainer merges it and Stoke syncs. Proposing needs write access to source control here, and a GitHub sign-in that can push branches to the repository.
 
 ## Privacy and security
 

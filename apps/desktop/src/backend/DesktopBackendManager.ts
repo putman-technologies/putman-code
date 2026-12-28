@@ -1104,7 +1104,7 @@ export const makeBackendInstance = Effect.fn("makeBackendInstance")(function* (
                       yield* reportStartupFailure(
                         m(
                           msg(
-                            "This version of PutmanCode does not support the database’s migration history. Use the build that last wrote to the database or install a compatible update.",
+                            "This version of Stoke does not support the database’s migration history. Use the build that last wrote to the database or install a compatible update.",
                           ),
                         ),
                         "incompatible-database",

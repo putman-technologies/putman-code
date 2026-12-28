@@ -89,7 +89,7 @@ export function UnsupportedServer(props: { readonly label: string | null }) {
           ? gt`Update this server to use the Engineering Playbook`
           : gt`Update ${{ environment: props.label }} to use the Engineering Playbook`
       }
-      detail={gt`Its version of PutmanCode doesn't include the Engineering Playbook yet.`}
+      detail={gt`Its version of Stoke doesn't include the Engineering Playbook yet.`}
     />
   );
 }

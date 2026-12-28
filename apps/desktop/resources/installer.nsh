@@ -24,9 +24,12 @@
       ${If} $1 == "PutmanCode"
       ${OrIf} $1 == "PutmanCode (Beta)"
       ${OrIf} $1 == "PutmanCode (Nightly)"
-        ${T3StrRep} $appRunningMessage $appRunningMessage "${PRODUCT_NAME}" $1
-        ${T3StrRep} $appClosingMessage $appClosingMessage "${PRODUCT_NAME}" $1
-        ${T3StrRep} $appCannotBeClosedMessage $appCannotBeClosedMessage "${PRODUCT_NAME}" $1
+        # Stoke keeps the 1.x executable name, so a match on this channel's own is still Stoke.
+        ${If} $1 != "${PRODUCT_FILENAME}"
+          ${T3StrRep} $appRunningMessage $appRunningMessage "${PRODUCT_NAME}" $1
+          ${T3StrRep} $appClosingMessage $appClosingMessage "${PRODUCT_NAME}" $1
+          ${T3StrRep} $appCannotBeClosedMessage $appCannotBeClosedMessage "${PRODUCT_NAME}" $1
+        ${EndIf}
       ${EndIf}
     ${EndIf}
   ${EndIf}

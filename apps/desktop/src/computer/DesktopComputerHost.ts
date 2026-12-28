@@ -85,7 +85,7 @@ const windowOptions = (bounds: Electron.Rectangle): Electron.BrowserWindowConstr
   fullscreenable: false,
   show: false,
   skipTaskbar: true,
-  title: "PutmanCode Computer Use",
+  title: "Stoke Computer Use",
   transparent: true,
   webPreferences: {
     backgroundThrottling: false,

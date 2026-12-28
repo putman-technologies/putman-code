@@ -1,6 +1,6 @@
-# PutmanPlus cloud
+# Stoke+ cloud
 
-PutmanPlus accounts and cross-device sync, on AWS. Cognito owns sign-up, sign-in and password reset;
+Stoke+ accounts and cross-device sync, on AWS. Cognito owns sign-up, sign-in and password reset;
 the apps talk to it directly over SRP, so passwords never reach this backend. One Lambda serves the
 sync API through its function URL and the live-update WebSocket through API Gateway. All user data
 lives in one DynamoDB table partitioned by Cognito `sub`.
@@ -40,7 +40,7 @@ The SES console shows the same tokens under the identity's DKIM records.
 
 `scripts/bootstrap-assets.ts` stands in for `alchemy provider aws bootstrap`, which only accepts SSO
 or console-login profiles. Copy the `userPoolId`, `clientId`, `apiUrl` and `socketUrl` outputs into
-the apps' PutmanPlus cloud config.
+the apps' Stoke+ cloud config.
 
 Until AWS grants SES production access for the account, Cognito can only email verified
 addresses, so public sign-up needs that request approved first.
@@ -49,7 +49,7 @@ The table and user pool have deletion protection on; `alchemy destroy` will not 
 
 ## Two-step sign-in
 
-Users can turn on an authenticator app (TOTP, never SMS) in PutmanPlus settings. The pool's MFA mode
+Users can turn on an authenticator app (TOTP, never SMS) in Stoke+ settings. The pool's MFA mode
 is `OPTIONAL`, which Alchemy changes in place (`updateUserPool`; its UserPool provider replaces a
 pool only when the name, sign-in attributes, case sensitivity or schema change). Alchemy has no
 TOTP switch, so enable it with the script first, then deploy:

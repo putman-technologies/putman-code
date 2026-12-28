@@ -95,7 +95,7 @@ export const layer = McpToolAccess.toLayer(PasswordsToolkit, {
           return yield* new PasswordToolError({
             code: "failed",
             reason:
-              "The linked machine did not send the value back. Update PutmanCode there, then try again.",
+              "The linked machine did not send the value back. Update Stoke there, then try again.",
           });
         }
         const { file: _file, secretRef: _secretRef, value, ...read } = result;

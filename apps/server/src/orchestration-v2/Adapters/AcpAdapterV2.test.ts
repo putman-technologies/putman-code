@@ -658,7 +658,7 @@ describe("AcpAdapterV2", () => {
       assert.equal(t2.terminal.status, "completed");
       assert.deepEqual(promptRuntimes, [1, 2], "the next turn runs on a fresh runtime");
       assert.include(promptTexts[1] ?? "", "<runtime_info>");
-      assert.include(promptTexts[1] ?? "", "PutmanCode interaction mode: Default");
+      assert.include(promptTexts[1] ?? "", "Stoke interaction mode: Default");
       assert.equal(watchedSessions.length, 2);
       assert.equal(watchedSessions[0], watchedSessions[1]);
 
@@ -959,9 +959,9 @@ describe("AcpAdapterV2", () => {
 
         const firstDef = yield* runTurn("First default request.");
         assert.equal(firstDef.textBlockCount, 2);
-        assert.include(firstDef.prompt, "PutmanCode interaction mode: Default");
-        assert.notInclude(firstDef.prompt, "## PutmanCode browser");
-        assert.include(firstDef.prompt, "PutmanCode orchestration");
+        assert.include(firstDef.prompt, "Stoke interaction mode: Default");
+        assert.notInclude(firstDef.prompt, "## Stoke browser");
+        assert.include(firstDef.prompt, "Stoke orchestration");
         assert.include(firstDef.prompt, "<runtime_info>");
         assert.equal(firstDef.configWriteCount, 0);
 
@@ -972,7 +972,7 @@ describe("AcpAdapterV2", () => {
         const firstPlan = yield* runTurn("Plan this change.", {
           runtimePolicy: { interactionMode: "plan" },
         });
-        assert.include(firstPlan.prompt, "PutmanCode interaction mode: Plan");
+        assert.include(firstPlan.prompt, "Stoke interaction mode: Plan");
         assert.deepEqual(firstPlan.modeSets, [planModeId]);
         assert.include(
           (yield* runTurn("Continue planning.", { runtimePolicy: { interactionMode: "plan" } }))
@@ -983,7 +983,7 @@ describe("AcpAdapterV2", () => {
         const restored = yield* runTurn("Implement the change.", {
           runtimePolicy: { interactionMode: "default" },
         });
-        assert.include(restored.prompt, "PutmanCode interaction mode: Default");
+        assert.include(restored.prompt, "Stoke interaction mode: Default");
         assert.deepEqual(restored.modeSets, [buildModeId]);
 
         const switched = yield* runTurn("Switch models.", {
@@ -999,9 +999,9 @@ describe("AcpAdapterV2", () => {
     request: string,
   ) => {
     const text = blocks[0]?.text ?? "";
-    assert.include(text, "PutmanCode interaction mode: Default");
-    assert.include(text, "## PutmanCode browser");
-    assert.include(text, "PutmanCode orchestration");
+    assert.include(text, "Stoke interaction mode: Default");
+    assert.include(text, "## Stoke browser");
+    assert.include(text, "Stoke orchestration");
     assert.include(text, `<user_request>\n${request}\n</user_request>`);
     assert.include(blocks[1]?.text ?? "", "<runtime_info>");
   };
@@ -2322,7 +2322,7 @@ describe("AcpAdapterV2", () => {
             ),
           Array.from({ length: noticed }, () => ({
             message:
-              "MCP servers skipped: linear, sentry\n\nThis agent does not accept MCP servers that connect over HTTP, so PutmanCode left them out of this session. Local command servers and signed-in servers routed through the Labs MCP gateway still work.",
+              "MCP servers skipped: linear, sentry\n\nThis agent does not accept MCP servers that connect over HTTP, so Stoke left them out of this session. Local command servers and signed-in servers routed through the Labs MCP gateway still work.",
             level: "warning" as const,
           })),
         );

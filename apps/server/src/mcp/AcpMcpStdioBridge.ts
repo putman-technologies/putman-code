@@ -132,7 +132,7 @@ export const mcpToolSession = (
     if (!response.ok) {
       yield* discardResponseBody(response);
       return yield* new AcpMcpBridgeError({
-        message: `PutmanCode MCP endpoint responded with HTTP ${response.status}.`,
+        message: `Stoke MCP endpoint responded with HTTP ${response.status}.`,
       });
     }
     const payloads: Array<unknown> = [];
@@ -158,7 +158,7 @@ export const mcpToolSession = (
     if (envelope === null || envelope.error !== undefined) {
       const rpcError = Option.getOrUndefined(decodeRpcError(envelope?.error));
       return yield* new AcpMcpBridgeError({
-        message: `PutmanCode MCP ${method} failed${envelope?.error === undefined ? "." : `: ${JSON.stringify(envelope.error)}`}`,
+        message: `Stoke MCP ${method} failed${envelope?.error === undefined ? "." : `: ${JSON.stringify(envelope.error)}`}`,
         ...(rpcError === undefined ? {} : { rpcError }),
       });
     }
@@ -271,7 +271,7 @@ export function runAcpMcpStdioBridge(options: AcpMcpStdioBridgeOptions): Effect.
           if (envelope.id !== undefined) {
             yield* respondWithError(
               envelope.id,
-              `PutmanCode MCP endpoint responded with HTTP ${response.status}.`,
+              `Stoke MCP endpoint responded with HTTP ${response.status}.`,
             );
           }
           return yield* discardResponseBody(response);
@@ -285,7 +285,7 @@ export function runAcpMcpStdioBridge(options: AcpMcpStdioBridgeOptions): Effect.
             const error = Cause.squash(cause);
             return respondWithError(
               envelope.id,
-              `PutmanCode MCP bridge request failed: ${error instanceof Error ? error.message : String(error)}`,
+              `Stoke MCP bridge request failed: ${error instanceof Error ? error.message : String(error)}`,
             );
           }),
         ),
@@ -437,7 +437,7 @@ export async function runAcpMcpCliFastPath(
     const missing = rpcError?.code === -32602 && rpcError.message === `Tool '${tool}' not found`;
     process.stderr.write(
       missing
-        ? `acp-mcp-call: Tool '${tool}' not found. This command reaches only PutmanCode's own tools; tools of other MCP servers are not served here.\n`
+        ? `acp-mcp-call: Tool '${tool}' not found. This command reaches only Stoke's own tools; tools of other MCP servers are not served here.\n`
         : `acp-mcp-call ${tool} failed: ${message.replaceAll(/\s*\n\s*/g, " ")}\n`,
     );
     process.exitCode = 1;

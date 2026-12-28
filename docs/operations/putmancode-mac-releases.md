@@ -1,6 +1,6 @@
-# Distributing PutmanCode for Mac
+# Distributing Stoke for Mac
 
-Friends on Apple silicon install the first signed, notarized PutmanCode build in Applications. The app checks your public GitHub Releases feed and offers **Download** and **Install** when a newer stable release is available. The personal previews through v0.0.3 use an ad-hoc signature and require a manual switch to the first Developer ID build. Older previews labeled 0.1.10 also need that manual switch because 0.0.1 sorts below 0.1.10.
+Friends on Apple silicon install the first signed, notarized Stoke build in Applications. The app checks your public GitHub Releases feed and offers **Download** and **Install** when a newer stable release is available. The personal previews through v0.0.3 use an ad-hoc signature and require a manual switch to the first Developer ID build. Older previews labeled 0.1.10 also need that manual switch because 0.0.1 sorts below 0.1.10.
 
 ## One-time setup
 
@@ -13,7 +13,7 @@ Friends on Apple silicon install the first signed, notarized PutmanCode build in
 
 1. Merge the reviewed release code and workflow to the repository’s default branch. Set the desktop and server versions together with `node scripts/update-release-package-versions.ts VERSION`. Pick a higher stable version for each published update.
 2. In GitHub **Settings → Environments**, create **mac-release** and restrict it to the default branch. Add five environment secrets. `CSC_LINK` contains the base64-encoded password-protected .p12 export of your Developer ID Application identity and private key. `CSC_KEY_PASSWORD` unlocks that export. `APPLE_API_KEY` contains the full .p8 text of the App Store Connect team key for notarization. `APPLE_API_KEY_ID` and `APPLE_API_ISSUER` identify that key. The Infisical sync covers repository secrets only, so ask Austin to add one for this environment instead of entering the secrets in GitHub; see [Secrets and API keys](../../AGENTS.md#secrets-and-api-keys-infisical).
-3. Open **Actions → Draft PutmanCode Mac release → Run workflow** on the default branch. The job builds the DMG and updater ZIP, checks the extracted ZIP’s Developer ID signature and Apple notarization ticket, and verifies the feed owner, version and SHA-512 hash.
+3. Open **Actions → Draft Stoke Mac release → Run workflow** on the default branch. The job builds the DMG and updater ZIP, checks the extracted ZIP’s Developer ID signature and Apple notarization ticket, and verifies the feed owner, version and SHA-512 hash.
 4. Open the draft under **Releases** to review its assets. Publishing the stable release makes it available to signed installations on the feed. Friends who have a personal preview install the first signed DMG manually. Trial the next higher signed release through **Check for Updates** on one Mac before wider distribution.
 
 ## Publish a stable version
@@ -38,7 +38,7 @@ Create a draft GitHub Release with the DMG for first installs, the ZIP for updat
 
 ```sh
 gh release create v0.0.4 --repo putman-technologies/putman-code \
-  --target "$(git rev-parse HEAD)" --draft --title "PutmanCode 0.0.4" \
+  --target "$(git rev-parse HEAD)" --draft --title "Stoke 0.0.4" \
   --generate-notes release/friends-0.0.4/*.dmg release/friends-0.0.4/*.zip \
   release/friends-0.0.4/*.blockmap release/friends-0.0.4/latest-mac.yml
 gh release edit v0.0.4 --repo putman-technologies/putman-code --draft=false --latest
@@ -52,13 +52,13 @@ On a second Mac with the previous signed build in Applications, check for an upd
 
 Mac and Windows beta installations check GitHub's beta feed. Each release needs the installable DMG and EXE, both beta manifests, the Mac update ZIP, and matching block maps. Electron's Mac updater checks the installed application's designated signing requirement before accepting its replacement. Use the same release identity for every beta. Beta 1 through 6 require a one-time installer download.
 
-1. Push the versioned source to `release/1.0.0`. Right away, create a GitHub draft prerelease for the version at that exact commit, then wait for **Build PutmanCode desktop release**. Keep the exact commit and successful run ID. After the Windows installer installs and launches, the build's **Attach the Windows installer to the draft release** job adds the EXE, its block map and `beta.yml` to the draft. It removes older Windows installers from the draft and rewrites `SHA256SUMS` if the draft has one. A stable version gets its EXE, block map and `latest.yml`, plus a copy of `latest.yml` named `beta.yml` for installations still on a beta, and its installer must be signed (see [Windows signing](#windows-signing)). If the draft was missing or at another commit, the job only warns: fix the draft, then re-run that job.
+1. Push the versioned source to `release/1.0.0`. Right away, create a GitHub draft prerelease for the version at that exact commit, then wait for **Build Stoke desktop release**. Keep the exact commit and successful run ID. After the Windows installer installs and launches, the build's **Attach the Windows installer to the draft release** job adds the EXE, its block map and `beta.yml` to the draft. It removes older Windows installers from the draft and rewrites `SHA256SUMS` if the draft has one. A stable version gets its EXE, block map and `latest.yml`, plus a copy of `latest.yml` named `beta.yml` for installations still on a beta, and its installer must be signed (see [Windows signing](#windows-signing)). If the draft was missing or at another commit, the job only warns: fix the draft, then re-run that job.
 2. On the release Mac, download the `mac-signing-candidate` artifact and run `scripts/sign-putmancode-beta-mac.sh INPUT.zip OUTPUT VERSION` with the release version. It signs with Developer ID, has Apple notarize and staple the app and a disk image, and writes the update ZIP, its block map and `beta-mac.yml`. Set:
    - `PUTMANCODE_MAC_SIGNING_ID`: the SHA-1 of the Developer ID Application identity in the login keychain, and `PUTMANCODE_APPLE_TEAM_ID`: its team.
    - `PUTMANCODE_NOTARY_KEY`: the path to the App Store Connect API key (`AuthKey_<key ID>.p8`, owner-only, outside any repository), and `PUTMANCODE_NOTARY_ISSUER`: its issuer ID. Set `PUTMANCODE_NOTARY_KEY_ID` if the file was renamed.
    - Or `PUTMANCODE_NOTARY_PROFILE`, a `notarytool store-credentials` profile. notarytool keeps it in the Local Items keychain, which macOS closes while the screen is locked, so signing then fails until the Mac is unlocked. The key file has no such limit.
 3. Attach the candidate's ZIP, ZIP block map and `beta-mac.yml` to the draft, and check that it has the Windows EXE, EXE block map and `beta.yml` from step 1. Attach both native Linux SSH archives and a `SHA256SUMS` file covering every other file on the release before publishing the desktop update.
-4. Push that same commit to a new branch named `verify/desktop-beta-<version>`. **Verify packaged PutmanCode beta updates** installs the preceding public beta on Mac and Windows and verifies its Update button, download, replacement, and relaunch. Attach the resulting `verified-beta-dmg` artifact to the draft, then regenerate `SHA256SUMS` so it covers the DMG too. Compare the GitHub release asset digests with the verified local files before publishing the prerelease.
+4. Push that same commit to a new branch named `verify/desktop-beta-<version>`. **Verify packaged Stoke beta updates** installs the preceding public beta on Mac and Windows and verifies its Update button, download, replacement, and relaunch. Attach the resulting `verified-beta-dmg` artifact to the draft, then regenerate `SHA256SUMS` so it covers the DMG too. Compare the GitHub release asset digests with the verified local files before publishing the prerelease.
 
 A stable version follows the same steps, with these differences:
 

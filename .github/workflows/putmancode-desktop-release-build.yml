@@ -1,4 +1,4 @@
-name: Build PutmanCode desktop release
+name: Build Stoke desktop release
 
 on:
   push:
@@ -129,7 +129,7 @@ jobs:
           # A beta writes beta.yml; a stable version writes latest.yml.
           if [[ "$RELEASE_VERSION" == *-beta.* ]]; then feed=beta; else feed=latest; fi
           test -s "$RUNNER_TEMP/installer/$feed.yml"
-          test -s "$RUNNER_TEMP/installer/Putman-Code-$RELEASE_VERSION-x64.exe.blockmap"
+          test -s "$RUNNER_TEMP/installer/Stoke-$RELEASE_VERSION-x64.exe.blockmap"
       - name: Bundle the existing Windows runtime checks
         run: |
           mkdir -p "$RUNNER_TEMP/verify"
@@ -183,9 +183,10 @@ jobs:
       - name: Install the downloaded EXE for the current user
         run: |
           $target = Join-Path $env:RUNNER_TEMP 'PutmanCodeRelease'
-          $setup = Get-Item "installer/Putman-Code-$env:RELEASE_VERSION-x64.exe"
+          $setup = Get-Item "installer/Stoke-$env:RELEASE_VERSION-x64.exe"
           $process = Start-Process -FilePath $setup.FullName -ArgumentList '/S',"/D=$target" -Wait -PassThru
           if ($process.ExitCode -ne 0) { throw "Installer exit code $($process.ExitCode)" }
+          # Stoke keeps the 1.x executable name so upgrades keep shortcuts and taskbar pins.
           if (!(Test-Path "$target/PutmanCode.exe")) { throw "Installed executable missing" }
           "INSTALLED_APP=$target" >> $env:GITHUB_ENV
           Get-FileHash -Algorithm SHA256 $setup.FullName | Format-List
@@ -196,7 +197,7 @@ jobs:
           # The installer and the installed app must carry valid, timestamped signatures from one
           # publisher. electron-updater accepts a signed update only when a publisherName entry in
           # app-update.yml equals the signer's common name exactly, so check that the same way.
-          $files = @((Get-Item "installer/Putman-Code-$env:RELEASE_VERSION-x64.exe").FullName, "$env:INSTALLED_APP/PutmanCode.exe")
+          $files = @((Get-Item "installer/Stoke-$env:RELEASE_VERSION-x64.exe").FullName, "$env:INSTALLED_APP/PutmanCode.exe")
           $subjects = foreach ($file in $files) {
             $signature = Get-AuthenticodeSignature -FilePath $file
             if ($signature.Status -ne 'Valid') { throw "$file signature is $($signature.Status): $($signature.StatusMessage)" }
@@ -244,7 +245,7 @@ jobs:
       - name: Upload verified Windows installer
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: PutmanCode-${{ env.RELEASE_VERSION }}-Windows-x64
+          name: Stoke-${{ env.RELEASE_VERSION }}-Windows-x64
           path: |
             installer/*.exe
             installer/*.exe.blockmap
@@ -273,7 +274,7 @@ jobs:
           sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: PutmanCode-${{ env.RELEASE_VERSION }}-Windows-x64
+          name: Stoke-${{ env.RELEASE_VERSION }}-Windows-x64
           path: installer
       - name: Attach the verified installer
         env:
@@ -310,7 +311,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: mac-signing-candidate
-          path: ${{ runner.temp }}/package/Putman-Code-*-arm64.zip
+          path: ${{ runner.temp }}/package/Stoke-*-arm64.zip
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
@@ -322,29 +323,29 @@ jobs:
           folder="$RUNNER_TEMP/image"
           mount="$RUNNER_TEMP/mounted"
           mkdir -p "$folder" "$mount"
-          ditto -x -k "$RUNNER_TEMP/package/Putman-Code-$RELEASE_VERSION-arm64.zip" "$folder"
-          app="$folder/PutmanCode.app"
+          ditto -x -k "$RUNNER_TEMP/package/Stoke-$RELEASE_VERSION-arm64.zip" "$folder"
+          app="$folder/Stoke.app"
           # Launch under the hardened runtime and entitlements the release Mac signs with.
           codesign --force --deep --sign - --timestamp=none --options runtime \
             --entitlements apps/desktop/resources/entitlements.mac.plist "$app"
           ln -s /Applications "$folder/Applications"
-          image="$RUNNER_TEMP/PutmanCode-$RELEASE_VERSION-macOS-arm64.dmg"
-          hdiutil create -quiet -volname "PutmanCode $RELEASE_VERSION" -srcfolder "$folder" -format UDZO "$image"
+          image="$RUNNER_TEMP/Stoke-$RELEASE_VERSION-macOS-arm64.dmg"
+          hdiutil create -quiet -volname "Stoke $RELEASE_VERSION" -srcfolder "$folder" -format UDZO "$image"
           hdiutil verify "$image"
           hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$image"
           trap 'hdiutil detach "$mount" -force >/dev/null || true' EXIT
-          installed="$RUNNER_TEMP/Installed/PutmanCode.app"
+          installed="$RUNNER_TEMP/Installed/Stoke.app"
           mkdir -p "$RUNNER_TEMP/Installed"
-          ditto "$mount/PutmanCode.app" "$installed"
+          ditto "$mount/Stoke.app" "$installed"
           codesign --verify --deep --strict "$installed"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$installed/Contents/Info.plist")" = "$RELEASE_VERSION"
           check_flags=(--check-sidebar)
           if [[ "$CHECK_ERROR_REPORTS" == "true" ]]; then check_flags+=(--check-error-reports); fi
-          node scripts/smoke-desktop-app.ts "${check_flags[@]}" --executable "$installed/Contents/MacOS/PutmanCode" --artifacts-dir "$RUNNER_TEMP/launch"
+          node scripts/smoke-desktop-app.ts "${check_flags[@]}" --executable "$installed/Contents/MacOS/Stoke" --artifacts-dir "$RUNNER_TEMP/launch"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: PutmanCode-${{ env.RELEASE_VERSION }}-macOS-arm64
-          path: ${{ runner.temp }}/PutmanCode-*-macOS-arm64.dmg
+          name: Stoke-${{ env.RELEASE_VERSION }}-macOS-arm64
+          path: ${{ runner.temp }}/Stoke-*-macOS-arm64.dmg
           if-no-files-found: error
           compression-level: 0
           retention-days: 30

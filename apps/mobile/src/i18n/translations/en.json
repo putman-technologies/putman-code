@@ -4785,10 +4785,10 @@
   "ece7c59acc26a52f": "Resolving deltas",
   "72ff7998c0bc5796": "Checking out files",
   "f999afca00c8768e": "Stalled",
-  "6010368978dbef57": [["organization"], " manages PutmanCode updates."],
-  "cfafebcb8d46af29": [
+  "3594890123a7dbf8": [["organization"], " manages Stoke updates."],
+  "d9f0f1965a9f4760": [
     ["organization"],
-    " manages PutmanCode updates. Only stable releases can be installed."
+    " manages Stoke updates. Only stable releases can be installed."
   ],
   "78f24f0bffc911e5": [["organization"], " limits threads to Supervised."],
   "3d01047596ba4f86": [["organization"], " limits threads to Auto-accept edits."],
@@ -4799,7 +4799,7 @@
   "ee9ff58cbf4e181d": "This project's Claude settings turn auto mode off.",
   "4066a6fa46581d96": "Claude's settings turn auto mode off.",
   "38a44e5419e8155a": [["organization"], "'s policy does not allow connecting from other devices."],
-  "7eeedcf537ae25b0": [["organization"], "'s policy does not allow PutmanCode Connect."],
+  "601624c80d6d73b7": [["organization"], "'s policy does not allow Stoke Connect."],
   "ce3cd163937e0408": [["organization"], "'s policy does not allow webhook tasks."],
   "dd55ffa14363ed2b": [["organization"], "'s policy does not allow importing browser cookies."],
   "dd955cc248d3f3c2": [
@@ -4822,7 +4822,7 @@
   "173fdc5b4643db9d": "Not installed on this machine.",
   "844111bf06abda7b": "Needs Keychain access to read its cookies.",
   "5200d1e06ba2b6af": "No encryption key in your Keychain. Sign in to that browser once, then retry.",
-  "5f43fa015870d093": "Give PutmanCode Full Disk Access in System Settings → Privacy & Security, then retry.",
+  "0a42e7d361894d0b": "Give Stoke Full Disk Access in System Settings → Privacy & Security, then retry.",
   "0014fd338f658c7e": "Quit the browser first so its cookie database can be read.",
   "a9c9b92f663fa340": "Importing from this browser isn't possible on this platform.",
   "d8429a8868b599d8": "The system keyring could not be accessed. Make sure your desktop keyring is running and unlocked, then retry.",
@@ -5018,8 +5018,8 @@
   "36f90da0385c22bf": ["Connecting to ", ["target"], "…"],
   "a225a064cdcfc41a": [["target"], " has not approved this device yet."],
   "9a0dec0467a9d35e": ["Could not connect to ", ["target"], "."],
-  "14a95f5825a039ae": [["target"], " is not online in PutmanCode."],
-  "c3f6d2d501d6a608": "Start PutmanCode there, then reconnect to link without a pairing code.",
+  "18bb1e857573adc0": [["target"], " is not online in Stoke."],
+  "1b802dcc0b741f92": "Start Stoke there, then reconnect to link without a pairing code.",
   "3286abe604774ebb": "Waiting for an answer in the original thread",
   "c2214771bde36125": "Linked a machine",
   "2cf067643b7be5e5": ["Linked ", ["target"]],
@@ -7412,9 +7412,9 @@
   "01072a167f10eb08": "Compacting…",
   "cd7b04b6cf312a8e": "Auto-compacted before cache expiry",
   "29996e99c60908c9": "Context compacted before sending",
-  "9aaa4b5c5efc3852": "Link this environment to PutmanCode Connect for a public URL.",
-  "f0a4ab3c5a7cf1a0": "Only this computer can call this address. Link PutmanCode Connect for a public URL.",
-  "53b1650bfb832ed8": "Works wherever this environment's address is reachable, for example over Tailscale or your own proxy. Link PutmanCode Connect for a public URL.",
+  "5f4c198d767502b3": "Link this environment to Stoke Connect for a public URL.",
+  "685b4694ba3730ad": "Only this computer can call this address. Link Stoke Connect for a public URL.",
+  "f64c7c44a3b324a7": "Works wherever this environment's address is reachable, for example over Tailscale or your own proxy. Link Stoke Connect for a public URL.",
   "50bf2c8a1914d74d": "No longer registered on this server",
   "ff740b9a85183f7a": "Runs as part of other workflows",
   "3a22d6e521b377c5": "Started by hand",
@@ -7450,7 +7450,7 @@
   ],
   "f2364cf2e915fb11": "Could not create the websocket authorization proof.",
   "fa218ed09d743bea": "Your cloud sign-in changed. Sign in again to authorize the environment.",
-  "7f47f492ebb0842c": "Waiting for the PutmanCode Connect sign-in to load.",
+  "82626b3dbd16398f": "Waiting for the Stoke Connect sign-in to load.",
   "84d2e00915e85ac4": "Could not create the environment authorization proof.",
   "bb92b468263bf828": "Could not load the environment authorization key.",
   "10a08bee0ec77b65": "Timed out renewing the environment credential.",
@@ -7459,48 +7459,48 @@
     ["host"],
     "."
   ],
-  "346dcb9a1b52b977": [
-    "This client requires a newer server. Update PutmanCode on ",
+  "4a8f301fb13b271a": [
+    "This client requires a newer server. Update Stoke on ",
     ["host"],
     " to connect."
   ],
   "061db4286660c980": "This device is offline",
-  "579b6a086f18a70b": "This device is still loading its PutmanCode Connect sign-in",
+  "be7c1792e7ff1bb7": "This device is still loading its Stoke Connect sign-in",
   "bc1e9f13486ec3a5": [["host"], " is waiting for someone to approve this device"],
-  "013f35a0fb86d0b5": [["host"], " runs an older PutmanCode"],
+  "987670f1995b07f1": [["host"], " runs an older Stoke"],
   "1264a8595d7f54c0": "This device's clock is off",
   "4b3c32488aeb6888": ["This device's session on ", ["host"], " expired"],
   "4f999b756625e3c9": ["This device's access to ", ["host"], " was revoked"],
-  "c4a298414ad64cf7": ["PutmanCode on ", ["host"], " did not receive this device's sign-in"],
-  "51587dc4a2ee4c6c": "PutmanCode Connect rejected this device's sign-in proof",
-  "6336ea5230f7ad7e": ["PutmanCode on ", ["host"], " rejected this device's sign-in proof"],
-  "b0a6c484cfd04562": [["host"], " is not linked to your PutmanCode Connect account"],
-  "6ce069b5f1f7fe00": "PutmanCode Connect returned an error",
+  "33695e73911e297d": ["Stoke on ", ["host"], " did not receive this device's sign-in"],
+  "6d77cfefa1aaaf02": "Stoke Connect rejected this device's sign-in proof",
+  "abe28942438c28bb": ["Stoke on ", ["host"], " rejected this device's sign-in proof"],
+  "a97c27bffdcc0423": [["host"], " is not linked to your Stoke Connect account"],
+  "cafeedcc76bd7d9d": "Stoke Connect returned an error",
   "9cb566bb725d2984": [["host"], "'s tunnel is still being set up"],
-  "1777d3eb00b2cc4f": ["PutmanCode Connect is not turned on for ", ["host"]],
+  "e7602bf9a8b85fa0": ["Stoke Connect is not turned on for ", ["host"]],
   "ec84381209552a7a": [["host"], "'s tunnel is offline"],
-  "31ddca16fb2e09dc": ["Tunnel works, but PutmanCode on ", ["host"], " did not answer"],
-  "aba74ff0a6c82843": ["PutmanCode on ", ["host"], " sent an unexpected answer"],
+  "b105581750968f72": ["Tunnel works, but Stoke on ", ["host"], " did not answer"],
+  "88860df12eccd42d": ["Stoke on ", ["host"], " sent an unexpected answer"],
   "1eaee247ae41504e": [["host"], "'s tunnel address did not resolve"],
   "e10f24b8aaffb6cc": ["Secure connection to ", ["host"], "'s tunnel failed"],
   "89afd6fd3f7e1da0": [["host"], "'s tunnel refused the connection"],
   "b55a208cde6310e5": [["host"], " did not answer in time"],
   "0e7c41f9168ff3d4": "This device could not prepare the connection",
-  "4564e2cb34a37aae": "PutmanCode Connect did not accept this device's sign-in",
-  "8b605c6f8b124aa2": "This device can't reach PutmanCode Connect",
+  "dc282f9cfa2abe0f": "Stoke Connect did not accept this device's sign-in",
+  "137576ccce73f50e": "This device can't reach Stoke Connect",
   "8f820ec6dbabefd2": ["This device can't reach ", ["host"], "'s tunnel"],
-  "7e6722aaa82703ed": ["PutmanCode Connect could not reach ", ["host"], "'s tunnel"],
+  "b1675905cbe5b2c4": ["Stoke Connect could not reach ", ["host"], "'s tunnel"],
   "99764ff16fb386f2": ["This device does not have permission to access ", ["host"]],
-  "11c1b4d4faf7ae96": ["PutmanCode on ", ["host"], " did not accept this device"],
-  "cc3b83e36d22a936": ["PutmanCode on ", ["host"], " did not answer"],
+  "a755cb2291fb715d": ["Stoke on ", ["host"], " did not accept this device"],
+  "207f3598c2e7e863": ["Stoke on ", ["host"], " did not answer"],
   "503927586a4a220d": [
     "On ",
     ["host"],
     ", check Settings > Sharing & access or run `putmancode connect status`."
   ],
-  "9c49ad54ccf137a6": "Connect this device to the internet. PutmanCode reconnects on its own.",
-  "864941144ad816cc": "Wait a moment. PutmanCode retries on its own.",
-  "f1df964915914a7f": "If it keeps waiting, reload or restart PutmanCode on this device.",
+  "3ceb88ff875c4256": "Connect this device to the internet. Stoke reconnects on its own.",
+  "0eee94160e5a3f82": "Wait a moment. Stoke retries on its own.",
+  "6bc5b54ef7f71204": "If it keeps waiting, reload or restart Stoke on this device.",
   "d8acbd125d2486c5": [
     "On a device already connected to ",
     ["host"],
@@ -7520,16 +7520,16 @@
     ["host"],
     "."
   ],
-  "457cbad5252da5a2": ["Update PutmanCode on ", ["host"], "."],
+  "a94b3a7e522c3996": ["Update Stoke on ", ["host"], "."],
   "1bac9f2b328d0f1a": [
     "Turn on automatic date and time on this device and on ",
     ["host"],
     ", then retry."
   ],
-  "1d2e5687c909f64a": [
+  "103e7eddd963d7a6": [
     "This device's session on ",
     ["host"],
-    " expired. Retry, or sign out of PutmanCode Connect and sign in again."
+    " expired. Retry, or sign out of Stoke Connect and sign in again."
   ],
   "296de0abdaad2844": [
     "This device's session on ",
@@ -7552,7 +7552,7 @@
     ["host"],
     "."
   ],
-  "da2a08298886b364": "Retry. If it keeps failing, sign out of PutmanCode Connect and sign in again.",
+  "c2a5396bec8c5f63": "Retry. If it keeps failing, sign out of Stoke Connect and sign in again.",
   "16c7db717f07a9cc": [
     "Check whether a reverse proxy in front of ",
     ["host"],
@@ -7565,38 +7565,38 @@
     ["host"],
     ", or pair this device again."
   ],
-  "a901c51f01f79554": "Check that this device is signed in to the same PutmanCode Connect account as the host.",
-  "df3b592ee315caf2": [
+  "eb680e3591591540": "Check that this device is signed in to the same Stoke Connect account as the host.",
+  "539c1cbd34bebf6f": [
     "On ",
     ["host"],
-    ", open Settings > Sharing & access and turn PutmanCode Connect on."
+    ", open Settings > Sharing & access and turn Stoke Connect on."
   ],
-  "c55575b0bc3afc82": "Wait a minute. PutmanCode retries on its own.",
-  "ec35ee8622b2ea1a": "Wait a few minutes. PutmanCode retries on its own.",
+  "308fbc137c315591": "Wait a minute. Stoke retries on its own.",
+  "4f1fa38c17fb1191": "Wait a few minutes. Stoke retries on its own.",
   "e3f82d69d5f4af68": "If it keeps failing, copy the diagnostics and report it.",
-  "e6a562b838ac6476": ["Make sure ", ["host"], " is awake and PutmanCode is running on it."],
+  "cdbf1089aa8f0952": ["Make sure ", ["host"], " is awake and Stoke is running on it."],
   "39eb7a38b5f05efa": [
     "A VPN or Tailscale exit node on ",
     ["host"],
     " can block the tunnel (port 7844). Turn it off or allow the tunnel."
   ],
-  "e49dfe2f5896c933": ["Open or restart PutmanCode on ", ["host"], "."],
+  "867987a98cbdc796": ["Open or restart Stoke on ", ["host"], "."],
   "9bf7e48e6694d2cf": ["Make sure ", ["host"], " is awake and online."],
-  "4a8e30705e8760f9": "Restart PutmanCode on this device.",
+  "0017f19bed1c5dd1": "Restart Stoke on this device.",
   "a06bdd94d9a766d7": [
     "If it keeps failing, remove ",
     ["host"],
     " from this device and add it again."
   ],
-  "17a49dac83ea8d1d": "Sign out of PutmanCode Connect and sign in again.",
+  "baa63f447c6b1594": "Sign out of Stoke Connect and sign in again.",
   "e074b845dd506894": "Check this device's internet connection.",
-  "36ada7c2c06e1022": "A VPN, firewall, or ad blocker on this device can block PutmanCode Connect.",
+  "8e9825862dc54519": "A VPN, firewall, or ad blocker on this device can block Stoke Connect.",
   "78e71c35396e1200": "A VPN, firewall, or DNS filter on this device can block the tunnel.",
   "1a91e028fcc66d25": "Try another network, or add a direct route such as a Tailscale address.",
-  "e87df319a6ca8abf": [
+  "1e849a952552b7b6": [
     "This device's sign-in to ",
     ["host"],
-    " does not grant the required access. Retry, or sign out of PutmanCode Connect and sign in again."
+    " does not grant the required access. Retry, or sign out of Stoke Connect and sign in again."
   ],
   "be9c037310085460": [
     "This device's sign-in to ",
@@ -7605,10 +7605,10 @@
     ["host"],
     " that grants the needed permissions."
   ],
-  "60c70b789d6a89d4": [
-    "PutmanCode on ",
+  "ef86727f8ab009fd": [
+    "Stoke on ",
     ["host"],
-    " did not accept this device's sign-in. Retry, or sign out of PutmanCode Connect and sign in again."
+    " did not accept this device's sign-in. Retry, or sign out of Stoke Connect and sign in again."
   ],
   "a13e24621d73dee1": [
     "This device's sign-in to ",
@@ -7617,10 +7617,10 @@
     ["host"],
     "."
   ],
-  "5d919b4c6f6a304b": ["Make sure PutmanCode is running on ", ["host"], "."],
+  "1b1ade1820852978": ["Make sure Stoke is running on ", ["host"], "."],
   "908211dc25baaa25": "Retry. If it keeps failing, copy the diagnostics.",
   "febd60fc49e52e52": [["host"], " tunnel"],
-  "5f88fdd1f02672ba": ["PutmanCode on ", ["host"]],
+  "78eee2d2c2ebb0ff": ["Stoke on ", ["host"]],
   "19525502f7f9d83d": "Cause",
   "142615b813f083e3": "HTTP status",
   "5097e97ca9105f0b": "Attempts",
@@ -7634,8 +7634,8 @@
   "1a0b465bc6ae14a6": [["host"], " did not answer on any saved route."],
   "f5ab5f07f6647836": ["Connection profile ", ["connectionId"], " is unavailable."],
   "1b71a62f4551088c": ["Connection credential ", ["connectionId"], " is unavailable."],
-  "842ceec4515cff34": [
-    "This address now runs a different PutmanCode install (",
+  "0e85b35c5ce9f6f4": [
+    "This address now runs a different Stoke install (",
     ["actual"],
     ", not ",
     ["expected"],
@@ -7665,26 +7665,26 @@
     ],
     ")."
   ],
-  "78af15d717de23db": ["PutmanCode on ", ["host"], " was too busy to answer."],
+  "927d223500256cfb": ["Stoke on ", ["host"], " was too busy to answer."],
   "8abbb805af80b2a5": "The pairing details are invalid.",
   "f0d1a3ad1f6a872f": [
     "That address reaches ",
     ["host"],
     ", a different machine. Add it as its own environment instead."
   ],
-  "1505f692a28b58b9": "Only an address PutmanCode Connect found can be paired directly.",
+  "438fa4873dc67ee4": "Only an address Stoke Connect found can be paired directly.",
   "3706b4712aa54731": "Connect to this environment before pairing directly.",
-  "7b9fb2ee549ad7d0": "Connect to this environment through PutmanCode Connect before pairing directly.",
-  "a6e3e81df8c37b32": "Update PutmanCode on this environment to pair directly.",
+  "3681647e64136d2e": "Connect to this environment through Stoke Connect before pairing directly.",
+  "f52bea75f1d812c9": "Update Stoke on this environment to pair directly.",
   "2f27f3ecb9bf8c15": ["The environment could not issue a pairing code: ", ["cause"]],
   "fdf05ae83a79abfe": "This environment is no longer saved.",
   "515cd49a93147b17": "This device could not sign the pairing request.",
-  "0999e8203c6b962b": "You signed out of PutmanCode Connect while pairing.",
+  "5cdcaa39089de53c": "You signed out of Stoke Connect while pairing.",
   "9e0bfb0117e752dd": "The environment URL is invalid.",
   "78b74c9039fcde9a": "Only saved bearer environments can be edited.",
   "3aebd53b885b54da": "The saved bearer credential is unavailable.",
-  "91920670dd28bdc3": ["Update PutmanCode on ", ["host"], " manually; it cannot update itself."],
-  "7c9aeb3a7a01cb23": [["host"], " did not come back on a compatible PutmanCode version."],
+  "c006b092773e7a7f": ["Update Stoke on ", ["host"], " manually; it cannot update itself."],
+  "1eb190a15dbb62d5": [["host"], " did not come back on a compatible Stoke version."],
   "967e098b5f1cd486": "Available",
   "e5178e2feb17b236": "Connecting...",
   "fc6c336587b4276a": "Waiting for approval on the host",
@@ -7696,15 +7696,15 @@
   "d6cc08524015978e": "Waiting for approval",
   "1519e7e4a83d00bb": "Failed to connect. Reconnecting...",
   "227ff8ffd1868993": "This server runs an older runtime without Lyd and Second Brain",
-  "1ea505727d481900": [
-    "PutmanCode publishes its own server only for glibc Linux, so SSH hosts on macOS or musl Linux run the upstream open-source server ",
+  "a206d29e368d3b7a": [
+    "Stoke publishes its own server only for glibc Linux, so SSH hosts on macOS or musl Linux run the upstream open-source server ",
     ["version"],
     "."
   ],
-  "ac146cfebccc9d3f": [
+  "7e0309f3eea56e01": [
     "It runs the upstream open-source server ",
     ["version"],
-    " instead of a PutmanCode server."
+    " instead of a Stoke server."
   ],
   "279a88b41264b2ee": "Pull request routing preferences are unavailable on this client.",
   "6321741d2a855181": "This environment does not have a saved connection endpoint.",
@@ -7748,7 +7748,7 @@
   "4f334daae8d6f5fd": "This browser cannot receive the device's WebRTC stream.",
   "f1b60a28c714227b": "This browser cannot decode the Android stream (WebCodecs unavailable).",
   "65dacd78e64ee408": "This browser cannot decode this device's stream (WebCodecs unavailable).",
-  "0514332182988925": "Your DNS or firewall may be blocking PutmanCode Connect. Try another network, such as a different Wi-Fi or mobile data.",
+  "e84a7790ecb8b94a": "Your DNS or firewall may be blocking Stoke Connect. Try another network, such as a different Wi-Fi or mobile data.",
   "6fe2a1d2cdd2b639": "It may be overloaded, asleep, or off the network.",
   "94bf1f38fc8b649e": [["host"], " did not confirm the message within 60 seconds."],
   "43f8b64a91308514": "Git URL",
@@ -7783,9 +7783,9 @@
   "c0f95819f7b40c4a": "Relay rejected the authenticated request.",
   "d97bd3895f42af39": "Relay rejected an expired environment link proof.",
   "ef1c3cc4ca798ef0": ["Relay rejected the environment link proof (", ["reason"], ")."],
-  "fa7d02d4fa34c7b2": "Relay has no active link for this environment. If it was deregistered from PutmanCode Connect, link it again on that machine.",
-  "e72e34812a0e9c84": "The environment's PutmanCode Connect tunnel is still being set up.",
-  "791f0216fe800330": "This environment is linked only to publish agent activity, so it cannot accept connections. On that computer, open Settings > Sharing & access and turn PutmanCode Connect on.",
+  "f9940690b1ce82b3": "Relay has no active link for this environment. If it was deregistered from Stoke Connect, link it again on that machine.",
+  "9e5d59b817d949e6": "The environment's Stoke Connect tunnel is still being set up.",
+  "594f218d29462781": "This environment is linked only to publish agent activity, so it cannot accept connections. On that computer, open Settings > Sharing & access and turn Stoke Connect on.",
   "0185144978496216": ["Relay rejected the environment connection request (", ["reason"], ")."],
   "7862e9408c2e2094": "Relay rejected the environment connection request.",
   "a7ae4d73f8f95762": ["Relay could not reach the environment endpoint (", ["reason"], ")."],
@@ -7799,10 +7799,10 @@
     "."
   ],
   "0eb6b4d6d8d550e8": ["Relay cannot provision the managed endpoint (", ["reason"], ")."],
-  "7f5b3675733c7313": [
+  "9d8d691db05ca043": [
     "Relay refused the link: this account already has its maximum of ",
     ["maxTunnels"],
-    " managed tunnels. Unlink an environment, or link a paid chat subscription in your PutmanCode Connect account settings on web or desktop. Pro raises the default limit to ",
+    " managed tunnels. Unlink an environment, or link a paid chat subscription in your Stoke Connect account settings on web or desktop. Pro raises the default limit to ",
     ["pro"],
     " and Premier to ",
     ["premier"],
@@ -7824,7 +7824,7 @@
   "95690dfe04bff138": ["Relay encountered an internal error (", ["reason"], ")."],
   "451052f59781a678": "Relay timed out before it finished the request (HTTP 504). Try again in a few minutes. If it keeps failing, copy the trace ID when you report it.",
   "cd1b7f7fe4209f60": ["Relay returned an unexpected HTTP ", ["status"], "."],
-  "547b568f1479927c": "Offline for a while, so its PutmanCode Connect tunnel was removed. Start PutmanCode on that computer and update it to the latest version to reconnect.",
+  "126c64f5e6aafe5c": "Offline for a while, so its Stoke Connect tunnel was removed. Start Stoke on that computer and update it to the latest version to reconnect.",
   "2047a3b7ca77f365": "Could not load relay DPoP proof key.",
   "9516251633488486": "Relay DPoP access token exchange timed out.",
   "1860144bdea16f13": "Relay environment listing timed out.",
@@ -7884,15 +7884,15 @@
   "732a89aba392f0e2": "Relay granted unexpected DPoP access token scopes.",
   "5f452876d6f22e93": "Could not create relay token DPoP proof.",
   "5ccb5d6ac62fb4c4": "Could not create relay request DPoP proof.",
-  "cdd92246231adf41": "Could not obtain the PutmanCode Connect session token.",
-  "efb7c1079fd51549": "Timed out obtaining the PutmanCode Connect session token.",
-  "f8ec98391d3ddc8d": "The PutmanCode Connect session token is unavailable.",
-  "e708851ac5d9bccd": "Sign in to PutmanCode Connect before deregistering an environment.",
-  "62fd6cecd81ac5e7": "Sign in to PutmanCode Connect before linking a chat subscription.",
-  "73020f661726c98e": "Sign in to PutmanCode Connect before unlinking a chat subscription.",
-  "a18aeea2675317c7": "Sign in to PutmanCode Connect before adding or rejecting a machine.",
-  "b5153b9ff7b51bfb": "Sign in to PutmanCode Connect before loading relay data.",
-  "6af17f3731c41365": "Could not load PutmanCode Connect data.",
+  "3352e4d387819abd": "Could not obtain the Stoke Connect session token.",
+  "39ae65973e734ffc": "Timed out obtaining the Stoke Connect session token.",
+  "a1624dc1ff8df1da": "The Stoke Connect session token is unavailable.",
+  "948ebb3e5ed23300": "Sign in to Stoke Connect before deregistering an environment.",
+  "4d12e00a47258294": "Sign in to Stoke Connect before linking a chat subscription.",
+  "a509e8b856cecb14": "Sign in to Stoke Connect before unlinking a chat subscription.",
+  "c618bf96adbba7e9": "Sign in to Stoke Connect before adding or rejecting a machine.",
+  "2f6aed99da7c30aa": "Sign in to Stoke Connect before loading relay data.",
+  "a50ca7cdc4c6cd87": "Could not load Stoke Connect data.",
   "3d04fa76db44a4c8": ["This connection requires ", ["scope"], "."],
   "849d98121b8e81c5": [["host"], " is not connected."],
   "0521142bfed308ba": [
@@ -7944,7 +7944,7 @@
     ]
   ],
   "5906e2d9c2a37c35": ["'", ["name"], "' exceeds the ", ["size"], " attachment limit."],
-  "95c14ddff40db617": "Could not reach that environment through PutmanCode Connect with this account.",
+  "1926688be3306f39": "Could not reach that environment through Stoke Connect with this account.",
   "2cab5cc58b8bf952": "Device tool versions have not been checked.",
   "faf9a54c3da0cfa0": "Device hub",
   "dd60f32ec278b01d": "Agent tools",
@@ -7963,7 +7963,7 @@
   "805d4132c9755233": "Versions have not been checked. Reconnect the host and check versions.",
   "ee8f10f9673d9aa2": "Update pending. Required tools will install automatically when next used. The host needs network access; an older install is not used as a fallback.",
   "97ecf466ac79272d": "Required tools are installed automatically when needed. Checking versions does not install or start anything.",
-  "b9d0423bdd3ee42a": "This environment's PutmanCode server chooses device tool versions for itself and its SSH hosts. Update that server to receive newer tool versions; updating only your browser or mobile app does not update a remote server.",
+  "003645aa030a2b80": "This environment's Stoke server chooses device tool versions for itself and its SSH hosts. Update that server to receive newer tool versions; updating only your browser or mobile app does not update a remote server.",
   "eb6ece736b73c30b": "No DPoP signer is available to authorize the environment request.",
   "1cc3606699b32265": "Could not create the environment request authorization proof.",
   "b99d23b1147d1483": "No relay authorization service is available for the environment request.",
@@ -8227,14 +8227,14 @@
   "94e485621988ab44": ["Path: ", ["path"]],
   "ff56417bdb195448": ["Environment: ", ["environment"]],
   "d4c2ae84e841347e": ["This removes ", ["count"], " grouped project entries."],
-  "a8dc81910bed0e6c": "Those threads and any archived threads are deleted from PutmanCode. Provider sessions are kept.",
-  "94bbfd967073c755": "Any archived threads are deleted from PutmanCode. Provider sessions are kept.",
+  "d089e74b1346908b": "Those threads and any archived threads are deleted from Stoke. Provider sessions are kept.",
+  "6f50883f4e6c0679": "Any archived threads are deleted from Stoke. Provider sessions are kept.",
   "bebcd316dae945d9": "This removes only the project entries, not the files on disk.",
   "35dbd4fa0d95b57e": "Other entries in this grouped project are unaffected.",
   "0e54bead1984a4c7": "This action cannot be undone.",
   "dfed99393c514126": "This environment session has expired. Refresh the page or pair this device again.",
   "e86e515f1ecc08b7": "This environment session was revoked. Pair this device again to restore access.",
-  "5e3a02eb7a885c8b": "This environment session is no longer valid (invalid_credential). Refresh the page or quit and reopen PutmanCode.",
+  "4d6096ebc0274e68": "This environment session is no longer valid (invalid_credential). Refresh the page or quit and reopen Stoke.",
   "f35ed412353e4761": "The environment did not respond to the PR request.",
   "fbd8f6c6e68baa18": "The environment was removed.",
   "d08ccb18ce9f350f": "The environment HTTP connection is not ready.",
@@ -8472,7 +8472,7 @@
   "86fd5e56fce46f08": "Configured hook",
   "983f531acc51c3c2": "Why am I being asked this?",
   "2f74dfe54d8347e3": "Full access skips approvals, but an ask rule in the agent's own settings matches this action, so it still asks. Remove or narrow that rule to stop these prompts.",
-  "3453face62e00d07": "Full access skips approvals, but the agent still stops for a few safety checks of its own that no setting can skip, such as a delete whose path it can't verify. PutmanCode can't turn these off, so check the request and approve it if it's what you expect.",
+  "8f278d23a863bf92": "Full access skips approvals, but the agent still stops for a few safety checks of its own that no setting can skip, such as a delete whose path it can't verify. Stoke can't turn these off, so check the request and approve it if it's what you expect.",
   "1c7d050a23500052": [
     [
       "count",
@@ -9277,87 +9277,87 @@
       }
     ]
   ],
-  "8b92b108a6b6c236": [
+  "44d818ef49f90a88": [
     [
       "status",
       "select",
       {
-        "completed": "Created PutmanCode threads",
-        "declined": "Declined to create PutmanCode threads",
-        "failed": "Failed to create PutmanCode threads",
-        "inProgress": "Creating PutmanCode threads",
-        "other": "Creating PutmanCode threads",
-        "stopped": "Stopped creating PutmanCode threads"
+        "completed": "Created Stoke threads",
+        "declined": "Declined to create Stoke threads",
+        "failed": "Failed to create Stoke threads",
+        "inProgress": "Creating Stoke threads",
+        "other": "Creating Stoke threads",
+        "stopped": "Stopped creating Stoke threads"
       }
     ]
   ],
-  "1eaec0678fe6a796": [
+  "d20f910c19dd4a8b": [
     [
       "status",
       "select",
       {
-        "completed": "Started a PutmanCode thread",
-        "declined": "Declined to start a PutmanCode thread",
-        "failed": "Failed to start a PutmanCode thread",
-        "inProgress": "Starting a PutmanCode thread",
-        "other": "Starting a PutmanCode thread",
-        "stopped": "Stopped starting a PutmanCode thread"
+        "completed": "Started a Stoke thread",
+        "declined": "Declined to start a Stoke thread",
+        "failed": "Failed to start a Stoke thread",
+        "inProgress": "Starting a Stoke thread",
+        "other": "Starting a Stoke thread",
+        "stopped": "Stopped starting a Stoke thread"
       }
     ]
   ],
-  "a7c37aeac4f6c76e": [
+  "82eb3e4efd666bf5": [
     [
       "status",
       "select",
       {
-        "completed": "Listed PutmanCode threads",
-        "declined": "Declined to list PutmanCode threads",
-        "failed": "Failed to list PutmanCode threads",
-        "inProgress": "Listing PutmanCode threads",
-        "other": "Listing PutmanCode threads",
-        "stopped": "Stopped listing PutmanCode threads"
+        "completed": "Listed Stoke threads",
+        "declined": "Declined to list Stoke threads",
+        "failed": "Failed to list Stoke threads",
+        "inProgress": "Listing Stoke threads",
+        "other": "Listing Stoke threads",
+        "stopped": "Stopped listing Stoke threads"
       }
     ]
   ],
-  "cf4628f66473d4c3": [
+  "d5079d85999e3fb7": [
     [
       "status",
       "select",
       {
-        "completed": "Read a PutmanCode thread",
-        "declined": "Declined to read a PutmanCode thread",
-        "failed": "Failed to read a PutmanCode thread",
-        "inProgress": "Reading a PutmanCode thread",
-        "other": "Reading a PutmanCode thread",
-        "stopped": "Stopped reading a PutmanCode thread"
+        "completed": "Read a Stoke thread",
+        "declined": "Declined to read a Stoke thread",
+        "failed": "Failed to read a Stoke thread",
+        "inProgress": "Reading a Stoke thread",
+        "other": "Reading a Stoke thread",
+        "stopped": "Stopped reading a Stoke thread"
       }
     ]
   ],
-  "d461ac5be2879ec0": [
+  "a0a8060cf456c212": [
     [
       "status",
       "select",
       {
-        "completed": "Sent to a PutmanCode thread",
-        "declined": "Declined to send to a PutmanCode thread",
-        "failed": "Failed to send to a PutmanCode thread",
-        "inProgress": "Sending to a PutmanCode thread",
-        "other": "Sending to a PutmanCode thread",
-        "stopped": "Stopped sending to a PutmanCode thread"
+        "completed": "Sent to a Stoke thread",
+        "declined": "Declined to send to a Stoke thread",
+        "failed": "Failed to send to a Stoke thread",
+        "inProgress": "Sending to a Stoke thread",
+        "other": "Sending to a Stoke thread",
+        "stopped": "Stopped sending to a Stoke thread"
       }
     ]
   ],
-  "f87dfe4670c64b63": [
+  "501848feb25e6aaf": [
     [
       "status",
       "select",
       {
-        "completed": "Waited for a PutmanCode thread",
-        "declined": "Declined to wait for a PutmanCode thread",
-        "failed": "Failed to wait for a PutmanCode thread",
-        "inProgress": "Waiting for a PutmanCode thread",
-        "other": "Waiting for a PutmanCode thread",
-        "stopped": "Stopped waiting for a PutmanCode thread"
+        "completed": "Waited for a Stoke thread",
+        "declined": "Declined to wait for a Stoke thread",
+        "failed": "Failed to wait for a Stoke thread",
+        "inProgress": "Waiting for a Stoke thread",
+        "other": "Waiting for a Stoke thread",
+        "stopped": "Stopped waiting for a Stoke thread"
       }
     ]
   ],
@@ -9389,17 +9389,17 @@
       }
     ]
   ],
-  "9af864f38baabe94": [
+  "600706970de4dbae": [
     [
       "status",
       "select",
       {
-        "completed": "Requested an interrupt of a PutmanCode thread",
-        "declined": "Declined to interrupt a PutmanCode thread",
-        "failed": "Failed to interrupt a PutmanCode thread",
-        "inProgress": "Interrupting a PutmanCode thread",
-        "other": "Interrupting a PutmanCode thread",
-        "stopped": "Stopped interrupting a PutmanCode thread"
+        "completed": "Requested an interrupt of a Stoke thread",
+        "declined": "Declined to interrupt a Stoke thread",
+        "failed": "Failed to interrupt a Stoke thread",
+        "inProgress": "Interrupting a Stoke thread",
+        "other": "Interrupting a Stoke thread",
+        "stopped": "Stopped interrupting a Stoke thread"
       }
     ]
   ],
@@ -10075,17 +10075,17 @@
       }
     ]
   ],
-  "80d637a7d9c245db": [
+  "ecd2250365eea340": [
     [
       "status",
       "select",
       {
-        "completed": "Updated PutmanCode thread metadata",
-        "declined": "Declined to update PutmanCode thread metadata",
-        "failed": "Failed to update PutmanCode thread metadata",
-        "inProgress": "Updating PutmanCode thread metadata",
-        "other": "Updating PutmanCode thread metadata",
-        "stopped": "Stopped updating PutmanCode thread metadata"
+        "completed": "Updated Stoke thread metadata",
+        "declined": "Declined to update Stoke thread metadata",
+        "failed": "Failed to update Stoke thread metadata",
+        "inProgress": "Updating Stoke thread metadata",
+        "other": "Updating Stoke thread metadata",
+        "stopped": "Stopped updating Stoke thread metadata"
       }
     ]
   ],
@@ -10534,11 +10534,11 @@
   "db5c97ba37b447fc": "View relay",
   "ab1791be94df42b5": "Inspect managed relay connectivity.",
   "c4753af3e09f2b90": "Manage relay",
-  "f903a854f76d5bb7": "Update relay preferences or unlink PutmanCode Connect.",
+  "cbb9d90bfba0646a": "Update relay preferences or unlink Stoke Connect.",
   "2a8950882ff5bc73": "Personal Lyd assistant",
   "f81909bc66e1518d": "Read and send private Lyd messages on this account and manage its notifications.",
   "131302c65dab486f": "Configure relay (admin)",
-  "054560cc5c8936dc": "Set up or replace PutmanCode Connect, including its trusted pairing credential issuer.",
+  "0c5c23be6db49391": "Set up or replace Stoke Connect, including its trusted pairing credential issuer.",
   "b71c623f6b725126": "Connect to this environment to view this session’s permissions.",
   "e15223b5e89cdd51": "This environment did not accept your session. Reconnect to try again.",
   "599f8a0035749616": "Could not verify your permissions. Retrying automatically.",
@@ -10563,19 +10563,19 @@
   "b6696b946a92478c": [["name"], " (setup, on settle)"],
   "28876a1af0f91aaf": [["name"], " (setup)"],
   "88cabe9d3d76aa3c": [["name"], " (on settle)"],
-  "af837a24e1aabcba": [
+  "53b908d6004feb44": [
     "This prompt is longer than ",
     ["maxLength"],
-    " characters, so PutmanCode did not open it."
+    " characters, so Stoke did not open it."
   ],
-  "b4d756a6d8da4852": "This prompt had only hidden characters, so it may be malicious. PutmanCode did not open it.",
-  "238038c15fa5ebf3": "This link names a pull request PutmanCode cannot read.",
+  "0f7aaa58893614de": "This prompt had only hidden characters, so it may be malicious. Stoke did not open it.",
+  "b67bb62c73940bec": "This link names a pull request Stoke cannot read.",
   "7e2a2a42f64ae9aa": "This link has no prompt.",
-  "26cbc636243d2af3": "This link names a repository PutmanCode cannot read.",
-  "57d94766874eaca6": [
+  "76a8a639cf29baef": "This link names a repository Stoke cannot read.",
+  "c1f59f24a07cb28f": [
     "After you stop, ",
     ["environment"],
-    " sends the recording to OpenRouter. OpenRouter chooses who runs your model. PutmanCode requests zero data retention; your OpenRouter account may allow safety retention."
+    " sends the recording to OpenRouter. OpenRouter chooses who runs your model. Stoke requests zero data retention; your OpenRouter account may allow safety retention."
   ],
   "3dddfb8a85fbfab9": [
     "After you stop, ",
@@ -10620,15 +10620,15 @@
   "40c8e225eed10ca7": "Update a scheduled task",
   "0e50139ae52e8574": "Delete a scheduled task",
   "426e688beafeafb5": "Ask for a secret",
-  "0b13b37c6fee9908": "Create PutmanCode threads",
-  "17b3544cbe5c53b7": "Start a PutmanCode thread",
-  "c88b45d067a5ae00": "List PutmanCode threads",
-  "7e2fc039f86ad22b": "Read a PutmanCode thread",
-  "c78bb2213cf0eb4a": "Send to a PutmanCode thread",
-  "dd2e37a2f6e12f02": "Wait for a PutmanCode thread",
+  "8b254159b0534517": "Create Stoke threads",
+  "3c80c0c34dbfcb65": "Start a Stoke thread",
+  "373ae82cd9ae0696": "List Stoke threads",
+  "393d1582147d994e": "Read a Stoke thread",
+  "c0864990722cbc0b": "Send to a Stoke thread",
+  "3cdbc3889f110f07": "Wait for a Stoke thread",
   "6c0f36e93d8e8707": "Stop a workflow",
   "ad9eee7524568002": "Update background waits",
-  "96a0e695610456c7": "Interrupt a PutmanCode thread",
+  "1c1352514cb4c60e": "Interrupt a Stoke thread",
   "c2df5bdda884d8bc": "Hand off thread to a git worktree",
   "d27ed5407327d529": "Get thread worktree status",
   "fc504215ae399b8d": "Get preview browser status",
@@ -10675,7 +10675,7 @@
   "b8f026420851a65e": "Search thread content",
   "5f92fd5ae0997594": "Read thread transfers",
   "51dba0dc3fafe4af": "Organize a thread",
-  "27458e9171eba2de": "Update PutmanCode thread metadata",
+  "0cfb9843cf0c2213": "Update Stoke thread metadata",
   "bfe15d7f26aa7012": "List workspace branches",
   "509b376752a0aaac": "List preview tabs",
   "289a225a6b746ff3": "Close a preview tab",
@@ -10808,7 +10808,7 @@
   "39adbae8d6cc5a6e": ["in ", ["duration"]],
   "ef8e07afd76da1f0": ["↻ ", ["duration"]],
   "6a23e2b2e563f467": "Agent alerts",
-  "e1758ce834d94470": "PutmanPlus",
+  "41af1b5cda42339a": "Stoke+",
   "d26c5674e42063ee": "Chat backups",
   "816a5b426cba009e": "Archive",
   "16da8b4d8924a6a2": "Chat",
@@ -10833,7 +10833,7 @@
   "359a378d204fef31": "Dev",
   "5d4dcc8a1fbee6bf": "Preview",
   "72204cfcf2944f48": "Mobile control surface for your live coding environments",
-  "816884d03d24abda": "PutmanCode, Threads",
+  "9445b7115493920f": "Stoke, Threads",
   "fef8fba3d31d6e90": ["Retry uploading ", ["name"]],
   "c487d01b5d9e8bf4": ["Uploading ", ["name"], ", ", ["percent"], "%"],
   "b7fc3c8b11777d62": ["Open ", ["name"]],
@@ -11474,10 +11474,10 @@
   "f85063dff043ecce": ["Address ", ["url"], ". Show the browser controls"],
   "c2e9b932ea44799a": "Exit picture in picture",
   "ae2afe28c1d8d481": "Picture in picture",
-  "1588fd702c03a453": ["Update PutmanCode on ", ["environment"]],
-  "a1f30317d3279ad1": [
+  "fcd52a91dea76d4b": ["Update Stoke on ", ["environment"]],
+  "c9c5019d33695b2f": [
     ["environment"],
-    " runs a version of PutmanCode that can't open its localhost pages on this device. Update it there, then try again."
+    " runs a version of Stoke that can't open its localhost pages on this device. Update it there, then try again."
   ],
   "ca6caf15eddf0fb3": "The upload was refused.",
   "1e1462aa94650d01": "Could not save the download",
@@ -11660,14 +11660,14 @@
   "7464b878a45eda77": "Startup crash records are only kept in store and TestFlight builds.",
   "b769ecfb64585798": "Crash reports",
   "dc7bb245682702c3": "Send crash reports",
-  "af65506501418566": [
+  "0df49670e2e15d30": [
     "When the app connects to a computer through ",
     ["product"],
-    ", it sends the PutmanCode team how long each step took, any error type, an ID for this app session, and the app version. Traces never include your threads, prompts, or code."
+    ", it sends the Stoke team how long each step took, any error type, an ID for this app session, and the app version. Traces never include your threads, prompts, or code."
   ],
   "93eb8ae0bf209025": "Reading crash log…",
   "4429ccae147b2b2f": "Paste the report into a GitHub issue. It contains the app version, the JavaScript error message, and the component stack. Error messages can quote values from the app, so read it over before sharing.",
-  "39c7181365e65236": "When the app crashes or hits an error, it sends the error message, the stack trace, the app version, and the device model and OS version to the PutmanCode team. Each launch also sends startup timings. Reports carry a random ID for this install.",
+  "cd4e7e95c2955863": "When the app crashes or hits an error, it sends the error message, the stack trace, the app version, and the device model and OS version to the Stoke team. Each launch also sends startup timings. Reports carry a random ID for this install.",
   "1dd993097b000338": "Could not display diff",
   "9f5803fbf9c4c9f2": "Try loading the diff view again.",
   "6303d25312581389": "Retry diff",
@@ -11760,9 +11760,9 @@
   ],
   "b7a6a8d6c37949f6": ["Move ", ["name"], " to another machine"],
   "da26d922c7e1895b": ["Force stop ", ["name"]],
-  "9d156464497ba55b": [
+  "5c4b6179615fb706": [
     ["free"],
-    " left where PutmanCode keeps its data and worktrees. Agents fail once it is full. Remove worktrees you no longer need."
+    " left where Stoke keeps its data and worktrees. Agents fail once it is full. Remove worktrees you no longer need."
   ],
   "c4664e872a13bbbb": "Filter threads by environment",
   "52df2c66071357de": "Filter threads by project",
@@ -11827,7 +11827,7 @@
   "6fe4f3dc8564a2e4": "Loading more issues",
   "916ef61df1b2381a": "Retry loading more issues",
   "ceb3277ddbff1866": "Load more issues",
-  "a7f75dec01c05674": "Update the environment's PutmanCode server to browse issues.",
+  "9a8e77fded4c7a51": "Update the environment's Stoke server to browse issues.",
   "c0a2d58ea50122a3": "The tracker refused it.",
   "f101ed3586e8039c": "Close command palette",
   "fc080539514cc277": "Search commands, projects, and threads",
@@ -11891,7 +11891,7 @@
   "7dcdca96d815364a": [["id"], " · open thread"],
   "c6276f561d6d9555": "Update this server to use the Engineering Playbook",
   "0c13663495f458a6": ["Update ", ["environment"], " to use the Engineering Playbook"],
-  "8dcd87884a2e4d61": "Its version of PutmanCode doesn't include the Engineering Playbook yet.",
+  "aed1da624a7a9742": "Its version of Stoke doesn't include the Engineering Playbook yet.",
   "abf44e8a81cb6526": "That environment isn't connected",
   "baa4a0933dff201e": [["environment"], " isn't connected"],
   "9b0d12f7e1e27ee4": "Connect to it to see its Engineering Playbook.",
@@ -11914,9 +11914,9 @@
   "fd674e8dd8c595ba": "No environments yet",
   "8d72e9cb5bfc0c2a": "Add an environment to open its Engineering Playbook.",
   "69065b7fe0ecc2e3": "Update your servers to use the Engineering Playbook",
-  "8398c45708c01fae": "Their version of PutmanCode doesn't include the Engineering Playbook yet.",
+  "e00717da33888d45": "Their version of Stoke doesn't include the Engineering Playbook yet.",
   "8811493f575e7255": "No connected server offers the Engineering Playbook",
-  "53bd232012655457": "Connect to a server that runs a current version of PutmanCode.",
+  "4354885f4e517c4e": "Connect to a server that runs a current version of Stoke.",
   "b20a4fc545fe792c": "Loading the playbook…",
   "ea91444964cb6d9c": "The Engineering Playbook isn't available",
   "1689f0133ba93992": "There's no playbook on this server that this device can open.",
@@ -12034,7 +12034,7 @@
   "f5e7433b460e2114": "Project not added",
   "3b89afbe41e33667": "Folder path",
   "e05371a76df3e188": "Save this project to Second Brain",
-  "2cca09572a1a1a18": "Remember project chats and files in PutmanCode.",
+  "28d6b8d48b14b4a0": "Remember project chats and files in Stoke.",
   "d9d9a3d7a0cf8739": ["PR #", ["number"]],
   "a648ff3ea5ccb1f3": "Could not copy",
   "3446540566683f55": "Mention a user",
@@ -12586,19 +12586,19 @@
     ["server"],
     ". Check that this phone can reach it, then tap Connect my servers."
   ],
-  "e7f69a74dd4c47c9": [
+  "d5dc95f5ff9e4255": [
     "Waiting for approval on your computer (",
     ["computers"],
-    "). Choose Allow in PutmanCode there."
+    "). Choose Allow in Stoke there."
   ],
   "b0fc181061e48c0e": ["Denied on ", ["computer"], ". If that was a mistake, tap Ask again."],
-  "24f21ddaca3eb5c5": "Your computer signs this phone in to your servers while PutmanCode is open on it, once you allow this phone there.",
+  "be9eff8c3db63899": "Your computer signs this phone in to your servers while Stoke is open on it, once you allow this phone there.",
   "795989502de991f3": "Servers",
   "6897abf17d63613f": "Connected servers",
   "90a416bea066cb6d": "Ask again",
   "e273391ac7c242e4": "Connect my servers",
   "c3e2bf92ea409e77": "Two-step sign-in",
-  "f2b9ae87e085b183": "Add PutmanPlus to your authenticator app: open the link below on this phone, or scan the code from another device. Then enter the 6-digit code it shows.",
+  "1d137fb7b1ba66a2": "Add Stoke+ to your authenticator app: open the link below on this phone, or scan the code from another device. Then enter the 6-digit code it shows.",
   "ec3d88b86e64f02f": "QR code for your authenticator app",
   "cd308515b14c674a": "Keep the setup key somewhere safe, like a password manager. If you lose your authenticator, it adds your account to a new one.",
   "89781956a397a229": "Open authenticator app",
@@ -12608,13 +12608,13 @@
   "1fcf74c2ceea3078": "Enter your password to turn off two-step sign-in.",
   "01868e0dfe008daf": "Signing in on a new device takes your password and a code from your authenticator app.",
   "738237edc267856a": "Ask for a code from an authenticator app when you sign in on a new device, so your password alone can't open your account or reach your servers.",
-  "d900f1635f101eca": "Could not reach PutmanPlus. Check your connection.",
+  "044533403c3d5d2d": "Could not reach Stoke+. Check your connection.",
   "4f1c5a928c603dae": "Sign out everywhere",
   "7d1c2dd8802d86fe": "Sign out everywhere?",
   "c630bb5be568295d": "Every device signed in to this account signs out right away.",
   "ed03a451c79296dc": "Delete account",
-  "d9af947fa0101f4a": "Delete your PutmanPlus account?",
-  "944732214c091d1c": "This deletes everything PutmanPlus stores in the cloud: synced settings, servers, API keys and chat backups. Each device keeps its current settings.",
+  "5ebe8fc244685441": "Delete your Stoke+ account?",
+  "3ba414ba6f0c0aee": "This deletes everything Stoke+ stores in the cloud: synced settings, servers, API keys and chat backups. Each device keeps its current settings.",
   "716a786f1503008a": "That password is not right.",
   "ea17e7091618b3c1": "The email or password is incorrect.",
   "4f8d7cf45cc2d2fd": "An account with this email already exists. Sign in instead.",
@@ -12702,7 +12702,7 @@
   "7b7075fbefa09a51": ["Remove ", ["route"], " route"],
   "8b2c656056276495": "Found automatically",
   "e5b172ccc7d67441": "Paired directly",
-  "ab7cfc8d80340404": "Removed when you sign out of PutmanCode Connect or switch accounts.",
+  "e77a99b9891b01f1": "Removed when you sign out of Stoke Connect or switch accounts.",
   "3d4be11b053efa4a": ["Route ", ["position"], " of ", ["count"]],
   "ebecc712208e02ad": [["address"], " · found automatically"],
   "5a6ecd53c23f1ef1": [["address"], " · paired directly"],
@@ -12773,7 +12773,7 @@
   "06159fe223ae0433": "Skip code blocks",
   "95be9183d2878d55": "Stop preview",
   "92d17671e6a4dff8": "Play preview",
-  "0e86ec83b12f10a6": "This is PutmanCode. Your agent’s response is ready to read aloud.",
+  "20338cb223b4ad43": "This is Stoke. Your agent’s response is ready to read aloud.",
   "8ed56457c94b3078": "Runs on the selected environment, so replies are read without leaving it.",
   "635dac88b4f0e978": ["Cancel ", ["name"], " download"],
   "f3df412f1662e110": [["percent"], "% downloaded"],
@@ -13037,7 +13037,7 @@
   "2c1b72057929c0eb": ["Remove ", ["item"]],
   "9f93cd2411723c4a": "Long-press a thread. Choose More → Add to group, or More → Group if already grouped. Forks and agent-started threads join automatically. Subagents stay separate.",
   "3842b7c563d94e76": "Long-press a thread. Under More (then Organize if shown), choose Add to group or Move to group. Forks and agent-started threads join automatically. Subagents stay separate.",
-  "01fe224de85435ec": "On a Mac, clone new worktrees from a checkout cached in the PutmanCode home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.",
+  "53bca442dd62d770": "On a Mac, clone new worktrees from a checkout cached in the Stoke home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.",
   "c8c52fccfab3ed12": "Inactive days",
   "bd1801b4c1402c9f": "Auto-settle defaults differ",
   "a39859173ceced06": "Fold working and monitoring threads into a Working section. They return to the top of the list when they need you. While this is on, active threads are ordered by time and cannot be moved.",
@@ -13332,7 +13332,7 @@
     " app"
   ],
   "22061afc7cad5f74": "Address of the page your browser opened",
-  "fa8abac38b580646": ["Turn off ", ["server"], " for agents in PutmanCode"],
+  "70b7c65efb05215d": ["Turn off ", ["server"], " for agents in Stoke"],
   "8aecbd38f1facf71": "Approve access in your browser. It then opens a page that may not load: copy that page's address and paste it here.",
   "4740c38b2edd194d": "Read only. These subagents cannot take messages.",
   "5a0125dd9241cdec": "Loading…",
@@ -13486,7 +13486,7 @@
   "fb9c21fffbf9a7a4": ["Open agents, ", ["agents"]],
   "da53e8b2e6b0f117": "Opens this turn's subagents",
   "c2cd1abeed1da46d": "Context compaction",
-  "c15574b804a711f6": "Sent by PutmanCode",
+  "2005531b409d3a87": "Sent by Stoke",
   "c37f986818531665": "Edit pending message",
   "de5331276861cb54": "Copy message",
   "afe99176d9110617": "Fork from this response",
@@ -13922,7 +13922,7 @@
   ],
   "1f8486f9b5a75976": "Could not save usage access",
   "411d9136c9e0dae3": "Show agent usage?",
-  "aea5dd5b52cb364c": "PutmanCode reads these from each agent, system-wide. Pick which agents to allow.",
+  "bc850a19ffe4bdc0": "Stoke reads these from each agent, system-wide. Pick which agents to allow.",
   "16d1331d666983ae": "You can change this for each agent in web or desktop Settings → Providers.",
   "20b2af0ee024aed5": [["environment"], " · ", ["detail"]],
   "a4620bf76d66be52": "Allow",
@@ -14148,7 +14148,7 @@
   "7b24d6356be51736": "Start dictation",
   "6cd19936ba9f9f89": "Retry dictation",
   "136e886dfbe5951a": "The voice recorder isn’t ready. Try again.",
-  "9379b03347da98b0": "Update PutmanCode to transcribe on an environment.",
+  "c9a5253f1834239a": "Update Stoke to transcribe on an environment.",
   "60fbd9ca94b40a70": ["Reason for ", ["title"]],
   "5609160185fd6322": [
     "asked",
@@ -14208,7 +14208,7 @@
     }
   ],
   "354177deb5251a12": "Turn on “Save this project to Second Brain” in a project's settings. Its chats and attached files are saved here, and you can write linked notes about them.",
-  "ecab964b43704ddf": "Update PutmanCode on this project's server to use notes, the map and search.",
+  "e575e00f296e4425": "Update Stoke on this project's server to use notes, the map and search.",
   "79514311bb61b094": "Loading Second Brain…",
   "fad034db503d7058": ["Clear Second Brain for ", ["project"], "?"],
   "5471823e51a14de1": "This deletes its saved chats, copied files and notes. Chats in the project do not change.",

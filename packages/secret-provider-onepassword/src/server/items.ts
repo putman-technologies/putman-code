@@ -70,7 +70,7 @@ const run = Effect.fn("OnePasswordItems.run")(function* (
       isCommandMissingCause(error)
         ? fail(
             "cli_missing",
-            "The 1Password CLI (`op`) is not installed on this machine, or not on PutmanCode's PATH.",
+            "The 1Password CLI (`op`) is not installed on this machine, or not on Stoke's PATH.",
             error,
           )
         : fail("failed", "Could not run the 1Password CLI.", error),
@@ -89,7 +89,7 @@ const run = Effect.fn("OnePasswordItems.run")(function* (
       "locked",
       isServiceAccountConfig(config)
         ? `1Password refused the service account: ${message}`
-        : `1Password is locked or did not approve PutmanCode: ${message} Unlock the 1Password app (turn on Settings → Developer → Integrate with 1Password CLI), then try again.`,
+        : `1Password is locked or did not approve Stoke: ${message} Unlock the 1Password app (turn on Settings → Developer → Integrate with 1Password CLI), then try again.`,
     );
   }
   return yield* fail(MISSING.test(message) ? "not_found" : "failed", message);
@@ -100,7 +100,7 @@ const jsonDecoder =
   <A>(decode: (text: string) => Option.Option<A>, what: string) =>
   (text: string) =>
     Option.match(decode(text), {
-      onNone: () => fail("failed", `1Password returned ${what} PutmanCode could not read.`),
+      onNone: () => fail("failed", `1Password returned ${what} Stoke could not read.`),
       onSome: (value) => Effect.succeed(value),
     });
 

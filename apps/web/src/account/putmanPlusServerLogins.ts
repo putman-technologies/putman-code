@@ -154,9 +154,9 @@ async function makeGrant(
     authEnvironment.createPairingCredential,
     {
       environmentId,
-      input: { label: `${request.deviceName} (PutmanPlus)`.slice(0, 100), scopes },
+      input: { label: `${request.deviceName} (Stoke+)`.slice(0, 100), scopes },
     },
-    { label: "Sign a device in to a server through PutmanPlus", reportFailure: false },
+    { label: "Sign a device in to a server through Stoke+", reportFailure: false },
   );
   if (result._tag !== "Success") return null;
   return {

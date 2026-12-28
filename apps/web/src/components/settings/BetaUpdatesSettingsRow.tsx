@@ -61,9 +61,7 @@ export function BetaUpdatesSettingsRow({
               msg("You're on a beta. You'll move to the next full release and get no more betas."),
             )
           : resolve(
-              msg(
-                "Try new versions of PutmanCode before they're released. Betas can have more bugs.",
-              ),
+              msg("Try new versions of Stoke before they're released. Betas can have more bugs."),
             )
       }
       control={

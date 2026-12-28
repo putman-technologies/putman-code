@@ -467,12 +467,12 @@ export default class Api extends AWS.Lambda.Function<Api>()(
           HttpFailure: (error) => Effect.succeed({ statusCode: error.status }),
         }),
         Effect.catch((error) =>
-          Effect.logError("PutmanPlus socket connect failed", error).pipe(
+          Effect.logError("Stoke+ socket connect failed", error).pipe(
             Effect.as({ statusCode: 500 }),
           ),
         ),
         Effect.tap((result) =>
-          Effect.logInfo("PutmanPlus socket connect", { status: result.statusCode }),
+          Effect.logInfo("Stoke+ socket connect", { status: result.statusCode }),
         ),
       ),
     );
@@ -495,12 +495,9 @@ export default class Api extends AWS.Lambda.Function<Api>()(
             ),
         }),
         Effect.catch((error) =>
-          Effect.logError("PutmanPlus request failed", error).pipe(
+          Effect.logError("Stoke+ request failed", error).pipe(
             Effect.as(
-              HttpServerResponse.jsonUnsafe(
-                { error: "PutmanPlus is unavailable." },
-                { status: 500 },
-              ),
+              HttpServerResponse.jsonUnsafe({ error: "Stoke+ is unavailable." }, { status: 500 }),
             ),
           ),
         ),

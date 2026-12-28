@@ -74,6 +74,7 @@ export class DesktopEnvironment extends Context.Service<
     readonly otlpProtocol: OtlpProtocol;
     readonly branding: DesktopAppBranding;
     readonly displayName: string;
+    readonly electronAppName: string;
     readonly appUserModelId: string;
     readonly linuxDesktopEntryName: string;
     readonly linuxApplicationsDir: string;
@@ -86,7 +87,10 @@ export class DesktopEnvironment extends Context.Service<
   }
 >()("@t3tools/desktop/app/DesktopEnvironment") {}
 
-const APP_BASE_NAME = "PutmanCode";
+const APP_BASE_NAME = "Stoke";
+// 1.x shipped as PutmanCode. Electron keys its safeStorage secret (the macOS Keychain item and the
+// Linux secret service entry) by the app name, so a new name would orphan every encrypted save.
+const LEGACY_APP_BASE_NAME = "PutmanCode";
 
 function resolveDesktopAppStageLabel(input: {
   readonly isDevelopment: boolean;
@@ -99,6 +103,17 @@ function resolveDesktopAppStageLabel(input: {
   return isNightlyDesktopVersion(input.appVersion) ? "Nightly" : "Beta";
 }
 
+function formatDesktopDisplayName(
+  baseName: string,
+  stageLabel: DesktopAppStageLabel,
+  input: { readonly isDevelopment: boolean; readonly appVersion: string },
+): string {
+  if (isSideBySidePreviewVersion(input.appVersion)) return `${baseName} Preview`;
+  return input.isDevelopment || input.appVersion.includes("-nightly.")
+    ? `${baseName} (${stageLabel})`
+    : baseName;
+}
+
 export function resolveDesktopAppBranding(input: {
   readonly isDevelopment: boolean;
   readonly appVersion: string;
@@ -107,12 +122,18 @@ export function resolveDesktopAppBranding(input: {
   return {
     baseName: APP_BASE_NAME,
     stageLabel,
-    displayName: isSideBySidePreviewVersion(input.appVersion)
-      ? `${APP_BASE_NAME} Preview`
-      : input.isDevelopment || input.appVersion.includes("-nightly.")
-        ? `${APP_BASE_NAME} (${stageLabel})`
-        : APP_BASE_NAME,
+    displayName: formatDesktopDisplayName(APP_BASE_NAME, stageLabel, input),
   };
+}
+
+/** The name Electron runs under, which stays 1.x's; people see `displayName`. */
+function resolveElectronAppName(input: {
+  readonly isDevelopment: boolean;
+  readonly appVersion: string;
+}): string {
+  const stageLabel = resolveDesktopAppStageLabel(input);
+  // Electron strips spaces but keeps parentheses in its User-Agent token, breaking Turnstile in preview sessions.
+  return formatDesktopDisplayName(LEGACY_APP_BASE_NAME, stageLabel, input).replace(/[()]/g, "");
 }
 
 function normalizeDesktopArch(arch: string): DesktopRuntimeArch {
@@ -234,6 +255,7 @@ const make = Effect.fn("desktop.environment.make")(function* (
     otlpProtocol: config.otlpProtocol,
     branding,
     displayName,
+    electronAppName: resolveElectronAppName({ isDevelopment, appVersion: input.appVersion }),
     appUserModelId: Option.getOrElse(config.appUserModelIdOverride, () =>
       isDevelopment ? "com.putmantechnologies.putmancode.dev" : "com.putmantechnologies.putmancode",
     ),

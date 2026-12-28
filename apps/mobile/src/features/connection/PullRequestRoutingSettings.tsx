@@ -21,7 +21,7 @@ import { SettingsSection } from "../settings/components/SettingsSection";
 const SHOWCASE_ENABLED = process.env.EXPO_PUBLIC_SHOWCASE === "1";
 
 function routingDisplayUrl(label: string, displayUrl: string | null): string {
-  const url = displayUrl ?? "PutmanCode Connect";
+  const url = displayUrl ?? "Stoke Connect";
   return SHOWCASE_ENABLED ? showcaseEnvironmentDisplayUrl(label, url) : url;
 }
 

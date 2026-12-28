@@ -333,7 +333,7 @@ export function startLocalLiveActivity(input: {
     const now = new Date().toISOString();
     nativeLiveActivities.start(
       {
-        title: serverTitle(input.environmentId) ?? "PutmanCode",
+        title: serverTitle(input.environmentId) ?? "Stoke",
         subtitle: m(msg("Agent work in progress")),
         activeCount: 1,
         updatedAt: now,
@@ -341,7 +341,7 @@ export function startLocalLiveActivity(input: {
           {
             environmentId: input.environmentId,
             threadId: input.threadId,
-            projectTitle: project?.title ?? "PutmanCode",
+            projectTitle: project?.title ?? "Stoke",
             threadTitle: input.threadTitle,
             modelTitle: "",
             phase: "starting",

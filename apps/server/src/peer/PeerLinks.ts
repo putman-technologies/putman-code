@@ -89,7 +89,9 @@ export interface ResolvedPeerLink {
 }
 
 /** What a link's session is called in the peer's Connections, before this environment's label. */
-export const LINK_CLIENT_NAME_PREFIX = "PutmanCode · ";
+export const LINK_CLIENT_NAME_PREFIX = "Stoke · ";
+/** What links made before the Stoke rename are called. */
+export const LEGACY_LINK_CLIENT_NAME_PREFIX = "PutmanCode · ";
 
 /**
  * Links from this environment to others. Linking signs this environment in to
@@ -229,7 +231,7 @@ const probeFailure = (
   }
   return new PeerLinkError({
     reason: "not_a_t3_environment",
-    message: `${origin} answered, but not as a PutmanCode environment this version understands.`,
+    message: `${origin} answered, but not as a Stoke environment this version understands.`,
   });
 };
 
@@ -589,7 +591,7 @@ const make = Effect.gen(function* () {
     if (!linkLimitsHold(peer)) {
       return yield* new PeerLinkError({
         reason: "incompatible",
-        message: `${peer.label} runs a PutmanCode version that cannot keep a linked agent's limits. Update it, then link again.`,
+        message: `${peer.label} runs a Stoke version that cannot keep a linked agent's limits. Update it, then link again.`,
       });
     }
     const issued = yield* signIn(primary, input, `${LINK_CLIENT_NAME_PREFIX}${self.label}`);
@@ -837,7 +839,7 @@ const make = Effect.gen(function* () {
       if (!linkLimitsHold(peer)) {
         return yield* new PeerLinkError({
           reason: "incompatible",
-          message: `${link.label} runs a PutmanCode version that cannot keep a linked agent's limits. Update it, then link again.`,
+          message: `${link.label} runs a Stoke version that cannot keep a linked agent's limits. Update it, then link again.`,
         });
       }
       return {

@@ -938,8 +938,8 @@ export const makeWithLiveActivitySync = Effect.gen(function* () {
     if (atDesk !== wasAtDesk) {
       yield* Effect.logInfo(
         atDesk
-          ? "PutmanCode is in use on a computer; holding phone alerts"
-          : "PutmanCode is no longer in use on a computer; phone alerts resume",
+          ? "Stoke is in use on a computer; holding phone alerts"
+          : "Stoke is no longer in use on a computer; phone alerts resume",
         { heldAlerts: heldByThread.size },
       );
     }
@@ -994,7 +994,7 @@ export const makeWithLiveActivitySync = Effect.gen(function* () {
       // the chat replaces the one held before it.
       if (ownerAtDesk(nowMs)) {
         heldByThread.set(threadId, { kind, state });
-        yield* Effect.logInfo("phone alert held back: PutmanCode is in use on a computer", {
+        yield* Effect.logInfo("phone alert held back: Stoke is in use on a computer", {
           threadId,
           kind,
         });
