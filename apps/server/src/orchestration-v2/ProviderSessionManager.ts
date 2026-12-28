@@ -21,6 +21,7 @@ import {
   type ServerSettings as ServerSettingsValue,
   ThreadId,
   type OrchestrationV2TurnItem,
+  providerInstanceUsableBy,
   type ProviderThreadId,
   type ProviderTurnId,
 } from "@t3tools/contracts";
@@ -3523,6 +3524,43 @@ export const layerWithOptions = (
           ),
         );
 
+      // The one place every run reaches an instance, so no switch can hand a member's thread the
+      // owner's sign-ins or the owner's thread a member's.
+      const checkPerson = Effect.fn("ProviderSessionManagerV2.checkPerson")(function* (input: {
+        readonly threadId: ThreadId;
+        readonly providerSessionId: ProviderSessionId;
+        readonly instanceId: ProviderInstanceId;
+      }) {
+        if (Option.isNone(serverSettings)) return;
+        const [settings, thread] = yield* Effect.all([
+          serverSettings.value.getSettings,
+          projectionStore.findThread(input.threadId),
+        ]).pipe(
+          Effect.mapError(
+            (cause) =>
+              new ProviderSessionOpenError({
+                instanceId: input.instanceId,
+                providerSessionId: input.providerSessionId,
+                cause,
+              }),
+          ),
+        );
+        if (
+          !providerInstanceUsableBy(
+            settings.providerInstances,
+            thread?.createdByPersonId,
+            input.instanceId,
+          )
+        ) {
+          return yield* new ProviderSessionOpenError({
+            instanceId: input.instanceId,
+            providerSessionId: input.providerSessionId,
+            cause:
+              "This provider instance signs in as someone else, so this thread cannot use it. Pick one of your own provider instances.",
+          });
+        }
+      });
+
       return ProviderSessionManagerV2.of({
         shutdown,
         checkCompatible: Effect.fn("ProviderSessionManagerV2.checkCompatible")(function* (input) {
@@ -3553,6 +3591,7 @@ export const layerWithOptions = (
                 instanceId: input.modelSelection.instanceId,
                 expectedDriver: input.expectedDriver,
               };
+              yield* checkPerson({ ...target, threadId: input.threadId });
               if (existing !== undefined) {
                 yield* checkDriver(target, existing.runtime.driver);
                 const attached = existing.attachedThreadIds.has(input.threadId);

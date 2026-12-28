@@ -1,0 +1,193 @@
+import type {
+  PersonId,
+  ProviderInstanceConfig,
+  ResolvedProviderInstanceEnvironment,
+} from "@t3tools/contracts";
+import * as NodeUtil from "node:util";
+
+import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import type * as Path from "effect/Path";
+
+const HOME_FOLDERS = { claudeAgent: "claude", codex: "codex" } as const;
+
+/**
+ * A member's sign-ins and cloud credentials live under `<stateDir>/people/<personId>/`: `claude/`
+ * and `codex/` homes, and an `env` file (dotenv, 0600) the owner writes or links there. The file
+ * is read only into that member's agents and terminals; it is never in settings or sent anywhere.
+ */
+export interface PeopleFolders {
+  readonly home: (
+    personId: PersonId,
+    folder: (typeof HOME_FOLDERS)[keyof typeof HOME_FOLDERS],
+  ) => string;
+  readonly envFile: (personId: PersonId) => string;
+}
+
+export const peopleFolders = (path: Path.Path, stateDir: string): PeopleFolders => {
+  // Person ids are UUIDs; anything else is encoded so it cannot leave the people folder.
+  const personDir = (personId: PersonId) =>
+    path.join(
+      stateDir,
+      "people",
+      /^[\w-]+$/.test(personId) ? personId : Buffer.from(personId).toString("base64url"),
+    );
+  return {
+    home: (personId, folder) => path.join(personDir(personId), folder),
+    envFile: (personId) => path.join(personDir(personId), "env"),
+  };
+};
+
+const configRecord = (config: unknown): Record<string, unknown> =>
+  typeof config === "object" && config !== null && !Array.isArray(config)
+    ? (config as Record<string, unknown>)
+    : {};
+
+const hasText = (config: Record<string, unknown>, key: string) => {
+  const value = config[key];
+  return typeof value === "string" && value.trim().length > 0;
+};
+
+/**
+ * A member's Claude and Codex instances sign in under the member's folder unless the owner chose
+ * one, so a member never runs on the owner's `~/.claude` or `~/.codex` login. A shared
+ * CODEX_HOME the owner chose still keeps the member's `auth.json` apart, in a shadow home.
+ */
+export const withPersonHomes = (
+  entry: ProviderInstanceConfig,
+  folders: PeopleFolders,
+): ProviderInstanceConfig => {
+  if (entry.personId === undefined) return entry;
+  const folder = Object.hasOwn(HOME_FOLDERS, entry.driver)
+    ? HOME_FOLDERS[entry.driver as keyof typeof HOME_FOLDERS]
+    : undefined;
+  if (folder === undefined) return entry;
+  const config = configRecord(entry.config);
+  const home = folders.home(entry.personId, folder);
+  if (!hasText(config, "homePath")) return { ...entry, config: { ...config, homePath: home } };
+  if (folder === "codex" && !hasText(config, "shadowHomePath")) {
+    return { ...entry, config: { ...config, shadowHomePath: home } };
+  }
+  return entry;
+};
+
+const OWNER_CREDENTIAL_PREFIXES = ["AWS_", "CLOUDFLARE_", "INFISICAL_", "OP_"];
+const OWNER_CREDENTIAL_NAMES = new Set([
+  "GH_TOKEN",
+  "GITHUB_TOKEN",
+  "GH_ENTERPRISE_TOKEN",
+  "ANTHROPIC_API_KEY",
+  "ANTHROPIC_AUTH_TOKEN",
+  "CLAUDE_CODE_OAUTH_TOKEN",
+  "OPENAI_API_KEY",
+  "CLAUDE_CONFIG_DIR",
+  "CODEX_HOME",
+]);
+
+/** The owner's credentials the server inherited, which a member's processes must not see. */
+const ownerCredentialNames = (environment: NodeJS.ProcessEnv, windows: boolean) =>
+  Object.keys(environment).filter((name) => {
+    const key = windows ? name.toUpperCase() : name;
+    return (
+      OWNER_CREDENTIAL_NAMES.has(key) ||
+      OWNER_CREDENTIAL_PREFIXES.some((prefix) => key.startsWith(prefix))
+    );
+  });
+
+const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+/** The member's env file; missing or unreadable reads as empty, which still drops the owner's. */
+const readEnvFile = Effect.fn("PersonEnvironment.readEnvFile")(function* (
+  folders: PeopleFolders,
+  personId: PersonId,
+) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const contents = yield* fileSystem.readFileString(folders.envFile(personId)).pipe(
+    Effect.catch((error) =>
+      error.reason._tag === "NotFound"
+        ? Effect.succeed("")
+        : Effect.logWarning("Could not read a member's env file; their agents get none of it.", {
+            personId,
+            reason: error.reason._tag,
+          }).pipe(Effect.as("")),
+    ),
+  );
+  return Object.entries(NodeUtil.parseEnv(contents)).flatMap(([name, value]) =>
+    ENV_NAME.test(name) && value !== undefined ? [{ name, value }] : [],
+  );
+});
+
+/** Codex refuses a CODEX_HOME that does not exist yet, so a member's homes are made up front. */
+const ensureHomes = Effect.fn("PersonEnvironment.ensureHomes")(function* (
+  folders: PeopleFolders,
+  personId: PersonId,
+) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  yield* Effect.forEach(
+    Object.values(HOME_FOLDERS),
+    (folder) =>
+      fileSystem.makeDirectory(folders.home(personId, folder), { recursive: true, mode: 0o700 }),
+    { discard: true },
+  ).pipe(
+    Effect.catch((error) =>
+      Effect.logWarning("Could not create a member's provider folders.", {
+        personId,
+        reason: error.reason._tag,
+      }),
+    ),
+  );
+});
+
+const nameKey = (windows: boolean) => (name: string) => (windows ? name.toUpperCase() : name);
+
+/**
+ * What a member-bound instance runs with: the instance's own variables, kept first where the
+ * registry matches a live instance's secrets by position, the owner's inherited credentials
+ * unset, then the member's env file, which wins.
+ */
+export const personInstanceEnvironment = Effect.fn("PersonEnvironment.instanceEnvironment")(
+  function* (
+    folders: PeopleFolders,
+    personId: PersonId,
+    configured: ResolvedProviderInstanceEnvironment,
+  ) {
+    yield* ensureHomes(folders, personId);
+    const file = yield* readEnvFile(folders, personId);
+    const windows = (yield* HostProcess.Platform) === "win32";
+    const key = nameKey(windows);
+    const kept = new Set([...configured, ...file].map(({ name }) => key(name)));
+    const environment: ResolvedProviderInstanceEnvironment = [
+      ...configured,
+      ...ownerCredentialNames(yield* HostProcess.Environment, windows)
+        .filter((name) => !kept.has(key(name)))
+        .map((name) => ({ name, value: "", sensitive: false, unset: true as const })),
+      ...file.map(({ name, value }) => ({ name, value, sensitive: true })),
+    ];
+    return environment;
+  },
+);
+
+/**
+ * A member's terminals: their Claude and Codex homes (so `claude` and `codex login` sign in as
+ * them), their env file, and none of the owner's inherited credentials.
+ */
+export const personTerminalEnvironment = Effect.fn("PersonEnvironment.terminalEnvironment")(
+  function* (folders: PeopleFolders, personId: PersonId) {
+    yield* ensureHomes(folders, personId);
+    const env: Record<string, string> = {
+      CLAUDE_CONFIG_DIR: folders.home(personId, HOME_FOLDERS.claudeAgent),
+      CODEX_HOME: folders.home(personId, HOME_FOLDERS.codex),
+    };
+    for (const { name, value } of yield* readEnvFile(folders, personId)) env[name] = value;
+    const windows = (yield* HostProcess.Platform) === "win32";
+    const key = nameKey(windows);
+    const set = new Set(Object.keys(env).map(key));
+    return {
+      env,
+      unset: ownerCredentialNames(yield* HostProcess.Environment, windows).filter(
+        (name) => !set.has(key(name)),
+      ),
+    };
+  },
+);

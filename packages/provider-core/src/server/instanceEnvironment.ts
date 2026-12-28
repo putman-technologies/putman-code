@@ -1,4 +1,7 @@
-import type { ProviderInstanceEnvironment } from "@t3tools/contracts";
+import type {
+  ProviderInstanceEnvironment,
+  ResolvedProviderInstanceEnvironment,
+} from "@t3tools/contracts";
 import { stripAppImageRuntimeEnv } from "@t3tools/shared/appImageRuntimeEnv";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { vendorCliInstallDirectories } from "@t3tools/shared/vendorCliInstall";
@@ -40,7 +43,7 @@ export const withVendorCliInstallPath = Effect.fnUntraced(function* (
 });
 
 export const mergeProviderInstanceEnvironment = Effect.fn(function* (
-  environment: ProviderInstanceEnvironment | undefined,
+  environment: ProviderInstanceEnvironment | ResolvedProviderInstanceEnvironment | undefined,
   baseEnv: NodeJS.ProcessEnv = process.env,
 ) {
   // Commands the agent runs inherit this env; the AppImage mount's libraries would shadow the system's.
@@ -64,7 +67,8 @@ export const mergeProviderInstanceEnvironment = Effect.fn(function* (
     }
     // An unresolved secret reference carries no value (the registry resolves it for the
     // provider), and an inherited value of the same name must not stand in for it.
-    if (typeof variable.value !== "string") delete next[name];
+    if (typeof variable.value !== "string" || ("unset" in variable && variable.unset === true))
+      delete next[name];
     else next[name] = expandHomeVariable(name, variable.value, home);
   }
   return next;

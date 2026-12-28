@@ -66,9 +66,15 @@ export type ProviderInstanceEnvironmentVariable = typeof ProviderInstanceEnviron
 export const ProviderInstanceEnvironment = Schema.Array(ProviderInstanceEnvironmentVariable);
 export type ProviderInstanceEnvironment = typeof ProviderInstanceEnvironment.Type;
 
-/** What drivers receive: every secret reference has been read into a plain value. */
+/**
+ * What drivers receive: every secret reference has been read into a plain value. `unset` (never
+ * stored) removes an inherited variable, as for a member's instance dropping the owner's keys.
+ */
 export type ResolvedProviderInstanceEnvironment = ReadonlyArray<
-  Omit<ProviderInstanceEnvironmentVariable, "value"> & { readonly value: string }
+  Omit<ProviderInstanceEnvironmentVariable, "value"> & {
+    readonly value: string;
+    readonly unset?: true;
+  }
 >;
 
 /** Whether T3 may read this provider's local usage files and sign-in. Unset means not asked yet. */
@@ -116,6 +122,19 @@ export type ProviderInstanceMutation = typeof ProviderInstanceMutation.Type;
 
 export const ProviderInstanceConfigMap = Schema.Record(ProviderInstanceId, ProviderInstanceConfig);
 export type ProviderInstanceConfigMap = typeof ProviderInstanceConfigMap.Type;
+
+/**
+ * A member's threads run only on instances bound to that member, and the owner's (`undefined`)
+ * only on unbound ones, so nobody's agents use another person's sign-ins.
+ */
+export const providerInstanceUsableBy = (
+  providerInstances: ProviderInstanceConfigMap,
+  personId: PersonId | undefined,
+  instanceId: ProviderInstanceId,
+): boolean =>
+  (Object.hasOwn(providerInstances, instanceId)
+    ? providerInstances[instanceId]?.personId
+    : undefined) === personId;
 
 /** Driver-kind ids keep stored selections routable without migration. */
 export const defaultInstanceIdForDriver = (driver: ProviderDriverKind): ProviderInstanceId =>

@@ -14,6 +14,7 @@ import {
   TerminalAttachStreamEvent,
   type TerminalEvent,
   type TerminalOpenInput,
+  PersonId,
   ProviderDriverKind,
   ProviderInstanceId,
   retainedTerminalHistory,
@@ -276,6 +277,9 @@ interface CreateManagerOptions {
   resolveProviderInstanceEnvironment?: Parameters<
     typeof TerminalManager.makeWithOptions
   >[0]["resolveProviderInstanceEnvironment"];
+  resolvePersonEnvironment?: Parameters<
+    typeof TerminalManager.makeWithOptions
+  >[0]["resolvePersonEnvironment"];
   managedBinaryCacheDir?: string;
   managedBinaryToolsDir?: string;
 }
@@ -334,6 +338,9 @@ const createManager = (
           : {}),
         ...(options.resolveProviderInstanceEnvironment !== undefined
           ? { resolveProviderInstanceEnvironment: options.resolveProviderInstanceEnvironment }
+          : {}),
+        ...(options.resolvePersonEnvironment !== undefined
+          ? { resolvePersonEnvironment: options.resolvePersonEnvironment }
           : {}),
         ...(options.managedBinaryCacheDir === undefined
           ? {}
@@ -2190,6 +2197,77 @@ it.layer(
       expect(spawnInput.env.XDG_DATA_DIRS).toBe("/usr/local/share:/usr/share");
       expect(spawnInput.env.TEST_TERMINAL_KEEP).toBe("keep-me");
     }),
+  );
+
+  it.effect("opens a teammate's terminal on their own keys, without the owner's", () =>
+    Effect.gen(function* () {
+      const joelene = PersonId.make("person:joelene");
+      const asked: Array<PersonId> = [];
+      const { manager, ptyAdapter } = yield* createManager(5, {
+        env: { AWS_ACCESS_KEY_ID: "owner-key", TEST_TERMINAL_KEEP: "keep-me" },
+        resolvePersonEnvironment: (personId) =>
+          Effect.sync(() => {
+            asked.push(personId);
+            return {
+              env: { CLAUDE_CONFIG_DIR: "/people/joelene/claude", AWS_PROFILE: "joelene" },
+              unset: ["AWS_ACCESS_KEY_ID"],
+            };
+          }),
+      });
+
+      yield* manager.open(openInput({ threadId: "thread-owner" }));
+      // The server stamps the thread creator's person; clients cannot send one.
+      const memberInput = {
+        ...openInput({ threadId: "thread-joelene", env: { CLIENT_FLAG: "1" } }),
+        personId: joelene,
+      };
+      yield* manager.open(memberInput);
+
+      expect(asked).toEqual([joelene]);
+      expect(ptyAdapter.spawnInputs[0]?.env.AWS_ACCESS_KEY_ID).toBe("owner-key");
+      expect(ptyAdapter.spawnInputs[0]?.env).not.toHaveProperty("AWS_PROFILE");
+      const memberEnv = ptyAdapter.spawnInputs[1]?.env;
+      expect(memberEnv).not.toHaveProperty("AWS_ACCESS_KEY_ID");
+      expect(memberEnv).toMatchObject({
+        CLAUDE_CONFIG_DIR: "/people/joelene/claude",
+        AWS_PROFILE: "joelene",
+        CLIENT_FLAG: "1",
+        TEST_TERMINAL_KEEP: "keep-me",
+      });
+    }),
+  );
+
+  it.effect("opens a provider instance's terminal for a teammate only on their own instance", () =>
+    Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const serverSettings = yield* ServerSettings.ServerSettingsService;
+      const joelene = PersonId.make("person:joelene");
+      const opens = (rawProviderInstanceId: string, personId: PersonId | undefined) =>
+        TerminalManager.resolveProviderInstanceTerminalEnvironment({
+          deriveProviderInstanceConfigMap,
+          serverSettings,
+          path,
+          rawProviderInstanceId,
+          env: undefined,
+          personId,
+        }).pipe(Effect.exit, Effect.map(Exit.isSuccess));
+
+      expect(yield* opens("codex_joelene", joelene)).toBe(true);
+      expect(yield* opens("codex_work", joelene)).toBe(false);
+      expect(yield* opens("codex_work", undefined)).toBe(true);
+    }).pipe(
+      Effect.provide(
+        ServerSettings.layerTest({
+          providerInstances: {
+            [ProviderInstanceId.make("codex_work")]: { driver: ProviderDriverKind.make("codex") },
+            [ProviderInstanceId.make("codex_joelene")]: {
+              driver: ProviderDriverKind.make("codex"),
+              personId: PersonId.make("person:joelene"),
+            },
+          },
+        }),
+      ),
+    ),
   );
 
   it.effect("resolves a provider instance environment before spawning", () =>

@@ -6,6 +6,7 @@ import {
   EventId,
   MessageId,
   type OrchestrationV2Command,
+  PersonId,
   ProjectId,
   ProviderDriverKind,
   ProviderInstanceId,
@@ -217,6 +218,47 @@ it.effect(
     }).pipe(Effect.provide(layer));
   },
 );
+
+it.effect("lets a thread use only the provider instances that sign in as its own person", () => {
+  const joelene = PersonId.make("person:joelene");
+  const projectId = ProjectId.make("project:thread-management:people");
+  const hers = ProviderInstanceId.make("codex_joelene");
+  const layer = makeLayer({
+    adapters: [makeStubAdapter(codexInstanceId), makeStubAdapter(hers)],
+    settings: { providerInstances: { [hers]: { driver: "codex", personId: joelene } } },
+  });
+
+  return Effect.gen(function* () {
+    const threads = yield* ThreadManagementService.ThreadManagementService;
+    const outcome = (instanceId: ProviderInstanceId, personId: PersonId | undefined) =>
+      threads
+        .assertProviderInstanceEnabled({
+          projectId,
+          commandId: CommandId.make(`command:people:${instanceId}:${personId ?? "owner"}`),
+          instanceId,
+          personId,
+        })
+        .pipe(
+          Effect.as("allowed"),
+          Effect.catch((error) => Effect.succeed(error.reason ?? "disabled")),
+        );
+
+    expect(yield* outcome(codexInstanceId, undefined)).toBe("allowed");
+    expect(yield* outcome(hers, undefined)).toBe("other-person");
+    expect(yield* outcome(hers, joelene)).toBe("allowed");
+    expect(yield* outcome(codexInstanceId, joelene)).toBe("other-person");
+    expect(
+      yield* threads.isProviderInstanceEnabledForProject({ projectId, instanceId: hers }),
+    ).toBe(false);
+    expect(
+      yield* threads.isProviderInstanceEnabledForProject({
+        projectId,
+        instanceId: hers,
+        personId: joelene,
+      }),
+    ).toBe(true);
+  }).pipe(Effect.provide(layer));
+});
 
 it.effect.each([
   { label: "fails a send that starts a turn", running: false },

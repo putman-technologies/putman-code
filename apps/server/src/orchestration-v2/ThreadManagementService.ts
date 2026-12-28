@@ -36,7 +36,9 @@ import {
   type OrchestrationV2TurnItem,
   ProjectId,
   PROVIDER_SEND_TURN_MAX_FILE_BYTES,
+  type PersonId,
   ProviderInstanceId,
+  providerInstanceUsableBy,
   type ProviderSessionId,
   resolveProjectProviderInstanceEnabled,
   RunId,
@@ -89,6 +91,8 @@ export type ThreadManagementSendMode = "auto" | "queue" | "steer" | "restart";
 export interface ThreadManagementProvenance {
   readonly createdBy: OrchestrationV2Actor;
   readonly creationSource: OrchestrationV2CreationSource;
+  /** The member the thread is created for; absent for the owner. */
+  readonly personId?: PersonId | undefined;
 }
 
 export function withCreationProvenance(
@@ -377,10 +381,14 @@ export class ThreadManagementProviderInstanceDisabledError extends Schema.Tagged
   {
     projectId: ProjectId,
     instanceId: ProviderInstanceId,
+    /** Set when the instance is on but belongs to another person than the thread's creator. */
+    reason: Schema.optional(Schema.Literal("other-person")),
   },
 ) {
   override get message(): string {
-    return `Provider instance "${this.instanceId}" is disabled for project ${this.projectId}.`;
+    return this.reason === "other-person"
+      ? `Provider instance "${this.instanceId}" signs in as someone else, so this thread cannot use it. Pick one of your own provider instances.`
+      : `Provider instance "${this.instanceId}" is disabled for project ${this.projectId}.`;
   }
 }
 
@@ -518,14 +526,18 @@ export interface ThreadManagementServiceShape {
     readonly commandId: CommandId;
     readonly json: string;
   }) => Effect.Effect<{ readonly runId: RunId }, ThreadManagementFailure>;
+  /** Also refuses an instance bound to another person than the thread's creator (`personId`). */
   readonly assertProviderInstanceEnabled: (input: {
     readonly projectId: ProjectId;
     readonly commandId: CommandId;
     readonly instanceId: ProviderInstanceId;
+    readonly personId?: PersonId | undefined;
   }) => Effect.Effect<void, ThreadManagementProviderInstanceDisabledError>;
+  /** False too for an instance a thread of `personId` may not use. */
   readonly isProviderInstanceEnabledForProject: (input: {
     readonly projectId: ProjectId;
     readonly instanceId: ProviderInstanceId;
+    readonly personId?: PersonId | undefined;
   }) => Effect.Effect<boolean>;
   /** Receipt replays start no work; skip enablement checks with the same command id so settings cannot reject accepted retries. */
   readonly hasReceipt: (commandId: CommandId) => Effect.Effect<boolean>;
@@ -672,12 +684,22 @@ const make = Effect.gen(function* () {
             : serverSettings.getSettings.pipe(
                 Effect.orDie,
                 Effect.flatMap((current) =>
-                  resolveProjectProviderInstanceEnabled(current, input.projectId, input.instanceId)
-                    ? Effect.void
-                    : new ThreadManagementProviderInstanceDisabledError({
+                  !resolveProjectProviderInstanceEnabled(current, input.projectId, input.instanceId)
+                    ? new ThreadManagementProviderInstanceDisabledError({
                         projectId: input.projectId,
                         instanceId: input.instanceId,
-                      }),
+                      })
+                    : !providerInstanceUsableBy(
+                          current.providerInstances,
+                          input.personId,
+                          input.instanceId,
+                        )
+                      ? new ThreadManagementProviderInstanceDisabledError({
+                          projectId: input.projectId,
+                          instanceId: input.instanceId,
+                          reason: "other-person",
+                        })
+                      : Effect.void,
                 ),
               ),
         ),
@@ -687,8 +709,10 @@ const make = Effect.gen(function* () {
     (input) =>
       serverSettings.getSettings.pipe(
         Effect.orDie,
-        Effect.map((current) =>
-          resolveProjectProviderInstanceEnabled(current, input.projectId, input.instanceId),
+        Effect.map(
+          (current) =>
+            resolveProjectProviderInstanceEnabled(current, input.projectId, input.instanceId) &&
+            providerInstanceUsableBy(current.providerInstances, input.personId, input.instanceId),
         ),
       );
 
@@ -812,6 +836,7 @@ const make = Effect.gen(function* () {
                   projectId: projection.thread.projectId,
                   commandId: command.commandId,
                   instanceId: projection.thread.modelSelection.instanceId,
+                  personId: projection.thread.createdByPersonId,
                 }),
               ),
             );
@@ -822,16 +847,19 @@ const make = Effect.gen(function* () {
               projectId: projection.thread.projectId,
               commandId: command.commandId,
               instanceId: (command.modelSelection ?? projection.thread.modelSelection).instanceId,
+              personId: projection.thread.createdByPersonId,
             }),
           ),
         );
       case "delegated_task.request":
         return orchestrator.getThreadRecords(command.parentThreadId, []).pipe(
           Effect.flatMap((parent) =>
+            // The child thread is its parent creator's, so it runs on their instances.
             assertProviderInstanceEnabled({
               projectId: parent.thread.projectId,
               commandId: command.commandId,
               instanceId: command.modelSelection.instanceId,
+              personId: parent.thread.createdByPersonId,
             }),
           ),
         );
@@ -848,6 +876,7 @@ const make = Effect.gen(function* () {
                     projectId: projection.thread.projectId,
                     commandId: command.commandId,
                     instanceId: run.providerInstanceId,
+                    personId: projection.thread.createdByPersonId,
                   });
             }),
           );
