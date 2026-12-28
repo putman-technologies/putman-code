@@ -909,6 +909,26 @@ describe("DirectPush with teammates", () => {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("keeps a teammate from taking the owner's phone, but lets the owner take theirs", () =>
+    Effect.gen(function* () {
+      const apple = fakeApple();
+      const { service, readDevices } = yield* twoIphones(apple);
+
+      const taken = yield* service
+        .registerDevice({ token: "owner-iphone", platform: "android" }, joelene)
+        .pipe(Effect.flip);
+      expect(taken).toMatchObject({ _tag: "PushDeviceError" });
+      expect(
+        (yield* readDevices).devices.find((device) => device.token === "owner-iphone"),
+      ).not.toHaveProperty("personId");
+
+      yield* registerIphone(service, "joelene-iphone");
+      expect(
+        (yield* readDevices).devices.find((device) => device.token === "joelene-iphone"),
+      ).not.toHaveProperty("personId");
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("starts each person's Live Activity card for their own chats only", () =>
     Effect.gen(function* () {
       const apple = fakeApple();

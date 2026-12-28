@@ -1110,6 +1110,13 @@ export const makeWithLiveActivitySync = Effect.gen(function* () {
           const now = DateTime.formatIso(yield* DateTime.now);
           const current = yield* loadDevices;
           const existing = current.find((device) => device.token === input.token);
+          // Only the owner may take over a phone that gets someone else's alerts.
+          if (personId !== undefined && existing !== undefined && existing.personId !== personId) {
+            return yield* new PushDeviceError({
+              message:
+                "This phone gets alerts for someone else on this server. Sign out of that account on the phone first.",
+            });
+          }
           const liveActivities = input.platform === "ios" ? input.liveActivities : undefined;
           // The same phone under a new alert token: its cards and their state come along.
           const previousOwner =
@@ -1165,7 +1172,8 @@ export const makeWithLiveActivitySync = Effect.gen(function* () {
               .filter((device) => device.token !== input.token)
               .map((device) =>
                 liveActivities?.startToken !== undefined &&
-                device.liveActivities?.startToken === liveActivities.startToken
+                device.liveActivities?.startToken === liveActivities.startToken &&
+                (personId === undefined || device.personId === personId)
                   ? withoutLiveActivities(device)
                   : device,
               ),
