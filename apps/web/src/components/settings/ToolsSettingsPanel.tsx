@@ -560,7 +560,7 @@ function RemoveMcpServer({
         variant={compact ? "ghost" : "outline"}
         size={compact ? "icon-sm" : "sm"}
         disabled={disabled}
-        aria-label={gt`Remove ${{ server: name }} from PutmanCode`}
+        aria-label={gt`Remove ${{ server: name }} from Stoke`}
         onClick={() => setRemoving("confirm")}
       >
         <Trash2Icon aria-hidden />
@@ -581,13 +581,13 @@ function RemoveMcpServer({
               ) : null}
               {source === "agent" ? (
                 <T>
-                  Agents in PutmanCode will stop loading this server. The original config stays in
-                  place. You can turn it back on under Found in your agents.
+                  Agents in Stoke will stop loading this server. The original config stays in place.
+                  You can turn it back on under Found in your agents.
                 </T>
               ) : source.transport.type === "http" ? (
-                <T>PutmanCode signs out unless another configuration uses this sign-in.</T>
+                <T>Stoke signs out unless another configuration uses this sign-in.</T>
               ) : (
-                <T>Agents stop getting it from PutmanCode.</T>
+                <T>Agents stop getting it from Stoke.</T>
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -866,17 +866,17 @@ function mcpServerNoteCopy(
     case "signed-in-turned-off":
       return {
         label: gt({ context: "MCP server status" })`Turned off`,
-        detail: gt`Turned off in settings. PutmanCode still holds its sign-in.`,
+        detail: gt`Turned off in settings. Stoke still holds its sign-in.`,
       };
     case "signed-in-local":
       return {
         label: gt({ context: "MCP server runs locally as a command" })`Local`,
-        detail: gt`Runs on this machine. PutmanCode still holds its sign-in.`,
+        detail: gt`Runs on this machine. Stoke still holds its sign-in.`,
       };
     case "signed-in-insecure":
       return {
         label: gt({ context: "MCP server uses unencrypted HTTP" })`Plain HTTP`,
-        detail: gt`Plain HTTP to another machine; PutmanCode won't send it a sign-in. PutmanCode still holds its sign-in.`,
+        detail: gt`Plain HTTP to another machine; Stoke won't send it a sign-in. Stoke still holds its sign-in.`,
       };
     case "unreachable":
       return {
@@ -901,7 +901,7 @@ function mcpServerNoteCopy(
     case "insecure":
       return {
         label: gt({ context: "MCP server uses unencrypted HTTP" })`Plain HTTP`,
-        detail: gt`Plain HTTP to another machine; PutmanCode won't send it a sign-in.`,
+        detail: gt`Plain HTTP to another machine; Stoke won't send it a sign-in.`,
       };
     case "turned-off":
       return {
@@ -1006,7 +1006,7 @@ function AgentMcpServerRows({
       <Button
         size="sm"
         variant="outline"
-        aria-label={gt`Turn ${{ server: name }} back on for agents in PutmanCode`}
+        aria-label={gt`Turn ${{ server: name }} back on for agents in Stoke`}
         disabled={!canSwitch}
         onClick={() => {
           if (perServerUpdates) {
@@ -1035,7 +1035,7 @@ function AgentMcpServerRows({
       title={gt`Found in your agents`}
       description={
         <T>
-          Servers from your agents' own configs. Adding one copies it to PutmanCode without changing
+          Servers from your agents' own configs. Adding one copies it to Stoke without changing
           their files.
         </T>
       }
@@ -1215,10 +1215,10 @@ function AgentMcpServerRows({
                     render={
                       <span className="inline-flex cursor-default items-center gap-1 text-xs leading-5 text-muted-foreground" />
                     }
-                    label={gt`Already in PutmanCode.`}
+                    label={gt`Already in Stoke.`}
                   >
                     <CheckIcon aria-hidden className="size-3.5 shrink-0" />
-                    <T context="agent MCP server already added to PutmanCode">Added</T>
+                    <T context="agent MCP server already added to Stoke">Added</T>
                   </SharedTooltipTrigger>
                 ) : unsupported ? (
                   <SharedTooltipTrigger
@@ -1228,7 +1228,7 @@ function AgentMcpServerRows({
                         className="inline-flex cursor-default items-center gap-1.5 rounded-xs text-xs leading-5 text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                       />
                     }
-                    label={gt`Uses SSE, which PutmanCode doesn't support.`}
+                    label={gt`Uses SSE, which Stoke doesn't support.`}
                   >
                     <span aria-hidden className="size-2 shrink-0 rounded-full bg-warning" />
                     <T context="agent MCP server uses unsupported transport">Unsupported</T>
@@ -1238,11 +1238,11 @@ function AgentMcpServerRows({
                     <Button
                       size="sm"
                       variant="outline"
-                      aria-label={gt`Add ${{ server: server.name }} to PutmanCode`}
+                      aria-label={gt`Add ${{ server: server.name }} to Stoke`}
                       disabled={!canAdd}
                       onClick={() => onImport(server, suggestMcpServerName(server.name, names))}
                     >
-                      <T context="verb, adds an agent's MCP server to PutmanCode">Add</T>
+                      <T context="verb, adds an agent's MCP server to Stoke">Add</T>
                     </Button>
                   </EditControl>
                 )}

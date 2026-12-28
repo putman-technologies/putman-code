@@ -17,10 +17,10 @@
   "ece7c59acc26a52f": "Löser deltan",
   "72ff7998c0bc5796": "Checkar ut filer",
   "f999afca00c8768e": "Har stannat",
-  "6010368978dbef57": [["organization"], " hanterar uppdateringar av PutmanCode."],
-  "cfafebcb8d46af29": [
+  "3594890123a7dbf8": [["organization"], " hanterar uppdateringar av Stoke."],
+  "d9f0f1965a9f4760": [
     ["organization"],
-    " hanterar uppdateringar av PutmanCode. Bara stabila versioner kan installeras."
+    " hanterar uppdateringar av Stoke. Bara stabila versioner kan installeras."
   ],
   "78f24f0bffc911e5": [["organization"], " begränsar trådar till Övervakat."],
   "3d01047596ba4f86": [["organization"], " begränsar trådar till Godkänn ändringar automatiskt."],
@@ -35,7 +35,7 @@
     ["organization"],
     " tillåter inte anslutning från andra enheter."
   ],
-  "7eeedcf537ae25b0": ["Policyn för ", ["organization"], " tillåter inte PutmanCode Connect."],
+  "601624c80d6d73b7": ["Policyn för ", ["organization"], " tillåter inte Stoke Connect."],
   "ce3cd163937e0408": ["Policyn för ", ["organization"], " tillåter inte webhook-uppgifter."],
   "dd55ffa14363ed2b": [
     "Policyn för ",
@@ -63,7 +63,7 @@
   "173fdc5b4643db9d": "Inte installerad på den här datorn.",
   "844111bf06abda7b": "Behöver åtkomst till nyckelringen för att läsa sina cookies.",
   "5200d1e06ba2b6af": "Ingen krypteringsnyckel i nyckelringen. Logga in i webbläsaren en gång och försök sedan igen.",
-  "5f43fa015870d093": "Ge PutmanCode Full skivåtkomst i Systeminställningar → Integritet och säkerhet och försök sedan igen.",
+  "0a42e7d361894d0b": "Ge Stoke Full skivåtkomst i Systeminställningar → Integritet och säkerhet och försök sedan igen.",
   "0014fd338f658c7e": "Avsluta webbläsaren först så att dess cookie-databas kan läsas.",
   "a9c9b92f663fa340": "Import från den här webbläsaren går inte på den här plattformen.",
   "d8429a8868b599d8": "Systemets nyckelring kunde inte nås. Kontrollera att skrivbordets nyckelring körs och är upplåst och försök sedan igen.",
@@ -270,8 +270,8 @@
   "36f90da0385c22bf": ["Ansluter till ", ["target"], "…"],
   "a225a064cdcfc41a": [["target"], " har inte godkänt den här enheten än."],
   "9a0dec0467a9d35e": ["Kunde inte ansluta till ", ["target"], "."],
-  "14a95f5825a039ae": [["target"], " är inte online i PutmanCode."],
-  "c3f6d2d501d6a608": "Starta PutmanCode där och återanslut sedan för att länka utan parkopplingskod.",
+  "18bb1e857573adc0": [["target"], " är inte online i Stoke."],
+  "1b802dcc0b741f92": "Starta Stoke där och återanslut sedan för att länka utan parkopplingskod.",
   "3286abe604774ebb": "Väntar på svar i den ursprungliga tråden",
   "c2214771bde36125": "Länkade en dator",
   "2cf067643b7be5e5": ["Länkade ", ["target"]],
@@ -2696,9 +2696,9 @@
   "01072a167f10eb08": "Komprimerar…",
   "cd7b04b6cf312a8e": "Komprimerades automatiskt innan cachen gick ut",
   "29996e99c60908c9": "Kontexten komprimerades före sändning",
-  "9aaa4b5c5efc3852": "Länka den här miljön till PutmanCode Connect för en publik URL.",
-  "f0a4ab3c5a7cf1a0": "Bara den här datorn kan anropa den här adressen. Länka PutmanCode Connect för en publik URL.",
-  "53b1650bfb832ed8": "Fungerar där den här miljöns adress kan nås, till exempel via Tailscale eller din egen proxy. Länka PutmanCode Connect för en publik URL.",
+  "5f4c198d767502b3": "Länka den här miljön till Stoke Connect för en publik URL.",
+  "685b4694ba3730ad": "Bara den här datorn kan anropa den här adressen. Länka Stoke Connect för en publik URL.",
+  "f64c7c44a3b324a7": "Fungerar där den här miljöns adress kan nås, till exempel via Tailscale eller din egen proxy. Länka Stoke Connect för en publik URL.",
   "50bf2c8a1914d74d": "Inte längre registrerat på den här servern",
   "ff740b9a85183f7a": "Körs som en del av andra arbetsflöden",
   "3a22d6e521b377c5": "Startas manuellt",
@@ -2736,7 +2736,7 @@
   ],
   "f2364cf2e915fb11": "Kunde inte skapa auktoriseringsbeviset för websocket.",
   "fa218ed09d743bea": "Din molninloggning har ändrats. Logga in igen för att auktorisera miljön.",
-  "7f47f492ebb0842c": "Väntar på att inloggningen till PutmanCode Connect ska laddas.",
+  "82626b3dbd16398f": "Väntar på att inloggningen till Stoke Connect ska laddas.",
   "84d2e00915e85ac4": "Kunde inte skapa miljöns auktoriseringsbevis.",
   "bb92b468263bf828": "Kunde inte läsa in miljöns auktoriseringsnyckel.",
   "10a08bee0ec77b65": "Tidsgränsen nåddes när miljöns autentiseringsuppgift skulle förnyas.",
@@ -2745,48 +2745,48 @@
     ["host"],
     "."
   ],
-  "346dcb9a1b52b977": [
-    "Den här klienten kräver en nyare server. Uppdatera PutmanCode på ",
+  "4a8f301fb13b271a": [
+    "Den här klienten kräver en nyare server. Uppdatera Stoke på ",
     ["host"],
     " för att ansluta."
   ],
   "061db4286660c980": "Den här enheten är offline",
-  "579b6a086f18a70b": "Den här enheten läser fortfarande in sin PutmanCode Connect-inloggning",
+  "be7c1792e7ff1bb7": "Den här enheten läser fortfarande in sin Stoke Connect-inloggning",
   "bc1e9f13486ec3a5": [["host"], " väntar på att någon ska godkänna den här enheten"],
-  "013f35a0fb86d0b5": [["host"], " kör en äldre PutmanCode"],
+  "987670f1995b07f1": [["host"], " kör en äldre Stoke"],
   "1264a8595d7f54c0": "Den här enhetens klocka går fel",
   "4b3c32488aeb6888": ["Den här enhetens session på ", ["host"], " har gått ut"],
   "4f999b756625e3c9": ["Den här enhetens åtkomst till ", ["host"], " har återkallats"],
-  "c4a298414ad64cf7": ["PutmanCode på ", ["host"], " tog inte emot den här enhetens inloggning"],
-  "51587dc4a2ee4c6c": "PutmanCode Connect avvisade den här enhetens inloggningsbevis",
-  "6336ea5230f7ad7e": ["PutmanCode på ", ["host"], " avvisade den här enhetens inloggningsbevis"],
-  "b0a6c484cfd04562": [["host"], " är inte länkad till ditt PutmanCode Connect-konto"],
-  "6ce069b5f1f7fe00": "PutmanCode Connect returnerade ett fel",
+  "33695e73911e297d": ["Stoke på ", ["host"], " tog inte emot den här enhetens inloggning"],
+  "6d77cfefa1aaaf02": "Stoke Connect avvisade den här enhetens inloggningsbevis",
+  "abe28942438c28bb": ["Stoke på ", ["host"], " avvisade den här enhetens inloggningsbevis"],
+  "a97c27bffdcc0423": [["host"], " är inte länkad till ditt Stoke Connect-konto"],
+  "cafeedcc76bd7d9d": "Stoke Connect returnerade ett fel",
   "9cb566bb725d2984": ["Tunneln för ", ["host"], " håller fortfarande på att konfigureras"],
-  "1777d3eb00b2cc4f": ["PutmanCode Connect är inte aktiverat för ", ["host"]],
+  "e7602bf9a8b85fa0": ["Stoke Connect är inte aktiverat för ", ["host"]],
   "ec84381209552a7a": ["Tunneln för ", ["host"], " är offline"],
-  "31ddca16fb2e09dc": ["Tunneln fungerar, men PutmanCode på ", ["host"], " svarade inte"],
-  "aba74ff0a6c82843": ["PutmanCode på ", ["host"], " skickade ett oväntat svar"],
+  "b105581750968f72": ["Tunneln fungerar, men Stoke på ", ["host"], " svarade inte"],
+  "88860df12eccd42d": ["Stoke på ", ["host"], " skickade ett oväntat svar"],
   "1eaee247ae41504e": ["Tunneladressen för ", ["host"], " kunde inte slås upp"],
   "e10f24b8aaffb6cc": ["Den säkra anslutningen till tunneln för ", ["host"], " misslyckades"],
   "89afd6fd3f7e1da0": ["Tunneln för ", ["host"], " nekade anslutningen"],
   "b55a208cde6310e5": [["host"], " svarade inte i tid"],
   "0e7c41f9168ff3d4": "Den här enheten kunde inte förbereda anslutningen",
-  "4564e2cb34a37aae": "PutmanCode Connect godtog inte den här enhetens inloggning",
-  "8b605c6f8b124aa2": "Den här enheten når inte PutmanCode Connect",
+  "dc282f9cfa2abe0f": "Stoke Connect godtog inte den här enhetens inloggning",
+  "137576ccce73f50e": "Den här enheten når inte Stoke Connect",
   "8f820ec6dbabefd2": ["Den här enheten når inte tunneln för ", ["host"]],
-  "7e6722aaa82703ed": ["PutmanCode Connect kunde inte nå tunneln för ", ["host"]],
+  "b1675905cbe5b2c4": ["Stoke Connect kunde inte nå tunneln för ", ["host"]],
   "99764ff16fb386f2": ["Den här enheten har inte behörighet att komma åt ", ["host"]],
-  "11c1b4d4faf7ae96": ["PutmanCode på ", ["host"], " godtog inte den här enheten"],
-  "cc3b83e36d22a936": ["PutmanCode på ", ["host"], " svarade inte"],
+  "a755cb2291fb715d": ["Stoke på ", ["host"], " godtog inte den här enheten"],
+  "207f3598c2e7e863": ["Stoke på ", ["host"], " svarade inte"],
   "503927586a4a220d": [
     "Kontrollera Inställningar > Delning och åtkomst på ",
     ["host"],
     " eller kör `putmancode connect status`."
   ],
-  "9c49ad54ccf137a6": "Anslut den här enheten till internet. PutmanCode återansluter av sig själv.",
-  "864941144ad816cc": "Vänta en stund. PutmanCode försöker igen av sig själv.",
-  "f1df964915914a7f": "Om den fortsätter att vänta, läs in igen eller starta om PutmanCode på den här enheten.",
+  "3ceb88ff875c4256": "Anslut den här enheten till internet. Stoke återansluter av sig själv.",
+  "0eee94160e5a3f82": "Vänta en stund. Stoke försöker igen av sig själv.",
+  "6bc5b54ef7f71204": "Om den fortsätter att vänta, läs in igen eller starta om Stoke på den här enheten.",
   "d8acbd125d2486c5": [
     "Öppna Inställningar > Delning och åtkomst på en enhet som redan är ansluten till ",
     ["host"],
@@ -2806,16 +2806,16 @@
     ["host"],
     "."
   ],
-  "457cbad5252da5a2": ["Uppdatera PutmanCode på ", ["host"], "."],
+  "a94b3a7e522c3996": ["Uppdatera Stoke på ", ["host"], "."],
   "1bac9f2b328d0f1a": [
     "Aktivera automatiskt datum och tid på den här enheten och på ",
     ["host"],
     " och försök sedan igen."
   ],
-  "1d2e5687c909f64a": [
+  "103e7eddd963d7a6": [
     "Den här enhetens session på ",
     ["host"],
-    " har gått ut. Försök igen, eller logga ut från PutmanCode Connect och logga in igen."
+    " har gått ut. Försök igen, eller logga ut från Stoke Connect och logga in igen."
   ],
   "296de0abdaad2844": [
     "Den här enhetens session på ",
@@ -2838,7 +2838,7 @@
     ["host"],
     "."
   ],
-  "da2a08298886b364": "Försök igen. Om det fortsätter att misslyckas, logga ut från PutmanCode Connect och logga in igen.",
+  "c2a5396bec8c5f63": "Försök igen. Om det fortsätter att misslyckas, logga ut från Stoke Connect och logga in igen.",
   "16c7db717f07a9cc": [
     "Kontrollera om en omvänd proxy framför ",
     ["host"],
@@ -2851,38 +2851,38 @@
     ["host"],
     ", eller parkoppla den här enheten igen."
   ],
-  "a901c51f01f79554": "Kontrollera att den här enheten är inloggad på samma PutmanCode Connect-konto som värden.",
-  "df3b592ee315caf2": [
+  "eb680e3591591540": "Kontrollera att den här enheten är inloggad på samma Stoke Connect-konto som värden.",
+  "539c1cbd34bebf6f": [
     "Öppna Inställningar > Delning och åtkomst på ",
     ["host"],
-    " och aktivera PutmanCode Connect."
+    " och aktivera Stoke Connect."
   ],
-  "c55575b0bc3afc82": "Vänta en minut. PutmanCode försöker igen av sig själv.",
-  "ec35ee8622b2ea1a": "Vänta några minuter. PutmanCode försöker igen av sig själv.",
+  "308fbc137c315591": "Vänta en minut. Stoke försöker igen av sig själv.",
+  "4f1fa38c17fb1191": "Vänta några minuter. Stoke försöker igen av sig själv.",
   "e3f82d69d5f4af68": "Om det fortsätter att misslyckas, kopiera diagnostiken och rapportera det.",
-  "e6a562b838ac6476": ["Se till att ", ["host"], " är vaken och att PutmanCode körs på den."],
+  "cdbf1089aa8f0952": ["Se till att ", ["host"], " är vaken och att Stoke körs på den."],
   "39eb7a38b5f05efa": [
     "Ett VPN eller en Tailscale-exitnod på ",
     ["host"],
     " kan blockera tunneln (port 7844). Stäng av det eller tillåt tunneln."
   ],
-  "e49dfe2f5896c933": ["Öppna eller starta om PutmanCode på ", ["host"], "."],
+  "867987a98cbdc796": ["Öppna eller starta om Stoke på ", ["host"], "."],
   "9bf7e48e6694d2cf": ["Se till att ", ["host"], " är vaken och online."],
-  "4a8e30705e8760f9": "Starta om PutmanCode på den här enheten.",
+  "0017f19bed1c5dd1": "Starta om Stoke på den här enheten.",
   "a06bdd94d9a766d7": [
     "Om det fortsätter att misslyckas, ta bort ",
     ["host"],
     " från den här enheten och lägg till den igen."
   ],
-  "17a49dac83ea8d1d": "Logga ut från PutmanCode Connect och logga in igen.",
+  "baa63f447c6b1594": "Logga ut från Stoke Connect och logga in igen.",
   "e074b845dd506894": "Kontrollera den här enhetens internetanslutning.",
-  "36ada7c2c06e1022": "Ett VPN, en brandvägg eller en annonsblockerare på den här enheten kan blockera PutmanCode Connect.",
+  "8e9825862dc54519": "Ett VPN, en brandvägg eller en annonsblockerare på den här enheten kan blockera Stoke Connect.",
   "78e71c35396e1200": "Ett VPN, en brandvägg eller ett DNS-filter på den här enheten kan blockera tunneln.",
   "1a91e028fcc66d25": "Prova ett annat nätverk eller lägg till en direkt rutt, till exempel en Tailscale-adress.",
-  "e87df319a6ca8abf": [
+  "1e849a952552b7b6": [
     "Den här enhetens inloggning till ",
     ["host"],
-    " ger inte den åtkomst som krävs. Försök igen, eller logga ut från PutmanCode Connect och logga in igen."
+    " ger inte den åtkomst som krävs. Försök igen, eller logga ut från Stoke Connect och logga in igen."
   ],
   "be9c037310085460": [
     "Den här enhetens inloggning till ",
@@ -2891,10 +2891,10 @@
     ["host"],
     " som ger de behörigheter som behövs."
   ],
-  "60c70b789d6a89d4": [
-    "PutmanCode på ",
+  "ef86727f8ab009fd": [
+    "Stoke på ",
     ["host"],
-    " godtog inte den här enhetens inloggning. Försök igen, eller logga ut från PutmanCode Connect och logga in igen."
+    " godtog inte den här enhetens inloggning. Försök igen, eller logga ut från Stoke Connect och logga in igen."
   ],
   "a13e24621d73dee1": [
     "Den här enhetens inloggning till ",
@@ -2903,11 +2903,11 @@
     ["host"],
     "."
   ],
-  "5d919b4c6f6a304b": ["Se till att PutmanCode körs på ", ["host"], "."],
+  "1b1ade1820852978": ["Se till att Stoke körs på ", ["host"], "."],
   "908211dc25baaa25": "Försök igen. Om det fortsätter att misslyckas, kopiera diagnostiken.",
   "d794ec1b0592d85a": "Den här enheten",
   "febd60fc49e52e52": ["Tunnel för ", ["host"]],
-  "5f88fdd1f02672ba": ["PutmanCode på ", ["host"]],
+  "78eee2d2c2ebb0ff": ["Stoke på ", ["host"]],
   "19525502f7f9d83d": "Orsak",
   "142615b813f083e3": "HTTP-status",
   "5097e97ca9105f0b": "Försök",
@@ -2925,8 +2925,8 @@
     ["connectionId"],
     " är inte tillgänglig."
   ],
-  "842ceec4515cff34": [
-    "Den här adressen kör nu en annan PutmanCode-installation (",
+  "0e85b35c5ce9f6f4": [
+    "Den här adressen kör nu en annan Stoke-installation (",
     ["actual"],
     ", inte ",
     ["expected"],
@@ -2956,30 +2956,30 @@
     ],
     ")."
   ],
-  "78af15d717de23db": ["PutmanCode på ", ["host"], " var för upptagen för att svara."],
+  "927d223500256cfb": ["Stoke på ", ["host"], " var för upptagen för att svara."],
   "8abbb805af80b2a5": "Uppgifterna för parkopplingen är ogiltiga.",
   "f0d1a3ad1f6a872f": [
     "Den adressen leder till ",
     ["host"],
     ", en annan dator. Lägg till den som en egen miljö i stället."
   ],
-  "1505f692a28b58b9": "Bara en adress som PutmanCode Connect har hittat kan parkopplas direkt.",
+  "438fa4873dc67ee4": "Bara en adress som Stoke Connect har hittat kan parkopplas direkt.",
   "3706b4712aa54731": "Anslut till den här miljön innan du parkopplar direkt.",
-  "7b9fb2ee549ad7d0": "Anslut till den här miljön via PutmanCode Connect innan du parkopplar direkt.",
-  "a6e3e81df8c37b32": "Uppdatera PutmanCode i den här miljön för att parkoppla direkt.",
+  "3681647e64136d2e": "Anslut till den här miljön via Stoke Connect innan du parkopplar direkt.",
+  "f52bea75f1d812c9": "Uppdatera Stoke i den här miljön för att parkoppla direkt.",
   "2f27f3ecb9bf8c15": ["Miljön kunde inte utfärda en parkopplingskod: ", ["cause"]],
   "fdf05ae83a79abfe": "Den här miljön är inte längre sparad.",
   "515cd49a93147b17": "Den här enheten kunde inte signera parkopplingsbegäran.",
-  "0999e8203c6b962b": "Du loggade ut från PutmanCode Connect under parkopplingen.",
+  "5cdcaa39089de53c": "Du loggade ut från Stoke Connect under parkopplingen.",
   "9e0bfb0117e752dd": "Miljöns URL är ogiltig.",
   "78b74c9039fcde9a": "Bara sparade bearer-miljöer kan redigeras.",
   "3aebd53b885b54da": "Den sparade bearer-uppgiften är inte tillgänglig.",
-  "91920670dd28bdc3": [
-    "Uppdatera PutmanCode på ",
+  "c006b092773e7a7f": [
+    "Uppdatera Stoke på ",
     ["host"],
     " manuellt; det kan inte uppdatera sig självt."
   ],
-  "7c9aeb3a7a01cb23": [["host"], " kom inte tillbaka med en kompatibel version av PutmanCode."],
+  "1eb190a15dbb62d5": [["host"], " kom inte tillbaka med en kompatibel version av Stoke."],
   "967e098b5f1cd486": "Tillgänglig",
   "7ca97056e5a14fad": "Offline",
   "e5178e2feb17b236": "Ansluter...",
@@ -2993,15 +2993,15 @@
   "d6cc08524015978e": "Väntar på godkännande",
   "1519e7e4a83d00bb": "Det gick inte att ansluta. Återansluter...",
   "227ff8ffd1868993": "Den här servern kör en äldre körmiljö utan Lyd och Second Brain",
-  "1ea505727d481900": [
-    "PutmanCode publicerar sin egen server bara för Linux med glibc, så SSH-värdar med macOS eller Linux med musl kör upstream-servern med öppen källkod ",
+  "a206d29e368d3b7a": [
+    "Stoke publicerar sin egen server bara för Linux med glibc, så SSH-värdar med macOS eller Linux med musl kör upstream-servern med öppen källkod ",
     ["version"],
     "."
   ],
-  "ac146cfebccc9d3f": [
+  "7e0309f3eea56e01": [
     "Den kör upstream-servern med öppen källkod ",
     ["version"],
-    " i stället för en PutmanCode-server."
+    " i stället för en Stoke-server."
   ],
   "279a88b41264b2ee": "Inställningar för routning av pull requests är inte tillgängliga i den här klienten.",
   "6321741d2a855181": "Den här miljön har ingen sparad anslutningsslutpunkt.",
@@ -3049,7 +3049,7 @@
   "4f334daae8d6f5fd": "Den här webbläsaren kan inte ta emot enhetens WebRTC-ström.",
   "f1b60a28c714227b": "Den här webbläsaren kan inte avkoda Android-strömmen (WebCodecs är inte tillgängligt).",
   "65dacd78e64ee408": "Den här webbläsaren kan inte avkoda enhetens ström (WebCodecs är inte tillgängligt).",
-  "0514332182988925": "Din DNS eller brandvägg kanske blockerar PutmanCode Connect. Prova ett annat nätverk, till exempel ett annat wifi eller mobildata.",
+  "e84a7790ecb8b94a": "Din DNS eller brandvägg kanske blockerar Stoke Connect. Prova ett annat nätverk, till exempel ett annat wifi eller mobildata.",
   "6fe2a1d2cdd2b639": "Den kan vara överbelastad, i viloläge eller utanför nätverket.",
   "94bf1f38fc8b649e": [["host"], " bekräftade inte meddelandet inom 60 sekunder."],
   "43f8b64a91308514": "Git-URL",
@@ -3086,9 +3086,9 @@
   "c0f95819f7b40c4a": "Reläet avvisade den autentiserade begäran.",
   "d97bd3895f42af39": "Reläet avvisade ett utgånget bevis för miljölänken.",
   "ef1c3cc4ca798ef0": ["Reläet avvisade beviset för miljölänken (", ["reason"], ")."],
-  "fa7d02d4fa34c7b2": "Reläet har ingen aktiv länk för den här miljön. Om den avregistrerades från PutmanCode Connect, länka den igen på den datorn.",
-  "e72e34812a0e9c84": "Miljöns PutmanCode Connect-tunnel håller fortfarande på att konfigureras.",
-  "791f0216fe800330": "Den här miljön är bara länkad för att publicera agentaktivitet, så den kan inte ta emot anslutningar. Öppna Inställningar > Delning och åtkomst på den datorn och aktivera PutmanCode Connect.",
+  "f9940690b1ce82b3": "Reläet har ingen aktiv länk för den här miljön. Om den avregistrerades från Stoke Connect, länka den igen på den datorn.",
+  "9e5d59b817d949e6": "Miljöns Stoke Connect-tunnel håller fortfarande på att konfigureras.",
+  "594f218d29462781": "Den här miljön är bara länkad för att publicera agentaktivitet, så den kan inte ta emot anslutningar. Öppna Inställningar > Delning och åtkomst på den datorn och aktivera Stoke Connect.",
   "0185144978496216": ["Reläet avvisade miljöns anslutningsbegäran (", ["reason"], ")."],
   "7862e9408c2e2094": "Reläet avvisade miljöns anslutningsbegäran.",
   "a7ae4d73f8f95762": ["Reläet kunde inte nå miljöns slutpunkt (", ["reason"], ")."],
@@ -3102,10 +3102,10 @@
     "."
   ],
   "0eb6b4d6d8d550e8": ["Reläet kan inte etablera den hanterade slutpunkten (", ["reason"], ")."],
-  "7f5b3675733c7313": [
+  "9d8d691db05ca043": [
     "Reläet nekade länken: kontot har redan sitt maximala antal på ",
     ["maxTunnels"],
-    " hanterade tunnlar. Ta bort länken till en miljö eller länka en betald chattprenumeration i kontoinställningarna för PutmanCode Connect på webben eller i skrivbordsappen. Pro höjer standardgränsen till ",
+    " hanterade tunnlar. Ta bort länken till en miljö eller länka en betald chattprenumeration i kontoinställningarna för Stoke Connect på webben eller i skrivbordsappen. Pro höjer standardgränsen till ",
     ["pro"],
     " och Premier till ",
     ["premier"],
@@ -3131,7 +3131,7 @@
   "95690dfe04bff138": ["Reläet råkade ut för ett internt fel (", ["reason"], ")."],
   "451052f59781a678": "Reläet fick timeout innan begäran var klar (HTTP 504). Försök igen om några minuter. Om det fortsätter att misslyckas, kopiera spårnings-ID:t när du rapporterar det.",
   "cd1b7f7fe4209f60": ["Reläet returnerade en oväntad HTTP ", ["status"], "."],
-  "547b568f1479927c": "Har varit offline ett tag, så dess PutmanCode Connect-tunnel togs bort. Starta PutmanCode på den datorn och uppdatera till den senaste versionen för att återansluta.",
+  "126c64f5e6aafe5c": "Har varit offline ett tag, så dess Stoke Connect-tunnel togs bort. Starta Stoke på den datorn och uppdatera till den senaste versionen för att återansluta.",
   "2047a3b7ca77f365": "Kunde inte läsa in reläets DPoP-bevisnyckel.",
   "9516251633488486": "Tidsgränsen nåddes vid utbyte av reläets DPoP-åtkomsttoken.",
   "1860144bdea16f13": "Tidsgränsen nåddes vid listning av reläets miljöer.",
@@ -3191,15 +3191,15 @@
   "732a89aba392f0e2": "Reläet beviljade oväntade omfång för DPoP-åtkomsttoken.",
   "5f452876d6f22e93": "Kunde inte skapa DPoP-bevis för relätoken.",
   "5ccb5d6ac62fb4c4": "Kunde inte skapa DPoP-bevis för relä-begäran.",
-  "cdd92246231adf41": "Kunde inte hämta sessionstoken för PutmanCode Connect.",
-  "efb7c1079fd51549": "Tidsgränsen nåddes när sessionstoken för PutmanCode Connect skulle hämtas.",
-  "f8ec98391d3ddc8d": "Sessionstoken för PutmanCode Connect är inte tillgänglig.",
-  "e708851ac5d9bccd": "Logga in på PutmanCode Connect innan du avregistrerar en miljö.",
-  "62fd6cecd81ac5e7": "Logga in på PutmanCode Connect innan du länkar en chattprenumeration.",
-  "73020f661726c98e": "Logga in på PutmanCode Connect innan du kopplar bort en chattprenumeration.",
-  "a18aeea2675317c7": "Logga in på PutmanCode Connect innan du lägger till eller avvisar en dator.",
-  "b5153b9ff7b51bfb": "Logga in på PutmanCode Connect innan du läser in reläets data.",
-  "6af17f3731c41365": "Kunde inte läsa in data från PutmanCode Connect.",
+  "3352e4d387819abd": "Kunde inte hämta sessionstoken för Stoke Connect.",
+  "39ae65973e734ffc": "Tidsgränsen nåddes när sessionstoken för Stoke Connect skulle hämtas.",
+  "a1624dc1ff8df1da": "Sessionstoken för Stoke Connect är inte tillgänglig.",
+  "948ebb3e5ed23300": "Logga in på Stoke Connect innan du avregistrerar en miljö.",
+  "4d12e00a47258294": "Logga in på Stoke Connect innan du länkar en chattprenumeration.",
+  "a509e8b856cecb14": "Logga in på Stoke Connect innan du kopplar bort en chattprenumeration.",
+  "c618bf96adbba7e9": "Logga in på Stoke Connect innan du lägger till eller avvisar en dator.",
+  "2f6aed99da7c30aa": "Logga in på Stoke Connect innan du läser in reläets data.",
+  "a50ca7cdc4c6cd87": "Kunde inte läsa in data från Stoke Connect.",
   "3d04fa76db44a4c8": ["Den här anslutningen kräver ", ["scope"], "."],
   "849d98121b8e81c5": [["host"], " är inte ansluten."],
   "0521142bfed308ba": [
@@ -3244,7 +3244,7 @@
     ]
   ],
   "5906e2d9c2a37c35": ["”", ["name"], "” överskrider gränsen på ", ["size"], " för bilagor."],
-  "95c14ddff40db617": "Kunde inte nå den miljön via PutmanCode Connect med det här kontot.",
+  "1926688be3306f39": "Kunde inte nå den miljön via Stoke Connect med det här kontot.",
   "2cab5cc58b8bf952": "Versionerna av enhetsverktygen har inte kontrollerats.",
   "faf9a54c3da0cfa0": "Enhetshubb",
   "dd60f32ec278b01d": "Agentverktyg",
@@ -3263,7 +3263,7 @@
   "805d4132c9755233": "Versionerna har inte kontrollerats. Återanslut värden och kontrollera versionerna.",
   "ee8f10f9673d9aa2": "Uppdatering väntar. Nödvändiga verktyg installeras automatiskt nästa gång de används. Värden behöver nätverksåtkomst; en äldre installation används inte som reserv.",
   "97ecf466ac79272d": "Nödvändiga verktyg installeras automatiskt när de behövs. Att kontrollera versioner installerar eller startar ingenting.",
-  "b9d0423bdd3ee42a": "Den här miljöns PutmanCode-server väljer versioner av enhetsverktygen för sig själv och sina SSH-värdar. Uppdatera den servern för att få nyare verktygsversioner; att bara uppdatera webbläsaren eller mobilappen uppdaterar inte en fjärrserver.",
+  "003645aa030a2b80": "Den här miljöns Stoke-server väljer versioner av enhetsverktygen för sig själv och sina SSH-värdar. Uppdatera den servern för att få nyare verktygsversioner; att bara uppdatera webbläsaren eller mobilappen uppdaterar inte en fjärrserver.",
   "eb6ece736b73c30b": "Ingen DPoP-signerare finns för att auktorisera miljöbegäran.",
   "1cc3606699b32265": "Kunde inte skapa auktoriseringsbeviset för miljöbegäran.",
   "80f2e896f90df81a": "Miljön är inte ansluten.",
@@ -3531,14 +3531,14 @@
   "94e485621988ab44": ["Sökväg: ", ["path"]],
   "ff56417bdb195448": ["Miljö: ", ["environment"]],
   "d4c2ae84e841347e": ["Det här tar bort ", ["count"], " grupperade projektposter."],
-  "a8dc81910bed0e6c": "De trådarna och eventuella arkiverade trådar tas bort från PutmanCode. Leverantörssessioner behålls.",
-  "94bbfd967073c755": "Eventuella arkiverade trådar tas bort från PutmanCode. Leverantörssessioner behålls.",
+  "d089e74b1346908b": "De trådarna och eventuella arkiverade trådar tas bort från Stoke. Leverantörssessioner behålls.",
+  "6f50883f4e6c0679": "Eventuella arkiverade trådar tas bort från Stoke. Leverantörssessioner behålls.",
   "bebcd316dae945d9": "Det här tar bara bort projektposterna, inte filerna på disken.",
   "35dbd4fa0d95b57e": "Andra poster i det här grupperade projektet påverkas inte.",
   "0e54bead1984a4c7": "Den här åtgärden kan inte ångras.",
   "dfed99393c514126": "Den här miljösessionen har gått ut. Uppdatera sidan eller parkoppla den här enheten igen.",
   "e86e515f1ecc08b7": "Den här miljösessionen har återkallats. Parkoppla den här enheten igen för att återställa åtkomsten.",
-  "5e3a02eb7a885c8b": "Den här miljösessionen är inte längre giltig (invalid_credential). Uppdatera sidan eller avsluta och öppna PutmanCode igen.",
+  "4d6096ebc0274e68": "Den här miljösessionen är inte längre giltig (invalid_credential). Uppdatera sidan eller avsluta och öppna Stoke igen.",
   "f35ed412353e4761": "Miljön svarade inte på PR-begäran.",
   "fbd8f6c6e68baa18": "Miljön togs bort.",
   "d08ccb18ce9f350f": "Miljöns HTTP-anslutning är inte klar.",
@@ -3798,7 +3798,7 @@
   "86fd5e56fce46f08": "Konfigurerad hook",
   "983f531acc51c3c2": "Varför får jag den här frågan?",
   "2f74dfe54d8347e3": "Full åtkomst hoppar över godkännanden, men en fråga-regel i agentens egna inställningar matchar den här åtgärden, så den frågar ändå. Ta bort eller begränsa regeln för att slippa de här frågorna.",
-  "3453face62e00d07": "Full åtkomst hoppar över godkännanden, men agenten stannar ändå för några egna säkerhetskontroller som ingen inställning kan hoppa över, till exempel en radering vars sökväg den inte kan verifiera. PutmanCode kan inte stänga av dem, så kontrollera begäran och godkänn den om den är vad du väntar dig.",
+  "8f278d23a863bf92": "Full åtkomst hoppar över godkännanden, men agenten stannar ändå för några egna säkerhetskontroller som ingen inställning kan hoppa över, till exempel en radering vars sökväg den inte kan verifiera. Stoke kan inte stänga av dem, så kontrollera begäran och godkänn den om den är vad du väntar dig.",
   "1c7d050a23500052": [
     [
       "count",
@@ -4628,87 +4628,87 @@
       }
     ]
   ],
-  "8b92b108a6b6c236": [
+  "44d818ef49f90a88": [
     [
       "status",
       "select",
       {
-        "completed": "Skapade PutmanCode-trådar",
-        "declined": "Avböjde att skapa PutmanCode-trådar",
-        "failed": "Kunde inte skapa PutmanCode-trådar",
-        "inProgress": "Skapar PutmanCode-trådar",
-        "other": "Skapar PutmanCode-trådar",
-        "stopped": "Slutade skapa PutmanCode-trådar"
+        "completed": "Skapade Stoke-trådar",
+        "declined": "Avböjde att skapa Stoke-trådar",
+        "failed": "Kunde inte skapa Stoke-trådar",
+        "inProgress": "Skapar Stoke-trådar",
+        "other": "Skapar Stoke-trådar",
+        "stopped": "Slutade skapa Stoke-trådar"
       }
     ]
   ],
-  "1eaec0678fe6a796": [
+  "d20f910c19dd4a8b": [
     [
       "status",
       "select",
       {
-        "completed": "Startade en PutmanCode-tråd",
-        "declined": "Avböjde att starta en PutmanCode-tråd",
-        "failed": "Kunde inte starta en PutmanCode-tråd",
-        "inProgress": "Startar en PutmanCode-tråd",
-        "other": "Startar en PutmanCode-tråd",
-        "stopped": "Slutade starta en PutmanCode-tråd"
+        "completed": "Startade en Stoke-tråd",
+        "declined": "Avböjde att starta en Stoke-tråd",
+        "failed": "Kunde inte starta en Stoke-tråd",
+        "inProgress": "Startar en Stoke-tråd",
+        "other": "Startar en Stoke-tråd",
+        "stopped": "Slutade starta en Stoke-tråd"
       }
     ]
   ],
-  "a7c37aeac4f6c76e": [
+  "82eb3e4efd666bf5": [
     [
       "status",
       "select",
       {
-        "completed": "Listade PutmanCode-trådar",
-        "declined": "Avböjde att lista PutmanCode-trådar",
-        "failed": "Kunde inte lista PutmanCode-trådar",
-        "inProgress": "Listar PutmanCode-trådar",
-        "other": "Listar PutmanCode-trådar",
-        "stopped": "Slutade lista PutmanCode-trådar"
+        "completed": "Listade Stoke-trådar",
+        "declined": "Avböjde att lista Stoke-trådar",
+        "failed": "Kunde inte lista Stoke-trådar",
+        "inProgress": "Listar Stoke-trådar",
+        "other": "Listar Stoke-trådar",
+        "stopped": "Slutade lista Stoke-trådar"
       }
     ]
   ],
-  "cf4628f66473d4c3": [
+  "d5079d85999e3fb7": [
     [
       "status",
       "select",
       {
-        "completed": "Läste en PutmanCode-tråd",
-        "declined": "Avböjde att läsa en PutmanCode-tråd",
-        "failed": "Kunde inte läsa en PutmanCode-tråd",
-        "inProgress": "Läser en PutmanCode-tråd",
-        "other": "Läser en PutmanCode-tråd",
-        "stopped": "Slutade läsa en PutmanCode-tråd"
+        "completed": "Läste en Stoke-tråd",
+        "declined": "Avböjde att läsa en Stoke-tråd",
+        "failed": "Kunde inte läsa en Stoke-tråd",
+        "inProgress": "Läser en Stoke-tråd",
+        "other": "Läser en Stoke-tråd",
+        "stopped": "Slutade läsa en Stoke-tråd"
       }
     ]
   ],
-  "d461ac5be2879ec0": [
+  "a0a8060cf456c212": [
     [
       "status",
       "select",
       {
-        "completed": "Skickade till en PutmanCode-tråd",
-        "declined": "Avböjde att skicka till en PutmanCode-tråd",
-        "failed": "Kunde inte skicka till en PutmanCode-tråd",
-        "inProgress": "Skickar till en PutmanCode-tråd",
-        "other": "Skickar till en PutmanCode-tråd",
-        "stopped": "Slutade skicka till en PutmanCode-tråd"
+        "completed": "Skickade till en Stoke-tråd",
+        "declined": "Avböjde att skicka till en Stoke-tråd",
+        "failed": "Kunde inte skicka till en Stoke-tråd",
+        "inProgress": "Skickar till en Stoke-tråd",
+        "other": "Skickar till en Stoke-tråd",
+        "stopped": "Slutade skicka till en Stoke-tråd"
       }
     ]
   ],
-  "f87dfe4670c64b63": [
+  "501848feb25e6aaf": [
     [
       "status",
       "select",
       {
-        "completed": "Väntade på en PutmanCode-tråd",
-        "declined": "Avböjde att vänta på en PutmanCode-tråd",
-        "failed": "Kunde inte vänta på en PutmanCode-tråd",
-        "inProgress": "Väntar på en PutmanCode-tråd",
-        "other": "Väntar på en PutmanCode-tråd",
-        "stopped": "Slutade vänta på en PutmanCode-tråd"
+        "completed": "Väntade på en Stoke-tråd",
+        "declined": "Avböjde att vänta på en Stoke-tråd",
+        "failed": "Kunde inte vänta på en Stoke-tråd",
+        "inProgress": "Väntar på en Stoke-tråd",
+        "other": "Väntar på en Stoke-tråd",
+        "stopped": "Slutade vänta på en Stoke-tråd"
       }
     ]
   ],
@@ -4740,17 +4740,17 @@
       }
     ]
   ],
-  "9af864f38baabe94": [
+  "600706970de4dbae": [
     [
       "status",
       "select",
       {
-        "completed": "Begärde avbrott av en PutmanCode-tråd",
-        "declined": "Avböjde att avbryta en PutmanCode-tråd",
-        "failed": "Kunde inte avbryta en PutmanCode-tråd",
-        "inProgress": "Avbryter en PutmanCode-tråd",
-        "other": "Avbryter en PutmanCode-tråd",
-        "stopped": "Slutade försöka avbryta en PutmanCode-tråd"
+        "completed": "Begärde avbrott av en Stoke-tråd",
+        "declined": "Avböjde att avbryta en Stoke-tråd",
+        "failed": "Kunde inte avbryta en Stoke-tråd",
+        "inProgress": "Avbryter en Stoke-tråd",
+        "other": "Avbryter en Stoke-tråd",
+        "stopped": "Slutade försöka avbryta en Stoke-tråd"
       }
     ]
   ],
@@ -5426,17 +5426,17 @@
       }
     ]
   ],
-  "80d637a7d9c245db": [
+  "ecd2250365eea340": [
     [
       "status",
       "select",
       {
-        "completed": "Uppdaterade PutmanCode-trådens metadata",
-        "declined": "Avböjde att uppdatera PutmanCode-trådens metadata",
-        "failed": "Kunde inte uppdatera PutmanCode-trådens metadata",
-        "inProgress": "Uppdaterar PutmanCode-trådens metadata",
-        "other": "Uppdaterar PutmanCode-trådens metadata",
-        "stopped": "Slutade uppdatera PutmanCode-trådens metadata"
+        "completed": "Uppdaterade Stoke-trådens metadata",
+        "declined": "Avböjde att uppdatera Stoke-trådens metadata",
+        "failed": "Kunde inte uppdatera Stoke-trådens metadata",
+        "inProgress": "Uppdaterar Stoke-trådens metadata",
+        "other": "Uppdaterar Stoke-trådens metadata",
+        "stopped": "Slutade uppdatera Stoke-trådens metadata"
       }
     ]
   ],
@@ -5902,11 +5902,11 @@
   "db5c97ba37b447fc": "Visa relä",
   "ab1791be94df42b5": "Granska anslutningen för det hanterade reläet.",
   "c4753af3e09f2b90": "Hantera relä",
-  "f903a854f76d5bb7": "Ändra reläinställningar eller koppla från PutmanCode Connect.",
+  "cbb9d90bfba0646a": "Ändra reläinställningar eller koppla från Stoke Connect.",
   "2a8950882ff5bc73": "Personlig Lyd-assistent",
   "f81909bc66e1518d": "Läsa och skicka privata Lyd-meddelanden på det här kontot och hantera dess aviseringar.",
   "131302c65dab486f": "Konfigurera relä (admin)",
-  "054560cc5c8936dc": "Konfigurera eller ersätt PutmanCode Connect, inklusive dess betrodda utfärdare av parkopplingsuppgifter.",
+  "0c5c23be6db49391": "Konfigurera eller ersätt Stoke Connect, inklusive dess betrodda utfärdare av parkopplingsuppgifter.",
   "b71c623f6b725126": "Anslut till den här miljön för att se den här sessionens behörigheter.",
   "e15223b5e89cdd51": "Den här miljön godtog inte din session. Anslut igen för att försöka på nytt.",
   "599f8a0035749616": "Kunde inte verifiera dina behörigheter. Försöker igen automatiskt.",
@@ -5933,19 +5933,19 @@
   "b6696b946a92478c": [["name"], " (installation, när klar)"],
   "28876a1af0f91aaf": [["name"], " (installation)"],
   "88cabe9d3d76aa3c": [["name"], " (när klar)"],
-  "af837a24e1aabcba": [
+  "53b908d6004feb44": [
     "Den här prompten är längre än ",
     ["maxLength"],
-    " tecken, så PutmanCode öppnade den inte."
+    " tecken, så Stoke öppnade den inte."
   ],
-  "b4d756a6d8da4852": "Den här prompten innehöll bara dolda tecken, så den kan vara skadlig. PutmanCode öppnade den inte.",
-  "238038c15fa5ebf3": "Den här länken pekar på en pull request som PutmanCode inte kan läsa.",
+  "0f7aaa58893614de": "Den här prompten innehöll bara dolda tecken, så den kan vara skadlig. Stoke öppnade den inte.",
+  "b67bb62c73940bec": "Den här länken pekar på en pull request som Stoke inte kan läsa.",
   "7e2a2a42f64ae9aa": "Den här länken har ingen prompt.",
-  "26cbc636243d2af3": "Den här länken pekar på ett repo som PutmanCode inte kan läsa.",
-  "57d94766874eaca6": [
+  "76a8a639cf29baef": "Den här länken pekar på ett repo som Stoke inte kan läsa.",
+  "c1f59f24a07cb28f": [
     "När du stoppar skickar ",
     ["environment"],
-    " inspelningen till OpenRouter. OpenRouter väljer vem som kör din modell. PutmanCode begär att ingen data sparas; ditt OpenRouter-konto kan tillåta lagring av säkerhetsskäl."
+    " inspelningen till OpenRouter. OpenRouter väljer vem som kör din modell. Stoke begär att ingen data sparas; ditt OpenRouter-konto kan tillåta lagring av säkerhetsskäl."
   ],
   "3dddfb8a85fbfab9": [
     "När du stoppar skickar ",
@@ -5990,15 +5990,15 @@
   "40c8e225eed10ca7": "Uppdatera en schemalagd uppgift",
   "0e50139ae52e8574": "Ta bort en schemalagd uppgift",
   "426e688beafeafb5": "Be om en hemlighet",
-  "0b13b37c6fee9908": "Skapa PutmanCode-trådar",
-  "17b3544cbe5c53b7": "Starta en PutmanCode-tråd",
-  "c88b45d067a5ae00": "Lista PutmanCode-trådar",
-  "7e2fc039f86ad22b": "Läs en PutmanCode-tråd",
-  "c78bb2213cf0eb4a": "Skicka till en PutmanCode-tråd",
-  "dd2e37a2f6e12f02": "Vänta på en PutmanCode-tråd",
+  "8b254159b0534517": "Skapa Stoke-trådar",
+  "3c80c0c34dbfcb65": "Starta en Stoke-tråd",
+  "373ae82cd9ae0696": "Lista Stoke-trådar",
+  "393d1582147d994e": "Läs en Stoke-tråd",
+  "c0864990722cbc0b": "Skicka till en Stoke-tråd",
+  "3cdbc3889f110f07": "Vänta på en Stoke-tråd",
   "6c0f36e93d8e8707": "Stoppa ett arbetsflöde",
   "ad9eee7524568002": "Uppdatera bakgrundsväntan",
-  "96a0e695610456c7": "Avbryt en PutmanCode-tråd",
+  "1c1352514cb4c60e": "Avbryt en Stoke-tråd",
   "c2df5bdda884d8bc": "Lämna över tråden till en git-worktree",
   "d27ed5407327d529": "Hämta trådens worktree-status",
   "fc504215ae399b8d": "Hämta förhandsvisningswebbläsarens status",
@@ -6045,7 +6045,7 @@
   "b8f026420851a65e": "Sök i trådinnehåll",
   "5f92fd5ae0997594": "Läs trådöverföringar",
   "51dba0dc3fafe4af": "Organisera en tråd",
-  "27458e9171eba2de": "Uppdatera PutmanCode-trådens metadata",
+  "0cfb9843cf0c2213": "Uppdatera Stoke-trådens metadata",
   "bfe15d7f26aa7012": "Lista arbetsytans grenar",
   "509b376752a0aaac": "Lista förhandsvisningsflikar",
   "289a225a6b746ff3": "Stäng en förhandsvisningsflik",
@@ -6408,7 +6408,7 @@
   "6d29eb163aa86dc7": ["Går ut om ", ["duration"]],
   "33097b99f6ffff3b": "Filen är inte tillgänglig på den här datorn.",
   "5e082ee6394012c0": "Det gick inte att dra filen",
-  "d62475febc105eda": "Versionerna matchar inte. Försök synka klienten och servern till samma PutmanCode-version.",
+  "94bacd0bd49b3331": "Versionerna matchar inte. Försök synka klienten och servern till samma Stoke-version.",
   "5a9071da109c45cb": "Temafilen är inte giltig JSON.",
   "891e0ec4c7b45484": "VS Code-tema",
   "a7bcc4ed3e4e3383": "VS Code-temat har ingen ”editor.background”-färg, så det finns inget att bygga en palett från.",
@@ -6485,8 +6485,8 @@
   "71ef516a6e88d519": "Kunde inte läsa in DPoP-bevisnyckeln.",
   "3f9563182b529c14": "Kunde inte signera DPoP-beviset.",
   "ff1dd4ea3170126c": "Kunde inte kontrollera om reläklienten är tillgänglig.",
-  "947b28ad647345f6": [
-    "PutmanCode kan inte installera reläklienten automatiskt på ",
+  "34681201e18472f7": [
+    "Stoke kan inte installera reläklienten automatiskt på ",
     ["platform"],
     "-",
     ["arch"],
@@ -6788,7 +6788,7 @@
   "a3bf0c85c10be78d": "Sidochattar kan inte starta sidochattar.",
   "809d0e3585ae77f9": "Subagenttrådar kan inte starta sidochattar.",
   "2bf8fbd744403f7e": "Sidochattar är inte redo än. Försök igen om en stund.",
-  "eb99381fb5ed0269": "Uppdatera den här miljöns PutmanCode-server för att använda sidochattar.",
+  "b33b2b358f30e377": "Uppdatera den här miljöns Stoke-server för att använda sidochattar.",
   "7ce4baaec52762dd": "Återgå till huvudfönstret för att starta en sidochatt.",
   "04c97ae61f290b83": "Sidochattar startar efter det första meddelandet.",
   "48b6684ebd5e0190": "Tillgängligt när trådens worktree har konfigurerats.",
@@ -6845,7 +6845,7 @@
   "7ad1ff3a368cfe88": "Ny tråd i...",
   "571ffaa4bc0b1432": "Ny tråd utan projekt",
   "9a9813c9ac981d18": "Triagera ett ärende",
-  "5cbbf2274002d242": "En agent undersöker ett problem i PutmanCode och hjälper till att skapa ett ärende",
+  "3e778010a34c0d2d": "En agent undersöker ett problem i Stoke och hjälper till att skapa ett ärende",
   "cfbdf75fdb0c8102": "Anpassat gränssnitt",
   "3fe91fa543770231": "Konfigurera…",
   "a348c948219c6dbf": "Återställ det medföljande gränssnittet",
@@ -6865,7 +6865,7 @@
   "5e80a98bcdfca4b7": "Öppna WSL-mapp",
   "62b66356b58cb841": "Öppna pull requests",
   "6e63446be265174c": "Öppna ärenden",
-  "5d54eef0497c137f": "Använd PutmanCode i en annan app (MCP)",
+  "c0dbf12631dc2a01": "Använd Stoke i en annan app (MCP)",
   "c4a57796810f295b": "Öppna arbetsflöden",
   "cb786d50180baabf": "Öppna användning",
   "4c171a8cfb0e7640": "Öppna Engineering Playbook",
@@ -6901,7 +6901,7 @@
   "8fba2e6a4e322633": ["Ditt ", ["host"], "-konto"],
   "1764d3eca6e5a56b": "Second Brain",
   "e05371a76df3e188": "Spara projektet i Second Brain",
-  "2cca09572a1a1a18": "Spara projektets chattar och filer i PutmanCode.",
+  "28d6b8d48b14b4a0": "Spara projektets chattar och filer i Stoke.",
   "e7bd97e7e42f893c": "Välj en arbetsmapp",
   "39db243430e8a76e": "Använd mapp",
   "afeb64b247fd2852": "Skapa och klona",
@@ -7179,7 +7179,7 @@
   "2c7dd1701c1e4878": "Leverantören sparade filinnehåll utan diff.",
   "7af7238975f15a8f": "Läser in kod...",
   "0b9f7b7a24d4faf3": ["Dator, ", ["label"]],
-  "92d392d1f7ed8539": "PutmanCode-miljö",
+  "527926facd27316a": "Stoke-miljö",
   "6f06b922ea9c03e7": "Datorn finns inte i den här appen",
   "ad68fc61081a248e": "Moln-VM",
   "4d1054ac404cc03d": "Linux/WSL",
@@ -7518,9 +7518,9 @@
   "809d74fd98dd8b0f": "Checka ut funktionsgren och fortsätt",
   "cfb1a85746fe42a4": "Stjärnmärker…",
   "567b7f461cf778d0": "Tack för stjärnan!",
-  "97298a5eabcbd678": "Det hjälper verkligen PutmanCode att växa.",
+  "ce8304d221b1321c": "Det hjälper verkligen Stoke att växa.",
   "3c5be802ccc64b05": "Öppna GitHub",
-  "938d4bfaf05d9cf2": "Gillar du PutmanCode?",
+  "e9263d6997734b1d": "Gillar du Stoke?",
   "99020a2649fd8ba8": "Ge oss en stjärna på GitHub och berätta det!",
   "0bd1b8f50cb4b363": "Stjärnmärk på GitHub",
   "a9c009ddc444e832": "Stäng",
@@ -7528,7 +7528,7 @@
   "ae659281075cedc6": "Ingen dator ansluten",
   "3ad17519c118edf8": "Slå på den igen eller anslut en annan dator.",
   "1fa714c0c7855545": "Dina agenter körs på din dator.",
-  "b60203a83e5d1214": "Dina agenter körs på din dator. Starta PutmanCode där först.",
+  "c2e0d59b8e546648": "Dina agenter körs på din dator. Starta Stoke där först.",
   "0e2f68b7c6915c72": "Öppna Miljöer",
   "6b4bbecf3df324fa": "Försök logga in igen",
   "83be7aade7ff6360": "Inloggad",
@@ -7875,7 +7875,7 @@
   "d71dae2d1974f886": ["Tryck på ", ["shortcut"], " igen för att avsluta"],
   "95edd468c7119d8f": "Kunde inte öppna vyn igen",
   "158a785cabe10dda": "Arbetsytepanel",
-  "6e70673ca836a707": "Webbläsarförhandsvisningar finns bara i skrivbordsappen PutmanCode.",
+  "cfde24d6e14b5aa8": "Webbläsarförhandsvisningar finns bara i skrivbordsappen Stoke.",
   "0391227db64b87f9": "Terminalytor finns bara i en projekttråd.",
   "102c7f0fb471514a": "Filer är bara tillgängliga när ett projekt är öppet.",
   "f50dec606ae09c8d": "Diff är bara tillgänglig för servertrådar i Git-repon.",
@@ -8014,8 +8014,8 @@
   "a44c52a5872e5f6a": "Kunde inte kopiera uppdateringskommandot till urklipp.",
   "d301890d58e8e79d": "Urklipps-API:t är inte tillgängligt vid kopiering av omstartskommandot.",
   "2bf4d5fc40e2f0fa": "Kunde inte kopiera omstartskommandot till urklipp.",
-  "96fd00568b50df94": [
-    "Uppdatera PutmanCode-skrivbordsapparna på ",
+  "d8b763bcf73eaeaf": [
+    "Uppdatera Stoke-skrivbordsapparna på ",
     ["servers"],
     "? De stängs och startas om på de datorerna."
   ],
@@ -8037,8 +8037,8 @@
     "` med samma underkommando och alternativ. Det här uppdaterar inte ett installerat t3-kommando."
   ],
   "bb3c0629dd10fa7b": "Kunde inte kopiera uppdateringskommandot",
-  "970b993373dd38b9": [
-    "Uppdatera PutmanCode-skrivbordsappen som kör ",
+  "13608788048692d5": [
+    "Uppdatera Stoke-skrivbordsappen som kör ",
     ["serverLabel"],
     "? Den stängs och startas om på den datorn."
   ],
@@ -8754,9 +8754,9 @@
   "851987eed9503847": "Versionen saknar filerna som automatiska uppdateringar behöver. Ladda ned installationsprogrammet och kör det för att uppdatera.",
   "1811d1587cb9f518": "Installationen av den här uppdateringen har misslyckats mer än en gång. Ladda ned installationsprogrammet och kör det för att uppdatera.",
   "37f1cbba3275d771": "Den här installationen använder rätt arkitektur.",
-  "ad0a79f6f33fcf96": "Den här Macen har Apple Silicon, men PutmanCode kör fortfarande Intel-versionen under Rosetta. Ladda ned den tillgängliga uppdateringen för att byta till den inbyggda Apple Silicon-versionen.",
-  "1cc2cb5484681239": "Den här Macen har Apple Silicon, men PutmanCode kör fortfarande Intel-versionen under Rosetta. Starta om för att installera den nedladdade Apple Silicon-versionen.",
-  "9699540002d80b23": "Den här Macen har Apple Silicon, men PutmanCode kör fortfarande Intel-versionen under Rosetta. Nästa appuppdatering ersätter den med den inbyggda Apple Silicon-versionen.",
+  "5db078b6ddb46440": "Den här Macen har Apple Silicon, men Stoke kör fortfarande Intel-versionen under Rosetta. Ladda ned den tillgängliga uppdateringen för att byta till den inbyggda Apple Silicon-versionen.",
+  "351d80302c2cffe6": "Den här Macen har Apple Silicon, men Stoke kör fortfarande Intel-versionen under Rosetta. Starta om för att installera den nedladdade Apple Silicon-versionen.",
+  "9865398bcd0a5e4a": "Den här Macen har Apple Silicon, men Stoke kör fortfarande Intel-versionen under Rosetta. Nästa appuppdatering ersätter den med den inbyggda Apple Silicon-versionen.",
   "08162048697374f9": "Klicka för att ladda ned installationsprogrammet.",
   "58403ab5a809153d": [
     "Uppdateringen ",
@@ -8787,12 +8787,12 @@
   "da7dbb06eb0521bc": "Uppdaterad",
   "1d45e88138b4a837": "Uppdatering redo att laddas ned",
   "f44a122983fb1952": "Uppdatering redo att installeras",
-  "03585ff5f6325e2f": [
+  "d69750ebf650bfa9": [
     "Installera uppdateringen ",
     ["version"],
-    " och starta om PutmanCode?\n\nPågående uppgifter avbryts. Se till att du är redo innan du fortsätter."
+    " och starta om Stoke?\n\nPågående uppgifter avbryts. Se till att du är redo innan du fortsätter."
   ],
-  "a70264e8c85a21ad": "Installera uppdateringen och starta om PutmanCode?\n\nPågående uppgifter avbryts. Se till att du är redo innan du fortsätter.",
+  "660af3b9dc017c71": "Installera uppdateringen och starta om Stoke?\n\nPågående uppgifter avbryts. Se till att du är redo innan du fortsätter.",
   "592fa6b64e637926": "Automatiska uppdateringar är inte tillgängliga i den här versionen.",
   "21f3082feec7a4a3": "Uppdateringar är inte tillgängliga",
   "785d723afe13e35d": "Sök efter uppdateringar",
@@ -8940,13 +8940,13 @@
     ["label"],
     ", en annan dator. Lägg till den som en egen miljö i stället."
   ],
-  "6d629ff55c93a961": [
+  "ffcdb91af58d2871": [
     ["label"],
-    " kör PutmanCode ",
+    " kör Stoke ",
     ["serverVersion"],
     ", men den här datorn har ",
     ["appVersion"],
-    ", och servern kunde inte ta emot parkopplingen. Starta om PutmanCode-servern på ",
+    ", och servern kunde inte ta emot parkopplingen. Starta om Stoke-servern på ",
     ["label"],
     " så att den kör ",
     ["appVersion"],
@@ -9131,7 +9131,7 @@
   "d13cfe60eca8e859": ["Skapade ", ["name"], " utan en första commit"],
   "9415847bb6dca558": [["error"], " Projektet finns i ", ["path"], "."],
   "6d9a543832f6486a": [["error"], " Det visas i sidofältet när den här klienten har kommit ikapp."],
-  "7f84e3ecee0fc7f8": "PutmanCode kunde inte lägga till projektet.",
+  "a00164b4e06f0221": "Stoke kunde inte lägga till projektet.",
   "fb68ae7ea4686b5e": "Anslut den valda miljön och försök igen.",
   "12c17fc60b42a941": ["Anslut ", ["environment"], " och försök igen."],
   "03a98c96b3759e56": [["title"], " i den aktuella miljön"],
@@ -9170,7 +9170,7 @@
     ["command"],
     " i en terminal på den datorn i stället."
   ],
-  "9585b5917c33192b": "PutmanCode kunde inte öppna en ny tråd.",
+  "2f7fd58c791dd66f": "Stoke kunde inte öppna en ny tråd.",
   "6e01e12de3f3f856": "Den här datorn kan inte starta trådar utan ett projekt.",
   "2154e532c4f5d9e7": "Startar felsökning…",
   "d8110806b37e275e": "Kunde inte skapa tråd",
@@ -9500,7 +9500,7 @@
   "87ab49cdd0176040": "Spara och öppna",
   "794f843e12bfb3c7": "Det gick inte att läsa in tavlan.",
   "886648d451e3a22e": "Förhandsvisning finns bara i skrivbordsappen",
-  "86077c9706f1b9c2": "Öppna PutmanCode i skrivbordsappen för att använda förhandsvisningen i appen.",
+  "3905fbb8c81b9746": "Öppna Stoke i skrivbordsappen för att använda förhandsvisningen i appen.",
   "ea57f4b5a0a6b25f": [
     [
       "mode",
@@ -9706,8 +9706,8 @@
   ],
   "c54cc9c75db9dc58": "Godkänn bara en inloggning som du själv precis har startat.",
   "e9f4b93c4ec30453": "Inloggningskod",
-  "d1780cc4aee0d88d": [
-    "Hämta en från Använd PutmanCode i en annan app (MCP), Inställningar → Delning och åtkomst eller",
+  "edcb14362a1562e8": [
+    "Hämta en från Använd Stoke i en annan app (MCP), Inställningar → Delning och åtkomst eller",
     " ",
     {
       "t": "code",
@@ -9874,7 +9874,7 @@
   "a9089da234b6a275": "Second Brain är avstängt för alla projekt",
   "a8a63e80532af039": "Aktivera ”Spara projektet i Second Brain” i ett projekts inställningar. Dess chattar och bifogade filer sparas här, och du kan skriva länkade anteckningar och utforska dem på en karta.",
   "b7910ed88559f1bb": "Öppna projektinställningar",
-  "ecab964b43704ddf": "Uppdatera PutmanCode på det här projektets server för att använda anteckningar, kartan och sökning.",
+  "e575e00f296e4425": "Uppdatera Stoke på det här projektets server för att använda anteckningar, kartan och sökning.",
   "79514311bb61b094": "Läser in Second Brain…",
   "9cea3519c23d7caf": ["Resultat för ”", ["query"], "”"],
   "ad487b49561b50e8": "Sök i",
@@ -10621,14 +10621,14 @@
       "v": "v"
     }
   ],
-  "fa8abac38b580646": ["Stäng av ", ["server"], " för agenter i PutmanCode"],
+  "70b7c65efb05215d": ["Stäng av ", ["server"], " för agenter i Stoke"],
   "44217ed844aab32e": ["Fråga inte igen om inloggning till ", ["server"]],
   "247271111f0b1553": ["Logga in på ", ["server"]],
   "f43fa890850a3e27": "Avstängd",
   "34866ffe6c166212": "Stäng av",
   "7833bb766b06f6d4": "Fråga inte igen",
   "03266c0790a8be16": ["Inloggad på ", ["server"]],
-  "108be04aad0a44e5": [["server"], " behöver en inloggning i PutmanCode"],
+  "843e59ae6f8962d7": [["server"], " behöver en inloggning i Stoke"],
   "40444c5493b45927": "Agenten behöver den här inloggningen för att använda servern. Du slutför den i webbläsaren.",
   "8aecbd38f1facf71": "Godkänn åtkomsten i webbläsaren. Den öppnar sedan en sida som kanske inte laddas: kopiera sidans adress och klistra in den här.",
   "2281dc87b05d4a4c": "Startar inloggningen…",
@@ -10939,7 +10939,7 @@
   "0a390286be34ef82": "Sparar",
   "aa48b4d278b7fae5": "Redigeras i inmatningsfältet",
   "49414ffb9aed57ab": "Ta bort från kön",
-  "d333e62e26fb0226": "Skickat av PutmanCode",
+  "6b4d1e8322fb5752": "Skickat av Stoke",
   "ded43a280aed9f20": "Öppna tråd",
   "7635dd64bbbe10ec": "Öppna automatisering",
   "a5f0bcfda41e0b8c": "Fortsätt läsa upp",
@@ -10953,9 +10953,9 @@
   "88e63f144acff25e": "Sluta läsa upp",
   "912fdb97fe4427d7": "Avbryt talgenereringen",
   "6f0e108a57a89d78": "Pull requests är inte tillgängliga",
-  "fbc768090582704d": "Uppdatera den här miljöns PutmanCode-server för att bläddra bland pull requests.",
+  "76fdaf6fb8476e64": "Uppdatera den här miljöns Stoke-server för att bläddra bland pull requests.",
   "9d4dd7d1d3c2c1bf": "Ärenden är inte tillgängliga",
-  "a55fe2f3d7ad0514": "Uppdatera PutmanCode-servern i den här miljön för att bläddra bland ärenden.",
+  "5eca920c7bbf5343": "Uppdatera Stoke-servern i den här miljön för att bläddra bland ärenden.",
   "d11234c744676a1e": ["Visa ", ["label"]],
   "993dcd04611f9571": "Spara säkert",
   "37369a29116b293b": "Tillbaka till subagenter",
@@ -11723,7 +11723,7 @@
   "75cdbffdefbbae3a": "Ultrasnabbt läge på",
   "79c3a186139f8c86": "Snabbläge på",
   "a772b49a38a3db40": "Vad gick fel?",
-  "b93f257c2331da02": "Agenten läser PutmanCodes loggar och källkod här och frågar innan den tillämpar en åtgärd eller publicerar något.",
+  "5fbac9e7e8d551e1": "Agenten läser Stokes loggar och källkod här och frågar innan den tillämpar en åtgärd eller publicerar något.",
   "b29e1856c4aab31f": "Den här datorn",
   "275a97b4af3c6482": "Kopiera kommando, för en terminal",
   "e7588632064e0364": "Kopierat",
@@ -12268,7 +12268,7 @@
   "491887c4084c9d9a": "Kunde inte koppla från servern",
   "edf6969e56e3b571": "Det gick inte att koppla från.",
   "bc57fdef2cf44507": ["Servern ", ["environment"]],
-  "a48beaa86a55eed6": "server",
+  "6d53af78a9aa70a4": "server",
   "d64269d2c1506700": "Dölj den här serverns trådar. Slå på den igen under Miljöer.",
   "b06850d51cab5711": [["environment"], " väntar på att godkänna den här enheten"],
   "a6528cf818473317": [["environment"], " återansluter"],
@@ -12316,7 +12316,7 @@
   "5f22769ea6e0ca23": "Mobilklienter",
   "e3fdf96d0915cc82": "Mobila enheter som får aviseringar från dina miljöer.",
   "fe4e834cd36123fe": "Inga mobilklienter",
-  "95780d1b087d13d8": "Installera PutmanCode på telefonen och logga in på T3 Connect för att få push-aviseringar och liveaktiviteter.",
+  "95780d1b087d13d8": "Installera Stoke på telefonen och logga in på T3 Connect för att få push-aviseringar och liveaktiviteter.",
   "de111af2fe5653a6": "Kunde inte läsa in mobilklienter",
   "789f6d23627d33da": "T3 Connect-inställningar",
   "095fd3460c161958": "Den finns inte längre på ditt T3 Connect-konto.",
@@ -12495,7 +12495,7 @@
   "8b883c038d6b98a6": "Det gick inte att avvisa datorn",
   "d87189f4efe88d9a": "Försök igen om en stund.",
   "cd54512f1e4f9f95": "Datorer som väntar på att ansluta",
-  "88102da45d7bc0e4": [
+  "0330513395003da7": [
     "Rapporterat: ",
     {
       "i": 1,
@@ -12506,7 +12506,7 @@
       "i": 2,
       "v": "v"
     },
-    ", PutmanCode ",
+    ", Stoke ",
     {
       "i": 3,
       "v": "v"
@@ -12539,14 +12539,14 @@
   "cc1b93a186ef9ecd": "Validerar den körbara filen",
   "3d8d39f959fa89d0": "Aktiverar installationen",
   "3b60fb128c3c1e17": "Installera reläklienten?",
-  "72d926ce34d271fe": "PutmanCode förbereder den här miljön för säker åtkomst via T3 Connect.",
-  "1303d43a7e8dd2c3": "PutmanCode behöver reläklienten för att göra den här miljön tillgänglig via T3 Connect.",
+  "4519b175556157a4": "Stoke förbereder den här miljön för säker åtkomst via T3 Connect.",
+  "92264f1e985fc770": "Stoke behöver reläklienten för att göra den här miljön tillgänglig via T3 Connect.",
   "6ea64dac7a097177": [["step"], " av ", ["total"]],
   "8ad71d41ce8a808e": "Förlopp för installationen av reläklienten",
-  "fecb446961a9024d": "Håll PutmanCode öppet medan reläklienten installeras.",
+  "631f32e3c73f8d96": "Håll Stoke öppet medan reläklienten installeras.",
   "0932e0330e2f409d": "Hanterad reläklient",
-  "b381166d5b89569f": [
-    "PutmanCode laddar ned och installerar version",
+  "0b7589b6033b00d3": [
+    "Stoke laddar ned och installerar version",
     " ",
     {
       "i": 1,
@@ -12598,7 +12598,7 @@
   "be40f211fbbc30c2": "SSH-verifieringsfrågan misslyckades.",
   "525b4957642458df": "Den här SSH-verifieringsfrågan har gått ut. Försök ansluta igen.",
   "f76ea65218a25f9f": "SSH-verifiering krävs",
-  "d5185b5b393c8f3b": [
+  "8725e77bde4f1fd9": [
     "Ange lösenordet eller verifieringskoden som krävs av",
     " ",
     {
@@ -12609,7 +12609,7 @@
         "v": "v"
       }
     },
-    ". PutmanCode skickar ditt svar till den lokala SSH-processen och behåller det i minnet för att återanvända det för den här värden. PutmanCode skriver det inte till disk."
+    ". Stoke skickar ditt svar till den lokala SSH-processen och behåller det i minnet för att återanvända det för den här värden. Stoke skriver det inte till disk."
   ],
   "1c26f62937f27d39": "SSH-nycklar kan ersätta ett lösenord, men servern kan fortfarande kräva en verifieringskod.",
   "542ef10ed251b050": "Vikkommandot fick timeout.",
@@ -13544,7 +13544,7 @@
     " den adressen. Varje app behöver fortfarande ditt godkännande."
   ],
   "0433d09e488ada99": ["Anslut till ", ["environment"], " först."],
-  "1588fd702c03a453": ["Uppdatera PutmanCode på ", ["environment"]],
+  "fcd52a91dea76d4b": ["Uppdatera Stoke på ", ["environment"]],
   "77270e69fabec88c": ["Den här enheten behöver behörigheten Visa relä på ", ["environment"], "."],
   "a9698336bd4db2c3": ["Åtgärd: ", ["fix"]],
   "36416b5a3acb3ea3": ["Aktivera T3 Connect för ", ["environment"]],
@@ -13579,8 +13579,8 @@
   "9ec433045537acfc": "Kontrollera igen",
   "88f60e3d23ebcdd8": "Kontrollerar T3 Connect…",
   "5492129175e04f8d": "Ditt T3 Connect-konto har slut på tunnlar.",
-  "e4aec3bf2a0bc038": [
-    "Starta om PutmanCode på ",
+  "b8a3fd8f82e948e5": [
+    "Starta om Stoke på ",
     {
       "i": 1,
       "v": "v"
@@ -13677,12 +13677,12 @@
   "02b46c0369b573ca": "Logga in med en nyckel",
   "271368293f28803c": "Välkommen",
   "47707c446d5d4f6b": "Hoppa över nu",
-  "7d6da38a0afda5d7": "Välkommen till PutmanCode",
+  "42c1cb52449aa93e": "Välkommen till Stoke",
   "f932a5c20cca3fa7": "Logga in nedan för bästa upplevelse",
   "4c55f95d7bf70897": "Kunde inte läsa inställningarna",
   "a88b5d1676f9a308": "Ansluter fortfarande",
   "a57764994115b134": "Dina sparade inställningar kunde inte läsas in.",
-  "2c4e9109cd052eac": "PutmanCode kunde inte bekräfta den här arbetsytan.",
+  "adc0041f3c16c851": "Stoke kunde inte bekräfta den här arbetsytan.",
   "cc423ba542c74378": "Läs in igen",
   "148cf2b3cf1dc68a": "Urklipps-API:t är inte tillgängligt när inloggningskoden kopieras.",
   "462408c0af7ee994": "Det gick inte att kopiera inloggningskoden till urklipp.",
@@ -13831,7 +13831,7 @@
   ],
   "7f07dbeb56cf7789": ["Kunde inte kontrollera projekten igen. ", ["error"]],
   "37594e7aadec2c39": "Telefon",
-  "55a66855ee05eadf": "PutmanCode-appen för iPhone och Android",
+  "55a66855ee05eadf": "Stoke-appen för iPhone och Android",
   "d555ef79e7e50037": "Kontrollera T3 Connect",
   "13cf23e550bff7c3": "T3 Connect är på, men appen kan inte nå den här datorn.",
   "2a87380f9cfca8b4": "Inloggad. Dela den här datorn så att appen kan nå den.",
@@ -13894,8 +13894,8 @@
   "41c978af6006ea19": "Fler agenter i ACP Registry",
   "2e2db5059c528f47": "Bläddra",
   "53d6f3510e1d2505": "Ta med dina projekt",
-  "3459d83764ae1628": [
-    "PutmanCode kan läsa din sessionshistorik från ",
+  "452753c78bd01356": [
+    "Stoke kan läsa din sessionshistorik från ",
     {
       "i": 1,
       "v": "v"
@@ -13920,7 +13920,7 @@
     },
     "-historik"
   ],
-  "a24aaa0bf2011828": "Använd PutmanCode på telefonen",
+  "a24aaa0bf2011828": "Använd Stoke på telefonen",
   "37c66042ce1906da": "Skanna med telefonen för att skaffa appen.",
   "1b4364ef89b07f35": "Kunde inte kontrollera T3 Connect.",
   "7b10d40dd15938e5": "Din telefon kan nå den här datorn. Logga in i appen med samma konto.",
@@ -14286,7 +14286,7 @@
   "54492ee471a5c494": "Ta bort hemligheter, autentiseringsuppgifter, tokens, patientdata och andra privata uppgifter innan du skapar ärendet. Fynd kan citera kod och konfiguration.",
   "212930253524c426": "Engineering Playbook",
   "637e93921c1780ed": "Ingen miljö att läsa en playbook från",
-  "dd828749d2620216": "Anslut till en PutmanCode-server där en Engineering Playbook har konfigurerats.",
+  "ccca295a1ffa0f01": "Anslut till en Stoke-server där en Engineering Playbook har konfigurerats.",
   "b23bd575ab0b42e2": "Playbooken synkades inte",
   "8f761dd2e82d6d3d": "Synkroniserar…",
   "368eb73a01ecd1b4": "Synka",
@@ -14535,7 +14535,7 @@
   ],
   "ea8745cfdf25286d": "Rensa cookies",
   "2f7b5572591cd41e": "Rensa cache",
-  "2583ecac2421ecfd": "Förhandsvisning finns bara i skrivbordsappen PutmanCode.",
+  "673bf988b03c1640": "Förhandsvisning finns bara i skrivbordsappen Stoke.",
   "4c3c081c81a78125": "Parkoppla den här klienten igen med förhandsvisningsåtkomst för att styra webbläsarförhandsvisningar.",
   "62b5ae473fdf126c": ["Ta bort ", ["url"], " från historiken"],
   "88520f583bd9918c": "Dölj detaljer",
@@ -14605,7 +14605,7 @@
   "b0a1af4e89b4e8f3": "Kunde inte fånga det valda elementet",
   "41ac21fdaa637d6d": "Anteckningen behölls utan skärmbilden.",
   "9549a160004549ab": "Sidan lästes inte in. Välj är inte tillgängligt förrän sidan har renderats",
-  "d13c4302534dc330": "Den här fliken är öppen i skrivbordsappen PutmanCode.",
+  "2edc600ac3922918": "Den här fliken är öppen i skrivbordsappen Stoke.",
   "f106196e1bc1a00a": "Det gick inte att bryta ut förhandsvisningen",
   "0e3e43dd1a4b9723": "Svävande webbläsarförhandsvisning",
   "8e68e7854bab1b9f": "Stäng utbruten förhandsvisning",
@@ -14636,26 +14636,18 @@
   "38227f5b6b4c543f": "Öppna den här prompten",
   "167cf684e9d85641": "Den öppnas som ett utkast. Ingenting körs förrän du trycker på Skicka.",
   "7c0f0bd5e505a698": "Öppna den här tråden",
-  "7441729582fd9581": "Den öppnas i PutmanCode om du är ansluten till datorn den körs på.",
+  "29dd4cd4c4949747": "Den öppnas i Stoke om du är ansluten till datorn den körs på.",
   "cbc73ea0c2e9b6cb": "Öppnar en av dina trådar.",
   "368639f5fb5b6e49": ["Pull request ", ["pullRequest"]],
   "b70691c3397cbb6f": ["Repo ", ["repository"]],
   "cd186c9e57ca07aa": ["Modell ", ["model"]],
-  "32dfc4786fd3596b": [
+  "772e64030e7b9c73": [
     [
       "count",
       "plural",
       {
-        "one": [
-          "PutmanCode tog bort ",
-          ["count"],
-          " dolt tecken. Läs prompten innan du skickar den."
-        ],
-        "other": [
-          "PutmanCode tog bort ",
-          ["count"],
-          " dolda tecken. Läs prompten innan du skickar den."
-        ]
+        "one": ["Stoke tog bort ", ["count"], " dolt tecken. Läs prompten innan du skickar den."],
+        "other": ["Stoke tog bort ", ["count"], " dolda tecken. Läs prompten innan du skickar den."]
       }
     ]
   ],
@@ -14663,7 +14655,7 @@
   "60abb7032bfcfda5": "Öppna i skrivbordsappen",
   "74da45ffb53c3ab1": "Den här prompten hade dolda tecken och kan vara skadlig",
   "2053d7c11214c657": "Fortsätt här",
-  "69e777a4f50824db": "Skaffa PutmanCode",
+  "d6560ee91724ddb6": "Skaffa Stoke",
   "d2e48075c05360e5": "Kom ihåg mitt val",
   "f3498c9e655a4498": [
     "Länken bad om ",
@@ -14678,7 +14670,7 @@
     " inte erbjuder här, så dess standardmodell används."
   ],
   "4b20f4873b1cf837": "Ingen av dina datorer kan starta en tråd utan projekt just nu.",
-  "bc9aba6ac1189e1d": "Den här datorn kan inte klona från en länk. Uppdatera PutmanCode på den eller klona repot från kommandopaletten.",
+  "4fabc1df9a6aae5e": "Den här datorn kan inte klona från en länk. Uppdatera Stoke på den eller klona repot från kommandopaletten.",
   "d15324f768b3e25e": "Kloningen startade, men projektet dök inte upp.",
   "59be9c259fa76f57": ["Klonar ", ["repository"]],
   "1fe57bd1a1dcff23": "Öppna länken igen när kloningen är klar.",
@@ -16383,7 +16375,7 @@
   "a29603c0eaad2794": "Sök pull requests eller label:bug",
   "15ee8bc75c1646fe": "Välj en pull request först",
   "73b5306b70c02abc": "Läser in pull requests…",
-  "259fa27a033f0c5d": "Uppdatera dina PutmanCode-servrar för att bläddra bland pull requests.",
+  "ac9673008c8b9049": "Uppdatera dina Stoke-servrar för att bläddra bland pull requests.",
   "afacf4f25b6a2a2a": [["error"], " Visar de senast inlästa pull requests."],
   "0dbb6316a2cd3f42": "Uppdaterar pull requests",
   "46980a32845968e2": "Läser in fler",
@@ -16802,7 +16794,7 @@
   "20f3cb39c1f669d7": "Kunde inte inaktivera ACP-leverantören",
   "47d6ece51d3ebbb2": "Kunde inte logga ut från ACP-agenten",
   "d625821545e3ae43": "Inbyggda sessioner",
-  "1ea37b58fe50810a": "Återuppta agentägda konversationer som PutmanCode-trådar.",
+  "3e282e029c92152b": "Återuppta agentägda konversationer som Stoke-trådar.",
   "e516960215bf709e": "Lägg till ett projekt innan du importerar sessioner.",
   "8b3cdd5bc557db66": "Loggar ut",
   "5271f62a8c9e39ef": "Logga ut",
@@ -17185,7 +17177,7 @@
   "cc310b2ec0179edf": "Konfigurera bakgrundsaktivitet",
   "c1148cd49b558248": "Det gick inte att ändra betauppdateringar",
   "5146fb0222ab545f": "Du kör en beta. Du flyttas till nästa fullständiga version och får inga fler betor.",
-  "5088d338aba6ac8c": "Prova nya versioner av PutmanCode innan de släpps. Betor kan ha fler buggar.",
+  "6030308584d02530": "Prova nya versioner av Stoke innan de släpps. Betor kan ha fler buggar.",
   "99f0a4d88d3d53da": "Betauppdateringar",
   "f9808ed6776e5b04": "Statiskt prefix",
   "902116e86a4329e5": "Semantiskt prefix",
@@ -17218,8 +17210,8 @@
   "cd5e05a529847cb4": "Kunde inte öppna Systeminställningar. Försök med Tillåt igen.",
   "47fc369e9a4a7dd4": "Full skivåtkomst",
   "a7d90441942c4c42": ["Läs cookies från ", ["browser"], " för den här importen."],
-  "a17753d822aaf6cf": "Åtkomst krävs fortfarande. Avsluta och öppna PutmanCode igen om du precis tillät det, och försök sedan importera igen.",
-  "07550fd388cd3730": "Om åtkomsten inte uppdateras efter att du har tillåtit den, avsluta och öppna PutmanCode igen och försök sedan importera igen.",
+  "3a013fec506f9915": "Åtkomst krävs fortfarande. Avsluta och öppna Stoke igen om du precis tillät det, och försök sedan importera igen.",
+  "f2dd9590e1d41b72": "Om åtkomsten inte uppdateras efter att du har tillåtit den, avsluta och öppna Stoke igen och försök sedan importera igen.",
   "e4955b221bd7c8ed": "Du har nått gränsen för profiler. Välj en befintlig profil att importera till.",
   "85ad4f28189b521f": "Från",
   "d61bde17529b8cf1": "Till",
@@ -17296,20 +17288,20 @@
     " är öppen, så dess cookies kan inte läsas än. Avsluta den och fortsätt sedan."
   ],
   "33e46d95a6e43975": "Jag har avslutat den",
-  "feb491d71420db22": [
-    "Låt PutmanCode läsa cookies från ",
+  "49b1c3736a9a2e98": [
+    "Låt Stoke läsa cookies från ",
     {
       "i": 1,
       "v": "v"
     }
   ],
-  "df63a1b6689f9bfc": [
+  "5223cebdf36986e3": [
     "För att importera cookies från ",
     {
       "i": 1,
       "v": "v"
     },
-    " behöver PutmanCode Full skivåtkomst. Aktivera det i Systeminställningar och kom sedan tillbaka för att slutföra importen. Du kan återkalla det igen när importen är klar."
+    " behöver Stoke Full skivåtkomst. Aktivera det i Systeminställningar och kom sedan tillbaka för att slutföra importen. Du kan återkalla det igen när importen är klar."
   ],
   "defcbc970d66a405": [
     "Importera från ",
@@ -17359,7 +17351,7 @@
   "c95792dc16fc672f": "Ta bort kortkommando",
   "23c1cb8450787fa4": "Förbereder ändringar…",
   "c2ab637b0bf64772": "Ansluter till ditt skrivbord…",
-  "996c9a87cd7a99d9": "Starta om PutmanCode för att slutföra anslutningen av ditt kortkommando.",
+  "84bd1b068895c0d7": "Starta om Stoke för att slutföra anslutningen av ditt kortkommando.",
   "85474a0da7454f91": "Använd skrivbordsmiljöns inställningsfil för kortkommandon. En anpassad --config eller NIRI_CONFIG kan ändra dess plats.",
   "b62fb1454a000d47": "Använd skrivbordsmiljöns inställningsfil för kortkommandon. På Omarchy använder du din egen bindningsfil, inte dess standardfil.",
   "1fea9b88e86bfcea": ["Säkerhetskopia: ", ["path"]],
@@ -17373,10 +17365,10 @@
   "256a718904049152": "Kortkommando",
   "8e69f303e7e62311": "Tryck på ditt kortkommando. Esc avbryter.",
   "8ab8ef3dc5c9ccbe": "Bara de här ändringarna sparas. Vi behåller en säkerhetskopia.",
-  "38add808c78fdda6": "Låt PutmanCode läsa dina skrivbordsinställningar. Du granskar eventuella ändringar här innan de sparas.",
+  "37d07849834fdff2": "Låt Stoke läsa dina skrivbordsinställningar. Du granskar eventuella ändringar här innan de sparas.",
   "0f3ce8b38a3b806f": "Felsökning",
   "b472a7b2482b54bf": "Inställningsfil",
-  "cf47daeff248de5c": "PutmanCode läser också alla filer som den här filen inkluderar.",
+  "310a9c8d2dfbb688": "Stoke läser också alla filer som den här filen inkluderar.",
   "527020f2ae8b43af": [
     "Länkad till ",
     {
@@ -17389,8 +17381,8 @@
   "e1fcc4b74faaae02": "Ta bort kortkommando…",
   "efa55bbb1d3aa45e": "Granska ändringar",
   "3e02b74615e20d82": "Manuell konfiguration",
-  "35a47122192eaa1d": [
-    "Stäng av inspelning i PutmanCode för att stoppa den. Ta bort kortkommandot från ",
+  "58575838d406706f": [
+    "Stäng av inspelning i Stoke för att stoppa den. Ta bort kortkommandot från ",
     {
       "i": 1,
       "v": "v"
@@ -17406,16 +17398,16 @@
   "647aa17e2ff223b1": "Ta bort anslutning",
   "182883a609f139c2": "Fortsätt med ChatGPT",
   "6b9b6ebc5d641bc1": "Ditt ChatGPT-abonnemang är anslutet",
-  "89e27e9666029046": "Kvalificerad användning i PutmanCode använder ditt ChatGPT-abonnemang. Hantera din delade användning och eventuella kreditinställningar i ChatGPT.",
+  "d19a74ec062c36b4": "Kvalificerad användning i Stoke använder ditt ChatGPT-abonnemang. Hantera din delade användning och eventuella kreditinställningar i ChatGPT.",
   "ea336d4c1c44cbc4": "Kunde inte installera putmancode",
   "89d87e7a8acf19cb": "Kunde inte ta bort putmancode",
   "20d292bb69d86d1a": "Kunde inte lägga till putmancode i PATH",
-  "ed8bfebf053d0fae": [
+  "ed0226c7d66e8b41": [
     "En annan putmancode i ",
     ["path"],
-    " körs först i en ny terminal. Ta bort den för att använda PutmanCodes."
+    " körs först i en ny terminal. Ta bort den för att använda Stokes."
   ],
-  "a9c7a558ccc7d4f1": "Kör PutmanCodes CLI som `putmancode` från valfri terminal.",
+  "c94d5f4ea74597ae": "Kör Stokes CLI som `putmancode` från valfri terminal.",
   "497204e7b2dfae2d": ["Installerad i ", ["path"], ". Öppna en ny terminal för att använda den."],
   "08a21c563e58a6e1": [
     "Installerad i ",
@@ -17532,10 +17524,10 @@
   "73e395d4cb08ad28": "Installerar Codex.",
   "2d911c334e9f2a0d": "Kontrollerar Codex.",
   "cbbe7293960a5d6f": ["Använder ditt installerade Codex · v", ["version"], "."],
-  "5a28cb9b90c73b6b": ["Hanteras av PutmanCode · v", ["version"], "."],
+  "fda23d17b18e4fa6": ["Hanteras av Stoke · v", ["version"], "."],
   "ce84e0c74d921247": "Använder ditt installerade Codex.",
-  "34384bb95fb88aa8": "Hanteras av PutmanCode.",
-  "598b5054efbc0abd": "PutmanCode laddar ned och hanterar Codex åt dig.",
+  "932297e8c76da89e": "Hanteras av Stoke.",
+  "65ac9f42f76450fc": "Stoke laddar ned och hanterar Codex åt dig.",
   "66f98835467ce801": "Slutför inloggningen...",
   "222f13f4adfb81ed": ["Fortsätt som ", ["email"], " hos OpenAI."],
   "ba40572040ee5f0f": "Slutför inloggningen i webbläsaren.",
@@ -17556,7 +17548,7 @@
   "06356117a40f80ea": "Återanslut konto",
   "564d9e9e3de4ea8d": "Kunde inte läsa konfigurationsstatusen för Codex. Återanslut och försök igen.",
   "9a12ec418f919ea5": "Sökväg till binärfil",
-  "9c432af95e3c6dae": "Vald av PutmanCode.",
+  "b401201d187086be": "Vald av Stoke.",
   "5154ad8f04662671": "Sökväg till Codex-binärfilen",
   "3dade534f028d632": "Kunde inte läsa sökvägen till körmiljön",
   "9fe8ab688d5a67b8": "CODEX_HOME-sökväg",
@@ -17578,11 +17570,11 @@
     },
     "."
   ],
-  "d50772e49f04cd5d": "Om inloggningen inte återvänder till PutmanCode, klistra in URL:en från den sista localhost-sidan.",
+  "750408598fe504e4": "Om inloggningen inte återvänder till Stoke, klistra in URL:en från den sista localhost-sidan.",
   "90f46dbf8782cfde": "Anslut",
   "2c2103f711ffceb5": "Prova att logga in i webbläsaren",
   "f2400365e53495c3": "Andra sätt att ansluta",
-  "f3cf8f77816616f5": "Använd PutmanCode för dator för automatisk återgång",
+  "9e20e45b6ceec3ae": "Använd Stoke för dator för automatisk återgång",
   "ee07cdc25d1562d0": "Uppdatera Codex",
   "c4e68ca143d1cb28": "Byt konto",
   "d356add77d113720": "Koppla från",
@@ -17736,7 +17728,7 @@
   "4b3ae2362abf9fda": "WSL-backend",
   "40054beb65cb31c5": "(standard)",
   "d239ed7c6e542da6": "Endast WSL",
-  "c6600e063759c10e": "Kör bara WSL-backenden. PutmanCode startar om när detta ändras.",
+  "b6bf43bf8daf3920": "Kör bara WSL-backenden. Stoke startar om när detta ändras.",
   "ba3bf51fa2a6ae22": "Kör endast WSL",
   "6a8d63ab52d247dd": "Använd Tailscale Serve för att exponera den här backenden via en HTTPS-URL i MagicDNS.",
   "98d6a6eacdf5ff2b": "Aktivera Tailscale HTTPS",
@@ -17760,8 +17752,8 @@
   "a353886ba6693ab7": "Auktoriserade klienter",
   "320abbac2c297ca3": "Aktivera nätverksåtkomst?",
   "e3f8e8aa11137a18": "Inaktivera nätverksåtkomst?",
-  "ad6a4c3e1c4dcb6c": "Låt dina andra enheter ansluta till PutmanCode via nätverket. Parkoppla enheter för att ge dem åtkomst. PutmanCode startas om.",
-  "e4ea82d05ce73d2d": "Enheter som är anslutna via ditt lokala nätverk kopplas från. Befintliga tunnlar, som T3 Connect eller Tailscale HTTPS, fortsätter att fungera. PutmanCode startas om.",
+  "8a40d4ed0cd69979": "Låt dina andra enheter ansluta till Stoke via nätverket. Parkoppla enheter för att ge dem åtkomst. Stoke startas om.",
+  "d199c490dbcabeab": "Enheter som är anslutna via ditt lokala nätverk kopplas från. Befintliga tunnlar, som T3 Connect eller Tailscale HTTPS, fortsätter att fungera. Stoke startas om.",
   "cbe80eca0e698d0a": "Starta om och aktivera",
   "2628614d596fcd69": "Starta om och inaktivera",
   "a2d5eb6f5a1d67ea": "Stänga av WSL och byta tillbaka till Windows?",
@@ -17770,12 +17762,12 @@
   "25514bc3306419ab": "Starta WSL-backenden",
   "05274816cd0b8669": "Köra bara WSL-backenden?",
   "c3e67c8230a47a12": "Aktivera Windows-backenden igen?",
-  "566a65e9e6d28be5": "PutmanCode startar om med Windows-backenden. Trådar och projekt som öppnats mot WSL finns kvar säkert i distributionen och blir tillgängliga igen när du aktiverar WSL igen.",
-  "ff3daa9b7d8b1407": "WSL-backenden stoppas. Trådar och projekt som öppnats mot WSL finns kvar säkert i distributionen, men de är inte tillgängliga i PutmanCode förrän du aktiverar WSL igen.",
-  "8e5744538a121db1": "PutmanCode startar om WSL-backenden på den nya distributionen. Sessioner som fortfarande körs på den nuvarande distributionen avbryts.",
+  "6365064d888bd8a6": "Stoke startar om med Windows-backenden. Trådar och projekt som öppnats mot WSL finns kvar säkert i distributionen och blir tillgängliga igen när du aktiverar WSL igen.",
+  "dddc4baa46117f8a": "WSL-backenden stoppas. Trådar och projekt som öppnats mot WSL finns kvar säkert i distributionen, men de är inte tillgängliga i Stoke förrän du aktiverar WSL igen.",
+  "740bda4e4a53948e": "Stoke startar om WSL-backenden på den nya distributionen. Sessioner som fortfarande körs på den nuvarande distributionen avbryts.",
   "bf5ef5a44a36a059": "Köra WSL-backenden parallellt med Windows-backenden, eller stoppa Windows-backenden och bara använda WSL? Du kan ändra det senare i Inställningar.",
-  "1f1ca31edc51b24c": "PutmanCode startar om och startar bara WSL-backenden. Dina projekt på Windows-sidan är inte åtkomliga förrän du stänger av det här igen.",
-  "03121bdd8d1eb0fb": "PutmanCode startar om och startar Windows-backenden igen parallellt med WSL.",
+  "62ef2f253ad79b35": "Stoke startar om och startar bara WSL-backenden. Dina projekt på Windows-sidan är inte åtkomliga förrän du stänger av det här igen.",
+  "59b4746489a7b49b": "Stoke startar om och startar Windows-backenden igen parallellt med WSL.",
   "033c5775e5fb5b00": "Använd endast WSL",
   "c920939b5c6dd8af": "Kör båda backendarna",
   "81c78109f4ae0e38": "Byt till Windows",
@@ -17805,10 +17797,10 @@
   "5efa21c55ba2ac54": "Den här anslutningen kan skapa åtkomstlänkar men kan inte visa auktoriserade klienter.",
   "40335d08877bc746": "Tillämpar…",
   "84fc63fcbcce915e": "Inaktivera Tailscale HTTPS?",
-  "a44403c2a9981334": "PutmanCode startar om den lokala backenden utan Tailscale Serve.",
+  "2ee63d55e2873a13": "Stoke startar om den lokala backenden utan Tailscale Serve.",
   "336b538d6e55ed78": "Startar om…",
   "cd7ad8d91a063d09": "Konfigurera Tailscale HTTPS?",
-  "ffddae3376c76408": "PutmanCode startar om den lokala backenden med Tailscale Serve aktiverat och ber Tailscale att vidarebefordra HTTPS-trafik till den här backenden.",
+  "fe5859ec5799c9ff": "Stoke startar om den lokala backenden med Tailscale Serve aktiverat och ber Tailscale att vidarebefordra HTTPS-trafik till den här backenden.",
   "2a0148ea9068a814": "HTTPS-port",
   "7f4f2ba57d3d1c76": "Ange en port mellan 1 och 65535.",
   "82af9c66caf2f40c": "HTTPS-slutpunkt",
@@ -17842,9 +17834,9 @@
   "60edca873aeab5aa": "Databaserna håller fortfarande utrymme som frigjorts av historikrensning. Kör kommandot på varje dator för att återta det. Det startar om bakgrundstjänsten. Avsluta skrivbordsappen först om den är värd för miljön.",
   "63e94f9165c2d8be": [["amount"], " på ", ["environment"]],
   "5e566004b35a229c": ["Återtar ", ["amount"], " på ", ["environment"]],
-  "186024148af4da89": ["PutmanCode där startar om och är tillbaka om cirka ", ["minutes"], " min."],
+  "577ba80e9a5a8a18": ["Stoke där startar om och är tillbaka om cirka ", ["minutes"], " min."],
   "891e6a0042a5823d": ["Kunde inte återta utrymme på ", ["environment"]],
-  "922429efe37fec0d": ["Startar om PutmanCode där. Det är offline i cirka ", ["minutes"], " min."],
+  "33859983435bd554": ["Startar om Stoke där. Det är offline i cirka ", ["minutes"], " min."],
   "127d03b4d22e1c7e": ["Senaste försöket misslyckades: ", ["reason"]],
   "2b083cdcf213ce2f": "Återta",
   "32441d85d8403ba4": "Kopiera kommando",
@@ -17861,8 +17853,8 @@
     },
     "?"
   ],
-  "dfa0e6677d990836": [
-    "PutmanCode på ",
+  "8b1ed9e9026c7aa4": [
+    "Stoke på ",
     {
       "i": 1,
       "v": "v"
@@ -17995,7 +17987,7 @@
   "e2ac02a6e1c73828": ["Kunde inte skicka ", ["signal"], "."],
   "ce6972cd8f367f64": ["Kunde inte skicka ", ["signal"]],
   "ffdd21efa04271ce": "Processen har redan avslutats",
-  "dfdb4595f2e21a20": "Processen är inte ett barn till PutmanCode-servern. Den kan redan ha avslutats.",
+  "e561710f29597203": "Processen är inte ett barn till Stoke-servern. Den kan redan ha avslutats.",
   "ed33043f6024489c": "Anslut en miljö för att se diagnostik.",
   "09dcfad3da6317c4": "Kontrollerar åtkomst till diagnostik…",
   "3eb589386105b027": "Aktiva processer",
@@ -18010,7 +18002,7 @@
   "d489f6ab9a0ef0cd": "Resurshistorik",
   "2f19f17367b3ab23": "Uppdatera resurshistorik",
   "cb4cf9fd738f6d4d": "CPU-tid",
-  "ec395f4e35e58217": "Ungefärlig aktiv CPU-tid för PutmanCode-serverns rotprocess och dess underprocesser under det valda fönstret. Den ökar bara medan de provtagna processerna använder CPU, och äldre prover lämnar fönstret när det flyttas fram.",
+  "88315c00ada805f9": "Ungefärlig aktiv CPU-tid för Stoke-serverns rotprocess och dess underprocesser under det valda fönstret. Den ökar bara medan de provtagna processerna använder CPU, och äldre prover lämnar fönstret när det flyttas fram.",
   "683c45c1912cd9de": "Sampel",
   "c3b9d0afcb711282": "Processampel som servern håller i minnet. Servern samplar bara medan diagnostiken är öppen, och detta nollställs när servern startar om.",
   "6fc1033f8bf7f4ed": "Intervall",
@@ -18476,9 +18468,9 @@
   "82af8a0e0d14fc69": "Anpassad sök-URL",
   "31d7676b713825e4": "Använd %s där söktermerna ska stå.",
   "a34a786b38317a5a": "Ange en http- eller https-URL som innehåller %s. Sökningar använder DuckDuckGo tills dess.",
-  "05ab1234fb631c74": "När du klickar på en länk till en pull request öppnas den i PutmanCode. Stäng av för att öppna länkar till pull requests som vanliga länkar, hos din Git-värd.",
-  "46d7396e82b13eb5": "Återställ Öppna pull requests i PutmanCode till standard",
-  "cd439d97cddcfa54": "Öppna pull requests i PutmanCode",
+  "8c8ff55425610597": "När du klickar på en länk till en pull request öppnas den i Stoke. Stäng av för att öppna länkar till pull requests som vanliga länkar, hos din Git-värd.",
+  "de44e442b38019a6": "Återställ Öppna pull requests i Stoke till standard",
+  "088fabd3d278624c": "Öppna pull requests i Stoke",
   "62017ef7b25bf4cd": "Enhetsinställningarna sparades inte i alla miljöer",
   "1fa14cc049b3d8bc": ["Kunde inte uppdatera ", ["environments"], "."],
   "b54d5742ca89d371": "Uppdatera",
@@ -18703,7 +18695,7 @@
   "0d1271defa812dae": "Öppna keybindings.json",
   "ba861fd9cbf4595e": "Anslut en miljö för att ändra kortkommandon.",
   "d2579ef5c9a5da83": "Den här anslutningen kan visa kortkommandon men inte ändra dem.",
-  "f98f37076ec87091": "PutmanCode känner inte igen det här villkoret än. Det kan ändå sparas, men det kanske inte matchar om inte körmiljön tillhandahåller det.",
+  "d39b2f0e1c89009b": "Stoke känner inte igen det här villkoret än. Det kan ändå sparas, men det kanske inte matchar om inte körmiljön tillhandahåller det.",
   "be1f3ea0fa490562": "Den senaste matchande bindningen vinner när båda villkoren kan gälla.",
   "bc73d7a0c9ccc021": "Rätta uttrycket ovan för att fortsätta redigera visuellt.",
   "7189314b73d9fe61": "Ej tilldelat",
@@ -18716,7 +18708,7 @@
   "7649181bd2173f19": "Automatisk",
   "a0027242afc82925": "Agenter skickar ingen återkoppling till T3-teamet.",
   "a5660eb857f3a3e2": "När du ber om det visar agenter en kort rapport om T3 Code och skickar den till T3-teamet om du godkänner den.",
-  "d0aba107927a2975": "Agenter rapporterar även problem med PutmanCode som de själva stöter på, till exempel ett T3-verktyg som misslyckats.",
+  "0dc1a2745445ffbf": "Agenter rapporterar även problem med Stoke som de själva stöter på, till exempel ett T3-verktyg som misslyckats.",
   "7fb7ec3e37bcad13": "Det gick inte att spara. Försök igen.",
   "9d32746c0e493ffb": "Beta",
   "305873990baf4738": "Gruppera trådar i sidofältet i projektmappar. Fästa trådar ligger överst, och Snoozade och Klara ligger under mapparna.",
@@ -18729,17 +18721,17 @@
   "d5955ff43dc976f4": "Fristående trådfönster",
   "53d1365efb943e75": "Dela en tråd med en gäst som följer den live i en webbläsare och skickar meddelanden som du godkänner. Logga in på T3 Connect för att använda gästlänkar.",
   "8d64869059ad6f90": "Gästlänkar",
-  "63e11ee7d84d2b4e": "Kör arbetsflöden i flera steg från filer i mappen workflows i den här serverns PutmanCode-hemmapp. Öppna dem från kommandopaletten. När det är av körs ingenting i mappen; körningar väntar tills det slås på igen.",
+  "2a83cbabfdd5bd50": "Kör arbetsflöden i flera steg från filer i mappen workflows i den här serverns Stoke-hemmapp. Öppna dem från kommandopaletten. När det är av körs ingenting i mappen; körningar väntar tills det slås på igen.",
   "b43641ed4dc3539a": "Arbetsflöden",
   "1740c3938dd7faa9": "Hur många överhoppade körningar varje arbetsflöde behåller i sin historik. Äldre överhoppade körningar tas bort; körningar som gjorde något behålls alltid.",
   "a8db80235fa5f820": "Återställ antal sparade överhoppade körningar till standard",
   "b02798098387a77e": "Sparade överhoppade körningar",
   "bb45f1f3e73b1a88": "Blandat",
   "bfe8496c33b2169d": "Komprimering i bakgrunden",
-  "af3ff230d8ca0518": "Agenter når HTTP MCP-servrar via PutmanCode, som loggar in på dem och håller inloggningen borta från agentens konfiguration. Servrar som är inloggade någon annanstans loggar in här igen. Öppna trådar byter när deras agent startar om.",
+  "3348ebd13692e7c2": "Agenter når HTTP MCP-servrar via Stoke, som loggar in på dem och håller inloggningen borta från agentens konfiguration. Servrar som är inloggade någon annanstans loggar in här igen. Öppna trådar byter när deras agent startar om.",
   "889c35cc22f62748": "MCP-gateway",
   "a9a30551ce8c448f": "Simlock-enhetsvärdar",
-  "01fe224de85435ec": "På en Mac klonas nya worktrees från en utcheckning som cachas i PutmanCode-hemmappen i stället för att varje fil skrivs. Använder Gits vanliga utcheckning när det inte går. Om du stänger av det tas cachen bort.",
+  "53bca442dd62d770": "På en Mac klonas nya worktrees från en utcheckning som cachas i Stoke-hemmappen i stället för att varje fil skrivs. Använder Gits vanliga utcheckning när det inte går. Om du stänger av det tas cachen bort.",
   "eaa192350a5a77de": "Snabb utcheckning av worktree",
   "c883c4e2a030429c": "De valda datorerna använder olika lägen för återkoppling från agenter.",
   "81db114dcfa23e26": "Återkoppling från agenter",
@@ -18758,7 +18750,7 @@
     },
     ". Om du stänger av det stoppas alla gästlänkar."
   ],
-  "3ba1da3bb472a1a9": [
+  "029d19174a6e481f": [
     "Låt enhetspanelen hyra simulatorer och emulatorer från din egen",
     " ",
     {
@@ -18774,7 +18766,7 @@
       "i": 2,
       "c": "Enheter"
     },
-    ". En alfaversion som kan ändras eller sluta fungera. PutmanCode installerar aldrig Simlock."
+    ". En alfaversion som kan ändras eller sluta fungera. Stoke installerar aldrig Simlock."
   ],
   "3836976622328d61": "Vad agenter här får göra där",
   "b20c269e7ad96f42": "En agent får aldrig mer åtkomst där än sitt eget läge här. Utan full åtkomst kan den bara ändra trådar som den här länken startade, inte den datorns egna trådar, projekt eller inställningar.",
@@ -18863,7 +18855,7 @@
   "03860d65c4052ab5": "Kontrollerar vilka datorer som redan är länkade…",
   "6ae265d3fb660da8": "Kunde inte läsa in länkade miljöer",
   "0b6c86f601844b68": "Inga länkade miljöer",
-  "52afd29e67cd7a79": "Länka en annan dator som kör PutmanCode, till exempel en VPS, så att agenter här kan starta och styra trådar där.",
+  "a86b122a5ca103b7": "Länka en annan dator som kör Stoke, till exempel en VPS, så att agenter här kan starta och styra trådar där.",
   "c496989125ccab63": "Ta nya worktree-uppgifter medan den här datorn är upptagen",
   "1706ee45da58d84d": ["Ta nya worktree-uppgifter medan ", ["machine"], " är upptagen"],
   "193ef0f7d070bed2": [["via"], " kunde inte hämta en parkopplingskod från ", ["target"]],
@@ -18890,8 +18882,8 @@
     " avslutas också om den svarar."
   ],
   "0c2beb684fd0c722": [["label"], " svarade inte"],
-  "b58f20b66270027b": [
-    "Återkalla ”PutmanCode · …” under Delning och åtkomst på ",
+  "0fe71d5f8a282ea0": [
+    "Återkalla ”Stoke · …” under Delning och åtkomst på ",
     ["label"],
     " för att avsluta sessionen där också."
   ],
@@ -18911,25 +18903,25 @@
   "0437f14dc850d81d": ["Belastningsinställning för ", ["environment"]],
   "a49a651079f9664d": "Nya trådar i delade projekt startar på den dator som har mest ledig CPU och minne, viktat efter varje dators inställning.",
   "eee9cceb562f819c": "Det gick inte att ändra inställningen.",
-  "5748a43aa5561d2f": "Kör agenter på den här datorn. Stäng av för att bara använda PutmanCode med fjärrmiljöer.",
+  "8a4e8297a3a5388a": "Kör agenter på den här datorn. Stäng av för att bara använda Stoke med fjärrmiljöer.",
   "6dae9abc78e31699": "Avstängd. Agenter körs bara i fjärrmiljöer.",
   "c876a52d35e9bda6": "Lokal miljö",
   "98f22d2462790e6b": "Stänga av den lokala miljön?",
   "b0923967c1b81c03": "Aktivera den lokala miljön?",
-  "743a08be2fe4c0a2": "PutmanCode startar om utan att köra en server på den här datorn. Agenter och terminaler som körs här stoppas, och andra enheter kan inte längre ansluta till den här datorn. Dina projekt, din historik och dina fjärrmiljöer påverkas inte.",
-  "63b183618ac33906": "PutmanCode startar om och börjar köra en server på den här datorn igen.",
+  "5118c0fdd12bc9d9": "Stoke startar om utan att köra en server på den här datorn. Agenter och terminaler som körs här stoppas, och andra enheter kan inte längre ansluta till den här datorn. Dina projekt, din historik och dina fjärrmiljöer påverkas inte.",
+  "8c6de8e52ffc67fb": "Stoke startar om och börjar köra en server på den här datorn igen.",
   "ad4c0dc7cb149010": "Starta om och stäng av",
   "6cf55bab5d92fa90": "Starta om och aktivera",
   "46d479d1b152442f": [["server"], " sparades"],
   "d4a54e392cc7b9aa": [["server"], " lades till"],
   "f59c4eab59b5c8dd": "Lägg till en MCP-server",
   "d3262164682ff1f5": ["Redigera ", ["server"]],
-  "0ce244b33335696c": ["Lägg till ", ["server"], " i PutmanCode"],
-  "1d6e2f7e383d8b78": "Hur PutmanCode når den",
+  "676c5f8848df2add": ["Lägg till ", ["server"], " i Stoke"],
+  "062575c29b5f54d8": "Hur Stoke når den",
   "b9c4c7d3dfe7987e": "Klientregistrering",
   "e97d4e7821636f8b": "Sparat. Skriv för att ersätta det.",
   "29dd981bf838aad1": "Bara om klienten har en",
-  "aaf6b5f9af97d73d": ["PutmanCode behåller inte de här inställningarna: ", ["settings"], "."],
+  "9429f63b979a4d24": ["Stoke behåller inte de här inställningarna: ", ["settings"], "."],
   "be21b2f58d2e4c60": "Rubriknamn",
   "1894118c5ac15892": "Variabelnamn",
   "3bcdb4aa83c99ebf": "Värde",
@@ -18937,7 +18929,7 @@
   "9d81377ebcc1ad8c": ["Värde för ", ["name"]],
   "305dbd9eab931373": "Ta bort rubrik",
   "a8f1086a51ee475d": "Ta bort variabel",
-  "9431706ff8059e11": "Alla agenter får den från PutmanCode. Agentens egen konfiguration förblir som den är.",
+  "8ba38367daabf613": "Alla agenter får den från Stoke. Agentens egen konfiguration förblir som den är.",
   "c6441dec648218e1": "Alla agenter i den här miljön får den.",
   "dc634d8a4725cea7": "URL",
   "4b38d6d240fa28ea": "Argument, ett per rad",
@@ -18957,15 +18949,15 @@
   "8bc4b2121710b2ea": "Klientregistrering",
   "5f35cdb6701a255d": "Automatisk",
   "503855211a14e0ae": "Manuell",
-  "ad154f6203acdd57": "Använd en klient du registrerat hos servern, för servrar som Googles som inte låter PutmanCode registrera en.",
-  "c29b03da19e2f8f8": "PutmanCode registrerar själv en klient när servern loggar in med OAuth och tillåter det.",
+  "ea588c2efc8963f6": "Använd en klient du registrerat hos servern, för servrar som Googles som inte låter Stoke registrera en.",
+  "1647fe7745ae23cc": "Stoke registrerar själv en klient när servern loggar in med OAuth och tillåter det.",
   "43c1f0f9ff920a00": "Klient-ID",
   "c684ff9c409fc8c0": "Klienthemlighet",
   "2645be659a9140fb": "Utfärdare, om det inte är serverns egen",
   "7cdd2d273988c65d": "Tokenslutpunkt, om den inte finns på utfärdarens adress",
   "ef9d2fa913e924e7": "MCP-servern finns inte längre.",
   "27b44316eab62b46": "Lägg till server",
-  "cb70f4cb073e8cb6": "PutmanCode har redan en server med det här namnet.",
+  "79704cbb9dbc8cbf": "Stoke har redan en server med det här namnet.",
   "d5ae1220fef464ca": "Använd gemener, siffror, - och _, och börja med en bokstav.",
   "b8f689eb90bde889": "Ange kommandot som startar servern.",
   "5997d8db800cf069": "Ange serverns URL.",
@@ -19008,13 +19000,13 @@
   "111dbc8f88feacff": "Inga språk matchar.",
   "003aa9115365f752": "Sortera efter",
   "736406a96ddadcd8": "Endast nedladdade",
-  "c965c40396c82e24": [
+  "fe7a865584d66d2b": [
     "Vi rekommenderar inte att du hanterar flera ",
     {
       "i": 1,
       "v": "v"
     },
-    "-konton i PutmanCode.",
+    "-konton i Stoke.",
     " ",
     {
       "t": "a",
@@ -19022,7 +19014,7 @@
       "c": "Mer info"
     }
   ],
-  "4122bef7fa5adead": "Systemaviseringar när en tråd blir klar, misslyckas eller behöver indata eller godkännande. Gäller den här enheten medan PutmanCode är öppen.",
+  "b57b7fdf02ce49a7": "Systemaviseringar när en tråd blir klar, misslyckas eller behöver indata eller godkännande. Gäller den här enheten medan Stoke är öppen.",
   "8f3543ce0f2efc8f": "Aviseringar kräver en webbläsare som stöds via HTTPS, eller skrivbordsappen. Endast ljud är fortfarande tillgängligt.",
   "ef17f1556922239b": "Aviseringar är inte tillgängliga i den här webbläsaren. Endast ljud är fortfarande tillgängligt.",
   "9ee6f063bf6f5ed6": "Tillåt aviseringar i webbläsarens eller systemets inställningar och välj sedan det här alternativet igen. Endast ljud är fortfarande tillgängligt.",
@@ -19553,7 +19545,7 @@
   "49c842ce00271970": "Sökväg till Kiro CLI-binären.",
   "8c50f508a32ef536": "Sökväg till Muse Code-binären i den här miljön. Logga in med muse login på den värden.",
   "55c5e772a15a272b": "Sökväg till OpenCode-binären.",
-  "ce43816eccf1359c": "Lämna tomt för att låta PutmanCode starta servern vid behov.",
+  "35aa3e2046941e70": "Lämna tomt för att låta Stoke starta servern vid behov.",
   "85ed7d87f9d82e97": "Lagras separat på värden.",
   "05100e67460b0231": "Sökväg till binären för kodagenten Pi.",
   "0cd1d572e8d4d0de": "Extra CLI-argument som skickas till pi --mode rpc när sessionen startar.",
@@ -19601,7 +19593,7 @@
   "e466d65f3252de93": ["Kunde inte uppdatera ", ["provider"]],
   "f3d22b20bb1626fd": "Leverantörens uppdateringskommando kunde inte startas.",
   "bf8dc75bfb03ff52": "Kunde inte uppdatera leverantörsinstansen",
-  "a38188be7943c21b": "Miljön stöder inte den här inställningen. Uppdatera PutmanCode där.",
+  "deba7be36c403205": "Miljön stöder inte den här inställningen. Uppdatera Stoke där.",
   "169deb753849aaea": ["Ta bort leverantörsinstansen ", ["provider"], "?"],
   "c7cbf68c5346e288": "Kunde inte ta bort leverantörsinstansen",
   "e2b388715f77b641": "Leverantören togs bort, men hanterade filer finns kvar",
@@ -19700,11 +19692,11 @@
   "921e608e5fef7ef6": "Fel",
   "e57c7148fbe70011": "Visas i sidofältet i stället för din e-post, på alla enheter där du loggar in.",
   "dfcab99a338d1817": "Tillåta en ny telefon att använda dina servrar?",
-  "c884c3f4b17d65f7": [["device"], " loggade in på PutmanPlus och frågade kl. ", ["time"], "."],
+  "206fd803efbea60f": [["device"], " loggade in på Stoke+ och frågade kl. ", ["time"], "."],
   "2884c245ce666cae": ["Om du tillåter det får den en egen inloggning till: ", ["servers"], "."],
   "19a34c340c7d6ed5": "Det här använder id:t för en telefon du tillät tidigare, men kommer från en annan installation. Det kanske inte är den telefonen.",
-  "6b46280dadba759e": "Tillåt det bara om du själv nyss loggade in på den här telefonen. Om inte, neka och byt ditt PutmanPlus-lösenord.",
-  "0c4bdce252fe836c": "Den här telefonen kör en äldre PutmanCode och frågar därför igen när du lägger till en server.",
+  "e2b2d9b3eb0b5c72": "Tillåt det bara om du själv nyss loggade in på den här telefonen. Om inte, neka och byt ditt Stoke+-lösenord.",
+  "7f62efacc150b006": "Den här telefonen kör en äldre Stoke och frågar därför igen när du lägger till en server.",
   "983cb1fed85ac8ed": "Bestäm senare",
   "a4620bf76d66be52": "Tillåt",
   "e257846815106d39": ["Ange koden som vi skickade till ", ["email"], "."],
@@ -19766,8 +19758,8 @@
   "fa37a8a8bc46f2a1": "Tillåt automatiskt",
   "704cafb38aa836af": "Inloggning på servrar",
   "a0dfc31efb84646a": "Nya telefoner",
-  "77e7635fa724e2f0": "En telefon eller surfplatta som är inloggad på PutmanPlus ansluter till dina servrar när du har tillåtit det här. Varje telefon frågar en gång per dator.",
-  "18ed97671e368c5d": "Telefoner och surfplattor som är inloggade på PutmanPlus ansluter till dina servrar automatiskt medan PutmanCode är öppet här, utan att fråga. Det kan också vem som helst som kan ditt lösenord, om inte tvåstegsinloggning är på.",
+  "28e47f9e15c5f205": "En telefon eller surfplatta som är inloggad på Stoke+ ansluter till dina servrar när du har tillåtit det här. Varje telefon frågar en gång per dator.",
+  "03d7fc835f110b05": "Telefoner och surfplattor som är inloggade på Stoke+ ansluter till dina servrar automatiskt medan Stoke är öppet här, utan att fråga. Det kan också vem som helst som kan ditt lösenord, om inte tvåstegsinloggning är på.",
   "fd5823559dd349ec": [
     ["computer"],
     " släpper in nya telefoner automatiskt. Den här datorn frågar fortfarande: automatiskt väljs på varje dator."
@@ -19785,9 +19777,9 @@
   "505a2a9deaa8fa0e": "Logga ut",
   "4f1c5a928c603dae": "Logga ut överallt",
   "ed03a451c79296dc": "Radera konto",
-  "d9af947fa0101f4a": "Radera ditt PutmanPlus-konto?",
+  "5ebe8fc244685441": "Radera ditt Stoke+-konto?",
   "6dc372435025a75e": "Kontot och allt som synkats till det raderas permanent. Inställningar som redan finns på den här enheten finns kvar.",
-  "e39d962ad0810a30": "PutmanPlus (valfritt)",
+  "8437806284f68583": "Stoke+ (valfritt)",
   "716a786f1503008a": "Lösenordet är inte rätt.",
   "ea17e7091618b3c1": "E-postadressen eller lösenordet är fel.",
   "4f8d7cf45cc2d2fd": "Det finns redan ett konto med den här e-postadressen. Logga in i stället.",
@@ -19798,7 +19790,7 @@
   "881c3c8e851379cb": "Koden har gått ut. Skicka en ny.",
   "1349e811f5672d41": "Använd ett lösenord med minst 10 tecken.",
   "d04812b632273f00": "För många försök. Vänta några minuter och försök igen.",
-  "d900f1635f101eca": "Det gick inte att nå PutmanPlus. Kontrollera anslutningen.",
+  "044533403c3d5d2d": "Det gick inte att nå Stoke+. Kontrollera anslutningen.",
   "06b1ecea7b15828d": ["Läsa upp svar med ", ["name"], "?"],
   "bee4ec4cd3cfddf7": "Uppläsningen förblir på när du uppdaterar nyckeln.",
   "d714166664a03cf0": [
@@ -19911,7 +19903,7 @@
   "a7ed9f047a895afc": "Hoppa över kodblock vid uppläsning",
   "c4bc14284dfb850e": "Förhandsvisning",
   "327315889483ee44": "Spelar upp ett kort exempel med den valda talleverantören.",
-  "0e86ec83b12f10a6": "Det här är PutmanCode. Agentens svar är redo att läsas upp.",
+  "20338cb223b4ad43": "Det här är Stoke. Agentens svar är redo att läsas upp.",
   "95be9183d2878d55": "Stoppa förhandsvisningen",
   "92d17671e6a4dff8": "Spela upp förhandsvisning",
   "41713934f94f2521": [
@@ -19957,7 +19949,7 @@
   "172bd168010e1783": "Ingen talmodell matchar.",
   "15cf1e5f6faf65ee": "Ingen röst matchar.",
   "add9fe899cdbb545": "Anslut till den här miljön för att byta namn på den.",
-  "68cd7a64e0688ce7": "Uppdatera PutmanCode i den här miljön för att byta namn på den.",
+  "334ab3cc18779131": "Uppdatera Stoke i den här miljön för att byta namn på den.",
   "d9b307729a2ddeaf": "Datornamn",
   "14de1639b9bf8706": [
     "Välj ett namn som visas på den här enheten. Lämna fältet tomt för att använda ",
@@ -19988,7 +19980,7 @@
   "400a0f9306c4cf67": "Renderare",
   "c087e1da0dc9378b": "Electrons hjälpprocess",
   "3cbac41eddac50a5": "Övervakare",
-  "24753f969b8f74af": "PutmanCode-process",
+  "6c524edc56b2ef61": "Stoke-process",
   "addc78bb457301d6": "Lagringsbyte",
   "dbcb24b060cb8669": "Logiska byte",
   "002cdca641ce0cb6": "Alla I/O-byte",
@@ -20117,7 +20109,7 @@
   "cd6fd6913adfa373": "Antal",
   "4d05417a58dd4fc2": "Ingen instrumenterad I/O i applikationen har registrerats än.",
   "ca04162de1fbce83": "Uppdatera telemetriögonblicksbild",
-  "775917969ea098ef": "PutmanCodes systemavtryck",
+  "5dfdbacf71a3c6ba": "Stokes systemavtryck",
   "68adbf70a881158a": "Aktiva inbyggda räknare för servern, leverantörer, terminaler, skrivbordsprocesser och själva övervakaren.",
   "d8aa38c63052c605": "Försök starta övervakaren igen",
   "1486685f8451aff4": "Värdens tillstånd",
@@ -20134,7 +20126,7 @@
     }
   ],
   "e3f32bcf2e8f7f4e": "Logiska byte per åtgärd",
-  "15b7d2b3f5c2075f": "Inbyggda räknare visar vilken process som läser eller skriver. Dessa räknare på programnivå visar kända PutmanCode-operationer så att processtoppar kan kopplas till specifika sökvägar för lagring och loggning.",
+  "33bfca20bcbcfc5d": "Inbyggda räknare visar vilken process som läser eller skriver. Dessa räknare på programnivå visar kända Stoke-operationer så att processtoppar kan kopplas till specifika sökvägar för lagring och loggning.",
   "e3349eb2353ee27c": "Godkännande för nya enheter är avstängt, så en återkallad enhet som är inloggad på ditt T3 Connect-konto kan ansluta igen på egen hand.",
   "080160002915c666": "Kräv godkännande för nya enheter",
   "73dd0f86f5363431": "Enheten måste godkännas här innan den kan ansluta igen.",
@@ -20206,7 +20198,7 @@
   "62af7bbbac72b205": "T3 Connect är på. Nåbarheten har inte kontrollerats än.",
   "fecead165d17a845": "T3 Connect är inte synkroniserat. Miljön är bara länkad för att publicera agentaktivitet, så andra enheter kan inte ansluta. Slå på T3 Connect för att reparera det.",
   "96c9afd98d0a44c0": "Miljön togs bort från T3 Connect. Kör `t3 connect link` på värden för att länka den igen.",
-  "3878c2ee4119e75a": "Kör `t3 connect link` på värden och starta sedan om PutmanCode där.",
+  "4906c40ac0d182e1": "Kör `t3 connect link` på värden och starta sedan om Stoke där.",
   "6e2e0ba1e1976ebf": "Logga in för att skicka aktivitet till mobilaviseringar och liveaktiviteter.",
   "ca17332d83eb1bd3": "Skicka aktivitet till mobilaviseringar och liveaktiviteter utan T3 Connect.",
   "d7034d415686736e": "Publicera agentaktivitet till mobilklienter",
@@ -20329,7 +20321,7 @@
   "4f24fa4f183c947d": "Ogiltigt intervall",
   "20ff7cde5d7004c3": "Ange ett intervall på minst en minut.",
   "5e234c337a1af33b": "En gång är inte tillgängligt här",
-  "9ec2b1da7bf80c0a": "Den här miljön kör en äldre version av PutmanCode. Uppdatera den för att schemalägga en engångsuppgift, eller välj ett annat schema.",
+  "fb425d13883a28f3": "Den här miljön kör en äldre version av Stoke. Uppdatera den för att schemalägga en engångsuppgift, eller välj ett annat schema.",
   "99799e968e7056d2": "Sökväg till utcheckningen krävs",
   "cab08d42617e77cc": "Ange sökvägen till utcheckningen som ska köras i.",
   "e9cb2528597b7ea5": "Kunde inte spara den schemalagda uppgiften",
@@ -20460,13 +20452,13 @@
   "a6163bffd6001d73": "Lägg till en 1Password-leverantör",
   "bb3d45845cb2f870": "Personlig",
   "bfea440b9c1f4c9d": "Spara ändringar",
-  "561504733282e8d9": [
+  "cdbea9735f87c057": [
     "Nycklar och token på ",
     {
       "i": 1,
       "v": "v"
     },
-    " kan läsa värden från den via namn, och chattar där kan slå upp och spara lösenord. PutmanCode använder op-CLI:t på den datorn."
+    " kan läsa värden från den via namn, och chattar där kan slå upp och spara lösenord. Stoke använder op-CLI:t på den datorn."
   ],
   "5d2398b126a442bd": "Logga in med",
   "78ee1ad536684bb7": "1Password-appen",
@@ -20474,7 +20466,7 @@
   "57d57bdb07789c6e": "Tjänstkonto",
   "2b7b425596ebd92d": "På en server. Ser bara valven du har delat med det, aldrig ”Personligt” eller ”Privat”.",
   "df2d1feea6bdcc51": "Token för tjänstkonto",
-  "093396bf66707aff": "Skapa en på 1Password.com under Utvecklare → Tjänstkonton. PutmanCode sparar den i en fil på servern som bara ägaren kan läsa och visar den aldrig igen.",
+  "1d84333af8a2a725": "Skapa en på 1Password.com under Utvecklare → Tjänstkonton. Stoke sparar den i en fil på servern som bara ägaren kan läsa och visar den aldrig igen.",
   "daf8daec701f0863": "Konto",
   "66cc25c19677a161": "Kontots kortnamn, inloggningsadressen utan https:// eller id:t som op account list visar. Slå på Inställningar → Utvecklare → Integrera med 1Password CLI i 1Password-appen.",
   "455cb08bf8dff9c6": "Värde",
@@ -20494,8 +20486,8 @@
   "848ebbd3152ac535": [["kind"], " · Tjänstkonto"],
   "89f807b5e63060fe": "Växla kontots synlighet",
   "c65abbd37077ac5b": ["Leverantör som inte stöds (", ["kind"], ")"],
-  "fd14a55a28151607": [
-    "Uppdatera PutmanCode på ",
+  "63238fa326c2c312": [
+    "Uppdatera Stoke på ",
     {
       "i": 1,
       "v": "v"
@@ -21175,7 +21167,7 @@
   "7c4ba57761477cff": "Kunde inte tillåta fångst av apptext",
   "f39eb68f8fe1edc6": "Kunde inte kontrollera kortkommandot.",
   "33de3826e1268c6a": "Tryck på ditt kortkommando. Esc avbryter.",
-  "e810b3b5f0031cda": ["PutmanCode använder redan detta för ”", ["command"], "”."],
+  "389f0267fb760726": ["Stoke använder redan detta för ”", ["command"], "”."],
   "eb34ce091b425e55": "Kontrollerar kortkommandot…",
   "8babdbdd84de9c84": "Redo att spara.",
   "3f6cbae9912730a2": "Prova ett kortkommando som Ctrl+Shift+2.",
@@ -21214,7 +21206,7 @@
   "2d192f49e02b8859": "Åtkomst",
   "17c269657b2c23a1": "Kortkommando",
   "1815b62081d354ef": "Installera tillägget",
-  "6bb27e1a62be4f98": "Med GNOME-tillägget för PutmanCode kan du fånga andra fönster och ta in dem i ditt utkast. Logga ut en gång efter installationen.",
+  "11dfe90b96957696": "Med GNOME-tillägget för Stoke kan du fånga andra fönster och ta in dem i ditt utkast. Logga ut en gång efter installationen.",
   "08a52827eb121ee5": "Tillägget är installerat",
   "82803d4b15897dd5": "Spara ditt arbete och logga sedan ut och in igen. Din konfiguration väntar här.",
   "7fa9827113b721e0": "Uppdatera tillägget",
@@ -21222,13 +21214,13 @@
   "c0b46f14d6e28750": "Tillåt GNOME-tillägg",
   "18d968335ebca0e2": "Öppna GNOME Extensions och slå på tillägg, och kontrollera sedan igen.",
   "9f3f07294dea7d56": "Aktivera tillägget",
-  "f3dd9652a319ed43": "Aktivera PutmanCode SnapShots för att börja fånga fönster.",
+  "222772a78f62c63d": "Aktivera Stoke SnapShots för att börja fånga fönster.",
   "a89203266254bb69": "Skärmfångsten är redo",
   "f9e09253d998c3a3": "Välj sedan ditt kortkommando.",
   "76a265aaea458a65": "Automatisk fångst är inte tillgänglig",
   "a34017c7bb90d72b": "Använd Ta ögonblicksbild i kommandopaletten för att välja ett fönster.",
   "9368ba432b822921": "Kunde inte konfigurera tillägget",
-  "6bf5fd46c93ee675": "Kontrollera PutmanCode SnapShots i GNOME Extensions och försök sedan igen.",
+  "888ab8e419f73dd5": "Kontrollera Stoke SnapShots i GNOME Extensions och försök sedan igen.",
   "b330a212b79494e3": "Vi försöker igen",
   "b2ade4e31e35e148": "Kunde inte kontrollera ögonblicksbilder. Försök igen för att fortsätta.",
   "40ad1b4baf743921": "Kontrollera åtkomst för skärmfångst",
@@ -21237,7 +21229,7 @@
   "0cc7fef8947a1735": "Försök installera om fångsthjälpen och kontrollera sedan igen.",
   "09b4a36d585552d2": "Uppdatera fångsthjälpen",
   "b360e6afc4560223": "Tillåt ögonblicksbilder",
-  "183564c0e089b625": "Med PutmanCodes fångsthjälp kan du fånga andra appar och återgå till ditt utkast. Den ingår i PutmanCode.",
+  "9df0007ea7f527ac": "Med Stokes fångsthjälp kan du fånga andra appar och återgå till ditt utkast. Den ingår i Stoke.",
   "1c17416799e52ded": "Välj ett fönster varje gång",
   "83c414f0c86928ae": "Ditt skrivbord stöder inte automatisk fångst. Du väljer i stället vilket fönster som ska fångas.",
   "f23678ed61f02362": "Ditt skrivbord kan be om behörighet första gången du fångar.",
@@ -21268,7 +21260,7 @@
   "065d4e8c98bf7fd1": "Installera om hjälpen",
   "96f626130ea0ccc5": "Skärmfångsten behöver åtgärdas. Gå tillbaka för att kontrollera åtkomsten.",
   "435b1ca4e061c17d": "Kunde inte slutföra det här steget. Försök igen eller se Avancerat för hjälp.",
-  "a1e770c43930dd8a": "Ingår i PutmanCode. Ingen nedladdning behövs.",
+  "6433e8f7e75dc5a8": "Ingår i Stoke. Ingen nedladdning behövs.",
   "e67452f247cc5272": "Inaktivera tillägget",
   "199401965e68b97b": "Ta bort fångsthjälpen",
   "1da20f6040c60f86": [
@@ -21684,7 +21676,7 @@
   "4d6851557ad60082": "Ej committade ändringar",
   "768b9a26068535b1": "Redigerade spårade filer",
   "80efb3b748eec039": [["counts"], " på alla datorer"],
-  "c634cfe650fc66e8": "Mapp där nya worktrees skapas, på valfri enhet, till exempel D:\\worktrees eller ~/worktrees. Befintliga worktrees ligger kvar. Lämna tomt för att använda PutmanCode-hemmappen.",
+  "5a1c841d44ae53dc": "Mapp där nya worktrees skapas, på valfri enhet, till exempel D:\\worktrees eller ~/worktrees. Befintliga worktrees ligger kvar. Lämna tomt för att använda Stoke-hemmappen.",
   "d8db23c37e3b4683": "Återställ plats för worktrees till standard",
   "06488e13efb35ebc": "Plats för worktrees",
   "95e2dbc011342486": ["Minska ", ["label"]],
@@ -22081,7 +22073,7 @@
   "2d5c2ae988aab0e2": "Temafilen är ogiltig.",
   "e0dba26c06830eb7": "Välj filer",
   "7a0519cb192a9918": "Läser…",
-  "a4129db783798118": "Släpp .json-filer från PutmanCode eller VS Code",
+  "57e0c2e60c9674fd": "Släpp .json-filer från Stoke eller VS Code",
   "d9b33fc9ec6e71e5": "Lägg till ett tema",
   "bd980445dcea2bc1": "eller importera en fil",
   "00980f2deaad3a4c": "Tema-JSON",
@@ -22243,23 +22235,23 @@
   "30a9a76e5bc07697": ["Kunde inte starta i ", ["provider"]],
   "50c4ca8304c74866": ["Det gick inte att ta bort ", ["server"]],
   "e63d54d19bfab6c5": [["server"], " togs bort"],
-  "17d7fb1fed0ee299": ["Ta bort ", ["server"], " från PutmanCode"],
+  "ae86f509119072bb": ["Ta bort ", ["server"], " från Stoke"],
   "68175de4e6df4d1d": ["Ta bort ", ["server"], "?"],
   "f0636125267e255b": ["Kunde inte logga ut från ", ["server"]],
   "7f29049c25857579": ["Utloggad från ", ["server"]],
   "3945df5ce3096fc9": ["Logga ut från ", ["server"]],
   "ca1bdac0c5379462": ["Kontrollera ", ["server"], " igen"],
-  "66bfb748a97da658": ["Slå på ", ["server"], " igen för agenter i PutmanCode"],
+  "d69ae6b515b924d0": ["Slå på ", ["server"], " igen för agenter i Stoke"],
   "ed16b7112186fcee": "Hittade i dina agenter",
   "ac0e43322ffe0fa7": "Visa servrar från",
-  "505e135c24ec18e8": "Redan i PutmanCode.",
-  "63bf42f9bccb2cd0": "Använder SSE, som PutmanCode inte stöder.",
+  "0a5e1f700d1ee677": "Redan i Stoke.",
+  "93e638dcec7c8cc9": "Använder SSE, som Stoke inte stöder.",
   "62f675cebd956a18": "Avstängd",
-  "a72d8cb15e1c6949": "Avstängd i inställningarna. PutmanCode har kvar inloggningen.",
+  "1855ae4839be9343": "Avstängd i inställningarna. Stoke har kvar inloggningen.",
   "0462bb0803bc46c8": "Lokal",
-  "6591b08894e54335": "Körs på den här datorn. PutmanCode har kvar inloggningen.",
+  "f4e1edcc3ee4f5bb": "Körs på den här datorn. Stoke har kvar inloggningen.",
   "4fb23f60717d69d3": "Okrypterad HTTP",
-  "f9eecd07a096e5e1": "Okrypterad HTTP till en annan dator; PutmanCode skickar ingen inloggning dit. PutmanCode har kvar inloggningen.",
+  "5b6bc70809a59e17": "Okrypterad HTTP till en annan dator; Stoke skickar ingen inloggning dit. Stoke har kvar inloggningen.",
   "eb18941d08cbd941": "Nåddes inte",
   "56f2dbd498ad43c7": "Kunde inte nå den för att kontrollera inloggning.",
   "6e26e63dc5feafca": "Använder rubriker",
@@ -22267,7 +22259,7 @@
   "599789f783e8fee1": "Ingen inloggning",
   "9eac33b5dfe37339": "Behöver ingen inloggning. Alla agenter får den.",
   "df44fd2648fe2216": "Körs på den här datorn; agenter startar den själva.",
-  "f76e0e230e2b7f70": "Okrypterad HTTP till en annan dator; PutmanCode skickar ingen inloggning dit.",
+  "b736ec8cd0bd49ca": "Okrypterad HTTP till en annan dator; Stoke skickar ingen inloggning dit.",
   "87f474254f5564fe": "Avstängd i inställningarna.",
   "d7bf7c4fdd617190": "Kontrollerar dina MCP-servrar …",
   "0b5843cf39b250c2": "Kunde inte kontrollera dina MCP-servrar",
@@ -22283,12 +22275,12 @@
   "1513719fec2eab1c": "Inloggad",
   "09699211838572a5": "Kräver inloggning",
   "4cfc9c05b5b568d7": "Andra servrar",
-  "d8e4f73457371e1e": "Agenter i PutmanCode slutar läsa in den här servern. Den ursprungliga konfigurationen finns kvar. Du kan aktivera servern igen under Hittade i dina agenter.",
-  "dcd7be671369c1cf": "PutmanCode loggar ut dig om ingen annan konfiguration använder inloggningen.",
-  "a4feeb8ce07f300c": "Agenterna slutar få den från PutmanCode.",
+  "e9ee2e1338efa52e": "Agenter i Stoke slutar läsa in den här servern. Den ursprungliga konfigurationen finns kvar. Du kan aktivera servern igen under Hittade i dina agenter.",
+  "a61dcfc75f259fae": "Stoke loggar ut dig om ingen annan konfiguration använder inloggningen.",
+  "b55bfbf86fcadd45": "Agenterna slutar få den från Stoke.",
   "ce3e67b64d87bb9c": "Loggar ut …",
   "6e033e6754f40bdd": "Slå på",
-  "15fdb928e75b2566": "Servrar från dina agenters egna konfigurationer. När du lägger till en kopieras den till PutmanCode utan att ändra deras filer.",
+  "7a50d1934b2a4373": "Servrar från dina agenters egna konfigurationer. När du lägger till en kopieras den till Stoke utan att ändra deras filer.",
   "7d15dc75ec276b91": "Läser dina agenters konfigurationer …",
   "14f96c8b70800339": "Det gick inte att läsa dina agenters konfigurationer",
   "afa0931235ed3081": "Inga MCP-servrar hittades",
@@ -22296,9 +22288,9 @@
   "3a47c1420ef44a91": "Alla agenter",
   "e9f4c03a60bb16e0": "Från",
   "1c5d25b5c3efcf91": "SSE-transport",
-  "f01f902e1338d912": "Tillagd",
+  "ff72203a63f957b0": "Tillagd",
   "3b7f35692d960ae2": "Stöds inte",
-  "33d15c7e61c71fdb": "Lägg till",
+  "0a9c91db8a950ce0": "Lägg till",
   "885c3f0f158e54e3": "Systemets teckensnitt med fast bredd",
   "fcb3d30a4941a9ff": "Återställ gränssnittets typsnitt till standard",
   "cd06083d34011f56": "Allt utanför kodblock och terminalen.",
@@ -22526,7 +22518,7 @@
   "d0e96f3fe761fab8": "Anpassad API-slutpunkt",
   "8666717172688da8": "Kontrollerar leverantörsstatus",
   "e855a298a345f695": "Väntar på att servern rapporterar detaljer om installation och autentisering.",
-  "8ffbf7c02625f7d0": "Leverantören är installerad men inaktiverad för nya sessioner i PutmanCode.",
+  "e951dca617ae3d94": "Leverantören är installerad men inaktiverad för nya sessioner i Stoke.",
   "0e32cc7d63961210": "Hittades inte",
   "f07b905ec4f8c3cb": "CLI:t hittades inte i PATH.",
   "08edaeb8f59af541": ["Inte autentiserad · ", ["method"]],
@@ -22880,7 +22872,7 @@
   "5d79960ab601b701": "Välj kortkommando",
   "2fbd421139ce3c29": "Gå tillbaka",
   "c4828c33d09ed09c": "Gå framåt",
-  "c0e86c6ef2c7c92c": "PutmanCode start",
+  "77549e51133376ec": "Stoke start",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -22898,7 +22890,7 @@
   "559c03ba240f117f": "Datorns server är inte ansluten än",
   "4f9941ad8ed5c541": "Försök igen när den har anslutit.",
   "9a31dcf7a4717ebd": ["Kunde inte lägga till ”", ["name"], "”"],
-  "cd063106ded54093": "PutmanCode kunde inte läsa mappens sökväg.",
+  "22e1c10c1c9144a2": "Stoke kunde inte läsa mappens sökväg.",
   "975137f883225ea8": "Endast mappar kan läggas till som projekt",
   "b1334089f58d4000": "Släpp filer på en tråd för att bifoga dem.",
   "ba96aa0a018ba351": "Släpp mappar för att lägga till projekt",
@@ -22914,9 +22906,9 @@
   "20de429f218cecde": [["name"], " är överbelastad"],
   "cc68f10e6c5a1150": "Agenterna väntar hela tiden medan systemet frigör minne och kan sluta svara. Att stoppa den största agenten hjälper resten.",
   "86bfd4007360f1b2": "Agenterna misslyckas när disken är full. Ta bort worktrees du inte längre behöver.",
-  "9d156464497ba55b": [
+  "5c4b6179615fb706": [
     ["free"],
-    " kvar där PutmanCode sparar sina data och worktrees. Agenterna misslyckas när det är fullt. Ta bort worktrees du inte längre behöver."
+    " kvar där Stoke sparar sina data och worktrees. Agenterna misslyckas när det är fullt. Ta bort worktrees du inte längre behöver."
   ],
   "79c1175191d93fb9": "Arbetet väntar på en ledig processor större delen av tiden, så agenter och byggen går långsamt.",
   "a6932d527b6e3772": "Arbetet väntar på läsningar och skrivningar till disken större delen av tiden, så agenterna går långsamt.",
@@ -23228,7 +23220,7 @@
   "3d9a2f6b9c114039": "Leverantörer",
   "f4baf8deafbb227d": "Överhoppad",
   "f938bb483eb3d189": "startar om sist",
-  "d9f9cd69fa5d56d9": "uppdatera PutmanCode på den datorn",
+  "6d4ab1dfffbe0c29": "uppdatera Stoke på den datorn",
   "4a537961b4c9ed6d": "inte ansluten",
   "b65827a0bb2842d9": "behöver uppdateras manuellt",
   "034c3b83bc55849a": ["på kanalen ", ["channel"]],
@@ -23499,8 +23491,8 @@
   "ef55990f7990c126": [["machine"], ": ", ["failure"]],
   "a7be9c004ebea0fa": ["Inte tillbaka efter ", ["minutes"], " minuter"],
   "2d7f09fb99b5c4a9": "Uppdateringen tillämpades inte",
-  "73adad46dc9385f2": [
-    "PutmanCode har fortfarande ",
+  "107f0ce5c6bb32e3": [
+    "Stoke har fortfarande ",
     ["current"],
     ". Installera ",
     ["version"],
@@ -23532,13 +23524,13 @@
   "e7bc1ae8c3cc7ad1": [["step"], ", steg ", ["number"], ", ", ["summary"]],
   "714f828e9d55616b": [["step"], ", steg ", ["number"]],
   "8d802467f2a7f93b": "Visa agenternas användning?",
-  "0d2d1d41ab8b0286": "PutmanCode läser det här från varje agent, i hela systemet. Välj vilka agenter du tillåter.",
+  "5dbc8121798f36e7": "Stoke läser det här från varje agent, i hela systemet. Välj vilka agenter du tillåter.",
   "d0eb90f0a42166b7": "Tillåt inte",
   "c23c1f8ee3808edb": "Tillåt",
   "bdce0ad68690fdc1": "Läser sessionshistoriken och inloggningen för att koppla gränserna till ditt konto och fråga Anthropic om dina återställningskrediter.",
   "693a46777fff9c2c": "Läser användningsdatabasen och Go-nyckeln för att fråga OpenCode om dina Go-gränser.",
   "642b2fc0473884a4": "Läser konversationshistoriken och inloggningen för att fråga Google om dina gränser.",
-  "9a9c49696ae939ac": "Frågar Grok Build om kontots användning med API-nyckeln du gav PutmanCode.",
+  "b8264c61358b5242": "Frågar Grok Build om kontots användning med API-nyckeln du gav Stoke.",
   "dd05e52097323d6a": "Läser sessionshistoriken.",
   "7c9ec5cf59c9dbda": "Före takten: förbrukar snabbare än fönstret löper",
   "5c8b7faca2aff2b3": "I takt med fönstret",
@@ -23630,7 +23622,7 @@
       "v": "v"
     }
   ],
-  "37912bf179d5de94": "PutmanCode kan inte visa gränser för ChatGPT-anslutningar. Visa din användning i ChatGPT eller använd en prenumerationsinloggning i Codex CLI för att se gränserna här.",
+  "b2cbffa48e8e76ed": "Stoke kan inte visa gränser för ChatGPT-anslutningar. Visa din användning i ChatGPT eller använd en prenumerationsinloggning i Codex CLI för att se gränserna här.",
   "8bd6f07136317c8f": "Ingen leverantör i de valda miljöerna rapporterar abonnemangsgränser.",
   "d57eef71f53204b9": "Kostnad",
   "794c799ae95f95cd": "Utan pris",
@@ -24250,7 +24242,7 @@
   "16f1a3f1b6ae2035": "Den här tråden finns inte längre.",
   "4963c6955bddfb92": "Läser in tråden…",
   "11dd359b78813cb2": "Brödsmulor för arbetsflöden",
-  "542af720bca9e164": "Miljö",
+  "54cdc5012aec3426": "Miljö",
   "1cc2901cea59419c": "Visning av arbetsflöden",
   "5a91caa9e89d9378": "Definitioner",
   "97c2f81dfd3f97c7": "Arbetsflöden är avstängda",

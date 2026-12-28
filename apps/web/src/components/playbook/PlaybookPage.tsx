@@ -108,7 +108,7 @@ export default function PlaybookPage() {
           <EmptyHeader>
             <EmptyTitle>{gt`No environment to read a playbook from`}</EmptyTitle>
             <EmptyDescription>
-              {gt`Connect to a PutmanCode server that has an Engineering Playbook set up.`}
+              {gt`Connect to a Stoke server that has an Engineering Playbook set up.`}
             </EmptyDescription>
           </EmptyHeader>
         </Empty>

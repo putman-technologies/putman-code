@@ -62,10 +62,10 @@ export function CliCommandSettingsRow() {
   const installed = state.installedPath !== null;
   const description = state.shadowedBy
     ? resolve(
-        msg`Another putmancode at ${{ path: state.shadowedBy }} runs first in a new terminal. Remove it to use PutmanCode's.`,
+        msg`Another putmancode at ${{ path: state.shadowedBy }} runs first in a new terminal. Remove it to use Stoke's.`,
       )
     : !installed
-      ? resolve(msg("Run PutmanCode's CLI as `putmancode` from any terminal."))
+      ? resolve(msg("Run Stoke's CLI as `putmancode` from any terminal."))
       : state.onPath
         ? resolve(
             msg`Installed at ${{ path: state.installedPath }}. Open a new terminal to use it.`,

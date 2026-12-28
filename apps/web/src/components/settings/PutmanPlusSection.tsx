@@ -66,7 +66,7 @@ function describe(gt: Gt, error: unknown, authenticator = false) {
     case "LimitExceeded":
       return gt`Too many attempts. Wait a few minutes and try again.`;
     case "Network":
-      return gt`Could not reach PutmanPlus. Check your connection.`;
+      return gt`Could not reach Stoke+. Check your connection.`;
     default:
       return error instanceof Error && error.message
         ? error.message
@@ -833,8 +833,8 @@ function ServerSignIn() {
       </div>
       <p className="text-sm text-muted-foreground">
         {mode === "ask"
-          ? gt`A phone or tablet signed in to PutmanPlus connects to your servers after you allow it here. Each phone asks once per computer.`
-          : gt`Phones and tablets signed in to PutmanPlus connect to your servers automatically while PutmanCode is open here, without asking. Anyone who knows your password could too, unless two-step sign-in is on.`}
+          ? gt`A phone or tablet signed in to Stoke+ connects to your servers after you allow it here. Each phone asks once per computer.`
+          : gt`Phones and tablets signed in to Stoke+ connect to your servers automatically while Stoke is open here, without asking. Anyone who knows your password could too, unless two-step sign-in is on.`}
       </p>
       {automaticElsewhere && (
         <p className="text-sm text-muted-foreground">
@@ -977,7 +977,7 @@ function SignedIn({
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialogPopup>
           <AlertDialogHeader>
-            <AlertDialogTitle>{gt`Delete your PutmanPlus account?`}</AlertDialogTitle>
+            <AlertDialogTitle>{gt`Delete your Stoke+ account?`}</AlertDialogTitle>
             <AlertDialogDescription>
               {gt`This permanently deletes the account and everything synced to it. Settings already on this device stay here.`}
             </AlertDialogDescription>
@@ -1008,9 +1008,7 @@ export function PutmanPlusSection({ optional = false }: { readonly optional?: bo
   const [password, setPassword] = useState("");
   return (
     <section id="putmanplus" className="grid gap-3 rounded-lg border bg-card p-4">
-      <h2 className="text-sm font-semibold">
-        {optional ? gt`PutmanPlus (optional)` : "PutmanPlus"}
-      </h2>
+      <h2 className="text-sm font-semibold">{optional ? gt`Stoke+ (optional)` : "Stoke+"}</h2>
       {recoveryKey && status.state !== "signedOut" && (
         <RecoveryKeyNotice recoveryKey={recoveryKey} onDone={() => setRecoveryKey(null)} />
       )}

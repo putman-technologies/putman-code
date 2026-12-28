@@ -166,7 +166,7 @@ function UpdateEverythingDialogContent({
               </T>
             ) : (
               <>
-                PutmanCode <span className="font-mono text-xs">{version}</span>
+                Stoke <span className="font-mono text-xs">{version}</span>
               </>
             )}
             {version !== null && providerCount > 0 ? " · " : null}
@@ -206,7 +206,7 @@ function UpdateEverythingDialogContent({
                   <span role="columnheader">
                     <T>Machine</T>
                   </span>
-                  <span role="columnheader">PutmanCode</span>
+                  <span role="columnheader">Stoke</span>
                   <span role="columnheader">
                     <T>Providers</T>
                   </span>

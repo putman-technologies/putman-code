@@ -78,7 +78,7 @@ export function SidebarFolderDrop(props: { children: ReactNode }) {
         stackedThreadToast({
           type: "error",
           title: gt`Could not add "${{ name: folder.name }}"`,
-          description: response?.message ?? gt`PutmanCode could not read the folder's path.`,
+          description: response?.message ?? gt`Stoke could not read the folder's path.`,
         }),
       );
     }

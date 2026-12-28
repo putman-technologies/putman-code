@@ -46,7 +46,7 @@ export function startDeskPresence() {
         appAtomRegistry,
         reportCommand,
         { environmentId, input: { clientId, active } },
-        { label: "Tell a server whether PutmanCode is in use", reportFailure: false },
+        { label: "Tell a server whether Stoke is in use", reportFailure: false },
       ).catch(() => undefined);
     }
   };

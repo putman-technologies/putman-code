@@ -31,7 +31,7 @@ export async function sendErrorReport(dsn: string, version: string, event: Error
     RendererError: "Uncaught desktop renderer error",
     UnhandledRejection: "Unhandled desktop promise rejection",
     ReactRenderError: "Desktop component failed to render",
-    IntegrationCheck: "PutmanCode error tracking verification",
+    IntegrationCheck: "Stoke error tracking verification",
   };
   const fingerprint = ["putmancode-desktop", event.type];
   const tags: Record<string, string> = { surface: "desktop" };

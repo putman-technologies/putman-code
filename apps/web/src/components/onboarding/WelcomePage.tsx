@@ -929,7 +929,7 @@ function FindProjectsSection({
           </span>
           <span className="block text-xs text-muted-foreground">
             <T>
-              PutmanCode can read your <Var>{importSourcesLabel}</Var> session history to find the
+              Stoke can read your <Var>{importSourcesLabel}</Var> session history to find the
               folders you worked in, and their git remotes.
             </T>
           </span>

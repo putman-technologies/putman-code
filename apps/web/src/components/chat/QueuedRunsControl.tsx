@@ -646,7 +646,7 @@ function QueuedMessage(props: {
       <div className="min-w-0 flex-[1_1_12rem]">
         {attribution === "t3code" ? (
           <p className="me-1 text-2xs text-muted-foreground/70">
-            <T>Sent by PutmanCode</T>
+            <T>Sent by Stoke</T>
           </p>
         ) : null}
         {presentation?.guestName === undefined ? null : (

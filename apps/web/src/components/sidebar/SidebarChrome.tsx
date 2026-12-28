@@ -179,7 +179,7 @@ function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
   const gt = useGT();
   return (
     <Link
-      aria-label={gt`PutmanCode home`}
+      aria-label={gt`Stoke home`}
       className={cn(
         "relative z-10 ml-[var(--workspace-titlebar-content-left)] hidden h-7 w-fit min-w-0 shrink-0 items-center overflow-hidden rounded-md outline-hidden ring-ring focus-visible:ring-2 focus-visible:ring-inset md:flex",
         onBackdrop ? "text-white" : "text-foreground",
@@ -201,9 +201,7 @@ function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
     >
       <PutmanCodeMark aria-hidden className="size-5 shrink-0" />
       {/* PutmanCode: the Ember wordmark is set in the display serif. */}
-      <span className="font-display text-lg leading-none font-normal tracking-display">
-        PutmanCode
-      </span>
+      <span className="font-display text-lg leading-none font-normal tracking-display">Stoke</span>
     </span>
   );
 }

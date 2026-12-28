@@ -666,7 +666,7 @@ function ProjectDetail({
                 description={
                   group.memberProjects.length > 1
                     ? member.workspaceRoot
-                    : gt`Remember project chats and files in PutmanCode.`
+                    : gt`Remember project chats and files in Stoke.`
                 }
                 onToggle={(enabled) =>
                   updateProjectGroup(

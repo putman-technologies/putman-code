@@ -895,7 +895,7 @@ function ConfiguredCloudLinkRow({
       ) : (
         <SettingsRow
           title={setting("t3-connect").title}
-          description={gt`Run \`t3 connect link\` on the host, then restart PutmanCode there.`}
+          description={gt`Run \`t3 connect link\` on the host, then restart Stoke there.`}
         />
       )}
       {signedOut && showSwitch ? null : (
