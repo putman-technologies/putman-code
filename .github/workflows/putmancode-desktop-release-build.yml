@@ -341,7 +341,10 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$installed/Contents/Info.plist")" = "$RELEASE_VERSION"
           check_flags=(--check-sidebar)
           if [[ "$CHECK_ERROR_REPORTS" == "true" ]]; then check_flags+=(--check-error-reports); fi
-          node scripts/smoke-desktop-app.ts "${check_flags[@]}" --executable "$installed/Contents/MacOS/Stoke" --artifacts-dir "$RUNNER_TEMP/launch"
+          # Stoke keeps the 1.x executable name inside Stoke.app (see createBuildConfig).
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$installed/Contents/Info.plist")
+          test "$executable" = PutmanCode
+          node scripts/smoke-desktop-app.ts "${check_flags[@]}" --executable "$installed/Contents/MacOS/$executable" --artifacts-dir "$RUNNER_TEMP/launch"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: Stoke-${{ env.RELEASE_VERSION }}-macOS-arm64

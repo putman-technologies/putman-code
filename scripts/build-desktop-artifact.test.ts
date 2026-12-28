@@ -454,6 +454,13 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         ),
         [["t3code-putman"], ["http", "https"]],
       );
+      // Squirrel.Mac renames PutmanCode.app when the executable's name changes, then fails to
+      // relaunch the app from its old path.
+      assert.equal(
+        ((mac.mac as Record<string, unknown>).extendInfo as Record<string, unknown>)
+          .CFBundleExecutable,
+        "PutmanCode",
+      );
 
       const win = (version: string) =>
         config("win", "nsis", version).pipe(

@@ -199,7 +199,7 @@ try {
     await NodeTimersPromises.setTimeout(1000);
   }
   NodeAssert.equal(installed, expectedVersion, "Native update must replace the installed app");
-  // A Mac update keeps the bundle's path, but its executable takes the new product name.
+  // A Mac update keeps the bundle's path. Read the executable from the new bundle anyway.
   const relaunched = mac
     ? NodePath.join(
         NodePath.dirname(executable),

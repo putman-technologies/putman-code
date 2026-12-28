@@ -2993,6 +2993,11 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       icon: "icon.icns",
       category: "public.app-category.developer-tools",
       extendInfo: {
+        // Keep the 1.x executable name. When an installed app's file name matches its executable
+        // (PutmanCode.app runs PutmanCode), Squirrel.Mac renames the bundle after the update's
+        // executable, then fails to relaunch it from the old path. With the same executable name,
+        // 1.x installations update in place and relaunch; new installations are still Stoke.app.
+        CFBundleExecutable: resolveLegacyDesktopProductName(version),
         // macOS 26 offers Messages/Mail codes in every text field unless opted out.
         NSAutoFillRequiresTextContentTypeForOneTimeCodeOnMac: true,
         NSLocalNetworkUsageDescription:
