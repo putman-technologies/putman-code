@@ -56,6 +56,22 @@ it("signs iOS builds with the Putman Technologies team", async () => {
   expect(config.ios?.appleTeamId).toBe("2NZKUVA6F5");
 });
 
+it.each([
+  ["development", "PutmanCode Dev", "Stoke Dev"],
+  ["preview", "PutmanCode Preview", "Stoke Preview"],
+  ["production", "PutmanCode", "Stoke"],
+])(
+  "shows Stoke for APP_VARIANT=%j but keeps the native project name",
+  async (value, projectName, label) => {
+    const config = await loadConfig(value);
+    // The iOS build recipe opens the workspace and scheme that `name` creates.
+    expect(config.name).toBe(projectName);
+    expect(config.ios?.infoPlist?.CFBundleDisplayName).toBe(label);
+    expect(config.ios?.infoPlist?.CFBundleName).toBe(label);
+    expect(config.plugins).toContainEqual(["./plugins/withAndroidAppLabel.cjs", { label }]);
+  },
+);
+
 it("opens putmancode:// links and still accepts the old t3code:// links", async () => {
   expect((await loadConfig("production")).scheme).toEqual(["putmancode", "t3code"]);
   expect((await loadConfig("preview")).scheme).toEqual(["putmancode-preview", "t3code-preview"]);
