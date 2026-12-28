@@ -214,6 +214,8 @@ import { useTheme } from "../hooks/useTheme";
 import { copyActiveReference } from "../lib/copyThreadReference";
 import { subscribeSnapShotComposerFocus } from "../lib/desktopSnapShot";
 import { useMediaQuery } from "../hooks/useMediaQuery";
+import { ThreadStatusPanel } from "./statusPanel/ThreadStatusPanel";
+import { useThreadStatusPanel } from "./statusPanel/useThreadStatusPanel";
 import { FileMetadataThreadProvider } from "../hooks/FileMetadataThreadProvider";
 import { useRightPanelSheetLayout } from "../hooks/useRightPanelSheetLayout";
 import { PopoverCreateHandle } from "./ui/popover";
@@ -2934,6 +2936,13 @@ export default function ChatView(props: ChatViewProps) {
     activeProjectCwd,
     onDiffPanelOpen,
   });
+  // The status panel and the workspace panel share the right edge; the open workspace panel wins.
+  const statusPanel = useThreadStatusPanel({
+    enabled: !embedded && isServerThread && activeThreadRef !== null,
+    poppedOutThreadKey: poppedOut ? activeThreadKey : null,
+    workspacePanelOpen: rightPanelOpen || rightPanelPresent,
+    closeWorkspacePanel: toggleRightPanelStable,
+  });
   const pullRequestSurfaceAvailable = supportsPullRequests && pullRequestPanelTarget !== null;
   const {
     acknowledgeActiveThreadWoke,
@@ -3984,6 +3993,8 @@ export default function ChatView(props: ChatViewProps) {
     rightPanelAvailable: activeProject !== null,
     rightPanelOpen,
     rightPanelShortcutLabel: shortcutLabelForCommand(keybindings, "rightPanel.toggle"),
+    statusPanelState: statusPanel.toggleState,
+    onToggleStatusPanel: statusPanel.toggle,
     onToggleTerminal: toggleTerminalVisibilityStable,
     onToggleThreadPanel: toggleThreadPanelStable,
     onToggleRightPanel: toggleRightPanelStable,
@@ -4061,6 +4072,8 @@ export default function ChatView(props: ChatViewProps) {
                     "drag-region flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center px-3 sm:px-5",
                     reserveTitleBarControlInset &&
                       !inlineRightPanelOwnsTitleBar &&
+                      // The status panel's band sits under the native window controls instead.
+                      !statusPanel.visible &&
                       "wco:pr-(--workspace-native-controls-inset)",
                   )
                 : "flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center pl-(--workspace-gutter-start) pr-(--workspace-gutter-end)",
@@ -4766,6 +4779,44 @@ export default function ChatView(props: ChatViewProps) {
         ) : null}
       </div>
 
+      {statusPanel.visible && activeThreadRef ? (
+        <ThreadStatusPanel
+          environmentId={activeThreadRef.environmentId}
+          threadRef={activeThreadRef}
+          projectId={activeThread.projectId ?? null}
+          coordinator={{
+            provider: selectedProviderEntry ?? null,
+            modelLabel: providerSubagentModelLabel,
+            effortLabel: providerSubagentEffortLabel,
+            working: isWorking,
+          }}
+          parentWorktreePath={activeThread.worktreePath ?? null}
+          onOpenSubagents={subagentsSurfaceAvailable ? addSubagentsSurfaceStable : null}
+          access={{
+            runtimeMode,
+            // The same inputs as the composer's permissions control, so both offer the same modes.
+            supportedRuntimeModes: draftSupportedRuntimeModes(
+              activeProviderStatus?.supportedRuntimeModes,
+              multipleModelSelections,
+              providerStatuses,
+            ),
+            instanceId: draftRuntimeModeLimitsInstance(
+              activeProviderStatus?.instanceId,
+              multipleModelSelections,
+            ),
+            cwd: gitCwd,
+            onRuntimeModeChange: handleRuntimeModeChangeStable,
+          }}
+          showLinks={!poppedOut}
+          header={
+            // Level with the chat's title bar; the window's panel toggles float over its right end.
+            <div
+              aria-hidden
+              className={cn("h-(--workspace-topbar-height) shrink-0", isElectron && "drag-region")}
+            />
+          }
+        />
+      ) : null}
       {rightPanelPresent && activeThreadRef && !embedded ? (
         <ChatRightPanel
           ref={rightPanelTabsRef}
