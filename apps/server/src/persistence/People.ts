@@ -6,7 +6,7 @@ import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 import * as SqlSchema from "effect/sql/SqlSchema";
 
-import { PersonId, ProjectId } from "@t3tools/contracts";
+import { PersonId, ProjectId, ThreadId } from "@t3tools/contracts";
 
 import {
   PersistenceDecodeError,
@@ -50,6 +50,13 @@ const ShareInput = Schema.Struct({
 
 const UnshareInput = Schema.Struct({ projectId: ProjectId, personId: PersonId });
 
+const ThreadOwnerRecord = Schema.Struct({
+  threadId: ThreadId,
+  projectId: ProjectId,
+  createdByPersonId: Schema.NullOr(PersonId),
+});
+export type ThreadOwnerRecord = typeof ThreadOwnerRecord.Type;
+
 /** The auth tables whose rows say which person a session or invite is for. */
 const PERSON_COLUMN_TABLES = ["auth_sessions", "auth_pairing_links"] as const;
 
@@ -79,6 +86,14 @@ export class PeopleRepository extends Context.Service<
     readonly unshare: (
       input: typeof UnshareInput.Type,
     ) => Effect.Effect<void, PeopleRepositoryError>;
+    /** The ones of these projects that still exist. */
+    readonly liveProjectIds: (
+      projectIds: ReadonlyArray<string>,
+    ) => Effect.Effect<ReadonlyArray<ProjectId>, PeopleRepositoryError>;
+    /** The project and creator of each of these threads that exists, deleted or not. */
+    readonly threadOwners: (
+      threadIds: ReadonlyArray<string>,
+    ) => Effect.Effect<ReadonlyArray<ThreadOwnerRecord>, PeopleRepositoryError>;
     /**
      * Auth tables missing their `person_id` column. An upstream migration that rebuilds one would
      * drop it, and every member would then sign in as the owner.
@@ -189,6 +204,28 @@ const make = Effect.gen(function* () {
     `,
   });
 
+  const liveProjectRows = SqlSchema.findAll({
+    Request: Schema.Array(Schema.String),
+    Result: Schema.Struct({ projectId: ProjectId }),
+    execute: (projectIds) => sql`
+      SELECT project_id AS "projectId" FROM projection_projects
+      WHERE deleted_at IS NULL AND project_id IN ${sql.in(projectIds)}
+    `,
+  });
+
+  const threadOwnerRows = SqlSchema.findAll({
+    Request: Schema.Array(Schema.String),
+    Result: ThreadOwnerRecord,
+    execute: (threadIds) => sql`
+      SELECT
+        thread_id AS "threadId",
+        project_id AS "projectId",
+        json_extract(payload_json, '$.createdByPersonId') AS "createdByPersonId"
+      FROM orchestration_v2_projection_threads
+      WHERE thread_id IN ${sql.in(threadIds)}
+    `,
+  });
+
   const personColumnRows = SqlSchema.findAll({
     Request: Schema.Struct({ table: Schema.String }),
     Result: Schema.Struct({ name: Schema.String }),
@@ -248,6 +285,21 @@ const make = Effect.gen(function* () {
     remove,
     share,
     unshare,
+    liveProjectIds: Effect.fn("PeopleRepository.liveProjectIds")(function* (projectIds) {
+      if (projectIds.length === 0) return [];
+      const rows = yield* liveProjectRows(projectIds).pipe(
+        NodeSqliteClient.readOnly,
+        Effect.mapError(toSqlOrDecodeError("liveProjectIds")),
+      );
+      return rows.map((row) => row.projectId);
+    }),
+    threadOwners: Effect.fn("PeopleRepository.threadOwners")(function* (threadIds) {
+      if (threadIds.length === 0) return [];
+      return yield* threadOwnerRows(threadIds).pipe(
+        NodeSqliteClient.readOnly,
+        Effect.mapError(toSqlOrDecodeError("threadOwners")),
+      );
+    }),
     tablesMissingPersonColumn: Effect.forEach(PERSON_COLUMN_TABLES, (table) =>
       personColumnRows({ table }).pipe(Effect.map((rows) => (rows.length > 0 ? [] : [table]))),
     ).pipe(

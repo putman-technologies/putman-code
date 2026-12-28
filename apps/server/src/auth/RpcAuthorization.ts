@@ -6,6 +6,7 @@ import {
   authScopeRequiredResponse,
   AssetCreateUrlInput,
   AuthAccessReadScope,
+  AuthAccessWriteScope,
   ServerSettingsPatch,
   ProviderInstanceMutation,
   requiredScopesForServerSettingsPatch,
@@ -37,10 +38,14 @@ import {
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Layer from "effect/Layer";
+import type * as Rpc from "effect/rpc/Rpc";
 import type * as RpcGroup from "effect/rpc/RpcGroup";
 import { isProviderSignOutPrompt } from "../orchestration-v2/CommandPolicy.ts";
+import type { PersonTargets } from "../people/People.ts";
 
-type WsRpcMethod = RpcGroup.Rpcs<typeof WsRpcGroup>["_tag"];
+type WsRpc = RpcGroup.Rpcs<typeof WsRpcGroup>;
+type WsRpcMethod = WsRpc["_tag"];
+type WsRpcPayload<M extends WsRpcMethod> = Rpc.Payload<Rpc.ExtractTag<WsRpc, M>>;
 
 export const RPC_REQUIRED_SCOPES = {
   ...CLIENT_GUARDED_RPC_SCOPES,
@@ -290,6 +295,433 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.subscribeAuthAccess]: AuthAccessReadScope,
 } as const satisfies Readonly<Record<WsRpcMethod, AuthEnvironmentScope>>;
 
+/**
+ * A member session's rule for a method, on top of its scopes; the owner skips it. `any` names and
+ * answers nothing of a project, `owner` is refused, `filtered` handlers narrow their own answer
+ * (ws.test.ts's member fixture covers each), and a function names the ids `People.allows` checks.
+ */
+export type PersonRule<P> =
+  | "any"
+  | "owner"
+  | "filtered"
+  | ((payload: P) => PersonTargets | "owner");
+
+const readsThread = (input: { readonly threadId: string }): PersonTargets => ({
+  threads: [input.threadId],
+});
+const operatesThread = (input: { readonly threadId: string }): PersonTargets => ({
+  operates: [input.threadId],
+});
+// A client may name a thread it is about to create, as a draft's terminal does.
+const startsThread = (input: { readonly threadId: string }): PersonTargets => ({
+  creates: [input.threadId],
+});
+const readsProject = (input: { readonly projectId: string }): PersonTargets => ({
+  projects: [input.projectId],
+});
+
+const commandTargets = (command: OrchestrationV2Command): PersonTargets => {
+  switch (command.type) {
+    case "thread.create":
+      return { projects: [command.projectId], creates: [command.threadId] };
+    // Forking is how a member continues someone else's thread as their own.
+    case "thread.fork":
+      return { threads: [command.sourceThreadId], creates: [command.targetThreadId] };
+    case "thread.merge_back":
+      return { threads: [command.sourceThreadId], operates: [command.targetThreadId] };
+    case "thread.created.record":
+      return { operates: [command.parentThreadId], threads: [command.targetThreadId] };
+    case "delegated_task.request":
+    case "delegated_task.wake-policy":
+    case "delegated_task.completion-delivery.acknowledge":
+    case "delegated_task.completion-delivery.dispose":
+      return { operates: [command.parentThreadId] };
+    case "message.dispatch":
+      return { operates: [command.threadId, command.senderThreadId] };
+    case "thread.issue.link":
+    case "thread.pull-request.sync":
+      return { operates: [command.threadId], projects: [command.projectId] };
+    default:
+      return { operates: [command.threadId] };
+  }
+};
+
+export const RPC_PERSON_ACCESS = {
+  [WS_METHODS.issuesList]: "filtered",
+  [WS_METHODS.issuesSummaries]: readsProject,
+  [WS_METHODS.issuesDetail]: readsProject,
+  [WS_METHODS.issuesComments]: readsProject,
+  [WS_METHODS.issuesTemplates]: readsProject,
+  [WS_METHODS.issuesCandidates]: readsProject,
+  [WS_METHODS.issuesLinkedThreads]: "filtered",
+  [WS_METHODS.issuesCreate]: readsProject,
+  [WS_METHODS.issuesComment]: readsProject,
+  [WS_METHODS.issuesUpdate]: readsProject,
+  [WS_METHODS.issuesSetState]: readsProject,
+  [WS_METHODS.issuesReact]: readsProject,
+  [WS_METHODS.brainBrowse]: (input) => ({ projects: [input.projectId], threads: [input.threadId] }),
+  [WS_METHODS.brainGraph]: readsProject,
+  [WS_METHODS.brainNote]: readsProject,
+  // No project searches every project's memory.
+  [WS_METHODS.brainSearch]: (input) =>
+    input.projectId === null ? "owner" : { projects: [input.projectId] },
+  [WS_METHODS.brainSaveNote]: readsProject,
+  [WS_METHODS.brainDeleteNote]: readsProject,
+  [WS_METHODS.brainDeleteEntry]: readsProject,
+  [WS_METHODS.brainClear]: readsProject,
+  [WS_METHODS.lydRequest]: "owner",
+  // The playbook comes from the owner's private repository and runs on the owner's credential.
+  [WS_METHODS.playbookLibrary]: "owner",
+  [WS_METHODS.playbookWorkflow]: "owner",
+  [WS_METHODS.playbookSetFavorite]: "owner",
+  [WS_METHODS.playbookRecordInsert]: "owner",
+  [WS_METHODS.playbookHistory]: "owner",
+  [WS_METHODS.playbookFindings]: "owner",
+  [WS_METHODS.playbookSync]: "owner",
+  [WS_METHODS.playbookStartAssessment]: "owner",
+  [WS_METHODS.playbookAssessments]: "owner",
+  [WS_METHODS.playbookAssessment]: "owner",
+  [WS_METHODS.playbookCancelAssessment]: "owner",
+  [WS_METHODS.playbookContinueAssessment]: "owner",
+  [WS_METHODS.playbookAdminOverview]: "owner",
+  [WS_METHODS.playbookConfigure]: "owner",
+  [WS_METHODS.playbookProposeChange]: "owner",
+  // The service answers each viewer with what it may see.
+  [WS_METHODS.peopleSubscribe]: "any",
+  [WS_METHODS.peopleMutate]: "owner",
+  [WS_METHODS.issueTrackersList]: "filtered",
+  [WS_METHODS.issueTrackersConnect]: "owner",
+  [WS_METHODS.issueTrackersBindProject]: "owner",
+  [WS_METHODS.guestShareCreate]: "owner",
+  [WS_METHODS.serverProbe]: "any",
+  [WS_METHODS.serverRegisterPushDevice]: "any",
+  [WS_METHODS.serverUnregisterPushDevice]: "any",
+  [WS_METHODS.serverSendTestPush]: "any",
+  [WS_METHODS.serverReportDeskPresence]: "any",
+  [WS_METHODS.serverReportLiveActivities]: "any",
+  [WS_METHODS.serverGetConfig]: "filtered",
+  [WS_METHODS.serverRefreshProviders]: "filtered",
+  [WS_METHODS.toolsList]: (input) => ({ threads: [input.threadId], projects: [input.projectId] }),
+  [WS_METHODS.toolsAgentMcpServers]: "owner",
+  [WS_METHODS.serverUpdateProvider]: "owner",
+  [WS_METHODS.providerConsumeResetCredit]: "owner",
+  [WS_METHODS.providerAuthStart]: "owner",
+  [WS_METHODS.providerAuthComplete]: "owner",
+  [WS_METHODS.chatGptReconnectProfile]: "owner",
+  [WS_METHODS.chatGptImportProfile]: "owner",
+  [WS_METHODS.chatGptHandoffSubscribe]: "owner",
+  [WS_METHODS.providerAuthRespond]: "owner",
+  [WS_METHODS.providerAuthCancel]: "owner",
+  [WS_METHODS.providerAuthRemoveMethod]: "owner",
+  [WS_METHODS.providerAuthLogout]: "owner",
+  [WS_METHODS.providerAuthSubscribe]: "owner",
+  [WS_METHODS.providerInstallStart]: "owner",
+  [WS_METHODS.providerInstallCancel]: "owner",
+  [WS_METHODS.providerInstallSubscribe]: "any",
+  [WS_METHODS.providerInstallRemove]: "owner",
+  [WS_METHODS.serverUpdateServer]: "owner",
+  [WS_METHODS.serverGetNpmRelease]: "any",
+  [WS_METHODS.serverUpdateServerWithProgress]: "owner",
+  [WS_METHODS.serverCommitDesktopUpdate]: "owner",
+  [WS_METHODS.serverUpsertKeybinding]: "owner",
+  [WS_METHODS.serverRemoveKeybinding]: "owner",
+  [WS_METHODS.serverRunStorageCleanup]: "owner",
+  // Storage reports size every thread and project.
+  [WS_METHODS.serverGetStorageCleanupReport]: "owner",
+  [WS_METHODS.serverGetDatabaseStorage]: "owner",
+  [WS_METHODS.serverGetSettings]: "filtered",
+  [WS_METHODS.serverReclaimDatabaseSpace]: "owner",
+  [WS_METHODS.serverUpdateSettings]: "owner",
+  [WS_METHODS.peerLinksList]: "owner",
+  [WS_METHODS.peerLinksNames]: "owner",
+  [WS_METHODS.threadHandoffOptions]: "owner",
+  [WS_METHODS.threadHandoffStart]: "owner",
+  [WS_METHODS.threadHandoffCancel]: "owner",
+  [WS_METHODS.threadHandoffAdopt]: "owner",
+  [WS_METHODS.peerLinksLink]: "owner",
+  [WS_METHODS.peerLinksUnlink]: "owner",
+  [WS_METHODS.peerLinksAnswerRequest]: "owner",
+  [WS_METHODS.peerLinksSubscribeThread]: "owner",
+  [WS_METHODS.peerLinksThreadHistoryPage]: "owner",
+  [WS_METHODS.peerLinksThreadItem]: "owner",
+  [WS_METHODS.peerLinksPairClient]: "owner",
+  [WS_METHODS.peerLinksPairLink]: "owner",
+  [WS_METHODS.serverDiscoverSourceControl]: "any",
+  [WS_METHODS.serverCheckSecretSource]: "owner",
+  [WS_METHODS.serverSearchAcpRegistry]: "any",
+  [WS_METHODS.serverPrepareAcpRegistryAgent]: "owner",
+  [WS_METHODS.serverUninstallAcpRegistryManagedBinary]: "owner",
+  [WS_METHODS.serverAcceptAcpRegistryUrlAuth]: "owner",
+  [WS_METHODS.serverListAcpRegistrySessions]: readsProject,
+  // Imports stay the owner's.
+  [WS_METHODS.serverImportAcpRegistrySession]: "owner",
+  [WS_METHODS.serverDeleteAcpRegistrySession]: "owner",
+  [WS_METHODS.serverListAcpRegistryProviders]: readsProject,
+  [WS_METHODS.serverGetProviderRuntimeModeLimits]: "any",
+  [WS_METHODS.serverSetAcpRegistryProvider]: "owner",
+  [WS_METHODS.serverDisableAcpRegistryProvider]: "owner",
+  [WS_METHODS.serverLogoutAcpRegistry]: "owner",
+  [WS_METHODS.serverGetTraceDiagnostics]: "owner",
+  [WS_METHODS.serverGetProcessDiagnostics]: "owner",
+  [WS_METHODS.serverGetHostResources]: "any",
+  [WS_METHODS.serverGetProcessResourceHistory]: "owner",
+  [WS_METHODS.serverGetResourceTelemetryHistory]: "owner",
+  [WS_METHODS.serverRetryResourceTelemetry]: "owner",
+  [WS_METHODS.serverCheckOtlpEndpoint]: "owner",
+  [WS_METHODS.serverListTextGeneratorModels]: "owner",
+  // The triage agent reads the server's logs and database, every person's threads included.
+  [WS_METHODS.serverPrepareTriage]: "owner",
+  [WS_METHODS.serverGetUsageSummary]: "owner",
+  [WS_METHODS.serverRefreshUsageRates]: "owner",
+  [WS_METHODS.serverSignalProcess]: "owner",
+  [WS_METHODS.workflowsSubscribe]: "owner",
+  [WS_METHODS.workflowsCounts]: "owner",
+  [WS_METHODS.workflowsGet]: "owner",
+  [WS_METHODS.workflowsAbout]: "owner",
+  [WS_METHODS.workflowsAnswer]: "owner",
+  [WS_METHODS.workflowsResume]: "owner",
+  [WS_METHODS.workflowsCancel]: "owner",
+  [WS_METHODS.workflowsGetDefinition]: "owner",
+  [WS_METHODS.workflowsSaveDefinition]: "owner",
+  [WS_METHODS.workflowsDeleteDefinition]: "owner",
+  [WS_METHODS.scheduledTasksSubscribe]: "owner",
+  [WS_METHODS.scheduledTasksUpsert]: "owner",
+  [WS_METHODS.scheduledTasksSetEnabled]: "owner",
+  [WS_METHODS.scheduledTasksDelete]: "owner",
+  [WS_METHODS.scheduledTasksRunNow]: "owner",
+  [WS_METHODS.scheduledTasksRotateWebhookToken]: "owner",
+  [WS_METHODS.secretsAnswerRequest]: operatesThread,
+  [WS_METHODS.agentFeedbackAnswerRequest]: operatesThread,
+  [WS_METHODS.scheduledTasksListWebhookDeliveries]: "owner",
+  [WS_METHODS.scheduledTasksGetWebhookDelivery]: "owner",
+  [WS_METHODS.serverReportClientActivity]: "any",
+  [WS_METHODS.cloudGetRelayClientStatus]: "owner",
+  [WS_METHODS.cloudInstallRelayClient]: "owner",
+  [WS_METHODS.pullRequestsList]: "filtered",
+  [WS_METHODS.pullRequestsListStats]: (input) => ({
+    projects: input.refs.map((ref) => ref.projectId),
+  }),
+  [WS_METHODS.pullRequestsFilterOptions]: "filtered",
+  [WS_METHODS.pullRequestsSummary]: readsProject,
+  [WS_METHODS.pullRequestsRouting]: readsProject,
+  [WS_METHODS.pullRequestsRoutingIdentity]: "any",
+  [WS_METHODS.pullRequestsStack]: readsProject,
+  [WS_METHODS.pullRequestsLinkedThreads]: "filtered",
+  [WS_METHODS.pullRequestsDetail]: readsProject,
+  [WS_METHODS.pullRequestsPreview]: readsProject,
+  [WS_METHODS.pullRequestsChecks]: readsProject,
+  [WS_METHODS.pullRequestsActivity]: readsProject,
+  [WS_METHODS.pullRequestsReviewGuide]: readsProject,
+  [WS_METHODS.pullRequestsGenerateReviewGuide]: readsProject,
+  [WS_METHODS.pullRequestsThreadComments]: readsProject,
+  [WS_METHODS.pullRequestsDiffFileContents]: readsProject,
+  [WS_METHODS.pullRequestsFilesViewed]: readsProject,
+  [WS_METHODS.pullRequestsChangeBreakdown]: readsProject,
+  [WS_METHODS.pullRequestsSetFilesViewed]: readsProject,
+  [WS_METHODS.pullRequestsWorkflowButton]: readsProject,
+  [WS_METHODS.pullRequestsRunAction]: readsProject,
+  [WS_METHODS.pullRequestsUpdate]: readsProject,
+  [WS_METHODS.pullRequestsComment]: readsProject,
+  [WS_METHODS.pullRequestsUpdateComment]: readsProject,
+  [WS_METHODS.pullRequestsSubmitReview]: readsProject,
+  [WS_METHODS.pullRequestsReplyToThread]: readsProject,
+  [WS_METHODS.pullRequestsSetThreadResolution]: readsProject,
+  [WS_METHODS.pullRequestsSetReaction]: readsProject,
+  // Cache invalidation and refresh signals carry pull request keys, never their contents.
+  [WS_METHODS.pullRequestsInvalidate]: "any",
+  [WS_METHODS.pullRequestsReportState]: (input) => ({ projects: [input.reference.projectId] }),
+  [WS_METHODS.pullRequestsSubscribeRefreshes]: "any",
+  [WS_METHODS.pullRequestsSubscribeLinkedThreadRefreshes]: "any",
+  [WS_METHODS.pullRequestsReviewerCandidates]: readsProject,
+  [WS_METHODS.pullRequestsRequestReviewers]: readsProject,
+  [WS_METHODS.pullRequestsLabelCandidates]: readsProject,
+  [WS_METHODS.pullRequestsSetLabels]: readsProject,
+  [WS_METHODS.sourceControlLookupRepository]: "any",
+  // Cloning and publishing make projects and repositories, which stay the owner's.
+  [WS_METHODS.sourceControlCloneRepository]: "owner",
+  [WS_METHODS.sourceControlPublishRepository]: "owner",
+  [WS_METHODS.sourceControlSignInStart]: "owner",
+  [WS_METHODS.sourceControlSignInWait]: "owner",
+  [WS_METHODS.sourceControlSignInCancel]: "owner",
+  [WS_METHODS.sourceControlAppAccess]: "any",
+  [WS_METHODS.sourceControlStarred]: "any",
+  [WS_METHODS.sourceControlStar]: "any",
+  [WS_METHODS.projectCloneStart]: "owner",
+  [WS_METHODS.projectCloneCancel]: "owner",
+  [WS_METHODS.projectCloneRetry]: "owner",
+  [WS_METHODS.subscribeProjectClones]: "filtered",
+  // The environment is the filesystem boundary: a path names no project to check.
+  [WS_METHODS.projectsListEntries]: "any",
+  [WS_METHODS.projectsListIgnoredFiles]: "any",
+  [WS_METHODS.projectsReadFile]: "any",
+  [WS_METHODS.projectsSearchContents]: "any",
+  [WS_METHODS.projectsGitHubStatus]: readsProject,
+  [WS_METHODS.projectsFileOverlaps]: readsProject,
+  [WS_METHODS.projectsSearchEntries]: "any",
+  [WS_METHODS.projectsEnsureScratch]: "owner",
+  [WS_METHODS.projectsCreateNew]: "owner",
+  [WS_METHODS.projectsCreateFromThread]: "owner",
+  [WS_METHODS.threadsMoveWorkspace]: (input) =>
+    input.target.type === "project"
+      ? { operates: [input.threadId], projects: [input.target.projectId] }
+      : "owner",
+  [WS_METHODS.projectsWriteFile]: "any",
+  // Projects, their settings and scripts are the owner's.
+  [WS_METHODS.projectsMutate]: "owner",
+  // Opens a window on the server machine's own desktop.
+  [WS_METHODS.shellOpenInEditor]: "owner",
+  [WS_METHODS.filesystemBrowse]: "any",
+  [WS_METHODS.workspaceListFolders]: readsProject,
+  [WS_METHODS.workspaceScanFolders]: "any",
+  [WS_METHODS.workspaceTaskFolder]: "any",
+  [WS_METHODS.workspaceAddTaskFolderRepository]: operatesThread,
+  [WS_METHODS.workspaceLayoutCommands]: readsProject,
+  [WS_METHODS.workspaceApproveLayoutCommands]: readsProject,
+  [WS_METHODS.filesystemGetMetadata]: "any",
+  [WS_METHODS.agentSessionsScan]: "owner",
+  [WS_METHODS.agentSessionsImport]: "owner",
+  [WS_METHODS.assetsCreateUrl]: ({ resource }) =>
+    resource._tag === "workspace-file" ||
+    resource._tag === "media-file" ||
+    resource._tag === "tool-output-image"
+      ? { threads: [resource.threadId] }
+      : {},
+  [WS_METHODS.assetsPersistChatAttachments]: operatesThread,
+  [WS_METHODS.attachmentsCreateUploadUrl]: "any",
+  [WS_METHODS.attachmentsDelete]: "any",
+  [WS_METHODS.mcpAppsCallTool]: operatesThread,
+  [WS_METHODS.mcpAppsToolInfo]: readsThread,
+  [WS_METHODS.mcpAppsReadResource]: readsThread,
+  [WS_METHODS.mcpAppsUpdateModelContext]: operatesThread,
+  [WS_METHODS.providerUploadFeedback]: operatesThread,
+  [WS_METHODS.providerMcpSignInStart]: "owner",
+  [WS_METHODS.providerMcpSignInComplete]: "owner",
+  // The environment's gateway servers hold the owner's sign-ins.
+  [WS_METHODS.mcpGatewayServers]: "filtered",
+  [WS_METHODS.mcpServerIcons]: "any",
+  [WS_METHODS.mcpGatewaySignInStart]: "owner",
+  [WS_METHODS.mcpGatewaySignInComplete]: "owner",
+  [WS_METHODS.mcpGatewaySignOut]: "owner",
+  [WS_METHODS.subscribeVcsStatus]: "any",
+  [WS_METHODS.subscribeVcsBranch]: "any",
+  [WS_METHODS.vcsRefreshBranch]: "any",
+  [WS_METHODS.subscribeWorktreeSetup]: readsThread,
+  [WS_METHODS.worktreeSetupCancel]: operatesThread,
+  [WS_METHODS.vcsPull]: "any",
+  [WS_METHODS.vcsRefreshStatus]: "any",
+  [WS_METHODS.gitRunStackedAction]: (input) => ({
+    operates: [input.threadId],
+    projects: [input.projectId],
+  }),
+  [WS_METHODS.gitResolvePullRequest]: "any",
+  [WS_METHODS.gitPreparePullRequestThread]: (input) => ({ operates: [input.threadId] }),
+  [WS_METHODS.vcsListRefs]: "any",
+  [WS_METHODS.vcsCreateWorktree]: "any",
+  [WS_METHODS.vcsRemoveWorktree]: "any",
+  [WS_METHODS.vcsCreateRef]: "any",
+  [WS_METHODS.vcsSwitchRef]: "any",
+  [WS_METHODS.vcsInit]: "any",
+  [WS_METHODS.reviewGetBranchCommits]: "any",
+  [WS_METHODS.reviewGetDiffPreview]: "any",
+  [WS_METHODS.reviewGetDiffFileContents]: "any",
+  // A thread's terminal runs with its creator's credentials, so only they type into it.
+  [WS_METHODS.terminalOpen]: startsThread,
+  [WS_METHODS.terminalAttach]: startsThread,
+  [WS_METHODS.terminalObserve]: readsThread,
+  [WS_METHODS.terminalWrite]: startsThread,
+  [WS_METHODS.terminalResize]: startsThread,
+  [WS_METHODS.terminalClear]: startsThread,
+  [WS_METHODS.terminalClose]: startsThread,
+  [WS_METHODS.subscribeTerminalMetadata]: "filtered",
+  [WS_METHODS.previewOpen]: operatesThread,
+  [WS_METHODS.previewResize]: operatesThread,
+  [WS_METHODS.previewAdjust]: operatesThread,
+  [WS_METHODS.previewClose]: operatesThread,
+  [WS_METHODS.previewList]: readsThread,
+  [WS_METHODS.previewClearProfile]: "any",
+  [WS_METHODS.previewReportProfiles]: "any",
+  [WS_METHODS.previewReportStatus]: operatesThread,
+  [WS_METHODS.subscribePreviewEvents]: "filtered",
+  [WS_METHODS.subscribeHtmlPreviewTheme]: readsThread,
+  [WS_METHODS.previewStopLocalServer]: "any",
+  [WS_METHODS.subscribeDiscoveredLocalServers]: "any",
+  [WS_METHODS.deviceConfigure]: "owner",
+  [WS_METHODS.deviceList]: "any",
+  [WS_METHODS.deviceTestHost]: "owner",
+  [WS_METHODS.deviceEasAccount]: "owner",
+  [WS_METHODS.deviceSimlockIdentity]: "owner",
+  [WS_METHODS.deviceOpen]: operatesThread,
+  [WS_METHODS.deviceClose]: operatesThread,
+  [WS_METHODS.deviceShutdown]: "any",
+  [WS_METHODS.deviceDetail]: "any",
+  [WS_METHODS.deviceAction]: "any",
+  [WS_METHODS.subscribeDeviceState]: "any",
+  [WS_METHODS.subscribeServerConfig]: "filtered",
+  [WS_METHODS.subscribeServerLifecycle]: "any",
+  [WS_METHODS.subscribeAuthAccess]: "owner",
+  [WS_METHODS.subscribeResourceTelemetry]: "owner",
+  [ORCHESTRATION_V2_WS_METHODS.dispatchCommand]: commandTargets,
+  [ORCHESTRATION_V2_WS_METHODS.getWorkflowScript]: readsThread,
+  [ORCHESTRATION_V2_WS_METHODS.getNativeChildWork]: readsThread,
+  [ORCHESTRATION_V2_WS_METHODS.stopWorkflow]: operatesThread,
+  [ORCHESTRATION_V2_WS_METHODS.forceStopThread]: operatesThread,
+  [ORCHESTRATION_V2_WS_METHODS.getTurnItem]: readsThread,
+  [ORCHESTRATION_V2_WS_METHODS.getTurnDiff]: readsThread,
+  [ORCHESTRATION_V2_WS_METHODS.getFullThreadDiff]: readsThread,
+  [ORCHESTRATION_V2_WS_METHODS.searchThreads]: "filtered",
+  [ORCHESTRATION_V2_WS_METHODS.searchThread]: readsThread,
+  [ORCHESTRATION_V2_WS_METHODS.searchThreadStream]: readsThread,
+  [ORCHESTRATION_V2_WS_METHODS.getArchivedShellSnapshot]: "filtered",
+  [ORCHESTRATION_V2_WS_METHODS.getThreadFamily]: "filtered",
+  [ORCHESTRATION_V2_WS_METHODS.getThreadTitles]: "filtered",
+  [ORCHESTRATION_V2_WS_METHODS.getThreadLinkMetadata]: "filtered",
+  [ORCHESTRATION_V2_WS_METHODS.getWorktreeThreadIds]: "filtered",
+  [ORCHESTRATION_V2_WS_METHODS.getOlderSettledThreads]: "filtered",
+  [ORCHESTRATION_V2_WS_METHODS.getThreadProjection]: readsThread,
+  [ORCHESTRATION_V2_WS_METHODS.launchThread]: (input) => ({
+    projects: [input.projectId],
+    creates: [input.threadId],
+  }),
+  [ORCHESTRATION_V2_WS_METHODS.subscribeShell]: "filtered",
+  // Checked here at the start; the handler ends the stream when the thread leaves the member's view.
+  [ORCHESTRATION_V2_WS_METHODS.subscribeThread]: readsThread,
+  [ORCHESTRATION_V2_WS_METHODS.subscribeCommandOutput]: readsThread,
+  [ORCHESTRATION_V2_WS_METHODS.subscribePromptSuggestion]: readsThread,
+} as const satisfies { readonly [M in WsRpcMethod]: PersonRule<WsRpcPayload<M>> };
+
+/** A member session's check of the ids a call names, bound to that person. */
+export interface MemberAccess {
+  readonly allows: (targets: PersonTargets) => Effect.Effect<boolean>;
+}
+
+const memberOwnerOnlyError = () =>
+  new EnvironmentAuthorizationError({
+    message: "Only the environment's owner can do this.",
+    ...authScopeRequiredResponse(AuthAccessWriteScope),
+  });
+
+// One answer for missing and unshared, so a member cannot probe for what exists.
+export const memberNotSharedError = () =>
+  new EnvironmentAuthorizationError({
+    message: "This is not shared with you, or it does not exist.",
+    ...authScopeRequiredResponse(AuthAccessWriteScope),
+  });
+
+// Runs on every member call inside the RPC's own span.
+const authorizeMember = Effect.fnUntraced(function* (
+  member: MemberAccess,
+  method: string,
+  payload: unknown,
+) {
+  const rule = (
+    Object.hasOwn(RPC_PERSON_ACCESS, method) ? RPC_PERSON_ACCESS[method as WsRpcMethod] : undefined
+  ) as PersonRule<unknown> | undefined;
+  if (rule === "any" || rule === "filtered") return;
+  const targets = rule === undefined || rule === "owner" ? "owner" : rule(payload);
+  if (targets === "owner") return yield* memberOwnerOnlyError();
+  if (!(yield* member.allows(targets))) return yield* memberNotSharedError();
+});
+
 export function requiredScopeForRpcMethod(method: string): AuthEnvironmentScope {
   if (!Object.hasOwn(RPC_REQUIRED_SCOPES, method)) {
     throw new Error(`RPC method ${method} has no declared authorization scope.`);
@@ -402,19 +834,25 @@ const requiredScopesForRpcCall = (
 /**
  * `onAuthorized` runs once after an authorized request succeeds; for a stream
  * RPC, that is when the stream completes. Every RPC passes through here, so it
- * is the one place to observe requests without wrapping each handler.
+ * is the one place to observe requests without wrapping each handler. `member`
+ * is set only for a member's session; the owner's calls never reach its check.
  */
 export const layer = (
   scopes: ReadonlyArray<AuthEnvironmentScope>,
   onAuthorized?: (method: string, payload: unknown) => Effect.Effect<void>,
+  member?: MemberAccess,
 ) =>
   Layer.succeed(RpcScopeAuthorization)((effect, { rpc, payload }) => {
     const requiredScopes = requiredScopesForRpcCall(rpc._tag, payload);
     const requiredScope = requiredScopes.find((scope) => !scopes.includes(scope));
     if (requiredScope !== undefined) return Effect.fail(rpcAuthorizationError(requiredScope));
-    return onAuthorized === undefined
-      ? effect
-      : Effect.tap(effect, () => onAuthorized(rpc._tag, payload));
+    const authorized =
+      onAuthorized === undefined
+        ? effect
+        : Effect.tap(effect, () => onAuthorized(rpc._tag, payload));
+    return member === undefined
+      ? authorized
+      : Effect.andThen(authorizeMember(member, rpc._tag, payload), authorized);
   });
 
 /** Retrying can install or restart tools even though ordinary listing is readable. */

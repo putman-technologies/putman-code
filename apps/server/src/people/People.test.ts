@@ -4,6 +4,7 @@ import { PersonId, ProjectId } from "@t3tools/contracts";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Stream from "effect/Stream";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
@@ -38,6 +39,29 @@ const insertProject = Effect.fn("test.insertProject")(function* (projectId: stri
     deleted_at: null,
   })}`;
   return ProjectId.make(projectId);
+});
+
+const insertThread = Effect.fn("test.insertThread")(function* (
+  threadId: string,
+  projectId: ProjectId,
+  createdByPersonId?: PersonId,
+) {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`INSERT INTO orchestration_v2_projection_threads ${sql.insert({
+    thread_id: threadId,
+    project_id: projectId,
+    title: threadId,
+    default_provider: "codex",
+    runtime_mode: "full-access",
+    interaction_mode: "default",
+    created_at: CREATED_AT,
+    updated_at: CREATED_AT,
+    payload_json: JSON.stringify({
+      id: threadId,
+      projectId,
+      ...(createdByPersonId === undefined ? {} : { createdByPersonId }),
+    }),
+  })}`;
 });
 
 it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))("People", (it) => {
@@ -147,6 +171,70 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))("People",
         .pipe(Effect.flip);
       expect(deleted._tag).toBe("ShareProjectNotFoundError");
     }).pipe(Effect.provide(layerPeople)),
+  );
+
+  it.effect("sees only live shared projects, and threads in them; writes only to its own", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      const people = yield* People.People;
+      const alpha = yield* insertProject("project-alpha");
+      const beta = yield* insertProject("project-beta");
+      const hidden = yield* insertProject("project-hidden");
+      const sam = yield* people.add({ name: "Sam" });
+      yield* people.share({ personId: sam.personId, projectId: alpha });
+      yield* people.share({ personId: sam.personId, projectId: beta });
+      yield* insertThread("thread-owner", alpha);
+      yield* insertThread("thread-sam", alpha, sam.personId);
+      yield* insertThread("thread-hidden", hidden);
+
+      expect(yield* people.viewFor(undefined)).toBeUndefined();
+      expect([...(yield* people.memberView(sam.personId)).projectIds].toSorted()).toEqual([
+        alpha,
+        beta,
+      ]);
+      // The cache keeps a deleted project's share; the view must not.
+      yield* sql`UPDATE projection_projects SET deleted_at = ${DELETED_AT} WHERE project_id = ${beta}`;
+      expect([...(yield* people.memberView(sam.personId)).projectIds]).toEqual([alpha]);
+
+      expect(
+        Object.fromEntries(
+          yield* people.threadOwners(["thread-owner", "thread-sam", "thread-missing"]),
+        ),
+      ).toEqual({
+        "thread-owner": { projectId: alpha },
+        "thread-sam": { projectId: alpha, createdByPersonId: sam.personId },
+      });
+
+      const allows = (targets: People.PersonTargets) => people.allows(sam.personId, targets);
+      expect(yield* allows({ projects: [alpha, undefined] })).toBe(true);
+      expect(yield* allows({ projects: [beta] })).toBe(false);
+      expect(yield* allows({ threads: ["thread-owner", "thread-sam"] })).toBe(true);
+      expect(yield* allows({ threads: ["thread-hidden"] })).toBe(false);
+      expect(yield* allows({ threads: ["thread-missing"] })).toBe(false);
+      expect(yield* allows({ operates: ["thread-sam", undefined] })).toBe(true);
+      expect(yield* allows({ operates: ["thread-owner"] })).toBe(false);
+      expect(yield* allows({ creates: ["thread-new", "thread-sam"] })).toBe(true);
+      expect(yield* allows({ creates: ["thread-owner"] })).toBe(false);
+    }).pipe(Effect.provide(layerPeople)),
+  );
+
+  it.effect("reports a member's own share changes after the view it read, but not renames", () =>
+    Effect.gen(function* () {
+      const people = yield* People.People;
+      const alpha = yield* insertProject("project-alpha");
+      const sam = yield* people.add({ name: "Sam" });
+      const ada = yield* people.add({ name: "Ada" });
+      const watched = yield* people.watchView(sam.personId);
+      expect(watched.view.projectIds.size).toBe(0);
+
+      yield* people.rename({ personId: sam.personId, name: "Samuel" });
+      yield* people.share({ personId: ada.personId, projectId: alpha });
+      yield* people.share({ personId: sam.personId, projectId: alpha });
+      const changes = yield* watched.changes.pipe(Stream.take(1), Stream.runCollect);
+      expect(changes.map((change) => [change.personId, change.type])).toEqual([
+        [sam.personId, "shared"],
+      ]);
+    }).pipe(Effect.provide(layerPeople), Effect.scoped),
   );
 
   it.effect("refuses to start when an auth table lost its person column", () =>

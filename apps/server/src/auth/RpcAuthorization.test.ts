@@ -24,6 +24,7 @@ import {
   CommandId,
   MessageId,
   ORCHESTRATION_V2_WS_METHODS,
+  PersonId,
   RunId,
   WS_METHODS,
   WsRpcGroup,
@@ -40,6 +41,7 @@ import {
   requiredScopeForDeviceList,
 } from "./RpcAuthorization.ts";
 import * as RpcAuthorization from "./RpcAuthorization.ts";
+import type { PersonTargets } from "../people/People.ts";
 
 describe("RPC authorization scopes", () => {
   it("declares exactly one scope for every RPC in the server group", () => {
@@ -939,3 +941,153 @@ it.effect("requires provider management to send /logout through chat", () =>
     ]);
   }).pipe(Effect.scoped),
 );
+
+describe("member access", () => {
+  const tested = [
+    WS_METHODS.serverProbe,
+    WS_METHODS.peopleMutate,
+    ORCHESTRATION_V2_WS_METHODS.dispatchCommand,
+  ] as const;
+  const group = WsRpcGroup.omit(
+    ...[...WsRpcGroup.requests.keys()].filter(
+      (tag): tag is Exclude<keyof typeof RPC_REQUIRED_SCOPES, (typeof tested)[number]> =>
+        !(tested as ReadonlyArray<string>).includes(tag),
+    ),
+  );
+  const scopes = [AuthOrchestrationReadScope, AuthOrchestrationOperateScope, AuthAccessWriteScope];
+  const sharedProject = ProjectId.make("shared");
+  const ownThread = ThreadId.make("own");
+  const create = {
+    type: "thread.create",
+    commandId: CommandId.make("create"),
+    threadId: ThreadId.make("new"),
+    projectId: sharedProject,
+    title: "New",
+    modelSelection: {
+      instanceId: ProviderInstanceId.make("codex"),
+      model: "gpt-5",
+    },
+    runtimeMode: "full-access",
+    interactionMode: "default",
+    branch: null,
+    worktreePath: null,
+    createdBy: "user",
+    creationSource: "web",
+  } as const;
+  const send = (threadId: ThreadId) =>
+    ({
+      type: "message.dispatch",
+      commandId: CommandId.make(`send-${threadId}`),
+      threadId,
+      messageId: MessageId.make(`message-${threadId}`),
+      text: "hi",
+      attachments: [],
+      dispatchMode: { type: "start_immediately" },
+      createdBy: "user",
+      creationSource: "web",
+    }) as const;
+
+  const makeClient = Effect.fnUntraced(function* (member?: RpcAuthorization.MemberAccess) {
+    const handled: string[] = [];
+    const client = yield* RpcTest.makeClient(group).pipe(
+      Effect.provide(
+        Layer.mergeAll(
+          group.toLayerHandler(WS_METHODS.serverProbe, () => Effect.succeed({})),
+          group.toLayerHandler(WS_METHODS.peopleMutate, () =>
+            Effect.sync(() => handled.push("people")).pipe(Effect.andThen(Effect.never)),
+          ),
+          group.toLayerHandler(ORCHESTRATION_V2_WS_METHODS.dispatchCommand, (command) =>
+            Effect.sync(() => {
+              handled.push(command.type);
+              return { sequence: 1 };
+            }),
+          ),
+          RpcAuthorization.layer(scopes, undefined, member),
+        ),
+      ),
+    );
+    return { client, handled };
+  });
+
+  it("names a person rule for every RPC in the server group", () => {
+    expect(new Set(Object.keys(RpcAuthorization.RPC_PERSON_ACCESS))).toEqual(
+      new Set(WsRpcGroup.requests.keys()),
+    );
+  });
+
+  it.effect("asks the owner nothing and refuses nothing", () =>
+    Effect.gen(function* () {
+      const { client, handled } = yield* makeClient();
+      yield* client[ORCHESTRATION_V2_WS_METHODS.dispatchCommand](create);
+      yield* client[ORCHESTRATION_V2_WS_METHODS.dispatchCommand](send(ThreadId.make("anyone")));
+      expect(handled).toEqual(["thread.create", "message.dispatch"]);
+    }),
+  );
+
+  it.effect("checks each id a member's call names before its handler runs", () =>
+    Effect.gen(function* () {
+      const asked: PersonTargets[] = [];
+      const { client, handled } = yield* makeClient({
+        allows: (targets) =>
+          Effect.sync(() => {
+            asked.push(targets);
+            return (
+              (targets.projects ?? []).every((id) => id === sharedProject) &&
+              (targets.operates ?? []).every((id) => id === undefined || id === ownThread)
+            );
+          }),
+      });
+
+      expect(yield* client[WS_METHODS.serverProbe]({})).toEqual({});
+      expect(
+        yield* client[WS_METHODS.peopleMutate]({
+          operation: "remove",
+          personId: PersonId.make("someone"),
+        }).pipe(Effect.flip),
+      ).toMatchObject({
+        _tag: "EnvironmentAuthorizationError",
+        message: "Only the environment's owner can do this.",
+      });
+      yield* client[ORCHESTRATION_V2_WS_METHODS.dispatchCommand](create);
+      expect(
+        yield* client[ORCHESTRATION_V2_WS_METHODS.dispatchCommand]({
+          ...create,
+          projectId: ProjectId.make("private"),
+        }).pipe(Effect.flip),
+      ).toMatchObject({
+        _tag: "EnvironmentAuthorizationError",
+        message: "This is not shared with you, or it does not exist.",
+      });
+      yield* client[ORCHESTRATION_V2_WS_METHODS.dispatchCommand](send(ownThread));
+      expect(
+        yield* client[ORCHESTRATION_V2_WS_METHODS.dispatchCommand](
+          send(ThreadId.make("owners")),
+        ).pipe(Effect.flip),
+      ).toMatchObject({ _tag: "EnvironmentAuthorizationError" });
+
+      expect(handled).toEqual(["thread.create", "message.dispatch"]);
+      expect(asked).toEqual([
+        { projects: [sharedProject], creates: [create.threadId] },
+        { projects: [ProjectId.make("private")], creates: [create.threadId] },
+        { operates: [ownThread, undefined] },
+        { operates: [ThreadId.make("owners"), undefined] },
+      ]);
+    }),
+  );
+
+  it("lets a member fork any thread they can read, into a thread of their own", () => {
+    const fork = RpcAuthorization.RPC_PERSON_ACCESS[ORCHESTRATION_V2_WS_METHODS.dispatchCommand]({
+      type: "thread.fork",
+      commandId: CommandId.make("fork"),
+      sourceThreadId: ThreadId.make("source"),
+      targetThreadId: ThreadId.make("target"),
+      sourcePoint: { type: "run", runId: RunId.make("run") },
+      createdBy: "user",
+      creationSource: "web",
+    });
+    expect(fork).toEqual({
+      threads: [ThreadId.make("source")],
+      creates: [ThreadId.make("target")],
+    });
+  });
+});

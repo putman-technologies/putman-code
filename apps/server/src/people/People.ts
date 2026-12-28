@@ -14,12 +14,14 @@ import * as Option from "effect/Option";
 import * as PubSub from "effect/PubSub";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
+import type * as Scope from "effect/Scope";
 import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 
 import * as PairingGrantStore from "../auth/PairingGrantStore.ts";
 import * as SessionStore from "../auth/SessionStore.ts";
 import * as PeopleRepository from "../persistence/People.ts";
+import { canOperateThread, canSeeProject, canSeeThread } from "./visibility.ts";
 
 export class PersonNotFoundError extends Schema.TaggedError<PersonNotFoundError>()(
   "PersonNotFoundError",
@@ -79,6 +81,31 @@ export type PersonAccess =
       readonly sharedProjectIds: ReadonlySet<ProjectId>;
     };
 
+/** What a member session sees right now. The owner has none: every check passes. */
+export interface MemberView {
+  readonly personId: PersonId;
+  /** Shared with the member and not deleted. */
+  readonly projectIds: ReadonlySet<ProjectId>;
+}
+
+/** Absent `createdByPersonId`: the owner's thread. */
+export interface ThreadOwner {
+  readonly projectId: ProjectId;
+  readonly createdByPersonId?: PersonId;
+}
+
+/** Ids a member's call names, each checked against what the member sees. */
+export interface PersonTargets {
+  /** Shared with the member. */
+  readonly projects?: ReadonlyArray<string | undefined>;
+  /** Exists in a shared project. */
+  readonly threads?: ReadonlyArray<string | undefined>;
+  /** Exists in a shared project and is the member's own. */
+  readonly operates?: ReadonlyArray<string | undefined>;
+  /** A thread the call makes: does not exist yet, or is the member's own. */
+  readonly creates?: ReadonlyArray<string | undefined>;
+}
+
 export interface PeopleChange {
   readonly revision: number;
   readonly personId: PersonId;
@@ -97,6 +124,24 @@ export class People extends Context.Service<
     /** The directory now, then again after every change. */
     readonly streamDirectory: (viewer: PersonId | undefined) => Stream.Stream<PeopleDirectory>;
     readonly accessFor: (personId: PersonId | undefined) => Effect.Effect<PersonAccess>;
+    /** Shares intersected with live projects: a deleted project's share outlives it in the cache. */
+    readonly memberView: (personId: PersonId) => Effect.Effect<MemberView>;
+    /** Undefined for the owner, at no cost. */
+    readonly viewFor: (personId: PersonId | undefined) => Effect.Effect<MemberView | undefined>;
+    /** Threads that do not exist are left out. */
+    readonly threadOwners: (
+      threadIds: ReadonlyArray<string>,
+    ) => Effect.Effect<ReadonlyMap<string, ThreadOwner>>;
+    readonly allows: (personId: PersonId, targets: PersonTargets) => Effect.Effect<boolean>;
+    /** The member's view now, and each later change that can alter it (renames cannot). */
+    readonly watchView: (personId: PersonId) => Effect.Effect<
+      {
+        readonly view: MemberView;
+        readonly changes: Stream.Stream<PeopleChange>;
+      },
+      never,
+      Scope.Scope
+    >;
     readonly changes: Stream.Stream<PeopleChange>;
     readonly add: (input: {
       readonly name: string;
@@ -138,6 +183,7 @@ interface PeopleState {
 }
 
 const OWNER_ACCESS = Effect.succeed<PersonAccess>({ kind: "owner" });
+const OWNER_VIEW = Effect.succeed<MemberView | undefined>(undefined);
 const NO_SHARES: ReadonlySet<ProjectId> = new Set();
 
 const toSummary = (
@@ -280,6 +326,84 @@ const make = Effect.gen(function* () {
           })),
         );
 
+  // A failed visibility read must not fall back to showing more, so it is a defect.
+  const memberView: People["Service"]["memberView"] = Effect.fn("People.memberView")(
+    function* (personId) {
+      const access = yield* accessFor(personId);
+      const shared = access.kind === "member" ? access.sharedProjectIds : NO_SHARES;
+      const live = yield* repository.liveProjectIds([...shared]).pipe(Effect.orDie);
+      return { personId, projectIds: new Set(live) };
+    },
+  );
+
+  const viewFor: People["Service"]["viewFor"] = (personId) =>
+    personId === undefined ? OWNER_VIEW : memberView(personId);
+
+  const threadOwners: People["Service"]["threadOwners"] = (threadIds) =>
+    repository.threadOwners([...new Set(threadIds)]).pipe(
+      Effect.orDie,
+      Effect.map(
+        (rows) =>
+          new Map(
+            rows.map((row) => [
+              row.threadId,
+              row.createdByPersonId === null
+                ? { projectId: row.projectId }
+                : { projectId: row.projectId, createdByPersonId: row.createdByPersonId },
+            ]),
+          ),
+      ),
+    );
+
+  const allows: People["Service"]["allows"] = Effect.fn("People.allows")(
+    function* (personId, targets) {
+      const defined = (ids: ReadonlyArray<string | undefined> | undefined) =>
+        (ids ?? []).filter((id) => id !== undefined);
+      const view = yield* memberView(personId);
+      if (!defined(targets.projects).every((id) => canSeeProject(view, id))) return false;
+      const threads = defined(targets.threads);
+      const operates = defined(targets.operates);
+      const creates = defined(targets.creates);
+      if (threads.length + operates.length + creates.length === 0) return true;
+      const owners = yield* threadOwners([...threads, ...operates, ...creates]);
+      const own = (owner: ThreadOwner) => canOperateThread(view, owner);
+      return (
+        threads.every((id) => {
+          const owner = owners.get(id);
+          return owner !== undefined && canSeeThread(view, owner);
+        }) &&
+        operates.every((id) => {
+          const owner = owners.get(id);
+          return owner !== undefined && own(owner);
+        }) &&
+        creates.every((id) => {
+          const owner = owners.get(id);
+          return owner === undefined || own(owner);
+        })
+      );
+    },
+  );
+
+  const watchView: People["Service"]["watchView"] = Effect.fn("People.watchView")(
+    function* (personId) {
+      // Subscribe and read the revision before the view: a change in between is reported again.
+      const subscription = yield* PubSub.subscribe(changesPubSub);
+      const { revision } = yield* Ref.get(stateRef);
+      const view = yield* memberView(personId);
+      return {
+        view,
+        changes: Stream.fromSubscription(subscription).pipe(
+          Stream.filter(
+            (change) =>
+              change.revision > revision &&
+              change.personId === personId &&
+              change.type !== "renamed",
+          ),
+        ),
+      };
+    },
+  );
+
   const add: People["Service"]["add"] = Effect.fn("People.add")(function* (input) {
     const personId = PersonId.make(yield* random.uuidV4().pipe(storage("generate-id")));
     const createdAt = yield* DateTime.now;
@@ -397,6 +521,11 @@ const make = Effect.gen(function* () {
     directory,
     streamDirectory,
     accessFor,
+    memberView,
+    viewFor,
+    threadOwners,
+    allows,
+    watchView,
     changes,
     add,
     rename,
