@@ -32,7 +32,6 @@ import * as Schema from "effect/Schema";
 
 import * as GitManager from "../../../git/GitManager.ts";
 import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
-import * as ActingMember from "../../../people/ActingMember.ts";
 import * as ProjectService from "../../../project/ProjectService.ts";
 import * as PullRequestWatchService from "../../../pullRequest/PullRequestWatchService.ts";
 import { resolveTarget, type ResolvedTarget } from "../../../pullRequest/pullRequestTarget.ts";
@@ -444,26 +443,9 @@ const make = Effect.gen(function* () {
 
   const projects = yield* ProjectService.ProjectService;
   const random = yield* SecureRandom.SecureRandom;
-  const actingMembers = yield* ActingMember.ActingMembers;
   // The administrator's limit, fixed for the server's life as it is where turns start.
   const maxRuntimeMode = (yield* ServerSettings.ServerSettingsService).managedPolicy?.limits
     ?.maxRuntimeMode;
-
-  /** Runs a tool as its caller: a member's reaches only their projects and writes on their token. */
-  const asCaller =
-    <P, A, E, R>(handle: (params: P) => Effect.Effect<A, E, R>) =>
-    (params: P) =>
-      Effect.flatMap(McpInvocationContext.McpInvocationContext, (scope) =>
-        handle(params).pipe(
-          ActingMember.actingAs(
-            scope.person === undefined ? undefined : actingMembers(scope.person),
-          ),
-        ),
-      );
-  const reads = <P, A, E, R>(handle: (params: P) => Effect.Effect<A, E, R>) =>
-    McpToolAccess.reads(asCaller(handle));
-  const writes = <P, A, E, R>(handle: (params: P) => Effect.Effect<A, E, R>) =>
-    McpToolAccess.writesWithCapability(asCaller(handle));
 
   /** The projects the caller may see: all of them for the owner. */
   const access = McpInvocationContext.McpInvocationContext.pipe(Effect.flatMap(memberAccess));
@@ -669,7 +651,7 @@ const make = Effect.gen(function* () {
 
   const writesThread = <P extends { readonly threadId?: ThreadId | undefined }, A, E, R>(
     handle: (params: P) => Effect.Effect<A, E, R>,
-  ) => McpToolAccess.writesThreads((params: P) => [params.threadId], asCaller(handle));
+  ) => McpToolAccess.writesThreads((params: P) => [params.threadId], handle);
 
   const forgeFailure = (error: { readonly message: string }) =>
     new PullRequestForgeError({
@@ -1153,7 +1135,7 @@ const make = Effect.gen(function* () {
         };
       }),
     ),
-    list_thread_pull_requests: reads((input) =>
+    list_thread_pull_requests: McpToolAccess.reads((input) =>
       requireThread(PullRequestListFailedError, input.threadId).pipe(
         Effect.map((thread) => listThreadPullRequests(thread, input.cursor, input.states)),
       ),
@@ -1163,7 +1145,7 @@ const make = Effect.gen(function* () {
     // A guide is written by the owner's model sign-in, which a teammate's agent may not use.
     write_pull_request_guides: McpToolAccess.ownerOnly(
       "write review guides",
-      writes((input) =>
+      McpToolAccess.writesWithCapability((input) =>
         Effect.gen(function* () {
           const located = yield* locateAll(input.pullRequests);
           const guides = yield* Effect.forEach(
@@ -1218,7 +1200,7 @@ const make = Effect.gen(function* () {
         }),
       ),
     ),
-    read_pull_request_guide: reads((input) =>
+    read_pull_request_guide: McpToolAccess.reads((input) =>
       Effect.gen(function* () {
         const [entry] = yield* locateAll([input]);
         if (entry !== undefined && entry.target === null) {
@@ -1261,7 +1243,7 @@ const make = Effect.gen(function* () {
         };
       }),
     ),
-    pull_request_read: reads((input) =>
+    pull_request_read: McpToolAccess.reads((input) =>
       Effect.gen(function* () {
         const cursor =
           input.cursor === undefined ? undefined : yield* readCursors.decode(input.cursor);
@@ -1292,7 +1274,7 @@ const make = Effect.gen(function* () {
         };
       }),
     ),
-    pull_request_list: reads((input) =>
+    pull_request_list: McpToolAccess.reads((input) =>
       Effect.gen(function* () {
         const thread = yield* requireThread(PullRequestForgeError, undefined);
         const listed = yield* pullRequests
@@ -1336,7 +1318,7 @@ const make = Effect.gen(function* () {
         };
       }),
     ),
-    pull_request_create: writes((input) =>
+    pull_request_create: McpToolAccess.writesWithCapability((input) =>
       Effect.gen(function* () {
         const thread = yield* requireThread(PullRequestForgeError, undefined).pipe(
           Effect.mapError(projectUnreadable),
@@ -1460,7 +1442,7 @@ const make = Effect.gen(function* () {
         };
       }),
     ),
-    pull_request_update: writes((input) =>
+    pull_request_update: McpToolAccess.writesWithCapability((input) =>
       Effect.gen(function* () {
         if (
           input.title === undefined &&
@@ -1516,7 +1498,7 @@ const make = Effect.gen(function* () {
         return identityOf(target);
       }),
     ),
-    pull_request_respond: writes((input) =>
+    pull_request_respond: McpToolAccess.writesWithCapability((input) =>
       Effect.gen(function* () {
         if (
           input.body === undefined &&
@@ -1563,7 +1545,7 @@ const make = Effect.gen(function* () {
         };
       }),
     ),
-    pull_request_review: writes((input) =>
+    pull_request_review: McpToolAccess.writesWithCapability((input) =>
       Effect.gen(function* () {
         if (input.verdict === "approve" && input.expectedHeadSha === undefined) {
           return yield* new PullRequestForgeError({
@@ -1587,7 +1569,7 @@ const make = Effect.gen(function* () {
         return identityOf(target);
       }),
     ),
-    pull_request_merge: writes((input) =>
+    pull_request_merge: McpToolAccess.writesWithCapability((input) =>
       Effect.gen(function* () {
         const { target, ref } = yield* locate(input);
         const stack = input.stack === true ? yield* stackMergeScope(ref, input) : {};
@@ -1614,7 +1596,7 @@ const make = Effect.gen(function* () {
         );
       }),
     ),
-    ci_logs: reads((input) =>
+    ci_logs: McpToolAccess.reads((input) =>
       Effect.gen(function* () {
         const { target, ref } = yield* locate(input);
         const checks = yield* pullRequests
@@ -1627,7 +1609,7 @@ const make = Effect.gen(function* () {
         return { ...identityOf(target), checks };
       }),
     ),
-    ci_rerun: writes((input) =>
+    ci_rerun: McpToolAccess.writesWithCapability((input) =>
       Effect.gen(function* () {
         const { thread, target, ref } = yield* locate(input);
         const checks = yield* pullRequests

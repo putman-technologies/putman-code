@@ -12,7 +12,6 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
 import * as IssueService from "../../../issue/IssueService.ts";
-import * as ActingMember from "../../../people/ActingMember.ts";
 import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
 import * as ThreadIssueService from "../../../orchestration-v2/ThreadIssueService.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
@@ -62,23 +61,6 @@ const make = Effect.gen(function* () {
   const engine = yield* Orchestrator.OrchestratorV2;
   const issues = yield* IssueService.IssueService;
   const threadIssues = yield* ThreadIssueService.ThreadIssueService;
-  const actingMembers = yield* ActingMember.ActingMembers;
-
-  /** Runs a tool as its caller: a member's reaches only their projects and writes on their token. */
-  const asCaller =
-    <P, A, E, R>(handle: (params: P) => Effect.Effect<A, E, R>) =>
-    (params: P) =>
-      Effect.flatMap(McpInvocationContext.McpInvocationContext, (scope) =>
-        handle(params).pipe(
-          ActingMember.actingAs(
-            scope.person === undefined ? undefined : actingMembers(scope.person),
-          ),
-        ),
-      );
-  const reads = <P, A, E, R>(handle: (params: P) => Effect.Effect<A, E, R>) =>
-    McpToolAccess.reads(asCaller(handle));
-  const writes = <P, A, E, R>(handle: (params: P) => Effect.Effect<A, E, R>) =>
-    McpToolAccess.writesWithCapability(asCaller(handle));
 
   /** The projects the caller may see: all of them for the owner. */
   const access = McpInvocationContext.McpInvocationContext.pipe(Effect.flatMap(memberAccess));
@@ -190,10 +172,10 @@ const make = Effect.gen(function* () {
   /** A tool that changes `threadId`, or the caller's own thread when it is omitted. */
   const writesThread = <P extends { readonly threadId?: ThreadId | undefined }, A, E, R>(
     handle: (params: P) => Effect.Effect<A, E, R>,
-  ) => McpToolAccess.writesThreads((params: P) => [params.threadId], asCaller(handle));
+  ) => McpToolAccess.writesThreads((params: P) => [params.threadId], handle);
 
   return {
-    list_issues: reads((input) =>
+    list_issues: McpToolAccess.reads((input) =>
       Effect.gen(function* () {
         const { projectId } = yield* requireProjectScope(input.projectId);
         const result = yield* issues.list({
@@ -228,7 +210,7 @@ const make = Effect.gen(function* () {
         };
       }),
     ),
-    read_issue: reads((input) =>
+    read_issue: McpToolAccess.reads((input) =>
       Effect.gen(function* () {
         const target = yield* resolveTarget(input);
         const detail = yield* readIssue(target);
@@ -265,7 +247,7 @@ const make = Effect.gen(function* () {
         };
       }),
     ),
-    create_issue: writes((input) =>
+    create_issue: McpToolAccess.writesWithCapability((input) =>
       Effect.gen(function* () {
         const scope = yield* requireProjectScope(input.projectId, { scope: input.scope });
         const created = yield* issues.create({
@@ -283,14 +265,14 @@ const make = Effect.gen(function* () {
         };
       }),
     ),
-    comment_on_issue: writes((input) =>
+    comment_on_issue: McpToolAccess.writesWithCapability((input) =>
       Effect.gen(function* () {
         const target = yield* resolveTarget(input);
         yield* issues.comment({ ...refOf(target), body: input.body, audience: input.audience });
         return identityOf(target);
       }),
     ),
-    set_issue_state: writes((input) =>
+    set_issue_state: McpToolAccess.writesWithCapability((input) =>
       Effect.gen(function* () {
         const target = yield* resolveTarget(input);
         yield* issues.setState({
@@ -344,7 +326,7 @@ const make = Effect.gen(function* () {
         return { ...identityOf(target), url: existing.url, wasLinked };
       }),
     ),
-    list_thread_issues: reads((input) =>
+    list_thread_issues: McpToolAccess.reads((input) =>
       requireThread(input.threadId).pipe(Effect.map(listThreadIssues)),
     ),
   } satisfies McpToolAccess.Handlers<typeof IssuesToolkit.tools>;
