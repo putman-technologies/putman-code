@@ -1448,7 +1448,7 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
           diff: () => Effect.succeed(prDiffFixture),
         }),
         Layer.mock(ServerBrowser.ServerBrowser)({
-          profileReporter: Effect.succeed(() => Effect.void),
+          profileReporterFor: () => Effect.succeed(() => Effect.void),
         }),
         Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({
           scratchRoot: Effect.succeedNone,

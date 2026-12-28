@@ -12,6 +12,7 @@ import {
   INCOGNITO_BROWSER_PROFILE_ID,
   isBuiltInBrowserProfileId,
   resolveBrowserProfiles,
+  type PersonId,
   type PreviewReportProfilesInput,
   type PreviewReportStatusInput,
   PREVIEW_AUTOMATION_SERVER_OPERATIONS,
@@ -89,6 +90,7 @@ import * as ServerConfig from "../config.ts";
 import { resolveRootCliCommand } from "../cli/invocation.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as PreviewAutomationBroker from "../mcp/PreviewAutomationBroker.ts";
+import * as People from "../people/People.ts";
 import * as DesktopBrowserChannel from "./DesktopBrowserChannel.ts";
 import * as PreviewAgentActivity from "./PreviewAgentActivity.ts";
 import * as PreviewManager from "./Manager.ts";
@@ -387,6 +389,17 @@ export interface ServerBrowserViewer {
 
 export type ProfileReporter = (input: PreviewReportProfilesInput) => Effect.Effect<void>;
 
+interface ProfileCatalog {
+  readonly profiles: ReadonlyArray<BrowserProfile>;
+  readonly defaultProfileId: string;
+}
+
+/** A member's profiles live apart from the owner's and each other's, under their own prefix. */
+const personProfile = (personId: PersonId | undefined, profileId: string) =>
+  personId === undefined || profileId === INCOGNITO_BROWSER_PROFILE_ID
+    ? profileId
+    : `person:${personId}:${profileId}`;
+
 export class ServerBrowser extends Context.Service<
   ServerBrowser,
   {
@@ -420,9 +433,17 @@ export class ServerBrowser extends Context.Service<
       readonly downloadId: string;
     }) => Effect.Effect<Option.Option<{ readonly path: string; readonly fileName: string }>>;
 
-    readonly clearProfile: (profileId: string) => Effect.Effect<void, PreviewClearProfileError>;
+    /** Clears the caller's own profile: a member's ids name profiles in their own namespace. */
+    readonly clearProfile: (
+      profileId: string,
+      personId?: PersonId | undefined,
+    ) => Effect.Effect<void, PreviewClearProfileError>;
 
     readonly profileReporter: Effect.Effect<ProfileReporter, never, Scope.Scope>;
+    /** A member's client reports the profiles their own threads' tabs open. */
+    readonly profileReporterFor: (
+      personId: PersonId | undefined,
+    ) => Effect.Effect<ProfileReporter, never, Scope.Scope>;
   }
 >()("t3/preview/ServerBrowser") {}
 
@@ -760,6 +781,14 @@ const make = Effect.gen(function* () {
   const agentTurns = yield* (yield* PreviewAgentActivity.PreviewAgentActivity).changes;
   const runFork = Effect.runForkWith(yield* Effect.context<never>());
   const runPromise = Effect.runPromiseWith(yield* Effect.context<never>());
+  const people = yield* People.People;
+  // A thread's tabs keep the cookies and sign-ins of the person who started it.
+  const threadPerson = (threadId: string) =>
+    runPromise(
+      people
+        .threadOwners([threadId])
+        .pipe(Effect.map((owners) => owners.get(threadId)?.createdByPersonId)),
+    );
   const runSyncExit = Effect.runSyncExitWith(yield* Effect.context<never>());
   const launchServices = yield* Effect.context<ChildProcessSpawner.ChildProcessSpawner>();
   // sudo resets the environment, so the command has to name this server's home.
@@ -1405,7 +1434,9 @@ const make = Effect.gen(function* () {
       adopted?.page.context() ??
       desktop?.page.context() ??
       (await contexts.contextFor(
-        snapshot.profileId ?? "default",
+        isolatedContext
+          ? (snapshot.profileId ?? "default")
+          : personProfile(await threadPerson(snapshot.threadId), snapshot.profileId ?? "default"),
         isolatedContext ? tabKey(snapshot.threadId, snapshot.tabId) : undefined,
       ));
     if (isolatedContext) opened.push(() => context.close());
@@ -2272,12 +2303,12 @@ const make = Effect.gen(function* () {
     ),
     Effect.orElseSucceed(() => ""),
   );
-  const reportsByClient = new Map<number, PreviewReportProfilesInput>();
+  const reportsByClient = new Map<
+    number,
+    { readonly personId: PersonId | undefined; readonly input: PreviewReportProfilesInput }
+  >();
   let nextClient = 0;
-  let reportedProfiles: {
-    readonly profiles: ReadonlyArray<BrowserProfile>;
-    readonly defaultProfileId: string;
-  } | null = yield* decodeSavedProfiles(savedProfiles).pipe(
+  let reportedProfiles: ProfileCatalog | null = yield* decodeSavedProfiles(savedProfiles).pipe(
     Effect.map(resolveReportedProfiles),
     Effect.tapError((cause) =>
       savedProfiles === ""
@@ -2296,21 +2327,29 @@ const make = Effect.gen(function* () {
   // last report outlives the client, which lets agents record while no client is connected.
   let recordingFrameRate = DEFAULT_BROWSER_RECORDING_FRAME_RATE;
 
-  // Each client reports only the profiles in its own settings, so the catalog is
-  // their union while they stay connected. The last catalog stays usable after
-  // every client disconnects, as a single report did before.
-  const rebuildReportedProfiles = () => {
+  // Members' catalogs come from their own clients and are not saved.
+  const memberCatalogs = new Map<PersonId, ProfileCatalog>();
+  const catalogFor = (personId: PersonId | undefined) =>
+    personId === undefined ? reportedProfiles : (memberCatalogs.get(personId) ?? null);
+
+  // Each client reports only the profiles in its own settings, so a person's catalog is
+  // the union of their clients' while they stay connected. The last catalog stays usable
+  // after every client disconnects, as a single report did before.
+  const rebuildReportedProfiles = (personId: PersonId | undefined) => {
     const byId = new Map<string, BrowserProfile>();
     let latest: PreviewReportProfilesInput | undefined;
     for (const report of reportsByClient.values()) {
-      for (const profile of report.profiles) byId.set(profile.id, profile);
-      latest = report;
+      if (report.personId !== personId) continue;
+      for (const profile of report.input.profiles) byId.set(profile.id, profile);
+      latest = report.input;
     }
     if (latest === undefined) return;
-    reportedProfiles = resolveReportedProfiles({
+    const catalog = resolveReportedProfiles({
       profiles: [...byId.values()],
       defaultProfileId: latest.defaultProfileId,
     });
+    if (personId === undefined) reportedProfiles = catalog;
+    else memberCatalogs.set(personId, catalog);
   };
 
   const saveReportedProfiles = Effect.fn("ServerBrowser.saveReportedProfiles")(function* () {
@@ -2333,48 +2372,55 @@ const make = Effect.gen(function* () {
     );
   }, saveProfilesLock.withPermits(1));
 
-  const profileReporter: ServerBrowser["Service"]["profileReporter"] = Effect.acquireRelease(
-    Effect.sync(() => nextClient++),
-    (client) =>
-      Effect.sync(() => {
-        reportsByClient.delete(client);
-        rebuildReportedProfiles();
-      }),
-  ).pipe(
-    Effect.map(
-      (client): ProfileReporter =>
-        (input) =>
-          Effect.sync(() => {
-            if (input.recordingFrameRate !== undefined)
-              recordingFrameRate = input.recordingFrameRate;
-            reportsByClient.delete(client);
-            reportsByClient.set(client, input);
-            rebuildReportedProfiles();
-            catalogToSave = reportedProfiles;
-          }).pipe(
-            Effect.andThen(saveReportedProfiles),
-            // A disconnect, even while an earlier save holds the lock, must not drop this
-            // report's save or leave the saved-content cache stale.
-            Effect.uninterruptible,
-          ),
-    ),
-  );
+  const profileReporterFor: ServerBrowser["Service"]["profileReporterFor"] = (personId) =>
+    Effect.acquireRelease(
+      Effect.sync(() => nextClient++),
+      (client) =>
+        Effect.sync(() => {
+          reportsByClient.delete(client);
+          rebuildReportedProfiles(personId);
+        }),
+    ).pipe(
+      Effect.map(
+        (client): ProfileReporter =>
+          (input) =>
+            Effect.sync(() => {
+              if (personId === undefined && input.recordingFrameRate !== undefined)
+                recordingFrameRate = input.recordingFrameRate;
+              reportsByClient.delete(client);
+              reportsByClient.set(client, { personId, input });
+              rebuildReportedProfiles(personId);
+              if (personId === undefined) catalogToSave = reportedProfiles;
+            }).pipe(
+              Effect.andThen(saveReportedProfiles),
+              // A disconnect, even while an earlier save holds the lock, must not drop this
+              // report's save or leave the saved-content cache stale.
+              Effect.uninterruptible,
+            ),
+      ),
+    );
+  const profileReporter = profileReporterFor(undefined);
 
-  const profileStatus = () => {
-    const profiles = reportedProfiles?.profiles ?? BUILT_IN_BROWSER_PROFILES;
+  const profileStatus = (personId: PersonId | undefined) => {
+    const catalog = catalogFor(personId);
+    const profiles = catalog?.profiles ?? BUILT_IN_BROWSER_PROFILES;
     return {
       profiles: profiles.map((profile) => ({
         id: profile.id,
         name: profile.name,
         ...(profile.kind === "incognito" ? { incognito: true } : {}),
       })),
-      ...(reportedProfiles ? { defaultProfileId: reportedProfiles.defaultProfileId } : {}),
+      ...(catalog ? { defaultProfileId: catalog.defaultProfileId } : {}),
     };
   };
 
-  const resolveOpenProfile = (requested: string | undefined): string | undefined => {
-    if (requested === undefined) return reportedProfiles?.defaultProfileId;
-    const profiles = reportedProfiles?.profiles ?? BUILT_IN_BROWSER_PROFILES;
+  const resolveOpenProfile = (
+    requested: string | undefined,
+    personId: PersonId | undefined,
+  ): string | undefined => {
+    const catalog = catalogFor(personId);
+    if (requested === undefined) return catalog?.defaultProfileId;
+    const profiles = catalog?.profiles ?? BUILT_IN_BROWSER_PROFILES;
     const wanted = requested.toLowerCase();
     const match =
       findBrowserProfile(profiles, requested) ??
@@ -2432,9 +2478,11 @@ const make = Effect.gen(function* () {
   };
 
   const statusWithTitle = async (
+    threadId: string,
     tab: ServerTab | undefined,
     agentSessionId?: string,
   ): Promise<PreviewAutomationStatus> => {
+    const profiles = profileStatus(await threadPerson(threadId));
     if (!tab) {
       return {
         available: true,
@@ -2443,7 +2491,7 @@ const make = Effect.gen(function* () {
         url: null,
         title: null,
         loading: false,
-        ...profileStatus(),
+        ...profiles,
       };
     }
     const loadError = loadErrorOf(tab);
@@ -2493,7 +2541,7 @@ const make = Effect.gen(function* () {
           visible: isVisible(candidate),
           ...(candidate.profileId === undefined ? {} : { profileId: candidate.profileId }),
         })),
-      ...profileStatus(),
+      ...profiles,
       downloads: tab.downloads.map(({ fileName, path, sizeBytes, url, completedAt }) => ({
         fileName,
         path,
@@ -2965,6 +3013,7 @@ const make = Effect.gen(function* () {
     switch (request.operation) {
       case "status":
         return statusWithTitle(
+          request.threadId,
           request.tabId === undefined
             ? latestThreadTab(request.threadId, request.agentSessionId)
             : tabs.get(tabKey(request.threadId, request.tabId)),
@@ -3021,7 +3070,9 @@ const make = Effect.gen(function* () {
             ? found
             : undefined;
         const navigationTimeout = Math.min(request.timeoutMs, NAVIGATION_TIMEOUT_MS);
-        const profileId = existing ? undefined : resolveOpenProfile(open.profileId);
+        const profileId = existing
+          ? undefined
+          : resolveOpenProfile(open.profileId, await threadPerson(request.threadId));
         if (!existing) closeIdleAgentTabs();
         const tab =
           existing ??
@@ -3101,7 +3152,7 @@ const make = Effect.gen(function* () {
                 ).then(constVoid);
             }
             await shown;
-            return statusWithTitle(tab, request.agentSessionId);
+            return statusWithTitle(request.threadId, tab, request.agentSessionId);
           },
           deadlineMs,
         );
@@ -3174,7 +3225,7 @@ const make = Effect.gen(function* () {
         });
       const { accept, promptText, authChallengeId } = response;
       await resolveDialog(tab, { accept, promptText, authChallengeId });
-      return statusWithTitle(tab, request.agentSessionId);
+      return statusWithTitle(request.threadId, tab, request.agentSessionId);
     }
     const agentSessionId = request.agentSessionId!;
 
@@ -3229,7 +3280,7 @@ const make = Effect.gen(function* () {
             navigateInput.timeoutMs ?? request.timeoutMs,
           ),
         );
-        return statusWithTitle(tab, request.agentSessionId);
+        return statusWithTitle(request.threadId, tab, request.agentSessionId);
       }
       case "resize": {
         const setting = resolvePreviewViewport(input as PreviewAutomationResizeInput);
@@ -4261,9 +4312,9 @@ const make = Effect.gen(function* () {
     }),
   );
 
-  const clearProfile = (profileId: string) =>
+  const clearProfile: ServerBrowser["Service"]["clearProfile"] = (profileId, personId) =>
     Effect.tryPromise({
-      try: () => contexts.clearProfile(profileId),
+      try: () => contexts.clearProfile(personProfile(personId, profileId)),
       catch: (cause) => new PreviewClearProfileError({ profileId, cause }),
     });
 
@@ -4271,6 +4322,7 @@ const make = Effect.gen(function* () {
     attachViewer,
     clearProfile,
     profileReporter,
+    profileReporterFor,
     openDownload,
     answerFileChooser,
   });

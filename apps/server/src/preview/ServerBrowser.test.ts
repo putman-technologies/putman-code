@@ -9,7 +9,9 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 import { it } from "@effect/vitest";
 import {
   EnvironmentId,
+  PersonId,
   PreviewTabId,
+  ProjectId,
   ProviderInstanceId,
   ThreadId,
   type PreviewAutomationLoadError,
@@ -39,6 +41,7 @@ import * as Broker from "../mcp/PreviewAutomationBroker.ts";
 import * as DesktopChannel from "./DesktopBrowserChannel.ts";
 import * as Manager from "./Manager.ts";
 import * as PreviewAgentActivity from "./PreviewAgentActivity.ts";
+import * as People from "../people/People.ts";
 import * as ServerBrowser from "./ServerBrowser.ts";
 import * as ServerBrowserPage from "./ServerBrowserPage.ts";
 import * as PreviewBrowser from "./PreviewBrowser.ts";
@@ -77,6 +80,9 @@ vi.mock("./ServerBrowserContexts.ts", () => ({
       desktopConnectionStarted?.resolve();
       await desktopConnectionGate?.promise;
       return { browser, page: context.page as unknown as Page };
+    }
+    async clearProfile(profileId: string) {
+      clearedProfiles.push(profileId);
     }
     async close() {
       for (const context of contexts) await context.close();
@@ -410,6 +416,9 @@ let realContextOverride: BrowserContext | undefined;
 const encoderStreams: Array<{ frameRate: number | undefined; bitsPerSecond: number }> = [];
 let decodeGate: PromiseWithResolvers<void> | null = null;
 const contextRequests: Array<{ profileId: string; isolated: boolean }> = [];
+const clearedProfiles: Array<string> = [];
+// Threads a member started; the rest are the owner's.
+const threadPeople = new Map<string, PersonId>();
 let contextGate: PromiseWithResolvers<void> | null = null;
 let heldStill: (() => Promise<void>) | null = null;
 let pageCopy = "";
@@ -476,6 +485,25 @@ const asSession = (providerSessionId: string) => ({
 const dependencies = Layer.mergeAll(
   Broker.layer,
   Manager.layer,
+  Layer.mock(People.People)({
+    threadOwners: (threadIds) =>
+      Effect.sync(
+        () =>
+          new Map(
+            threadIds.flatMap((threadId) => {
+              const createdByPersonId = threadPeople.get(threadId);
+              return createdByPersonId === undefined
+                ? []
+                : [
+                    [
+                      threadId,
+                      { projectId: ProjectId.make("project"), createdByPersonId },
+                    ] as const,
+                  ];
+            }),
+          ),
+      ),
+  }),
   Layer.succeed(ServerEnvironment.ServerEnvironment, {
     getEnvironmentId: Effect.succeed(scope.environmentId),
     getDescriptor: Effect.die("unused descriptor"),
@@ -623,6 +651,8 @@ beforeEach(() => {
   encoderStreams.length = 0;
   decodeGate = null;
   contextRequests.length = 0;
+  clearedProfiles.length = 0;
+  threadPeople.clear();
   contextGate = null;
   heldStill = null;
   contextFailure = null;
@@ -3767,6 +3797,66 @@ it.effect(
         });
       }),
     ).pipe(Effect.provide(layer)),
+);
+
+it.effect("keeps a member's browser profiles, default and clearing apart from the owner's", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const browser = yield* ServerBrowser.ServerBrowser;
+      const broker = yield* Broker.PreviewAutomationBroker;
+      yield* Effect.yieldNow;
+      const member = PersonId.make("member");
+      const memberScope = {
+        ...scope,
+        thread: { ...testThread, threadId: ThreadId.make("member-thread"), providerSessionId: "m" },
+      };
+      threadPeople.set(memberScope.thread.threadId, member);
+      const ownerReports = yield* browser.profileReporter;
+      yield* ownerReports({
+        profiles: [{ id: "profile-work", name: "Work", kind: "persistent" }],
+        defaultProfileId: "profile-work",
+      });
+      const memberReports = yield* browser.profileReporterFor(member);
+      yield* memberReports({
+        profiles: [{ id: "profile-mine", name: "Mine", kind: "persistent" }],
+        defaultProfileId: "profile-mine",
+      });
+      const open = (at: typeof scope, profileId?: string) =>
+        broker.invoke<PreviewAutomationStatus>({
+          scope: at,
+          operation: "open",
+          input: {
+            reuseExistingTab: false,
+            show: false,
+            ...(profileId === undefined ? {} : { profileId }),
+          },
+        });
+
+      const owners = yield* open(scope);
+      const members = yield* open(memberScope);
+      const named = yield* open(memberScope, "default");
+      expect(contextRequests).toEqual([
+        { profileId: "profile-work", isolated: false },
+        { profileId: "person:member:profile-mine", isolated: false },
+        { profileId: "person:member:default", isolated: false },
+      ]);
+      expect(owners).toMatchObject({ defaultProfileId: "profile-work" });
+      expect(members).toMatchObject({ defaultProfileId: "profile-mine" });
+      expect(named.profiles?.map((profile) => profile.id)).toEqual([
+        "default",
+        "incognito",
+        "profile-mine",
+      ]);
+      // The owner's profiles are not in a member's catalog.
+      expect(yield* open(memberScope, "Work").pipe(Effect.flip)).toMatchObject({
+        _tag: "PreviewAutomationExecutionError",
+      });
+
+      yield* browser.clearProfile("default", member);
+      yield* browser.clearProfile("profile-work");
+      expect(clearedProfiles).toEqual(["person:member:default", "profile-work"]);
+    }),
+  ).pipe(Effect.provide(layer)),
 );
 
 // Holds the next profile save at its temp-file cleanup, after the rename, until released.

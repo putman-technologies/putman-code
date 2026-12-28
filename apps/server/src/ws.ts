@@ -4981,7 +4981,8 @@ export const layerWsRpc = (
         [WS_METHODS.previewAdjust]: (input) => previewManager.adjust(input),
         [WS_METHODS.previewClose]: (input) => previewManager.close(input),
         [WS_METHODS.previewList]: (input) => previewManager.list(input),
-        [WS_METHODS.previewClearProfile]: (input) => serverBrowser.clearProfile(input.profileId),
+        [WS_METHODS.previewClearProfile]: (input) =>
+          serverBrowser.clearProfile(input.profileId, memberId),
         [WS_METHODS.previewReportProfiles]: (input) => reportProfiles(input),
         [WS_METHODS.previewReportStatus]: (input) => previewManager.reportStatus(input),
         [WS_METHODS.subscribePreviewEvents]: (_input) =>
@@ -5492,7 +5493,7 @@ export const layer = Layer.unwrap(
                     Effect.orElseSucceed(() => false),
                   ),
               };
-        const reportProfiles = yield* serverBrowser.profileReporter;
+        const reportProfiles = yield* serverBrowser.profileReporterFor(session.personId);
         const ackWindow = parseSocketAckWindow(
           url.value.searchParams.get(SOCKET_ACK_WINDOW_QUERY_PARAM),
         );

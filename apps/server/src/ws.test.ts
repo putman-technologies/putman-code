@@ -1750,7 +1750,7 @@ it.live.each([
       const services = Layer.mergeAll(
         layerUnusedConfigRpcServices,
         Layer.mock(ServerBrowser.ServerBrowser)({
-          profileReporter: Effect.succeed(() => Effect.void),
+          profileReporterFor: () => Effect.succeed(() => Effect.void),
         }),
         Layer.mock(EnvironmentAuth.EnvironmentAuth)({
           authenticateWebSocketUpgrade: () =>
