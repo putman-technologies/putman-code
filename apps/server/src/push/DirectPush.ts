@@ -151,6 +151,15 @@ const PUTMANCODE_APPLE_TEAM_ID = "2NZKUVA6F5";
 /** The PutmanCode iPhone app, for phones that registered without saying their bundle id. */
 const PUTMANCODE_IOS_APP_ID = "com.putmantechnologies.putmancode";
 const MAX_DEVICES = 20;
+/** Newest first: each person keeps their newest phones, so nobody's phones push out another's. */
+const keepNewestPerPerson = (devices: ReadonlyArray<StoredPushDevice>) => {
+  const counts = new Map<string | undefined, number>();
+  return devices.filter((device) => {
+    const count = counts.get(device.personId) ?? 0;
+    counts.set(device.personId, count + 1);
+    return count < MAX_DEVICES;
+  });
+};
 /**
  * How long a window's "in use" report counts. Windows in use report every 30 seconds, so a
  * computer that sleeps, loses its connection or quits stops holding alerts back within this.
@@ -1163,7 +1172,7 @@ export const makeWithLiveActivitySync = Effect.gen(function* () {
                   ...(keptCards === undefined ? {} : { liveActivityCards: keptCards }),
                 }),
           };
-          // Newest first; the oldest phones fall off once the list is full. A phone whose alert
+          // Newest first; a person's oldest phones fall off once they have the most. A phone whose alert
           // token changed keeps its old entry until then, so that entry gives up the Live Activity
           // start token it shared with this one.
           const next = [
@@ -1177,8 +1186,8 @@ export const makeWithLiveActivitySync = Effect.gen(function* () {
                   ? withoutLiveActivities(device)
                   : device,
               ),
-          ].slice(0, MAX_DEVICES);
-          yield* saveDevices(next);
+          ];
+          yield* saveDevices(keepNewestPerPerson(next));
           const previousSession =
             previousOwner === undefined ? undefined : liveSessions.get(previousOwner.token);
           if (previousOwner !== undefined && previousSession !== undefined) {

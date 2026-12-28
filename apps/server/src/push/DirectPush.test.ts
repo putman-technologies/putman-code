@@ -870,6 +870,20 @@ describe("DirectPush with teammates", () => {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("keeps each person's newest phones, so a teammate's never push out the owner's", () =>
+    Effect.gen(function* () {
+      const { service, readDevices } = yield* makeService(fakeGoogle().client);
+      yield* register(service, "owner-phone");
+      for (let index = 0; index < 21; index++) {
+        yield* service.registerDevice({ token: `joelene-${index}`, platform: "android" }, joelene);
+      }
+      const tokens = (yield* readDevices).devices.map((device) => device.token);
+      expect(tokens).toContain("owner-phone");
+      expect(tokens).not.toContain("joelene-0");
+      expect(tokens.filter((token) => token.startsWith("joelene-"))).toHaveLength(20);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("holds a chat's alert only while its own person is at a computer", () =>
     Effect.gen(function* () {
       const apple = fakeApple();
