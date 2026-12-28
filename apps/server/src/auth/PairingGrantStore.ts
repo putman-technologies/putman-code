@@ -6,6 +6,7 @@ import {
   type AuthEnvironmentScope,
   type AuthMcpClientAccess,
   type AuthPairingLink,
+  type PersonId,
   mcpApprovalCode,
   PAIRING_CODE_ALPHABET,
   PAIRING_CODE_LENGTH,
@@ -41,6 +42,8 @@ export interface BootstrapGrant {
   readonly label?: string;
   readonly proofKeyThumbprint?: string;
   readonly expiresAt: DateTime.DateTime;
+  /** The member the session it makes belongs to. Absent: the owner. */
+  readonly personId?: PersonId;
 }
 
 export class UnknownBootstrapCredentialError extends Schema.TaggedError<UnknownBootstrapCredentialError>()(
@@ -132,6 +135,18 @@ export class PairingLinkRevokeError extends Schema.TaggedError<PairingLinkRevoke
   }
 }
 
+export class PersonPairingLinksRevokeError extends Schema.TaggedError<PersonPairingLinksRevokeError>()(
+  "PersonPairingLinksRevokeError",
+  {
+    personId: Schema.String,
+    cause: Schema.Defect(),
+  },
+) {
+  override get message(): string {
+    return "Failed to revoke a person's pairing links.";
+  }
+}
+
 export class PairingCredentialIssueError extends Schema.TaggedError<PairingCredentialIssueError>()(
   "PairingCredentialIssueError",
   {
@@ -206,6 +221,7 @@ export class BootstrapCredentialLookupError extends Schema.TaggedError<Bootstrap
 export const BootstrapCredentialInternalError = Schema.Union([
   ActivePairingLinksLoadError,
   PairingLinkRevokeError,
+  PersonPairingLinksRevokeError,
   PairingCredentialIssueError,
   PairingCredentialRandomGenerationError,
   BootstrapCredentialConsumeError,
@@ -258,6 +274,7 @@ export class PairingGrantStore extends Context.Service<
       readonly mcpApproval?: AuthMcpClientAccess;
       /** Spendable only after someone trusts `proofKeyThumbprint` as a T3 Connect device. */
       readonly requiresConnectApproval?: boolean;
+      readonly personId?: PersonId;
     }) => Effect.Effect<IssuedBootstrapCredential, BootstrapCredentialInternalError>;
     /** A device's open or denied request, reused so retries keep one request and one code. */
     readonly findPendingConnect: (
@@ -295,6 +312,10 @@ export class PairingGrantStore extends Context.Service<
     >;
     readonly streamChanges: Stream.Stream<BootstrapCredentialChange>;
     readonly revoke: (id: string) => Effect.Effect<boolean, BootstrapCredentialInternalError>;
+    /** Revokes the member's unused invites and returns how many. */
+    readonly revokeByPerson: (
+      personId: PersonId,
+    ) => Effect.Effect<number, BootstrapCredentialInternalError>;
     readonly consume: (
       credential: string,
       input?: {
@@ -340,6 +361,7 @@ const toPairingLink = (row: AuthPairingLinks.AuthPairingLinkRecord): AuthPairing
         },
       }
     : {}),
+  ...(row.personId ? { personId: row.personId } : {}),
 });
 const DESKTOP_BOOTSTRAP_TTL_HOURS = Duration.hours(24);
 const DEV_STARTUP_TTL_HOURS = Duration.hours(24);
@@ -455,6 +477,17 @@ const make = Effect.gen(function* () {
     },
   );
 
+  const revokeByPerson: PairingGrantStore["Service"]["revokeByPerson"] = Effect.fn(
+    "PairingGrantStore.revokeByPerson",
+  )(function* (personId) {
+    const revokedAt = yield* DateTime.now;
+    const ids = yield* pairingLinks
+      .revokeUnspentByPerson({ personId, revokedAt })
+      .pipe(Effect.mapError((cause) => new PersonPairingLinksRevokeError({ personId, cause })));
+    yield* Effect.forEach(ids, emitRemoved, { discard: true });
+    return ids.length;
+  });
+
   const issueOneTimeToken: PairingGrantStore["Service"]["issueOneTimeToken"] = Effect.fn(
     "PairingGrantStore.issueOneTimeToken",
   )(function* (input) {
@@ -497,6 +530,7 @@ const make = Effect.gen(function* () {
         ...(input?.requiresConnectApproval ? { requiresConnectApproval: true } : {}),
         createdAt: now,
         expiresAt: expiresAt,
+        ...(input?.personId ? { personId: input.personId } : {}),
       })
       .pipe(
         Effect.mapError(
@@ -525,6 +559,7 @@ const make = Effect.gen(function* () {
               },
             }
           : {}),
+        ...(input?.personId ? { personId: input.personId } : {}),
       });
     }
     return issued;
@@ -671,6 +706,7 @@ const make = Effect.gen(function* () {
             ? { proofKeyThumbprint: consumed.value.proofKeyThumbprint }
             : {}),
           expiresAt: consumed.value.expiresAt,
+          ...(consumed.value.personId ? { personId: consumed.value.personId } : {}),
         } satisfies BootstrapGrant;
       }
 
@@ -859,6 +895,7 @@ const make = Effect.gen(function* () {
       return Stream.fromPubSub(changesPubSub);
     },
     revoke,
+    revokeByPerson,
     consume,
   });
 });

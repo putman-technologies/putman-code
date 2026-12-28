@@ -1,7 +1,7 @@
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";
-import { TrimmedNonEmptyString } from "./baseSchemas.ts";
+import { PersonId, TrimmedNonEmptyString } from "./baseSchemas.ts";
 import { SecretReference } from "./secretReference.ts";
 
 const PROVIDER_SLUG_MAX_CHARS = 64;
@@ -84,6 +84,8 @@ export const ProviderInstanceConfig = Schema.Struct({
   enabled: Schema.optionalKey(Schema.Boolean),
   usageAccess: Schema.optionalKey(ProviderUsageAccess),
   config: Schema.optionalKey(Schema.Unknown),
+  /** The member whose threads use this instance and its sign-ins. Absent: the owner's. */
+  personId: Schema.optionalKey(PersonId),
 });
 export type ProviderInstanceConfig = typeof ProviderInstanceConfig.Type;
 

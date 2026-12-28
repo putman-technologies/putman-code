@@ -7,6 +7,7 @@ import {
   type AuthClientSession,
   type AuthEnvironmentScope,
   AuthWebSocketTicketUse,
+  type PersonId,
   RuntimeMode,
   type ServerAuthSessionMethod,
 } from "@t3tools/contracts";
@@ -51,6 +52,7 @@ export interface IssuedSession {
   readonly expiresAt: DateTime.DateTime;
   readonly scopes: ReadonlyArray<AuthEnvironmentScope>;
   readonly proofKeyThumbprint?: string;
+  readonly personId?: PersonId;
 }
 
 export interface VerifiedSession {
@@ -65,6 +67,8 @@ export interface VerifiedSession {
   readonly runtimeModeCeiling?: RuntimeMode;
   /** An MCP client that is another T3 Code environment's peer link. */
   readonly peerLink?: true;
+  /** Read from the session row. Absent: the owner. */
+  readonly personId?: PersonId;
 }
 
 export interface VerifiedWebSocketTicket extends VerifiedSession {
@@ -367,6 +371,18 @@ export class OtherSessionsRevocationError extends Schema.TaggedError<OtherSessio
   }
 }
 
+export class PersonSessionsRevocationError extends Schema.TaggedError<PersonSessionsRevocationError>()(
+  "PersonSessionsRevocationError",
+  {
+    personId: Schema.String,
+    ...sessionCredentialInternalErrorContext,
+  },
+) {
+  override get message(): string {
+    return "Failed to revoke a person's sessions.";
+  }
+}
+
 export class ProofKeySessionsError extends Schema.TaggedError<ProofKeySessionsError>()(
   "ProofKeySessionsError",
   {
@@ -388,6 +404,7 @@ export const SessionCredentialInternalError = Schema.Union([
   ActiveSessionsListError,
   SessionRevocationError,
   OtherSessionsRevocationError,
+  PersonSessionsRevocationError,
   ProofKeySessionsError,
 ]);
 export type SessionCredentialInternalError = typeof SessionCredentialInternalError.Type;
@@ -416,6 +433,8 @@ export class SessionStore extends Context.Service<
       readonly replaceSessionId?: AuthSessionId;
       /** Keeps the session alive this long past each renewal; `ttl` then bounds only the token. */
       readonly renewalWindow?: Duration.Duration;
+      /** Written in the same insert as the session, so it never exists without its person. */
+      readonly personId?: PersonId;
     }) => Effect.Effect<IssuedSession, SessionCredentialInternalError>;
     /** Trades a renewable token, even an expired one, for a fresh token on the same session. */
     readonly renew: (
@@ -482,6 +501,10 @@ export class SessionStore extends Context.Service<
     /** Revokes every session bound to this DPoP key, so a device it belongs to is cut off now. */
     readonly revokeByProofKey: (
       proofKeyThumbprint: string,
+    ) => Effect.Effect<number, SessionCredentialInternalError>;
+    /** Revokes every session the member holds, so their sockets close now. */
+    readonly revokeByPerson: (
+      personId: PersonId,
     ) => Effect.Effect<number, SessionCredentialInternalError>;
     readonly markConnected: (sessionId: AuthSessionId) => Effect.Effect<void, never>;
     readonly markDisconnected: (sessionId: AuthSessionId) => Effect.Effect<void, never>;
@@ -642,6 +665,7 @@ const make = Effect.gen(function* () {
         expiresAt: row.value.expiresAt,
         lastConnectedAt: row.value.lastConnectedAt,
         connected,
+        ...(row.value.personId === null ? {} : { personId: row.value.personId }),
       }),
     );
   });
@@ -771,6 +795,7 @@ const make = Effect.gen(function* () {
         issuedAt,
         expiresAt: sessionExpiresAt,
         ...(claims.jkt ? { proofKeyThumbprint: claims.jkt } : {}),
+        ...(input?.personId ? { personId: input.personId } : {}),
       } satisfies AuthSessions.CreateAuthSessionInput;
       const replacedSessionIds = yield* (
         input?.replaceSessionId !== undefined || input?.replaceActiveForSubjectAndMethod
@@ -808,6 +833,7 @@ const make = Effect.gen(function* () {
           expiresAt: sessionExpiresAt,
           lastConnectedAt: null,
           connected: false,
+          ...(input?.personId ? { personId: input.personId } : {}),
         }),
       );
 
@@ -819,6 +845,7 @@ const make = Effect.gen(function* () {
         expiresAt: expiresAt,
         scopes: claims.scopes,
         ...(claims.jkt ? { proofKeyThumbprint: claims.jkt } : {}),
+        ...(input?.personId ? { personId: input.personId } : {}),
       } satisfies IssuedSession;
     },
   );
@@ -928,6 +955,7 @@ const make = Effect.gen(function* () {
         ...(claims.jkt ? { proofKeyThumbprint: claims.jkt } : {}),
         ...(claims.rtc ? { runtimeModeCeiling: claims.rtc } : {}),
         ...(claims.plk === 1 ? { peerLink: true as const } : {}),
+        ...(row.value.personId === null ? {} : { personId: row.value.personId }),
       } satisfies VerifiedSession;
     },
   );
@@ -1038,6 +1066,7 @@ const make = Effect.gen(function* () {
         expiresAt,
         scopes: row.value.scopes,
         proofKeyThumbprint: input.proofKeyThumbprint,
+        ...(row.value.personId === null ? {} : { personId: row.value.personId }),
       } satisfies IssuedSession;
     },
   );
@@ -1149,6 +1178,7 @@ const make = Effect.gen(function* () {
       scopes: row.value.scopes,
       ...(claims.aud ? { audience: claims.aud } : {}),
       ...(claims.jkt ? { proofKeyThumbprint: claims.jkt } : {}),
+      ...(row.value.personId === null ? {} : { personId: row.value.personId }),
     } satisfies VerifiedWebSocketTicket;
   });
 
@@ -1172,6 +1202,7 @@ const make = Effect.gen(function* () {
           expiresAt: row.expiresAt,
           lastConnectedAt: row.lastConnectedAt,
           connected: connectedSessions.has(row.sessionId),
+          ...(row.personId === null ? {} : { personId: row.personId }),
         }),
       );
     },
@@ -1211,6 +1242,22 @@ const make = Effect.gen(function* () {
     const revokedSessionIds = yield* authSessions
       .revokeByProofKey({ proofKeyThumbprint, revokedAt })
       .pipe(Effect.mapError((cause) => new ProofKeySessionsError({ operation: "revoke", cause })));
+    yield* Ref.update(connectedSessionsRef, (current) => {
+      const next = new Map(current);
+      for (const revokedSessionId of revokedSessionIds) next.delete(revokedSessionId);
+      return next;
+    });
+    yield* Effect.forEach(revokedSessionIds, emitRemoved, { discard: true });
+    return revokedSessionIds.length;
+  });
+
+  const revokeByPerson: SessionStore["Service"]["revokeByPerson"] = Effect.fn(
+    "SessionStore.revokeByPerson",
+  )(function* (personId) {
+    const revokedAt = yield* DateTime.now;
+    const revokedSessionIds = yield* authSessions
+      .revokeByPerson({ personId, revokedAt })
+      .pipe(Effect.mapError((cause) => new PersonSessionsRevocationError({ personId, cause })));
     yield* Ref.update(connectedSessionsRef, (current) => {
       const next = new Map(current);
       for (const revokedSessionId of revokedSessionIds) next.delete(revokedSessionId);
@@ -1320,10 +1367,11 @@ const make = Effect.gen(function* () {
             renewalKey === undefined ? undefined : latestSessionByProofKey.get(renewalKey);
           if (successorId === undefined || successorId === current.sessionId) return;
           const successor = yield* readRow(successorId);
-          // The socket keeps its original scopes, so the renewal must still grant all of them.
+          // The socket keeps its original scopes and person, so the successor must keep both.
           if (
             Option.isNone(successor) ||
             successor.value.subject !== original.value.subject ||
+            successor.value.personId !== original.value.personId ||
             !original.value.scopes.every((scope) => successor.value.scopes.includes(scope))
           ) {
             return;
@@ -1353,6 +1401,7 @@ const make = Effect.gen(function* () {
     revokeAllExcept,
     proofKeyThumbprintOf,
     revokeByProofKey,
+    revokeByPerson,
     markConnected,
     markDisconnected,
   });

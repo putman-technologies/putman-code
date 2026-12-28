@@ -340,6 +340,9 @@ export const GuestMessageId = makeEntityId("GuestMessageId");
 export type GuestMessageId = typeof GuestMessageId.Type;
 export const AuthSessionId = makeEntityId("AuthSessionId");
 export type AuthSessionId = typeof AuthSessionId.Type;
+/** A member the owner added to this environment. The owner has none: absent means the owner. */
+export const PersonId = makeEntityId("PersonId");
+export type PersonId = typeof PersonId.Type;
 export const RpcClientId = NonNegativeInt.pipe(Schema.brand("RpcClientId"));
 export type RpcClientId = typeof RpcClientId.Type;
 

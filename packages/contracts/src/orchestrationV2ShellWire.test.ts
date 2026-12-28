@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
 
-import { ProjectId, RunId, ThreadId } from "./baseSchemas.ts";
+import { PersonId, ProjectId, RunId, ThreadId } from "./baseSchemas.ts";
 import { OrchestrationProjectShell } from "./orchestrationProject.ts";
 import {
   OrchestrationV2ArchivedShellSnapshot,
@@ -498,6 +498,29 @@ describe("compact shell wire codec", () => {
     ) as { ids: Array<unknown> };
     badIdsWire.ids[0] = 999;
     expect(() => decodeHttp(badIdsWire)).toThrow();
+  });
+
+  it("keeps the member who started a thread through compact snapshots", () => {
+    const owners = makeFullThreadShell("thread:owner");
+    const members = makeFullThreadShell("thread:member", {
+      createdByPersonId: PersonId.make("person-1"),
+    });
+    const snapshot: OrchestrationV2ShellHttpSnapshot = {
+      schemaVersion: 1,
+      snapshotSequence: 4,
+      projects: [makeProjectShell(projectA)],
+      threads: [owners, members],
+      archivedThreads: [],
+    };
+    const wire = JSON.parse(
+      JSON.stringify(encodeHttp({ ...snapshot, compactShell: true, idTable: true })),
+    ) as { readonly threads: ReadonlyArray<Record<string, unknown>> };
+    expect("createdByPersonId" in wire.threads[0]!).toBe(false);
+
+    const decoded = decodeHttp(wire);
+    expect(decoded.threads[0]?.createdByPersonId).toBeUndefined();
+    expect(decoded.threads[1]?.createdByPersonId).toBe("person-1");
+    expect(decoded).toEqual(snapshot);
   });
 
   it("preserves runningSubagentCount (omitted, explicit 0, and > 0) in compact snapshots and sparse patches", () => {

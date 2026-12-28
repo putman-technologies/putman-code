@@ -4,6 +4,7 @@ import {
   AuthMcpClientAccess,
   AuthOrchestrationOperateScope,
   AuthAdministrativeClientScopes,
+  AuthMemberClientScopes,
   AuthStandardClientScopes,
   type AuthAccessTokenResult,
   type AuthBrowserSessionResult,
@@ -26,6 +27,7 @@ import {
   EnvironmentAuthCredentialFailureReason,
   type EnvironmentAuthCredentialFailureReason as EnvironmentAuthCredentialFailureReasonType,
   mcpClientScopes,
+  type PersonId,
 } from "@t3tools/contracts";
 import { isLocalLoopbackHost } from "@t3tools/shared/hostClassification";
 import { encodeOAuthScope } from "@t3tools/shared/oauthScope";
@@ -43,6 +45,7 @@ import * as Semaphore from "effect/Semaphore";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
+import * as People from "../people/People.ts";
 import * as ServerConfig from "../config.ts";
 import * as EnvironmentAuthPolicy from "./EnvironmentAuthPolicy.ts";
 import * as PairingGrantStore from "./PairingGrantStore.ts";
@@ -121,6 +124,8 @@ export interface AuthenticatedSession {
   readonly scopes: ReadonlyArray<AuthEnvironmentScope>;
   readonly proofKeyThumbprint?: string;
   readonly expiresAt?: DateTime.DateTime;
+  /** The member signed in. Absent: the owner. */
+  readonly personId?: PersonId;
 }
 
 const serverAuthInternalErrorContext = {
@@ -498,6 +503,17 @@ export class ServerAuthMcpApprovalCodeError extends Schema.TaggedError<ServerAut
   }
 }
 
+export class ServerAuthMemberInviteError extends Schema.TaggedError<ServerAuthMemberInviteError>()(
+  "ServerAuthMemberInviteError",
+  { reason: Schema.Literals(["unknown_person", "agent_access"]) },
+) {
+  override get message(): string {
+    return this.reason === "agent_access"
+      ? "A member invite pairs a device; it cannot carry an agent access level."
+      : "That person is not on this environment, or was removed.";
+  }
+}
+
 export class ServerAuthForbiddenOperationError extends Schema.TaggedError<ServerAuthForbiddenOperationError>()(
   "ServerAuthForbiddenOperationError",
   {},
@@ -603,6 +619,20 @@ export class EnvironmentAuth extends Context.Service<
     ) => Effect.Effect<
       AuthPairingCredentialResult,
       ServerAuthInternalError | ManagedLimits.ManagedPolicyRefusedError
+    >;
+    /**
+     * A one-time code that signs a device in as this member, with exactly
+     * `AuthMemberClientScopes` whatever the input asks for.
+     */
+    readonly issueMemberPairingCredential: (
+      input: AuthCreatePairingCredentialInput & { readonly personId: PersonId },
+      /** Only a proof from this key redeems the code. */
+      proofKeyThumbprint?: string,
+    ) => Effect.Effect<
+      AuthPairingCredentialResult,
+      | ServerAuthMemberInviteError
+      | ServerAuthInternalError
+      | ManagedLimits.ManagedPolicyRefusedError
     >;
     readonly issueStartupPairingCredential: () => Effect.Effect<
       AuthPairingCredentialResult,
@@ -743,6 +773,24 @@ const rejectMcpClientAudience = <S extends { readonly subject: string }>(session
       ).pipe(Effect.tap(() => Effect.logWarning("Rejected an MCP client session outside /mcp.")))
     : Effect.succeed(session);
 
+const toAuthenticatedSession = (session: {
+  readonly sessionId: AuthSessionId;
+  readonly subject: string;
+  readonly method: ServerAuthSessionMethod;
+  readonly scopes: ReadonlyArray<AuthEnvironmentScope>;
+  readonly proofKeyThumbprint?: string;
+  readonly expiresAt?: DateTime.DateTime;
+  readonly personId?: PersonId;
+}): AuthenticatedSession => ({
+  sessionId: session.sessionId,
+  subject: session.subject,
+  method: session.method,
+  scopes: session.scopes,
+  ...(session.proofKeyThumbprint ? { proofKeyThumbprint: session.proofKeyThumbprint } : {}),
+  ...(session.expiresAt ? { expiresAt: session.expiresAt } : {}),
+  ...(session.personId ? { personId: session.personId } : {}),
+});
+
 const sessionCredentialFailureReason = (
   cause: SessionStore.SessionCredentialInvalidError,
 ): EnvironmentAuthCredentialFailureReasonType | undefined => {
@@ -858,12 +906,30 @@ export const make = Effect.gen(function* () {
   const policy = yield* EnvironmentAuthPolicy.EnvironmentAuthPolicy;
   const bootstrapCredentials = yield* PairingGrantStore.PairingGrantStore;
   const sessions = yield* SessionStore.SessionStore;
+  const people = yield* People.People;
   const secretStore = yield* ServerSecretStore.ServerSecretStore;
   const digest = yield* Digest.Digest;
   const descriptor = yield* policy.getDescriptor();
   const config = yield* ServerConfig.ServerConfig;
   const managedPolicy = yield* ManagedPolicy.ManagedPolicy;
   const devAuth = resolveReusableDevAuth(config);
+
+  // Removing a person revokes their sessions; this covers one issued while that removal ran.
+  const rejectRemovedPerson = <S extends { readonly personId?: PersonId }>(session: S) =>
+    session.personId === undefined
+      ? Effect.succeed(session)
+      : people.active(session.personId).pipe(
+          Effect.flatMap((person) =>
+            Option.isSome(person)
+              ? Effect.succeed(session)
+              : Effect.fail(
+                  new ServerAuthInvalidCredentialError({
+                    diagnostic: "The person this session belongs to was removed.",
+                    credentialFailureReason: "session_revoked",
+                  }),
+                ),
+          ),
+        );
 
   const authenticateToken = (
     token: string,
@@ -883,14 +949,8 @@ export const make = Effect.gen(function* () {
       ),
       mapSessionVerificationErrors,
       Effect.flatMap(rejectMcpClientAudience),
-      Effect.map((session) => ({
-        sessionId: session.sessionId,
-        subject: session.subject,
-        method: session.method,
-        scopes: session.scopes,
-        ...(session.proofKeyThumbprint ? { proofKeyThumbprint: session.proofKeyThumbprint } : {}),
-        ...(session.expiresAt ? { expiresAt: session.expiresAt } : {}),
-      })),
+      Effect.flatMap(rejectRemovedPerson),
+      Effect.map(toAuthenticatedSession),
     );
 
   const resolveRequestCredential = (request: HttpServerRequest.HttpServerRequest) => {
@@ -979,6 +1039,7 @@ export const make = Effect.gen(function* () {
             sessionMethod: session.method,
             sessionId: session.sessionId,
             ...(session.expiresAt ? { expiresAt: DateTime.toUtc(session.expiresAt) } : {}),
+            ...(session.personId ? { personId: session.personId } : {}),
           }) satisfies AuthSessionState,
       ),
       Effect.catchIf(isServerAuthCredentialError, () =>
@@ -1047,7 +1108,7 @@ export const make = Effect.gen(function* () {
           );
     const grant = yield* bootstrapCredentials
       .consume(credential)
-      .pipe(Effect.mapError(toBootstrapExchangeError));
+      .pipe(Effect.mapError(toBootstrapExchangeError), Effect.flatMap(rejectRemovedPerson));
     const session = yield* issueUnlessOthersRevokedSince(
       revocationsAtStart,
       sessions
@@ -1055,6 +1116,7 @@ export const make = Effect.gen(function* () {
           method: "browser-session-cookie",
           subject: grant.subject,
           scopes: grant.scopes,
+          ...(grant.personId ? { personId: grant.personId } : {}),
           ...(previousSession?.method === "browser-session-cookie"
             ? { replaceSessionId: previousSession.sessionId }
             : {}),
@@ -1078,7 +1140,7 @@ export const make = Effect.gen(function* () {
 
   type ResolvedBootstrapGrant = Pick<
     PairingGrantStore.BootstrapGrant,
-    "scopes" | "subject" | "label"
+    "scopes" | "subject" | "label" | "personId"
   > & {
     readonly method: PairingGrantStore.BootstrapGrant["method"] | "reusable-dev-token";
   };
@@ -1169,6 +1231,7 @@ export const make = Effect.gen(function* () {
             ? cause
             : toSessionVerificationError(cause),
         ),
+        Effect.flatMap(rejectRemovedPerson),
       );
     return yield* toAccessTokenResult(session);
   });
@@ -1190,6 +1253,7 @@ export const make = Effect.gen(function* () {
                   .pipe(Effect.mapError((cause) => new ServerAuthConnectDevicesError({ cause })))
               : Effect.void,
           ),
+          Effect.flatMap(rejectRemovedPerson),
           Effect.flatMap((grant) =>
             Effect.gen(function* () {
               const grantedScopes =
@@ -1213,6 +1277,7 @@ export const make = Effect.gen(function* () {
                   method: input?.proofKeyThumbprint ? "dpop-access-token" : "bearer-access-token",
                   subject: grant.subject,
                   scopes: grantedScopes,
+                  ...(grant.personId ? { personId: grant.personId } : {}),
                   ...(input?.proofKeyThumbprint
                     ? {
                         proofKeyThumbprint: input.proofKeyThumbprint,
@@ -1255,9 +1320,16 @@ export const make = Effect.gen(function* () {
   });
 
   const issuePairingLink = Effect.fn("EnvironmentAuth.issuePairingLink")(
-    function* (input: Parameters<EnvironmentAuth["Service"]["createPairingLink"]>[0]) {
+    function* (
+      input:
+        | (NonNullable<Parameters<EnvironmentAuth["Service"]["createPairingLink"]>[0]> & {
+            readonly personId?: PersonId;
+          })
+        | undefined,
+    ) {
       const createdAt = yield* DateTime.now;
       const issued = yield* bootstrapCredentials.issueOneTimeToken({
+        ...(input?.personId ? { personId: input.personId } : {}),
         scopes: input?.scopes ?? AuthStandardClientScopes,
         subject: input?.subject ?? "one-time-token",
         ...(input?.ttl ? { ttl: input.ttl } : {}),
@@ -1280,15 +1352,15 @@ export const make = Effect.gen(function* () {
     Effect.mapError((cause) => new ServerAuthPairingLinkCreationError({ cause })),
   );
 
+  const refuseRemotePairing = () =>
+    ManagedLimits.refuseRemoteClients(managedPolicy, "so this server cannot create pairing links");
+
   const createPairingLink: EnvironmentAuth["Service"]["createPairingLink"] = Effect.fn(
     "EnvironmentAuth.createPairingLink",
   )(function* (input) {
     // The startup link is for a browser on this machine; every other link lets a device pair.
     if (input?.purpose !== "startup" && !ManagedLimits.allowsRemoteClients(managedPolicy)) {
-      return yield* ManagedLimits.refuseRemoteClients(
-        managedPolicy,
-        "so this server cannot create pairing links",
-      );
+      return yield* refuseRemotePairing();
     }
     return yield* issuePairingLink(input);
   });
@@ -1488,6 +1560,35 @@ export const make = Effect.gen(function* () {
       Effect.withSpan("EnvironmentAuth.issuePairingCredential"),
     );
 
+  const issueMemberPairingCredential: EnvironmentAuth["Service"]["issueMemberPairingCredential"] =
+    Effect.fn("EnvironmentAuth.issueMemberPairingCredential")(
+      function* (input, proofKeyThumbprint) {
+        if (input.access !== undefined) {
+          return yield* new ServerAuthMemberInviteError({ reason: "agent_access" });
+        }
+        const person = yield* people.active(input.personId);
+        if (Option.isNone(person)) {
+          return yield* new ServerAuthMemberInviteError({ reason: "unknown_person" });
+        }
+        if (!ManagedLimits.allowsRemoteClients(managedPolicy)) {
+          return yield* refuseRemotePairing();
+        }
+        const issued = yield* issuePairingLink({
+          scopes: AuthMemberClientScopes,
+          subject: PAIRING_LINK_SUBJECT,
+          label: input.label ?? person.value.name,
+          personId: input.personId,
+          ...(proofKeyThumbprint ? { proofKeyThumbprint } : {}),
+        });
+        // A removal that ran between the check above and the insert could not revoke this link.
+        if (Option.isNone(yield* people.active(input.personId))) {
+          yield* revokePairingLink(issued.id);
+          return yield* new ServerAuthMemberInviteError({ reason: "unknown_person" });
+        }
+        return toPairingCredential(issued);
+      },
+    );
+
   const issueStartupPairingCredential: EnvironmentAuth["Service"]["issueStartupPairingCredential"] =
     () => {
       // Unguarded: startup already refused auth policies the managed policy leaves out.
@@ -1634,7 +1735,11 @@ export const make = Effect.gen(function* () {
         if (websocketTicket && websocketTicket.trim().length > 0) {
           const session = yield* sessions
             .verifyWebSocketToken(websocketTicket)
-            .pipe(mapSessionVerificationErrors, Effect.flatMap(rejectMcpClientAudience));
+            .pipe(
+              mapSessionVerificationErrors,
+              Effect.flatMap(rejectMcpClientAudience),
+              Effect.flatMap(rejectRemovedPerson),
+            );
           if (session.audience !== undefined && session.audience !== use) {
             return yield* new ServerAuthInvalidCredentialError({
               diagnostic: `WebSocket ticket was issued for the ${session.audience} route.`,
@@ -1661,16 +1766,7 @@ export const make = Effect.gen(function* () {
               Effect.provideService(Digest.Digest, digest),
             );
           }
-          return {
-            sessionId: session.sessionId,
-            subject: session.subject,
-            method: session.method,
-            scopes: session.scopes,
-            ...(session.proofKeyThumbprint
-              ? { proofKeyThumbprint: session.proofKeyThumbprint }
-              : {}),
-            ...(session.expiresAt ? { expiresAt: session.expiresAt } : {}),
-          };
+          return toAuthenticatedSession(session);
         }
       }
 
@@ -1822,6 +1918,7 @@ export const make = Effect.gen(function* () {
     revokeConnectDevice,
     connectDevicesShowingCode,
     issuePairingCredential,
+    issueMemberPairingCredential,
     issueStartupPairingCredential,
     listPairingLinks,
     revokePairingLink,
@@ -1905,6 +2002,7 @@ const revokePairedClientsThePolicyDisallows = Effect.fn(
 });
 
 export const layer = Layer.effect(EnvironmentAuth, make).pipe(
+  Layer.provideMerge(People.layer),
   Layer.provideMerge(PairingGrantStore.layer),
   Layer.provideMerge(SessionStore.layer),
   Layer.provideMerge(EnvironmentAuthPolicy.layer),

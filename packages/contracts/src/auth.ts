@@ -6,6 +6,7 @@ import {
   ForwardCompatibleArray,
   ClientSurface,
   ClientWebDeployment,
+  PersonId,
   TrimmedNonEmptyString,
 } from "./baseSchemas.ts";
 import { RuntimeMode } from "./providerPolicy.ts";
@@ -182,6 +183,22 @@ export const AuthAdministrativeClientScopes = [
   ...AuthStandardClientScopes,
   AuthPersonalAssistantScope,
   AuthRelayConfigureScope,
+] as const;
+
+/**
+ * Every invite for a member carries exactly these, whatever the owner asked for. Settings,
+ * providers, maintenance, diagnostics (its usage summary spans every thread), access, relay and
+ * the personal assistant stay with the owner.
+ */
+export const AuthMemberClientScopes = [
+  AuthOrchestrationReadScope,
+  AuthOrchestrationOperateScope,
+  AuthPreviewOperateScope,
+  AuthTerminalReadScope,
+  AuthTerminalOperateScope,
+  AuthSourceControlWriteScope,
+  AuthFilesystemReadScope,
+  AuthFilesystemWriteScope,
 ] as const;
 
 export const AuthTokenExchangeGrantType =
@@ -383,6 +400,8 @@ export const AuthPairingLink = Schema.Struct({
   expiresAt: Schema.DateTimeUtc,
   /** Set while a T3 Connect device waits for approval. Older servers never send it. */
   connectDeviceRequest: Schema.optionalKey(AuthConnectDeviceRequest),
+  /** The member this link invites. Absent: the session it makes is the owner's. */
+  personId: Schema.optionalKey(PersonId),
 });
 export type AuthPairingLink = typeof AuthPairingLink.Type;
 
@@ -406,6 +425,8 @@ export const AuthClientSession = Schema.Struct({
   lastConnectedAt: Schema.NullOr(Schema.DateTimeUtc),
   connected: Schema.Boolean,
   current: Schema.Boolean,
+  /** The member signed in on this client. Absent: the owner. */
+  personId: Schema.optionalKey(PersonId),
 });
 export type AuthClientSession = typeof AuthClientSession.Type;
 
@@ -533,11 +554,19 @@ export const AuthCreatePairingCredentialInput = Schema.Union([
      * read off a plain-HTTP network is useless to anyone else. Hosts advertise `sessionKeyPairing`.
      */
     bindToSessionKey: Schema.optionalKey(Schema.Literal(true)),
+    /**
+     * Invites this member: the server ignores `scopes`, grants `AuthMemberClientScopes` and
+     * refuses `access`. A server without the `people` capability ignores it and would mint an
+     * ordinary link, so clients check the capability first.
+     */
+    personId: Schema.optionalKey(PersonId),
   }),
   Schema.Struct({
     ...pairingCredentialFields,
     access: AuthMcpClientAccess,
     purpose: Schema.Literal("peer-link"),
+    // Without this, a peer-link request naming a person would decode here with the person dropped.
+    personId: Schema.optionalKey(Schema.Never),
   }),
 ]);
 export type AuthCreatePairingCredentialInput = typeof AuthCreatePairingCredentialInput.Type;
@@ -551,6 +580,8 @@ export const AuthSessionState = Schema.Struct({
   /** This client's own session, so it can tell what it did from what another client did. */
   sessionId: Schema.optionalKey(AuthSessionId),
   expiresAt: Schema.optionalKey(Schema.DateTimeUtc),
+  /** The member this client is signed in as. Absent: the owner, or an older server. */
+  personId: Schema.optionalKey(PersonId),
 });
 export type AuthSessionState = typeof AuthSessionState.Type;
 

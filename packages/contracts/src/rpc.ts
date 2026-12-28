@@ -23,6 +23,7 @@ import {
   PlaybookWorkflowDetail,
   PlaybookWorkflowInput,
 } from "./playbook.ts";
+import { PeopleDirectory, PeopleError, PeopleMutation, PersonSummary } from "./people.ts";
 import { BrainPageInput, BrainPage, WorkspacePageError } from "./workspacePages.ts";
 import {
   ProjectGitHubStatus,
@@ -854,6 +855,8 @@ export const WS_METHODS = {
   playbookAdminOverview: "playbook.adminOverview",
   playbookConfigure: "playbook.configure",
   playbookProposeChange: "playbook.proposeChange",
+  peopleSubscribe: "people.subscribe",
+  peopleMutate: "people.mutate",
   issueTrackersList: "issueTrackers.list",
   issueTrackersConnect: "issueTrackers.connect",
   issueTrackersBindProject: "issueTrackers.bindProject",
@@ -1837,6 +1840,19 @@ const WsLydRequestRpc = Rpc.make(WS_METHODS.lydRequest, {
 });
 
 const playbookErrors = Schema.Union([PlaybookError, EnvironmentAuthorizationError]);
+const peopleErrors = Schema.Union([PeopleError, EnvironmentAuthorizationError]);
+/** Its own stream: a new member on `subscribeAuthAccess` would fail older clients' decoding. */
+const WsPeopleSubscribeRpc = Rpc.make(WS_METHODS.peopleSubscribe, {
+  payload: Schema.Struct({}),
+  success: PeopleDirectory,
+  error: peopleErrors,
+  stream: true,
+});
+const WsPeopleMutateRpc = Rpc.make(WS_METHODS.peopleMutate, {
+  payload: PeopleMutation,
+  success: PersonSummary,
+  error: peopleErrors,
+});
 const WsPlaybookLibraryRpc = Rpc.make(WS_METHODS.playbookLibrary, {
   payload: Schema.Struct({}),
   success: PlaybookLibrary,
@@ -2998,6 +3014,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsLydRequestRpc,
   WsPlaybookLibraryRpc,
   WsPlaybookWorkflowRpc,
+  WsPeopleSubscribeRpc,
+  WsPeopleMutateRpc,
   WsPlaybookSetFavoriteRpc,
   WsPlaybookRecordInsertRpc,
   WsPlaybookHistoryRpc,

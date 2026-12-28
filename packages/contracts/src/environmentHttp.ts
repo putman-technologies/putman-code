@@ -64,6 +64,7 @@ import {
   DpopFailureReason,
   AuthSessionId,
   ForwardCompatibleOptional,
+  type PersonId,
   ThreadId,
   TrimmedNonEmptyString,
 } from "./baseSchemas.ts";
@@ -144,6 +145,8 @@ export const EnvironmentRequestInvalidReason = Schema.Literals([
   "speech_unavailable",
   "speech_busy",
   "session_key_required",
+  /** An invite named a person who is unknown or removed, or asked for an agent access level. */
+  "invalid_person",
 ]);
 export type EnvironmentRequestInvalidReason = typeof EnvironmentRequestInvalidReason.Type;
 
@@ -470,6 +473,8 @@ export interface EnvironmentSessionPrincipalShape {
   readonly scopes: ReadonlySet<AuthEnvironmentScope>;
   readonly proofKeyThumbprint?: string;
   readonly expiresAt?: DateTime.DateTime;
+  /** The member signed in on this session. Absent: the owner. */
+  readonly personId?: PersonId;
 }
 
 export class EnvironmentAuthenticatedPrincipal extends Context.Service<

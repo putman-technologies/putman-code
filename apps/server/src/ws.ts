@@ -2,11 +2,13 @@ import {
   AgentToolsListError,
   GitCommandError,
   OrchestrationDispatchCommandError,
+  PeopleError,
   SecondBrainError,
   WorkspacePageError,
 } from "@t3tools/contracts";
 import * as SecondBrain from "./project/SecondBrain.ts";
 import * as Playbook from "./playbook/Playbook.ts";
+import * as People from "./people/People.ts";
 import { requestLyd } from "./project/lydWorker.ts";
 import * as LydProcessRunner from "./processRunner.ts";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- A synchronous digest inside the pure provider mapping.
@@ -2674,6 +2676,7 @@ export const layerWsRpc = (
       const secondBrain = yield* SecondBrain.SecondBrain;
       const playbook = yield* Playbook.Playbook;
       const playbookCaller = { sessionId: currentSession.sessionId, scopes: currentSession.scopes };
+      const people = yield* People.People;
       const brainRpc = <A>(
         effect: Effect.Effect<A, SecondBrainError | SecondBrain.SecondBrainStorageError>,
       ) =>
@@ -2777,6 +2780,19 @@ export const layerWsRpc = (
         [WS_METHODS.playbookConfigure]: (input) => playbook.configure(playbookCaller, input),
         [WS_METHODS.playbookProposeChange]: (input) =>
           playbook.proposeChange(playbookCaller, input),
+        [WS_METHODS.peopleSubscribe]: () => people.streamDirectory(currentSession.personId),
+        [WS_METHODS.peopleMutate]: (mutation) =>
+          people.mutate(mutation).pipe(
+            Effect.catchTags({
+              PersonNotFoundError: () => Effect.fail(new PeopleError({ reason: "unknown_person" })),
+              ShareProjectNotFoundError: () =>
+                Effect.fail(new PeopleError({ reason: "unknown_project" })),
+              PeopleStorageError: (cause) =>
+                Effect.logWarning("People request failed", { cause }).pipe(
+                  Effect.andThen(Effect.fail(new PeopleError({ reason: "unavailable" }))),
+                ),
+            }),
+          ),
         [WS_METHODS.issueTrackersList]: () => issueTrackers.list,
         [WS_METHODS.issueTrackersConnect]: (input) => issueTrackers.connect(input),
         [WS_METHODS.issueTrackersBindProject]: (input) => issueTrackers.bindProject(input),

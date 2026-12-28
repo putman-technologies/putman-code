@@ -229,6 +229,7 @@ export const make = Effect.gen(function* () {
       accessTokenRenewal: true,
       ...(hostPlatform === "linux" ? { personalAssistant: true } : {}),
       engineeringPlaybook: true,
+      people: true,
       sessionKeyPairing: true,
       questionAttachments: true,
       fileAttachments: { maxUploadBytes: PROVIDER_SEND_TURN_MAX_FILE_BYTES },

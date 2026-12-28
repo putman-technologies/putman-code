@@ -2,6 +2,7 @@ import {
   authScopeRequiredResponse,
   AuthAccessTokenType,
   AuthAccessWriteScope,
+  AuthMemberClientScopes,
   AuthStandardClientScopes,
   AuthGrantScope,
   EnvironmentAuthInvalidError,
@@ -513,9 +514,13 @@ export const layer = HttpApiBuilder.group(
           function* (args) {
             yield* annotateEnvironmentRequest(args.endpoint.identifier);
             const session = yield* requireEnvironmentScope(AuthAccessWriteScope);
-            const delegatedScopes = args.payload.access
-              ? mcpClientScopes(args.payload.access)
-              : (args.payload.scopes ?? AuthStandardClientScopes);
+            const personId = args.payload.personId;
+            const delegatedScopes =
+              personId !== undefined
+                ? AuthMemberClientScopes
+                : args.payload.access
+                  ? mcpClientScopes(args.payload.access)
+                  : (args.payload.scopes ?? AuthStandardClientScopes);
             if (
               delegatedScopes.length === 0 ||
               new Set<AuthEnvironmentScope>(delegatedScopes).size !== delegatedScopes.length
@@ -532,10 +537,14 @@ export const layer = HttpApiBuilder.group(
             if (bindToSessionKey && !session.proofKeyThumbprint) {
               return yield* failEnvironmentInvalidRequest("session_key_required");
             }
-            return yield* serverAuth.issuePairingCredential(
-              args.payload,
-              bindToSessionKey ? session.proofKeyThumbprint : undefined,
-            );
+            const proofKeyThumbprint = bindToSessionKey ? session.proofKeyThumbprint : undefined;
+            if (personId !== undefined) {
+              return yield* serverAuth.issueMemberPairingCredential(
+                { ...args.payload, personId },
+                proofKeyThumbprint,
+              );
+            }
+            return yield* serverAuth.issuePairingCredential(args.payload, proofKeyThumbprint);
           },
           Effect.catchIf(EnvironmentAuth.isServerAuthInternalError, (error) =>
             failEnvironmentInternal("pairing_credential_issuance_failed", error),
@@ -543,6 +552,7 @@ export const layer = HttpApiBuilder.group(
           Effect.catchTags({
             ManagedPolicyRefusedError: (error) =>
               Effect.fail(new EnvironmentHttpForbiddenError({ message: error.message })),
+            ServerAuthMemberInviteError: () => failEnvironmentInvalidRequest("invalid_person"),
           }),
         ),
       )

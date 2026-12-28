@@ -33,6 +33,7 @@ import {
   hasUnknownUnionTag,
   isUnknownUnionMember,
   NonNegativeInt,
+  PersonId,
   PlanId,
   PositiveInt,
   ProjectId,
@@ -581,6 +582,8 @@ export type ThreadGroup = typeof ThreadGroup.Type;
 
 export const OrchestrationV2AppThread = Schema.Struct({
   ...OrchestrationV2CreationFields,
+  /** The member who started this thread; its agents run with that member's sign-ins. Absent: the owner. */
+  createdByPersonId: Schema.optional(PersonId),
   id: ThreadId,
   projectId: ProjectId,
   title: TrimmedNonEmptyString,
@@ -1668,6 +1671,8 @@ export const OrchestrationV2ConversationMessage = Schema.Struct({
   /** A message that named no model; it runs on the thread's selection at start. */
   followsThreadSelection: Schema.optional(Schema.Literal(true)),
   senderThreadId: Schema.optional(ThreadId),
+  /** The member who typed this message. Absent: the owner, or not typed by a person. */
+  senderPersonId: Schema.optional(PersonId),
   linkedSender: Schema.optional(OrchestrationV2LinkedSender),
   idleCompaction: Schema.optional(OrchestrationV2IdleCompaction),
   /**
@@ -2144,6 +2149,7 @@ function turnItemSchema<T extends Schema.DateTimeUtc | Schema.DateTimeUtcFromStr
       messageId: MessageId,
       scheduledTaskId: Schema.optional(ScheduledTaskId),
       senderThreadId: Schema.optional(ThreadId),
+      senderPersonId: OrchestrationV2ConversationMessage.fields.senderPersonId,
       linkedSender: Schema.optional(OrchestrationV2LinkedSender),
       idleCompaction: Schema.optional(OrchestrationV2IdleCompaction),
       workflowScript: OrchestrationV2ConversationMessage.fields.workflowScript,
@@ -2650,6 +2656,7 @@ export type OrchestrationV2LatestVisibleMessageSummary =
 
 export const OrchestrationV2ThreadShell = Schema.Struct({
   ...OrchestrationV2CreationFields,
+  createdByPersonId: OrchestrationV2AppThread.fields.createdByPersonId,
   id: ThreadId,
   projectId: ProjectId,
   title: Schema.String,
@@ -2748,6 +2755,7 @@ export type OrchestrationV2ThreadShell = typeof OrchestrationV2ThreadShell.Type;
 export const OrchestrationV2ThreadShellPatch = Schema.Struct({
   createdBy: Schema.optionalKey(OrchestrationV2ThreadShell.fields.createdBy),
   creationSource: Schema.optionalKey(OrchestrationV2ThreadShell.fields.creationSource),
+  createdByPersonId: OrchestrationV2ThreadShell.fields.createdByPersonId,
   projectId: Schema.optionalKey(OrchestrationV2ThreadShell.fields.projectId),
   title: Schema.optionalKey(OrchestrationV2ThreadShell.fields.title),
   providerInstanceId: Schema.optionalKey(OrchestrationV2ThreadShell.fields.providerInstanceId),

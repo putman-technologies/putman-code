@@ -57,6 +57,8 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.playbookAssessments]: AuthOrchestrationReadScope,
   [WS_METHODS.playbookAssessment]: AuthOrchestrationReadScope,
   [WS_METHODS.playbookAdminOverview]: AuthOrchestrationReadScope,
+  // Names only; the service adds email and shares for the owner's sessions.
+  [WS_METHODS.peopleSubscribe]: AuthOrchestrationReadScope,
   [ORCHESTRATION_V2_WS_METHODS.dispatchCommand]: AuthOrchestrationOperateScope,
   [ORCHESTRATION_V2_WS_METHODS.getWorkflowScript]: AuthOrchestrationReadScope,
   [ORCHESTRATION_V2_WS_METHODS.getNativeChildWork]: AuthOrchestrationReadScope,
