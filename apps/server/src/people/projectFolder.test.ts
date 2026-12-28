@@ -8,7 +8,7 @@ import * as Path from "effect/Path";
 
 import * as ServerConfig from "../config.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
-import { isProjectFolder } from "./projectFolder.ts";
+import { isFolderOfAny, isProjectFolder } from "./projectFolder.ts";
 
 const layer = GitVcsDriver.layer.pipe(
   Layer.provideMerge(ServerConfig.layerTest(process.cwd(), { prefix: "t3-project-folder-" })),
@@ -43,5 +43,10 @@ it.effect("takes a project's checkout, folders in it and its worktrees, and noth
     expect(yield* check(path.join(root, "escape"))).toBe(false);
     expect(yield* check(path.join(root, "..", "owner-private"))).toBe(false);
     expect(yield* check(path.join(root, "missing"))).toBe(false);
+
+    // A call that names only a folder takes one of any shared project, and none without one.
+    expect(yield* isFolderOfAny([elsewhere, root], worktree)).toBe(true);
+    expect(yield* isFolderOfAny([root], elsewhere)).toBe(false);
+    expect(yield* isFolderOfAny([], root)).toBe(false);
   }).pipe(Effect.scoped, Effect.provide(layer)),
 );

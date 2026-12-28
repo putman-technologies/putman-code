@@ -237,15 +237,16 @@ is a row in `people`, and sees a project when `project_shares` names them for it
   watches and relinks only pull requests of their thread's project's repositories, and the
   server's pull request sync reads a member's links only when they name one of those.
 - **A member's commit and push buttons use their own Git credentials.** The call must name a
-  project or thread the member works in and a folder of that project. The commit and push, and
-  the fetches of preparing a pull request thread, creating a worktree or switching a branch, run
-  under [`PersonGit`](../../apps/server/src/vcs/PersonGit.ts): the owner's inherited credentials
-  unset, every credential helper from the owner's Git config dropped, no askpass and no SSH (the
-  owner's keys sit in the shared home; GitHub SSH remotes are rewritten to HTTPS), and an inline
-  helper for `https://github.com` that answers with the member's `GH_TOKEN` or `GITHUB_TOKEN`,
-  read from `STOKE_GIT_TOKEN` in its environment, never from a command line. `GIT_AUTHOR_NAME`
-  and `GIT_AUTHOR_EMAIL` from the env file sign their commits. Without a token they may commit,
-  but a push is refused before Git starts.
+  project or thread the member works in and a folder of that project; pull, branch, worktree and
+  init calls, which name only a folder, need it in a project shared with the member. The commit
+  and push, the pull, and the fetches of preparing a pull request thread, creating a worktree or
+  switching a branch, run under [`PersonGit`](../../apps/server/src/vcs/PersonGit.ts): the
+  owner's inherited credentials unset, every credential helper from the owner's Git config
+  dropped, no askpass and no SSH (the owner's keys sit in the shared home; GitHub SSH remotes are
+  rewritten to HTTPS), and an inline helper for `https://github.com` that answers with the
+  member's `GH_TOKEN` or `GITHUB_TOKEN`, read from `STOKE_GIT_TOKEN` in its environment, never
+  from a command line. `GIT_AUTHOR_NAME` and `GIT_AUTHOR_EMAIL` from the env file sign their
+  commits. Without a token they may commit, but a push is refused before Git starts.
 - **The owner's personal tools stay the owner's.** A member's thread gets no computer use,
   passwords, scheduled tasks, workflows (runs included), linked environments or environment MCP
   servers ([`McpToolAccess.ts`](../../apps/server/src/mcp/McpToolAccess.ts)), and its tools list

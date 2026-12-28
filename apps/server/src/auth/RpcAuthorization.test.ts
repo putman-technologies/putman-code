@@ -1298,12 +1298,21 @@ describe("member access", () => {
       WS_METHODS.sourceControlStar,
       WS_METHODS.sourceControlStarred,
       WS_METHODS.sourceControlAppAccess,
-      WS_METHODS.vcsPull,
       WS_METHODS.gitResolvePullRequest,
       WS_METHODS.pullRequestsGenerateReviewGuide,
     ]) {
       expect(access[method], method).toBe("owner");
     }
+    // A call that names only a folder needs it in a project shared with the member.
+    expect(access[WS_METHODS.vcsPull]({ cwd: "/repo" })).toEqual({
+      folders: [{ folder: "/repo" }],
+    });
+    expect(access[WS_METHODS.vcsSwitchRef]({ cwd: "/repo", refName: "main" })).toEqual({
+      folders: [{ folder: "/repo" }],
+    });
+    expect(
+      access[WS_METHODS.vcsRemoveWorktree]({ cwd: "/repo", path: "/home/owner/private" }),
+    ).toEqual({ folders: [{ folder: "/repo" }, { folder: "/home/owner/private" }] });
     // A git call that names neither project nor thread reaches whatever folder it names.
     expect(
       access[WS_METHODS.gitRunStackedAction]({ actionId: "a", cwd: "/repo", action: "commit" }),

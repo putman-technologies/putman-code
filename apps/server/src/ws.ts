@@ -313,7 +313,7 @@ import * as ProjectEnrichmentService from "./project/ProjectEnrichmentService.ts
 import * as ProjectService from "./project/ProjectService.ts";
 import * as PersonEnvironment from "./people/PersonEnvironment.ts";
 import * as PersonGit from "./vcs/PersonGit.ts";
-import { isProjectFolder } from "./people/projectFolder.ts";
+import { isFolderOfAny, isProjectFolder } from "./people/projectFolder.ts";
 import { threadWorkspaceRoot } from "./project/threadWorkspaceRoot.ts";
 import * as ManagedProjectFolders from "./project/ManagedProjectFolders.ts";
 import * as ThreadWorkspaceService from "./project/ThreadWorkspaceService.ts";
@@ -5574,18 +5574,25 @@ export const layer = Layer.unwrap(
         const memberServesFolder = Effect.fn("ws.memberServesFolder")(function* (
           target: RpcAuthorization.FolderTarget,
         ) {
-          const projectId =
+          const projectIds =
             "projectId" in target
-              ? target.projectId
-              : (yield* threadManagement.getThreadShell(ThreadId.make(target.threadId)))?.projectId;
-          if (projectId === undefined) return false;
-          const project = yield* (yield* ProjectService.ProjectService).getById(
-            ProjectId.make(projectId),
-          );
-          return (
-            Option.isSome(project) &&
-            (yield* isProjectFolder(project.value.workspaceRoot, target.folder))
-          );
+              ? [target.projectId]
+              : "threadId" in target
+                ? [
+                    (yield* threadManagement.getThreadShell(ThreadId.make(target.threadId)))
+                      ?.projectId,
+                  ]
+                : memberId === undefined
+                  ? []
+                  : [...(yield* people.memberView(memberId)).projectIds];
+          const projectService = yield* ProjectService.ProjectService;
+          const roots: Array<string> = [];
+          for (const projectId of projectIds) {
+            if (projectId === undefined) continue;
+            const project = yield* projectService.getById(ProjectId.make(projectId));
+            if (Option.isSome(project)) roots.push(project.value.workspaceRoot);
+          }
+          return yield* isFolderOfAny(roots, target.folder);
         });
         const memberAccess: RpcAuthorization.MemberAccess | undefined =
           memberId === undefined

@@ -48,3 +48,14 @@ export const isProjectFolder = Effect.fn("people.isProjectFolder")(function* (
   }
   return false;
 });
+
+/** Whether `folder` is a folder of any of these projects, for a call that names no project. */
+export const isFolderOfAny = Effect.fn("people.isFolderOfAny")(function* (
+  workspaceRoots: ReadonlyArray<string>,
+  folder: string,
+) {
+  for (const root of workspaceRoots) {
+    if (yield* isProjectFolder(root, folder)) return true;
+  }
+  return false;
+});

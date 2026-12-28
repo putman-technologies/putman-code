@@ -326,10 +326,14 @@ export interface ThreadRepositoryTarget {
   readonly repository: string;
 }
 
-/** A folder a thread is to work in, in the named project or the thread's own. */
+/**
+ * A folder a thread is to work in, in the named project or the thread's own; a call that names
+ * only a folder needs it in a project shared with the member.
+ */
 export type FolderTarget =
   | { readonly projectId: string; readonly folder: string }
-  | { readonly threadId: string; readonly folder: string };
+  | { readonly threadId: string; readonly folder: string }
+  | { readonly folder: string };
 
 /** What a member's call names: the ids `People.allows` checks, and what the forges check. */
 export interface MemberTargets extends PersonTargets {
@@ -367,6 +371,9 @@ const readsIssueScope = (input: IssueScopeRef): MemberTargets => ({
 type Place = { readonly projectId: string } | { readonly threadId: string };
 const folderOf = (place: Place, folder: string | null | undefined): Array<FolderTarget> =>
   typeof folder === "string" ? [{ ...place, folder }] : [];
+const inSharedProject = (...folders: ReadonlyArray<string>): MemberTargets => ({
+  folders: folders.map((folder) => ({ folder })),
+});
 const strategyFolder = (
   place: Place,
   strategy: { readonly type: string; readonly worktreePath?: string } | undefined,
@@ -714,8 +721,9 @@ export const RPC_PERSON_ACCESS = {
   [WS_METHODS.vcsRefreshBranch]: "any",
   [WS_METHODS.subscribeWorktreeSetup]: readsThread,
   [WS_METHODS.worktreeSetupCancel]: operatesThread,
-  // Names no project or thread, only a folder.
-  [WS_METHODS.vcsPull]: "owner",
+  // These name only a folder, which must be in a shared project; their fetches and pushes run on
+  // the member's own Git credentials.
+  [WS_METHODS.vcsPull]: (input) => inSharedProject(input.cwd),
   [WS_METHODS.vcsRefreshStatus]: "any",
   // A member's call must name the project or thread it works for, in a folder of that project.
   [WS_METHODS.gitRunStackedAction]: (input) => {
@@ -739,11 +747,11 @@ export const RPC_PERSON_ACCESS = {
       ? "owner"
       : { operates: [input.threadId], folders: folderOf({ threadId: input.threadId }, input.cwd) },
   [WS_METHODS.vcsListRefs]: "any",
-  [WS_METHODS.vcsCreateWorktree]: "any",
-  [WS_METHODS.vcsRemoveWorktree]: "any",
-  [WS_METHODS.vcsCreateRef]: "any",
-  [WS_METHODS.vcsSwitchRef]: "any",
-  [WS_METHODS.vcsInit]: "any",
+  [WS_METHODS.vcsCreateWorktree]: (input) => inSharedProject(input.cwd),
+  [WS_METHODS.vcsRemoveWorktree]: (input) => inSharedProject(input.cwd, input.path),
+  [WS_METHODS.vcsCreateRef]: (input) => inSharedProject(input.cwd),
+  [WS_METHODS.vcsSwitchRef]: (input) => inSharedProject(input.cwd),
+  [WS_METHODS.vcsInit]: (input) => inSharedProject(input.cwd),
   [WS_METHODS.reviewGetBranchCommits]: "any",
   [WS_METHODS.reviewGetDiffPreview]: "any",
   [WS_METHODS.reviewGetDiffFileContents]: "any",
