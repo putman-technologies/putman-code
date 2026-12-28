@@ -1,7 +1,6 @@
 import type {
   OrchestrationV2SearchThreadInput,
   OrchestrationV2SearchThreadResult,
-  PersonId,
 } from "@t3tools/contracts";
 import type {
   ActiveThreadListEntry,
