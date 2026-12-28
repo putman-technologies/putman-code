@@ -184,6 +184,7 @@ import * as PullRequestReviewGuideService from "../src/pullRequest/PullRequestRe
 import * as PullRequestService from "../src/pullRequest/PullRequestService.ts";
 import * as DesktopTelemetryReceiver from "../src/resourceTelemetry/DesktopTelemetryReceiver.ts";
 import * as HostResources from "../src/resourceTelemetry/HostResources.ts";
+import * as HostTelemetry from "../src/resourceTelemetry/HostTelemetry.ts";
 import * as NativeTelemetryClient from "../src/resourceTelemetry/NativeTelemetryClient.ts";
 import * as ResourceAttribution from "../src/resourceTelemetry/ResourceAttribution.ts";
 import * as ResourceTelemetry from "../src/resourceTelemetry/ResourceTelemetry.ts";
@@ -1338,6 +1339,7 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
         Layer.mock(DeviceService.DeviceService)({}),
         Layer.mock(EnvironmentTheme.EnvironmentThemeService)({ streamChanges: Stream.never }),
         Layer.mock(HostResources.HostResources)({ pressure: Stream.never }),
+        Layer.mock(HostTelemetry.HostTelemetry)({}),
         Layer.mock(McpAppRequests.McpAppRequests)({}),
         Layer.mock(McpSignIn.McpSignIn)({}),
         McpProviderSessions.layer,
