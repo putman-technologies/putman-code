@@ -782,9 +782,7 @@ async function persistScopedSettingsPlan(
       return [
         {
           ...environment,
-          message: m(
-            msg("This environment does not support this setting. Update PutmanCode on it."),
-          ),
+          message: m(msg("This environment does not support this setting. Update Stoke on it.")),
         },
       ];
     }

@@ -223,12 +223,9 @@ function useSettingsIndexSections(): (
   return (connections: readonly SettingsListRow[]): SettingsListSection[] => [
     {
       rows: [
-        page(
-          "SettingsPutmanPlus",
-          "person.crop.circle",
-          gt({ context: "product name" })`PutmanPlus`,
-          { value: plus.state === "signedOut" ? gt`Sign in` : plus.email },
-        ),
+        page("SettingsPutmanPlus", "person.crop.circle", gt({ context: "product name" })`Stoke+`, {
+          value: plus.state === "signedOut" ? gt`Sign in` : plus.email,
+        }),
         page("SettingsOrganization", "gearshape", gt`General`),
         page("SettingsAppearance", "paintbrush", gt`Appearance`),
         page("SettingsThreadRows", "text.alignleft", gt`Thread rows`),

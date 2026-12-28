@@ -106,20 +106,20 @@ describe("Pi orchestration prompt section", () => {
       assert.isTrue(result!.systemPrompt.startsWith(`${event.systemPrompt}\n\n`));
       assert.include(result!.systemPrompt, "orchestrator_capabilities");
       assert.include(result!.systemPrompt, PULL_REQUEST_LINKING_INSTRUCTIONS);
-      assert.include(result!.systemPrompt, "## PutmanCode browser");
+      assert.include(result!.systemPrompt, "## Stoke browser");
       const withoutBrowser = await loadMcpBridge();
       assert.notInclude(
         (await withoutBrowser.handlers.get("before_agent_start")!(event, {
           ui: { notify: assert.fail },
         }))!.systemPrompt,
-        "## PutmanCode browser",
+        "## Stoke browser",
       );
       const sections = {};
       await hook(
         { systemPrompt: "base", systemPromptOptions: { sections } },
         { ui: { notify: assert.fail } },
       );
-      assert.include(JSON.stringify(sections), "## PutmanCode browser");
+      assert.include(JSON.stringify(sections), "## Stoke browser");
     }
   });
 

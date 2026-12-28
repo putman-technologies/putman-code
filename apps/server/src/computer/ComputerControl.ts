@@ -269,7 +269,7 @@ const make = Effect.gen(function* () {
     if (platform !== "darwin") {
       return yield* new ComputerToolError({
         code: "unsupported_platform",
-        reason: `This machine runs ${platform}, and PutmanCode controls only a Mac's screen. To control the user's Mac from here, pass its environmentId from t3_environment_links.`,
+        reason: `This machine runs ${platform}, and Stoke controls only a Mac's screen. To control the user's Mac from here, pass its environmentId from t3_environment_links.`,
       });
     }
     let state = yield* readState;
@@ -290,7 +290,7 @@ const make = Effect.gen(function* () {
       return yield* new ComputerToolError({
         code: "accessibility_denied",
         reason:
-          "PutmanCode may not control the mouse and keyboard on this Mac yet. Ask the user to turn PutmanCode on in System Settings > Privacy & Security > Accessibility, then try again.",
+          "Stoke may not control the mouse and keyboard on this Mac yet. Ask the user to turn Stoke on in System Settings > Privacy & Security > Accessibility, then try again.",
       });
     }
     return state;
@@ -324,7 +324,7 @@ const make = Effect.gen(function* () {
       return yield* new ComputerToolError({
         code: "screen_recording_denied",
         reason:
-          "PutmanCode may not see the screen on this Mac yet. Ask the user to turn PutmanCode on in System Settings > Privacy & Security > Screen & System Audio Recording, then quit and reopen PutmanCode. If it is already on, remove it with the minus button and add it again: a grant from an older PutmanCode no longer applies.",
+          "Stoke may not see the screen on this Mac yet. Ask the user to turn Stoke on in System Settings > Privacy & Security > Screen & System Audio Recording, then quit and reopen Stoke. If it is already on, remove it with the minus button and add it again: a grant from an older Stoke no longer applies.",
       });
     }
     let input = full;
@@ -465,7 +465,7 @@ const make = Effect.gen(function* () {
     browserNotes.set(fold(app), now);
     return refusal === "scripting_off"
       ? `${app}'s page is read through accessibility, which misses some controls. For reliable web work, ask the user to turn on ${MacosBrowser.scriptingSwitch(app, kind)}.`
-      : `PutmanCode may not control ${app}. macOS may be asking the user now; otherwise ask them to turn on ${app} under PutmanCode in System Settings → Privacy & Security → Automation.`;
+      : `Stoke may not control ${app}. macOS may be asking the user now; otherwise ask them to turn on ${app} under Stoke in System Settings → Privacy & Security → Automation.`;
   });
 
   /** The view's element list, and for a browser its page. Never fails: a screenshot still helps. */

@@ -144,7 +144,7 @@ export type PutmanPlusSignInStep =
   | { readonly kind: "signedIn"; readonly tokens: PutmanPlusTokens }
   | { readonly kind: "totp"; readonly challenge: PutmanPlusTotpChallenge };
 
-const ISSUER = "PutmanPlus";
+const ISSUER = "Stoke+";
 
 /**
  * The otpauth:// link authenticator apps read from a QR code. Cognito's codes are the defaults:
@@ -192,10 +192,7 @@ export function createPutmanPlusAuth(options: Options) {
         body: JSON.stringify(body),
       });
     } catch {
-      throw new PutmanPlusAuthError(
-        "Network",
-        "Could not reach PutmanPlus. Check your connection.",
-      );
+      throw new PutmanPlusAuthError("Network", "Could not reach Stoke+. Check your connection.");
     }
     const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
     if (!response.ok) {
@@ -217,7 +214,7 @@ export function createPutmanPlusAuth(options: Options) {
     const accessToken = result?.AccessToken;
     const refresh = result?.RefreshToken ?? refreshToken;
     if (typeof accessToken !== "string" || typeof refresh !== "string")
-      throw new PutmanPlusAuthError("Unknown", "PutmanPlus returned an incomplete sign-in.");
+      throw new PutmanPlusAuthError("Unknown", "Stoke+ returned an incomplete sign-in.");
     const expiresIn = Number(result?.ExpiresIn ?? 3600);
     return { accessToken, refreshToken: refresh, expiresAt: now() + (expiresIn - 120) * 1000 };
   }
@@ -255,10 +252,7 @@ export function createPutmanPlusAuth(options: Options) {
       });
       const challenge = started.ChallengeParameters as Record<string, string> | undefined;
       if (started.ChallengeName !== "PASSWORD_VERIFIER" || !challenge)
-        throw new PutmanPlusAuthError(
-          "Unknown",
-          "PutmanPlus asked for an unsupported sign-in step.",
-        );
+        throw new PutmanPlusAuthError("Unknown", "Stoke+ asked for an unsupported sign-in step.");
       const timestamp = srpTimestamp(new Date(now()));
       const signature = passwordClaim({
         poolName,
@@ -283,7 +277,7 @@ export function createPutmanPlusAuth(options: Options) {
       if (answered.ChallengeName === "SOFTWARE_TOKEN_MFA") {
         const next = answered.ChallengeParameters as Record<string, string> | undefined;
         if (typeof answered.Session !== "string")
-          throw new PutmanPlusAuthError("Unknown", "PutmanPlus returned an incomplete sign-in.");
+          throw new PutmanPlusAuthError("Unknown", "Stoke+ returned an incomplete sign-in.");
         return {
           kind: "totp",
           challenge: {
@@ -293,10 +287,7 @@ export function createPutmanPlusAuth(options: Options) {
         };
       }
       if (answered.ChallengeName !== undefined)
-        throw new PutmanPlusAuthError(
-          "Unknown",
-          "PutmanPlus asked for an unsupported sign-in step.",
-        );
+        throw new PutmanPlusAuthError("Unknown", "Stoke+ asked for an unsupported sign-in step.");
       return { kind: "signedIn", tokens: tokens(answered) };
     },
     /** The second step: the six-digit code from the account's authenticator app. */
@@ -312,10 +303,7 @@ export function createPutmanPlusAuth(options: Options) {
           },
         });
         if (answered.ChallengeName !== undefined)
-          throw new PutmanPlusAuthError(
-            "Unknown",
-            "PutmanPlus asked for an unsupported sign-in step.",
-          );
+          throw new PutmanPlusAuthError("Unknown", "Stoke+ asked for an unsupported sign-in step.");
         return tokens(answered);
       } catch (error) {
         // Cognito answers an expired or spent session with NotAuthorized; the password was right.
@@ -338,7 +326,7 @@ export function createPutmanPlusAuth(options: Options) {
     async associateTotp(accessToken: string) {
       const result = await call("AssociateSoftwareToken", { AccessToken: accessToken });
       if (typeof result.SecretCode !== "string")
-        throw new PutmanPlusAuthError("Unknown", "PutmanPlus returned no setup key.");
+        throw new PutmanPlusAuthError("Unknown", "Stoke+ returned no setup key.");
       return result.SecretCode;
     },
     /** Proves the authenticator works, then makes it required at every sign-in. */

@@ -9,7 +9,7 @@ On macOS or Windows, click the conversation icon immediately to the right of the
 3. In **Personal assistant**, enter the alias or `user@hostname` and choose **Connect and install worker**. The app installs a user service over SSH. It uses the existing SSH port.
 4. On your other desktop, connect to the same Linux account. The app opens its saved conversation.
 
-Closing PutmanCode leaves the queue on the server. If the app shows the lingering notice, run `loginctl enable-linger` as the SSH user. If the host requires an administrator, ask the administrator to enable lingering for that username. Linux can then keep the service running after the last session ends and start it after a reboot. Check it on the VPS with `systemctl --user status putmancode-assistant.service`.
+Closing Stoke leaves the queue on the server. If the app shows the lingering notice, run `loginctl enable-linger` as the SSH user. If the host requires an administrator, ask the administrator to enable lingering for that username. Linux can then keep the service running after the last session ends and start it after a reboot. Check it on the VPS with `systemctl --user status putmancode-assistant.service`.
 
 ## Run a task
 
@@ -22,7 +22,7 @@ Tasks show **Queued**, **Running**, **Completed**, **Needs your answer**, or **F
 1. Install [Pushover for Android](https://pushover.net/clients/android), sign in, and allow notifications.
 2. Get your user key from [your Pushover dashboard](https://pushover.net/) and [register a Pushover application](https://pushover.net/apps/build) to obtain an application token.
 3. Choose **Android notifications**, enter the two keys, and select **Send test and save**. The VPS sends a test and saves the keys after Pushover accepts it. Confirm arrival on your phone. Pushover has its own trial and pricing.
-4. Select **Notify me when done** on each task you want an alert for. The VPS sends a generic status message when it finishes, fails, or needs an answer. View the full result in PutmanCode on either desktop. **Disconnect phone** removes the saved keys and turns off pending alerts.
+4. Select **Notify me when done** on each task you want an alert for. The VPS sends a generic status message when it finishes, fails, or needs an answer. View the full result in Stoke on either desktop. **Disconnect phone** removes the saved keys and turns off pending alerts.
 
 The service stores conversation history and notification credentials in a user-only directory at `~/.local/share/putmancode-assistant`. To stop it, run `systemctl --user disable --now putmancode-assistant.service`. To reconnect, choose **Change server**, enter the host and install the worker again.
 

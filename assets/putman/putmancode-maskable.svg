@@ -27,7 +27,7 @@
     <rect x="100" y="100" width="824" height="824" fill="url(#pc-dots)" mask="url(#pc-dots-mask)"/>
   </g>
   <g transform="translate(512 516) scale(0.82) translate(-512 -516)">
-  <path d="M362 760 V272 H512 A150 150 0 0 1 512 572 H362" fill="none" stroke="#f3ede6" stroke-width="112" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M521.5 326 A108 108 0 1 0 428 488 A108 108 0 1 1 334.5 650" fill="none" stroke="#f3ede6" stroke-width="112" stroke-linecap="round" stroke-linejoin="round"/>
   <rect x="556" y="704" width="156" height="56" rx="16" fill="#ff5b23" opacity="0.6" filter="url(#pc-cursor-glow)"/>
   <rect x="556" y="704" width="156" height="56" rx="16" fill="url(#pc-cursor)"/>
   </g>

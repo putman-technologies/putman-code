@@ -36,7 +36,7 @@ export const MOBILE_THEME_OPTIONS: ReadonlyArray<{
     ? [
         {
           id: option.id,
-          label: option.id === DEFAULT_MOBILE_THEME_ID ? "PutmanCode" : option.label,
+          label: option.id === DEFAULT_MOBILE_THEME_ID ? "Stoke" : option.label,
         },
       ]
     : [],

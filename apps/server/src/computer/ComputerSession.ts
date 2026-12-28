@@ -158,7 +158,7 @@ const make = Effect.gen(function* () {
     if (!desktop.available) {
       return yield* new ComputerToolError({
         code: "app_not_allowed",
-        reason: `The user lets agents use only apps they allow, and ${app} isn't one. This Mac can't ask them now. Ask the user to allow ${app} in PutmanCode's Settings → Devices → Computer use.`,
+        reason: `The user lets agents use only apps they allow, and ${app} isn't one. This Mac can't ask them now. Ask the user to allow ${app} in Stoke's Settings → Devices → Computer use.`,
       });
     }
     const key = fold(app);
@@ -183,7 +183,7 @@ const make = Effect.gen(function* () {
       yield* desktop.send({ type: "cancelAsk", requestId });
       return yield* new ComputerToolError({
         code: "app_not_allowed",
-        reason: `The Mac asked the user whether you may use ${app}, and nobody answered. Ask the user to answer on the Mac, or to allow ${app} in PutmanCode's Settings → Devices → Computer use.`,
+        reason: `The Mac asked the user whether you may use ${app}, and nobody answered. Ask the user to answer on the Mac, or to allow ${app} in Stoke's Settings → Devices → Computer use.`,
       });
     }
     return result.value;
@@ -202,7 +202,7 @@ const make = Effect.gen(function* () {
     if (current.blockedApps.some((blocked) => fold(blocked) === name)) {
       return yield* new ComputerToolError({
         code: "app_not_allowed",
-        reason: `The user doesn't let agents use ${app} (PutmanCode's Settings → Devices → Computer use). Don't try to get around it; tell the user if the task needs ${app}.`,
+        reason: `The user doesn't let agents use ${app} (Stoke's Settings → Devices → Computer use). Don't try to get around it; tell the user if the task needs ${app}.`,
       });
     }
     if (current.appAccess !== "ask") return;

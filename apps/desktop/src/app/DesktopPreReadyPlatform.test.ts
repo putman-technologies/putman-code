@@ -131,7 +131,7 @@ describe("DesktopPreReadyPlatform", () => {
           "Exec=/xdg/com.putmantechnologies.putmancode/open-url %U",
         );
         assert.include(identity.handler ?? "", "app='/Applications/current.AppImage'");
-        assert.include(identity.desktopEntry ?? "", "Name=PutmanCode");
+        assert.include(identity.desktopEntry ?? "", "Name=Stoke");
         assert.include(identity.desktopEntry ?? "", "MimeType=x-scheme-handler/t3code;");
         assert.include(
           identity.desktopEntry ?? "",

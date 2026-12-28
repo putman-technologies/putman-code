@@ -85,7 +85,7 @@ export async function handleDesktopAppActivationRequest(
       return failure(
         request.requestId,
         "project-create-failed",
-        errorMessage(error, "PutmanCode could not add the project."),
+        errorMessage(error, "Stoke could not add the project."),
       );
     }
   }
@@ -99,7 +99,7 @@ export async function handleDesktopAppActivationRequest(
       return failure(
         request.requestId,
         "thread-open-failed",
-        "PutmanCode could not open a new thread for the project.",
+        "Stoke could not open a new thread for the project.",
       );
     }
     return {
@@ -113,7 +113,7 @@ export async function handleDesktopAppActivationRequest(
     return failure(
       request.requestId,
       "thread-open-failed",
-      errorMessage(error, "PutmanCode could not open a new thread for the project."),
+      errorMessage(error, "Stoke could not open a new thread for the project."),
     );
   }
 }

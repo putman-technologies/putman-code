@@ -46,7 +46,9 @@ output=$(cd "$output" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 ditto -x -k "$input" "$work/stage"
-app="$work/stage/PutmanCode.app"
+# Stoke kept PutmanCode's bundle identifier, so Squirrel still updates 1.x installs in place.
+app="$work/stage/Stoke.app"
+[[ -d "$app" ]] || fail "the build ZIP has no Stoke.app"
 plist="$app/Contents/Info.plist"
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" == "$version" ]] || fail "app version is not $version"
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" == com.putmantechnologies.putmancode ]] || fail "app is not com.putmantechnologies.putmancode"
@@ -80,7 +82,7 @@ grep -E '^CodeDirectory .*flags=0x[[:xdigit:]]+\([^)]*runtime' <<<"$details" >/d
 grep -E '^Timestamp=' <<<"$details" >/dev/null || fail "app lacks a secure timestamp"
 # Compiled code needs the JIT entitlement under the hardened runtime, also when the app runs
 # itself as Node for its server; a wasm module that returns 42 needs executable memory.
-ELECTRON_RUN_AS_NODE=1 "$app/Contents/MacOS/PutmanCode" -e '
+ELECTRON_RUN_AS_NODE=1 "$app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")" -e '
 const bytes = new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,127,3,2,1,0,7,7,1,3,102,111,111,0,0,10,6,1,4,0,65,42,11]);
 if (new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports.foo() !== 42) process.exit(1);
 ' || fail "the signed app cannot compile code under the hardened runtime"
@@ -102,7 +104,7 @@ xcrun stapler staple "$app"
 xcrun stapler validate "$app"
 spctl --assess --type execute -vv "$app" 2>&1 | grep -F "source=Notarized Developer ID" >/dev/null || fail "Gatekeeper does not accept the app"
 
-zip="$output/Putman-Code-$version-arm64.zip"
+zip="$output/Stoke-$version-arm64.zip"
 ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"
 # Use the same block map format as electron-builder's other desktop targets.
 node - "$root/apps/desktop/package.json" "$zip" <<'NODE'
@@ -133,7 +135,7 @@ for name in names:
 PY
 
 # A fresh install opens the disk image first, so it is signed, notarized and stapled too.
-dmg="$output/PutmanCode-$version-macOS-arm64.dmg"
+dmg="$output/Stoke-$version-macOS-arm64.dmg"
 rm -f "$dmg"
 # The designed window: the Ember background, the app beside Applications, the app icon on the
 # volume. dmgbuild writes Finder's layout without driving Finder, so this works on a locked Mac;
@@ -170,7 +172,7 @@ NODE
   local icon
   icon="$app/Contents/Resources/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconFile' "$plist")"
   [[ "$icon" == *.icns ]] || icon="$icon.icns"
-  python3 - "$work/dmg.json" "PutmanCode $version" "$app" "$icon" "$work/dmg-background.tiff" <<'PY' || return 1
+  python3 - "$work/dmg.json" "Stoke $version" "$app" "$icon" "$work/dmg-background.tiff" <<'PY' || return 1
 import json, os, sys
 out, title, app, icon, background = sys.argv[1:]
 # Positions are icon centers in the artwork (apps/desktop/resources/dmg). The window's size
@@ -186,7 +188,7 @@ settings = {
     "filesystem": "HFS+",
     "window": {"position": {"x": 400, "y": 360}, "size": {"width": 640, "height": 464}},
     "contents": [
-        {"x": 166, "y": 214, "type": "file", "path": app, "name": "PutmanCode.app", "hide_extension": True},
+        {"x": 166, "y": 214, "type": "file", "path": app, "name": "Stoke.app", "hide_extension": True},
         {"x": 474, "y": 214, "type": "link", "path": "/Applications"},
     ],
 }
@@ -195,16 +197,16 @@ if os.path.isfile(icon):
 with open(out, "w") as f:
     json.dump(settings, f, indent=2)
 PY
-  "$dmgbuild" -s "$work/dmg.json" "PutmanCode $version" "$dmg"
+  "$dmgbuild" -s "$work/dmg.json" "Stoke $version" "$dmg"
 }
 if ! designed_dmg; then
   # A plain window beats no release.
   echo "sign-putmancode-beta-mac: WARNING: the designed disk image failed; making a plain one" >&2
   rm -f "$dmg"
   mkdir "$work/image"
-  ditto "$app" "$work/image/PutmanCode.app"
+  ditto "$app" "$work/image/Stoke.app"
   ln -s /Applications "$work/image/Applications"
-  hdiutil create -quiet -volname "PutmanCode $version" -srcfolder "$work/image" -format UDZO "$dmg"
+  hdiutil create -quiet -volname "Stoke $version" -srcfolder "$work/image" -format UDZO "$dmg"
 fi
 codesign --force --timestamp --sign "$PUTMANCODE_MAC_SIGNING_ID" "$dmg"
 notarize "$dmg"

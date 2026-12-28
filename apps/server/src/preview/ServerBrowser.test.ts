@@ -902,7 +902,7 @@ it.effect(
           input: {},
         });
 
-        expect(headlessTab.profileWarning).toContain("no PutmanCode window");
+        expect(headlessTab.profileWarning).toContain("no Stoke window");
         expect(desktopTab.profileWarning).toBeUndefined();
 
         const events = yield* (yield* Manager.PreviewManager).subscribeEvents;
@@ -915,7 +915,7 @@ it.effect(
           operation: "status",
           input: {},
         });
-        expect(popup.profileWarning).toContain("no PutmanCode window");
+        expect(popup.profileWarning).toContain("no Stoke window");
       }),
     ).pipe(Effect.provide(layer)),
 );

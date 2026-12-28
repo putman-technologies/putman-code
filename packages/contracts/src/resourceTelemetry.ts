@@ -124,6 +124,21 @@ export const HostResourcesSnapshot = Schema.Struct({
 });
 export type HostResourcesSnapshot = typeof HostResourcesSnapshot.Type;
 
+/** Bytes per second the host's own network interfaces moved between two samples. */
+export const HostNetworkRate = Schema.Struct({
+  receiveBytesPerSecond: NonNegativeInt,
+  transmitBytesPerSecond: NonNegativeInt,
+});
+export type HostNetworkRate = typeof HostNetworkRate.Type;
+
+/** One reading of `subscribeHostTelemetry`, sent every few seconds while a client listens. */
+export const HostTelemetrySample = Schema.Struct({
+  resources: HostResourcesSnapshot,
+  /** Null on the first sample and where the host's network counters cannot be read. */
+  network: Schema.NullOr(HostNetworkRate),
+});
+export type HostTelemetrySample = typeof HostTelemetrySample.Type;
+
 export const ResourceTelemetryIoSemantics = Schema.Literals([
   "storage",
   "logical",

@@ -215,7 +215,7 @@ describe("2-step sign-in", () => {
 
   it("builds the otpauth link authenticator apps read", () => {
     expect(totpSetupUri(" Me@Example.com ", "ABCDEF234567")).toBe(
-      "otpauth://totp/PutmanPlus:me%40example.com?secret=ABCDEF234567&issuer=PutmanPlus&algorithm=SHA1&digits=6&period=30",
+      "otpauth://totp/Stoke%2B:me%40example.com?secret=ABCDEF234567&issuer=Stoke%2B&algorithm=SHA1&digits=6&period=30",
     );
     expect(cleanTotpCode("12 34-56")).toBe("123456");
   });

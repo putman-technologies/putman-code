@@ -197,7 +197,7 @@ function environmentTranscriber(
       if (!native?.decodeRecording)
         throw new VoiceTranscriptionError({
           code: "unavailable",
-          message: m(msg("Update PutmanCode to transcribe on an environment.")),
+          message: m(msg("Update Stoke to transcribe on an environment.")),
         });
       return native.decodeRecording(uri);
     },

@@ -230,6 +230,7 @@ export const make = Effect.gen(function* () {
       ...(hostPlatform === "linux" ? { personalAssistant: true } : {}),
       engineeringPlaybook: true,
       people: true,
+      hostTelemetry: true,
       sessionKeyPairing: true,
       questionAttachments: true,
       fileAttachments: { maxUploadBytes: PROVIDER_SEND_TURN_MAX_FILE_BYTES },

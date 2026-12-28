@@ -32,7 +32,7 @@ export function PutmanPlusPhoneApprovalHost() {
         <AlertDialogHeader>
           <AlertDialogTitle>{gt`Allow a new phone to use your servers?`}</AlertDialogTitle>
           <AlertDialogDescription>
-            {gt`${{ device: prompt.deviceName }} signed in to PutmanPlus and asked at ${{ time }}.`}
+            {gt`${{ device: prompt.deviceName }} signed in to Stoke+ and asked at ${{ time }}.`}
           </AlertDialogDescription>
           <div className="grid gap-2 text-left text-sm">
             <p>
@@ -44,11 +44,11 @@ export function PutmanPlusPhoneApprovalHost() {
               </p>
             )}
             <p className="text-muted-foreground">
-              {gt`Allow it only if you just signed in on this phone yourself. If you didn't, deny it and change your PutmanPlus password.`}
+              {gt`Allow it only if you just signed in on this phone yourself. If you didn't, deny it and change your Stoke+ password.`}
             </p>
             {!prompt.boxKey && (
               <p className="text-muted-foreground">
-                {gt`This phone runs an older PutmanCode, so it asks again when you add a server.`}
+                {gt`This phone runs an older Stoke, so it asks again when you add a server.`}
               </p>
             )}
           </div>

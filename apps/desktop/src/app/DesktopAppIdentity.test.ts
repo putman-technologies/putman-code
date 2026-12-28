@@ -174,9 +174,18 @@ describe("DesktopAppIdentity", () => {
     ),
   );
 
-  it.effect.each([{ stage: "Beta", environment: {} }])(
-    "uses a valid native User-Agent product name for $stage",
-    ({ environment }) => {
+  // Electron keys safeStorage by its app name: upgrades from PutmanCode must keep decrypting.
+  it.effect.each([
+    { stage: "Beta", environment: {}, runtime: "PutmanCode", shown: "Stoke" },
+    {
+      stage: "Dev",
+      environment: { env: { VITE_DEV_SERVER_URL: "http://localhost:5173" } },
+      runtime: "PutmanCode Dev",
+      shown: "Stoke (Dev)",
+    },
+  ])(
+    "runs $stage under the PutmanCode name, valid as a User-Agent product, and shows Stoke",
+    ({ environment, runtime, shown }) => {
       const calls: ElectronAppCalls = {
         setAboutPanelOptions: [],
         setDockIcon: [],
@@ -190,9 +199,9 @@ describe("DesktopAppIdentity", () => {
 
           const runtimeName = calls.setName[0];
           assert.isDefined(runtimeName);
-          assert.equal(runtimeName, "PutmanCode");
+          assert.equal(runtimeName, runtime);
           assert.match(runtimeName.replaceAll(" ", ""), /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/);
-          assert.equal(calls.setAboutPanelOptions[0]?.applicationName, "PutmanCode");
+          assert.equal(calls.setAboutPanelOptions[0]?.applicationName, shown);
         }),
         { calls, environment },
       );

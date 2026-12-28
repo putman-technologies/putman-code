@@ -65,7 +65,7 @@ export class ThreadServerNotRunningError extends Schema.TaggedError<ThreadServer
 ) {
   override readonly [Runtime.errorReported] = false;
   override get message(): string {
-    return `No running PutmanCode server uses ${this.baseDir}. Start PutmanCode, then retry.`;
+    return `No running Stoke server uses ${this.baseDir}. Start Stoke, then retry.`;
   }
 }
 
@@ -76,7 +76,7 @@ export class ThreadServerUnreachableError extends Schema.TaggedError<ThreadServe
   override readonly [Runtime.errorReported] = false;
   override get message(): string {
     const reason = this.cause instanceof Error ? ` ${this.cause.message}` : "";
-    return `Could not reach the PutmanCode server at ${this.origin}.${reason}`;
+    return `Could not reach the Stoke server at ${this.origin}.${reason}`;
   }
 }
 
@@ -97,7 +97,7 @@ class ThreadToolMissingError extends Schema.TaggedError<ThreadToolMissingError>(
 ) {
   override readonly [Runtime.errorReported] = false;
   override get message(): string {
-    return `This PutmanCode server has no ${this.tool} tool. Update PutmanCode, then retry.`;
+    return `This Stoke server has no ${this.tool} tool. Update Stoke, then retry.`;
   }
 }
 
@@ -117,7 +117,7 @@ export class ThreadProjectNotFoundError extends Schema.TaggedError<ThreadProject
 ) {
   override readonly [Runtime.errorReported] = false;
   override get message(): string {
-    return `No PutmanCode project matches '${this.identifier}'. Pass a project id or a path inside a project.`;
+    return `No Stoke project matches '${this.identifier}'. Pass a project id or a path inside a project.`;
   }
 }
 
@@ -130,7 +130,7 @@ export class ThreadNeedsInputError extends Schema.TaggedError<ThreadNeedsInputEr
   override readonly [Runtime.errorExitCode] = 2;
 
   override get message(): string {
-    return `Thread ${this.threadId} is waiting for an answer. Open it in PutmanCode to respond.`;
+    return `Thread ${this.threadId} is waiting for an answer. Open it in Stoke to respond.`;
   }
 }
 
@@ -1131,7 +1131,7 @@ const answerPendingQuestion = Effect.fn("cli.thread.answerPendingQuestion")(func
   if (requestId === undefined) return null;
   if (others.length > 0) {
     return yield* new ThreadUsageError({
-      detail: `Thread ${threadId} is waiting on ${requestIds.length} questions. Answer them in PutmanCode.`,
+      detail: `Thread ${threadId} is waiting on ${requestIds.length} questions. Answer them in Stoke.`,
     });
   }
   const { questions } = yield* tools.call(
@@ -1141,7 +1141,7 @@ const answerPendingQuestion = Effect.fn("cli.thread.answerPendingQuestion")(func
   );
   if (questions.length > 1) {
     return yield* new ThreadUsageError({
-      detail: `Thread ${threadId} is waiting on ${questions.length} questions. Answer them in PutmanCode.`,
+      detail: `Thread ${threadId} is waiting on ${questions.length} questions. Answer them in Stoke.`,
     });
   }
   yield* tools.call(

@@ -214,6 +214,11 @@ import { useTheme } from "../hooks/useTheme";
 import { copyActiveReference } from "../lib/copyThreadReference";
 import { subscribeSnapShotComposerFocus } from "../lib/desktopSnapShot";
 import { useMediaQuery } from "../hooks/useMediaQuery";
+import { ThreadStatusPanel } from "./statusPanel/ThreadStatusPanel";
+import { QuickReplyChips } from "./chat/QuickReplyChips";
+import { deriveQuickReplyChips } from "./chat/quickReplyChips.logic";
+import { usePromptSuggestion } from "./chat/usePromptSuggestion";
+import { useThreadStatusPanel } from "./statusPanel/useThreadStatusPanel";
 import { FileMetadataThreadProvider } from "../hooks/FileMetadataThreadProvider";
 import { useRightPanelSheetLayout } from "../hooks/useRightPanelSheetLayout";
 import { PopoverCreateHandle } from "./ui/popover";
@@ -850,6 +855,9 @@ export default function ChatView(props: ChatViewProps) {
     const draft = store.getComposerDraft(composerDraftTarget);
     return draft ? composerDraftHasUserContent({ ...draft, prompt: "" }) : false;
   });
+  const composerPromptEmpty = useComposerDraftStore(
+    (store) => (store.getComposerDraft(composerDraftTarget)?.prompt ?? "").trim().length === 0,
+  );
   const setComposerDraftPrompt = useComposerDraftStore((store) => store.setPrompt);
   const setDraftThreadContext = useComposerDraftStore((store) => store.setDraftThreadContext);
   const composerImagesRef = useRef<ComposerImageAttachment[]>([]);
@@ -2934,6 +2942,13 @@ export default function ChatView(props: ChatViewProps) {
     activeProjectCwd,
     onDiffPanelOpen,
   });
+  // The status panel and the workspace panel share the right edge; the open workspace panel wins.
+  const statusPanel = useThreadStatusPanel({
+    enabled: !embedded && isServerThread && activeThreadRef !== null,
+    poppedOutThreadKey: poppedOut ? activeThreadKey : null,
+    workspacePanelOpen: rightPanelOpen || rightPanelPresent,
+    closeWorkspacePanel: toggleRightPanelStable,
+  });
   const pullRequestSurfaceAvailable = supportsPullRequests && pullRequestPanelTarget !== null;
   const {
     acknowledgeActiveThreadWoke,
@@ -3451,7 +3466,7 @@ export default function ChatView(props: ChatViewProps) {
         : serverConfig === null
           ? gt`Side chats are not ready yet. Try again in a moment.`
           : serverConfig.environment.capabilities.sideChats !== true
-            ? gt`Update this environment's PutmanCode server to use side chats.`
+            ? gt`Update this environment's Stoke server to use side chats.`
             : poppedOut
               ? gt`Return to the main window to start a side chat.`
               : sideChatsOffered && !isServerThread
@@ -3825,6 +3840,47 @@ export default function ChatView(props: ChatViewProps) {
         message.inputIntent === "queued_turn" &&
         !serverProjection?.messages.some((committed) => committed.id === message.id),
     );
+  // The same suggestion the composer offers as its placeholder; both read one query.
+  const { suggestion: quickReplySuggestion } = usePromptSuggestion(
+    environmentId,
+    activeThread,
+    serverProjection?.runs ?? EMPTY_RUNS,
+  );
+  const quickReplyChips =
+    isServerThread &&
+    composerMounted &&
+    canOperateThread &&
+    composerPromptEmpty &&
+    !composerHasNonPromptContent &&
+    !isSendBusy &&
+    !isWorking &&
+    !hasQueuedTurns &&
+    !queuedRunEdit.isEditing &&
+    pendingUserInputs.length === 0 &&
+    activePendingApproval === null
+      ? deriveQuickReplyChips(
+          {
+            suggestion: quickReplySuggestion,
+            latestRunStatus: activeLatestRun?.status ?? null,
+            latestRunChangedFiles:
+              activeLatestRun != null &&
+              turnDiffSummaries.some(
+                (summary) =>
+                  summary.runId === activeLatestRun.runId &&
+                  (summary.files.length > 0 || (summary.repositories?.length ?? 0) > 0),
+              ),
+            canOpenPullRequest:
+              isGitRepo && canWriteSourceControl && visiblePullRequests.length === 0,
+          },
+          messages,
+        )
+      : [];
+  const fillQuickReply = (prompt: string) => {
+    if (composerRef.current?.insertTextAtEnd(prompt)) scheduleComposerFocusStable();
+  };
+  const sendQuickReply = (prompt: string) => {
+    void sendStandaloneCommand(prompt, gt`Failed to send the reply.`);
+  };
   const timelineFooter =
     pendingHandoff === null &&
     !hasThreadNow &&
@@ -3984,6 +4040,8 @@ export default function ChatView(props: ChatViewProps) {
     rightPanelAvailable: activeProject !== null,
     rightPanelOpen,
     rightPanelShortcutLabel: shortcutLabelForCommand(keybindings, "rightPanel.toggle"),
+    statusPanelState: statusPanel.toggleState,
+    onToggleStatusPanel: statusPanel.toggle,
     onToggleTerminal: toggleTerminalVisibilityStable,
     onToggleThreadPanel: toggleThreadPanelStable,
     onToggleRightPanel: toggleRightPanelStable,
@@ -4061,6 +4119,8 @@ export default function ChatView(props: ChatViewProps) {
                     "drag-region flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center px-3 sm:px-5",
                     reserveTitleBarControlInset &&
                       !inlineRightPanelOwnsTitleBar &&
+                      // The status panel's band sits under the native window controls instead.
+                      !statusPanel.visible &&
                       "wco:pr-(--workspace-native-controls-inset)",
                   )
                 : "flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center pl-(--workspace-gutter-start) pr-(--workspace-gutter-end)",
@@ -4340,6 +4400,11 @@ export default function ChatView(props: ChatViewProps) {
                         : undefined
                     }
                   >
+                    <QuickReplyChips
+                      chips={quickReplyChips}
+                      onFill={fillQuickReply}
+                      onSend={sendQuickReply}
+                    />
                     <ChildThreadApprovals threadRef={activeThreadRef} />
                     <div className="relative">
                       {hasQueuedTurns ? queuedRunsControl : null}
@@ -4766,6 +4831,44 @@ export default function ChatView(props: ChatViewProps) {
         ) : null}
       </div>
 
+      {statusPanel.visible && activeThreadRef ? (
+        <ThreadStatusPanel
+          environmentId={activeThreadRef.environmentId}
+          threadRef={activeThreadRef}
+          projectId={activeThread.projectId ?? null}
+          coordinator={{
+            provider: selectedProviderEntry ?? null,
+            modelLabel: providerSubagentModelLabel,
+            effortLabel: providerSubagentEffortLabel,
+            working: isWorking,
+          }}
+          parentWorktreePath={activeThread.worktreePath ?? null}
+          onOpenSubagents={subagentsSurfaceAvailable ? addSubagentsSurfaceStable : null}
+          access={{
+            runtimeMode,
+            // The same inputs as the composer's permissions control, so both offer the same modes.
+            supportedRuntimeModes: draftSupportedRuntimeModes(
+              activeProviderStatus?.supportedRuntimeModes,
+              multipleModelSelections,
+              providerStatuses,
+            ),
+            instanceId: draftRuntimeModeLimitsInstance(
+              activeProviderStatus?.instanceId,
+              multipleModelSelections,
+            ),
+            cwd: gitCwd,
+            onRuntimeModeChange: handleRuntimeModeChangeStable,
+          }}
+          showLinks={!poppedOut}
+          header={
+            // Level with the chat's title bar; the window's panel toggles float over its right end.
+            <div
+              aria-hidden
+              className={cn("h-(--workspace-topbar-height) shrink-0", isElectron && "drag-region")}
+            />
+          }
+        />
+      ) : null}
       {rightPanelPresent && activeThreadRef && !embedded ? (
         <ChatRightPanel
           ref={rightPanelTabsRef}

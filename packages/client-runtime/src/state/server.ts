@@ -2284,6 +2284,12 @@ export function createServerEnvironmentAtoms<R, E>(
         );
       }),
     }),
+    /** CPU, memory, disk and network every few seconds, from servers with `hostTelemetry`. */
+    hostTelemetry: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+      label: "environment-data:server:host-telemetry",
+      tag: WS_METHODS.subscribeHostTelemetry,
+      idleTtlMs: 0,
+    }),
     resourceTelemetry: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
       label: "environment-data:server:resource-telemetry",
       tag: WS_METHODS.subscribeResourceTelemetry,

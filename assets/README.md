@@ -1,8 +1,8 @@
 # Brand icons
 
-## PutmanCode
+## Stoke
 
-The PutmanCode desktop, web, and in-app icons come from three SVG masters in `putman/`:
+The Stoke desktop, web, and in-app icons come from three SVG masters in `putman/`:
 
 - `putmancode-icon.svg`: the macOS icon, a 1024×1024 canvas with the classic 824×824 body inset 100px and a soft shadow. It produces `macos-1024.png` and `macos-1024.icns`; the desktop build copies the prebuilt `.icns` when it exists, so regenerate both together.
 - `putmancode-mark.svg`: the full-bleed rounded mark. It produces `putmancode.ico` (16–256px), `putmancode-mark-512.png` for the mobile brand mark, and, in `apps/web/public`, the `putman-16/32/192/512.png` icons, the 180px `putman-code.png` logo used by the boot screen and header, and the `putman.svg` favicon (an exact copy of this file).

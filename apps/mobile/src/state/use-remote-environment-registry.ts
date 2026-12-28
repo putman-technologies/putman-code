@@ -27,9 +27,9 @@ import { relayEnvironmentDiscovery } from "./relay";
 import { connectPairingUrl as connectPairingUrlCommand } from "../connection/onboarding";
 
 const RELAY_REMOVAL_ACCOUNT_NOTE: Record<Discovery.RelayEnvironmentRegistration, string | Msg> = {
-  registered: msg`It stays on your ${{ connect: "PutmanCode Connect" }} account and keeps its host space. Deregister it under ${{ account: "PutmanCode account" }} → ${{ connect: "PutmanCode Connect" }} to free it.`,
-  unregistered: msg`It's no longer on your ${{ connect: "PutmanCode Connect" }} account.`,
-  unknown: msg`This doesn't change your ${{ connect: "PutmanCode Connect" }} account. To deregister it there, use ${{ account: "PutmanCode account" }} → ${{ connect: "PutmanCode Connect" }}.`,
+  registered: msg`It stays on your ${{ connect: "Stoke Connect" }} account and keeps its host space. Deregister it under ${{ account: "Stoke account" }} → ${{ connect: "Stoke Connect" }} to free it.`,
+  unregistered: msg`It's no longer on your ${{ connect: "Stoke Connect" }} account.`,
+  unknown: msg`This doesn't change your ${{ connect: "Stoke Connect" }} account. To deregister it there, use ${{ account: "Stoke account" }} → ${{ connect: "Stoke Connect" }}.`,
 };
 
 const connectionPairingUrlAtom = Atom.make("").pipe(

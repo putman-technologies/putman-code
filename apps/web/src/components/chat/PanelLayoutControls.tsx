@@ -1,4 +1,5 @@
 import {
+  GaugeIcon,
   PanelBottomIcon,
   PanelRightIcon,
   SquareMenuIcon,
@@ -13,6 +14,7 @@ import { useOwnerWindow } from "~/lib/ownerWindow";
 import { requestWorkspaceContentFocus } from "~/lib/workspaceFocus";
 
 import type { ThreadPanelPresentation } from "../../rightPanelLayout";
+import type { StatusPanelToggleState } from "../statusPanel/useThreadStatusPanel";
 import { PopoverCreateHandle, PopoverTrigger } from "../ui/popover";
 import { useMobileSidebarSheetMounted } from "../ui/sidebar";
 import { Toggle } from "../ui/toggle";
@@ -37,6 +39,9 @@ export interface PanelLayoutControlsProps {
   rightPanelOpen: boolean;
   rightPanelShortcutLabel: string | null;
   rightPanelUnavailableLabel?: string;
+  /** The thread status panel's toggle; left out where the panel does not apply. */
+  statusPanelState?: StatusPanelToggleState | undefined;
+  onToggleStatusPanel?: (() => void) | undefined;
   onToggleTerminal: () => void;
   onToggleThreadPanel: () => void;
   onToggleRightPanel: () => void;
@@ -57,6 +62,8 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
   rightPanelOpen,
   rightPanelShortcutLabel,
   rightPanelUnavailableLabel,
+  statusPanelState,
+  onToggleStatusPanel,
   onToggleTerminal,
   onToggleThreadPanel,
   onToggleRightPanel,
@@ -124,6 +131,32 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
             disabled={!terminalAvailable}
           >
             <PanelBottomIcon className="size-4" />
+          </Toggle>
+        </SharedTooltipTrigger>
+      ) : null}
+      {statusPanelState !== undefined && onToggleStatusPanel ? (
+        <SharedTooltipTrigger
+          render={<span className="flex shrink-0" />}
+          label={
+            statusPanelState === "narrow"
+              ? gt`Widen the window to show thread status`
+              : statusPanelState === "visible"
+                ? gt`Hide thread status`
+                : gt`Show thread status`
+          }
+          side="bottom"
+        >
+          <Toggle
+            className="shrink-0 [-webkit-app-region:no-drag]"
+            pressed={statusPanelState === "visible"}
+            onPressedChange={onToggleStatusPanel}
+            aria-label={gt`Toggle thread status`}
+            data-status-panel-toggle
+            variant="ghost"
+            size="sm"
+            disabled={statusPanelState === "narrow"}
+          >
+            <GaugeIcon className="size-4" />
           </Toggle>
         </SharedTooltipTrigger>
       ) : null}

@@ -171,10 +171,10 @@ export function upstreamRuntimeWarning(
     reason:
       environment.entry.target._tag === "SshConnectionTarget"
         ? resolve(
-            msg`PutmanCode publishes its own server only for glibc Linux, so SSH hosts on macOS or musl Linux run the upstream open-source server ${{ version }}.`,
+            msg`Stoke publishes its own server only for glibc Linux, so SSH hosts on macOS or musl Linux run the upstream open-source server ${{ version }}.`,
           )
         : resolve(
-            msg`It runs the upstream open-source server ${{ version }} instead of a PutmanCode server.`,
+            msg`It runs the upstream open-source server ${{ version }} instead of a Stoke server.`,
           ),
   };
 }

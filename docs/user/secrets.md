@@ -1,15 +1,15 @@
 # Secrets
 
-Keep credentials in 1Password instead of storing raw values in PutmanCode, let chats look up and save passwords, and let agents request one-off secrets in a private card instead of chat history.
+Keep credentials in 1Password instead of storing raw values in Stoke, let chats look up and save passwords, and let agents request one-off secrets in a private card instead of chat history.
 
-> Note: PutmanCode turns **Settings → Secrets** on by default. Set `T3CODE_FEATURE_FLAGS=secret_providers=0` on a server to hide it there.
+> Note: Stoke turns **Settings → Secrets** on by default. Set `T3CODE_FEATURE_FLAGS=secret_providers=0` on a server to hide it there.
 
 ## Connect 1Password
 
-Install the [1Password CLI](https://developer.1password.com/docs/cli/) (`op`) on the **machine that runs the PutmanCode server**: your Mac for its own chats, your server for chats that run there. Then open **Settings → Secrets → Add provider** (configured per environment) and pick how it signs in:
+Install the [1Password CLI](https://developer.1password.com/docs/cli/) (`op`) on the **machine that runs the Stoke server**: your Mac for its own chats, your server for chats that run there. Then open **Settings → Secrets → Add provider** (configured per environment) and pick how it signs in:
 
 - **1Password app**: for a Mac or PC with the 1Password app. Turn on **Settings → Developer → Integrate with 1Password CLI** in the app, then enter the account shorthand, sign-in address (without `https://`), or ID from `op account list`. It sees every vault, and 1Password can ask for Touch ID.
-- **Service account**: for a server with no 1Password app. Paste a [service account token](./secrets-1password-service-account.md). PutmanCode keeps it in an owner-only file on the server (not encrypted) and never shows it again. It sees only the vaults you shared with it, never Personal or Private.
+- **Service account**: for a server with no 1Password app. Paste a [service account token](./secrets-1password-service-account.md). Stoke keeps it in an owner-only file on the server (not encrypted) and never shows it again. It sees only the vaults you shared with it, never Personal or Private.
 
 On headless servers you can also use [1Password Connect](./secrets-1password-connect.md) for secret references; the password tools below need the app or a service account.
 
@@ -19,7 +19,7 @@ Credential fields in Settings (provider env vars, source control tokens, usage k
 
 - Click the check button to verify a reference immediately.
 - T3 Code reads secrets on demand (e.g. when starting a provider). If 1Password is locked, unlock it on the server and click **Refresh** in **Settings → Providers**.
-- After changing a secret that Settings uses, in 1Password or with `password_save`, click **Refresh** in **Settings → Providers** so PutmanCode reads the new value.
+- After changing a secret that Settings uses, in 1Password or with `password_save`, click **Refresh** in **Settings → Providers** so Stoke reads the new value.
 - Removing a secret provider clears fields referencing it in T3 Code without touching 1Password.
 
 ## When an agent asks for a secret

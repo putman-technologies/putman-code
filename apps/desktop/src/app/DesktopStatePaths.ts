@@ -17,6 +17,7 @@ export function resolveDesktopBaseDir(input: {
   /** Side-by-side preview builds keep their data apart from the released app. */
   readonly sideBySidePreview?: boolean;
 }): string {
+  // The server and `t3` CLI share this home; it keeps its PutmanCode name across the Stoke rename.
   return Option.getOrElse(normalizeConfiguredBaseDir(input.t3Home), () =>
     input.joinPath(
       input.homeDirectory,

@@ -27,7 +27,7 @@ function entry(
     state: {
       environmentId: EnvironmentId.make("env-1"),
       threadId: ThreadId.make(thread),
-      projectTitle: "PutmanCode",
+      projectTitle: "Stoke",
       threadTitle: options.title ?? `Chat ${thread}`,
       phase,
       headline: "Agent is working",
@@ -66,7 +66,7 @@ describe("makeLiveActivityAggregate", () => {
     ]);
     // Failed and finished chats no longer count as active.
     expect(aggregate?.activeCount).toBe(2);
-    expect(aggregate?.title).toBe("PutmanCode");
+    expect(aggregate?.title).toBe("Stoke");
     expect(aggregate?.subtitle).toBe("Agent work in progress");
   });
 
@@ -125,7 +125,7 @@ describe("makeLiveActivityAggregate", () => {
   it("uses the phone's name for the server as the title", () => {
     const aggregate = makeLiveActivityAggregate({ states: [entry("running", "a")], nowMs: NOW });
     expect(aggregate && withLiveActivityTitle(aggregate, "VPS").title).toBe("VPS");
-    expect(aggregate && withLiveActivityTitle(aggregate, undefined).title).toBe("PutmanCode");
+    expect(aggregate && withLiveActivityTitle(aggregate, undefined).title).toBe("Stoke");
   });
 });
 

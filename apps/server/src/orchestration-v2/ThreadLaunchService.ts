@@ -1127,7 +1127,7 @@ const make = Effect.gen(function* () {
                   threadId,
                   runId,
                   "Check branch settings",
-                  `The worktree is on ${renamed.branch}. Git timed out before PutmanCode could confirm its branch settings. Check the upstream branch before pushing.`,
+                  `The worktree is on ${renamed.branch}. Git timed out before Stoke could confirm its branch settings. Check the upstream branch before pushing.`,
                 );
               }
               // Update parents first so children inherit names; reread each pass for newly updated descendants.

@@ -655,29 +655,29 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
         msg`${select(
           { status },
           {
-            inProgress: "Creating PutmanCode threads",
-            completed: "Created PutmanCode threads",
-            failed: "Failed to create PutmanCode threads",
-            declined: "Declined to create PutmanCode threads",
-            stopped: "Stopped creating PutmanCode threads",
-            other: "Creating PutmanCode threads",
+            inProgress: "Creating Stoke threads",
+            completed: "Created Stoke threads",
+            failed: "Failed to create Stoke threads",
+            declined: "Declined to create Stoke threads",
+            stopped: "Stopped creating Stoke threads",
+            other: "Creating Stoke threads",
           },
         )}`,
     },
   ],
   [
-    "Start\nStarting\nStarted\na PutmanCode thread",
+    "Start\nStarting\nStarted\na Stoke thread",
     {
       detail: ({ status }: { status: string }) =>
         msg`${select(
           { status },
           {
-            inProgress: "Starting a PutmanCode thread",
-            completed: "Started a PutmanCode thread",
-            failed: "Failed to start a PutmanCode thread",
-            declined: "Declined to start a PutmanCode thread",
-            stopped: "Stopped starting a PutmanCode thread",
-            other: "Starting a PutmanCode thread",
+            inProgress: "Starting a Stoke thread",
+            completed: "Started a Stoke thread",
+            failed: "Failed to start a Stoke thread",
+            declined: "Declined to start a Stoke thread",
+            stopped: "Stopped starting a Stoke thread",
+            other: "Starting a Stoke thread",
           },
         )}`,
     },
@@ -689,63 +689,63 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
         msg`${select(
           { status },
           {
-            inProgress: "Listing PutmanCode threads",
-            completed: "Listed PutmanCode threads",
-            failed: "Failed to list PutmanCode threads",
-            declined: "Declined to list PutmanCode threads",
-            stopped: "Stopped listing PutmanCode threads",
-            other: "Listing PutmanCode threads",
+            inProgress: "Listing Stoke threads",
+            completed: "Listed Stoke threads",
+            failed: "Failed to list Stoke threads",
+            declined: "Declined to list Stoke threads",
+            stopped: "Stopped listing Stoke threads",
+            other: "Listing Stoke threads",
           },
         )}`,
     },
   ],
   [
-    "Read\nReading\nRead\na PutmanCode thread",
+    "Read\nReading\nRead\na Stoke thread",
     {
       detail: ({ status }: { status: string }) =>
         msg`${select(
           { status },
           {
-            inProgress: "Reading a PutmanCode thread",
-            completed: "Read a PutmanCode thread",
-            failed: "Failed to read a PutmanCode thread",
-            declined: "Declined to read a PutmanCode thread",
-            stopped: "Stopped reading a PutmanCode thread",
-            other: "Reading a PutmanCode thread",
+            inProgress: "Reading a Stoke thread",
+            completed: "Read a Stoke thread",
+            failed: "Failed to read a Stoke thread",
+            declined: "Declined to read a Stoke thread",
+            stopped: "Stopped reading a Stoke thread",
+            other: "Reading a Stoke thread",
           },
         )}`,
     },
   ],
   [
-    "Send\nSending\nSent\nto a PutmanCode thread",
+    "Send\nSending\nSent\nto a Stoke thread",
     {
       detail: ({ status }: { status: string }) =>
         msg`${select(
           { status },
           {
-            inProgress: "Sending to a PutmanCode thread",
-            completed: "Sent to a PutmanCode thread",
-            failed: "Failed to send to a PutmanCode thread",
-            declined: "Declined to send to a PutmanCode thread",
-            stopped: "Stopped sending to a PutmanCode thread",
-            other: "Sending to a PutmanCode thread",
+            inProgress: "Sending to a Stoke thread",
+            completed: "Sent to a Stoke thread",
+            failed: "Failed to send to a Stoke thread",
+            declined: "Declined to send to a Stoke thread",
+            stopped: "Stopped sending to a Stoke thread",
+            other: "Sending to a Stoke thread",
           },
         )}`,
     },
   ],
   [
-    "Wait\nWaiting\nWaited\nfor a PutmanCode thread",
+    "Wait\nWaiting\nWaited\nfor a Stoke thread",
     {
       detail: ({ status }: { status: string }) =>
         msg`${select(
           { status },
           {
-            inProgress: "Waiting for a PutmanCode thread",
-            completed: "Waited for a PutmanCode thread",
-            failed: "Failed to wait for a PutmanCode thread",
-            declined: "Declined to wait for a PutmanCode thread",
-            stopped: "Stopped waiting for a PutmanCode thread",
-            other: "Waiting for a PutmanCode thread",
+            inProgress: "Waiting for a Stoke thread",
+            completed: "Waited for a Stoke thread",
+            failed: "Failed to wait for a Stoke thread",
+            declined: "Declined to wait for a Stoke thread",
+            stopped: "Stopped waiting for a Stoke thread",
+            other: "Waiting for a Stoke thread",
           },
         )}`,
     },
@@ -785,18 +785,18 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
     },
   ],
   [
-    "Interrupt\nInterrupting\nRequested an interrupt of\na PutmanCode thread",
+    "Interrupt\nInterrupting\nRequested an interrupt of\na Stoke thread",
     {
       detail: ({ status }: { status: string }) =>
         msg`${select(
           { status },
           {
-            inProgress: "Interrupting a PutmanCode thread",
-            completed: "Requested an interrupt of a PutmanCode thread",
-            failed: "Failed to interrupt a PutmanCode thread",
-            declined: "Declined to interrupt a PutmanCode thread",
-            stopped: "Stopped interrupting a PutmanCode thread",
-            other: "Interrupting a PutmanCode thread",
+            inProgress: "Interrupting a Stoke thread",
+            completed: "Requested an interrupt of a Stoke thread",
+            failed: "Failed to interrupt a Stoke thread",
+            declined: "Declined to interrupt a Stoke thread",
+            stopped: "Stopped interrupting a Stoke thread",
+            other: "Interrupting a Stoke thread",
           },
         )}`,
     },
@@ -1624,12 +1624,12 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
         msg`${select(
           { status },
           {
-            inProgress: "Updating PutmanCode thread metadata",
-            completed: "Updated PutmanCode thread metadata",
-            failed: "Failed to update PutmanCode thread metadata",
-            declined: "Declined to update PutmanCode thread metadata",
-            stopped: "Stopped updating PutmanCode thread metadata",
-            other: "Updating PutmanCode thread metadata",
+            inProgress: "Updating Stoke thread metadata",
+            completed: "Updated Stoke thread metadata",
+            failed: "Failed to update Stoke thread metadata",
+            declined: "Declined to update Stoke thread metadata",
+            stopped: "Stopped updating Stoke thread metadata",
+            other: "Updating Stoke thread metadata",
           },
         )}`,
     },

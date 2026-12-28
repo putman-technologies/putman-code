@@ -67,7 +67,7 @@ import { closeUseInAnotherApp } from "./useInAnotherAppDialogStore";
 export function UseInAnotherAppDialog({ requested }: { readonly requested: EnvironmentId | null }) {
   const { environment, label } = useAccessEnvironment(requested);
   const gt = useGT();
-  const title = `${gt`Use PutmanCode in another app (MCP)`} · ${label ?? "PutmanCode"}`;
+  const title = `${gt`Use Stoke in another app (MCP)`} · ${label ?? "Stoke"}`;
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : closeUseInAnotherApp())}>
       <WizardPopup>
@@ -424,7 +424,7 @@ function GateScreen({
         </GateMessage>
       );
     case "update":
-      return <GateMessage title={gt`Update PutmanCode on ${{ environment: name }}`} />;
+      return <GateMessage title={gt`Update Stoke on ${{ environment: name }}`} />;
     case "no-relay-read":
       return (
         <GateMessage
@@ -483,7 +483,7 @@ function GateScreen({
               <CommandBlock command="t3 connect link" />
               <p>
                 <T>
-                  Restart PutmanCode on <Var>{name}</Var>.
+                  Restart Stoke on <Var>{name}</Var>.
                 </T>
               </p>
               {checkAgain}

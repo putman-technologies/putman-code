@@ -41,6 +41,8 @@ export const resolveUserDataPath = Effect.fn("desktop.userData.resolveUserDataPa
   }) {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
+    // Stoke keeps 1.x's profile names: the profile holds sign-ins, cookies and, on Windows, the
+    // safeStorage key, so a new folder would lose them on upgrade.
     if (input.appVersion !== undefined && isSideBySidePreviewVersion(input.appVersion)) {
       return path.join(input.appDataDirectory, "PutmanCode Preview");
     }

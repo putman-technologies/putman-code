@@ -4497,6 +4497,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 <SidebarProjectsHeading
                                   projectScope={projectGroups.length > 0 ? projectScopeMenu : null}
                                   onAddProject={openAddProjectCommandPalette}
+                                  mineOnly={showsPeople ? mineOnly : null}
+                                  onMineOnlyChange={setMineOnly}
                                 />
                               </li>,
                             );

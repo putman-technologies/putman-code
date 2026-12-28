@@ -350,7 +350,7 @@ export function SettingsVoiceRouteScreen() {
             footer={
               permission === "ask"
                 ? gt`Allow microphone access to record and to see your microphones.`
-                : gt`Turn on microphone access for ${{ product: "PutmanCode" }} in Settings to use voice input.`
+                : gt`Turn on microphone access for ${{ product: "Stoke" }} in Settings to use voice input.`
             }
           >
             <SettingsActionRow

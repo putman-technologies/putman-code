@@ -169,6 +169,7 @@ import { useStableHandoffRuns, useIncrementalTimelineRows, useStableRows } from 
 import { useClientSettings } from "../../hooks/useSettings";
 import { useAtomValue } from "@effect/atom-react";
 import { serverEnvironment } from "../../state/server";
+import { deriveTimelinePreviewCards } from "./TimelinePreviewCard.logic";
 
 function timelineListStateFor(identity: string): {
   readonly identity: string;
@@ -1454,6 +1455,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
       : undefined;
   const sharedState: TimelineRowSharedState = {
     approvalQuestionMessageId,
+    // Only this app's own threads have a preview to return to; a shared page does not.
+    previewCards: citationThreadRef ? deriveTimelinePreviewCards(timelineEntries) : undefined,
     onAnswerApprovalQuestion,
     pendingApprovals: pendingApprovalsByRequestId,
     respondingRequestIds,

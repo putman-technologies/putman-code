@@ -113,11 +113,11 @@ it.effect("gives a native subagent T3's SubagentStart context instead of T3's ap
     );
     assert.include(reminders, subagentContext);
     // Claude Code 2.1.310 records the hook's context after the task, and sends it that way.
-    const blocks = shown({ ...native, subagentContext: "## PutmanCode devices" }) ?? [];
+    const blocks = shown({ ...native, subagentContext: "## Stoke devices" }) ?? [];
     assert.equal(blocks.at(-2), testCase.prompt);
     assert.equal(
       blocks.at(-1),
-      "<system-reminder>\nSubagentStart hook additional context: ## PutmanCode devices\n</system-reminder>",
+      "<system-reminder>\nSubagentStart hook additional context: ## Stoke devices\n</system-reminder>",
     );
   }),
 );

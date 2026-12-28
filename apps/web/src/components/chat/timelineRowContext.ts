@@ -33,6 +33,7 @@ import { type MessagesTimelineRow, type WorkGroupScrollAnchor } from "./Messages
 import { type TimestampFormat } from "@t3tools/contracts/settings";
 import type { TurnItemDetailSource } from "../../state/queries";
 import { type HandoffTimelineRun } from "./V2LifecycleRow";
+import type { TimelinePreviewCardInfo } from "./TimelinePreviewCard.logic";
 
 /**
  * Where an expanded row reads an item's detail and a command's output. The owner's rows read them
@@ -49,6 +50,8 @@ export interface TurnItemSource {
 
 export interface TimelineRowSharedState {
   approvalQuestionMessageId?: MessageId | undefined;
+  /** The page each run opened in the preview, under the run's last assistant message. */
+  previewCards?: ReadonlyMap<MessageId, TimelinePreviewCardInfo> | undefined;
   onAnswerApprovalQuestion?: ((reply: ApprovalQuestionReply) => Promise<void>) | undefined;
   pendingApprovals: ReadonlyMap<RuntimeRequestId, PendingApproval>;
   respondingRequestIds: ReadonlyArray<RuntimeRequestId>;

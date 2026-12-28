@@ -24,7 +24,7 @@ function state(
   return {
     environmentId: EnvironmentId.make("env-1"),
     threadId: ThreadId.make("thread-1"),
-    projectTitle: "PutmanCode",
+    projectTitle: "Stoke",
     threadTitle: "Fix Android notifications",
     phase,
     headline: phase === "completed" ? "Agent finished" : "Approval needed",
@@ -122,7 +122,7 @@ describe("FCM messages", () => {
     const message = agentAlertMessage("token-1", state("completed"));
     expect(message).toEqual({
       token: "token-1",
-      notification: { title: "Fix Android notifications", body: "Agent finished · PutmanCode" },
+      notification: { title: "Fix Android notifications", body: "Agent finished · Stoke" },
       data: {
         putman_kind: "agent_alert",
         deepLink: "/threads/env-1/thread-1",
@@ -152,7 +152,7 @@ describe("APNs notifications", () => {
       ttlSeconds: 3600,
       payload: {
         aps: {
-          alert: { title: "Fix Android notifications", body: "Approval needed · PutmanCode" },
+          alert: { title: "Fix Android notifications", body: "Approval needed · Stoke" },
           sound: "default",
           "thread-id": "thread-1",
         },

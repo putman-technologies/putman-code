@@ -112,7 +112,7 @@ export function BrainRouteScreen(props: { readonly workspace?: boolean }) {
               {project && !supportsNotes(project) ? (
                 <>
                   <AppText className="text-foreground-muted">
-                    {gt`Update PutmanCode on this project's server to use notes, the map and search.`}
+                    {gt`Update Stoke on this project's server to use notes, the map and search.`}
                   </AppText>
                   <Entries key={projectKey(project)} project={project} />
                 </>

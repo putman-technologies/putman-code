@@ -41,7 +41,7 @@ if (
   );
 }
 
-// Every variant uses the PutmanCode icon; the app name tells Dev and Preview apart.
+// Every variant uses the Stoke icon; the app name tells Dev and Preview apart.
 const PUTMANCODE_ASSETS = {
   appIcon: "./assets/putman/putmancode-ios-1024.png",
   iosIcon: "./assets/putman/putmancode-ios-1024.png",
@@ -57,9 +57,12 @@ const DEVELOPMENT_ASSETS = PUTMANCODE_ASSETS;
 const PREVIEW_ASSETS = PUTMANCODE_ASSETS;
 const RELEASE_ASSETS = PUTMANCODE_ASSETS;
 
+// `appName` names the native projects and build products that the iOS build recipe uses, so it
+// keeps 1.x's name; `displayName` is what the home screen, launcher and Settings show.
 const VARIANT_CONFIG = {
   development: {
     appName: "PutmanCode Dev",
+    displayName: "Stoke Dev",
     scheme: "putmancode-dev",
     legacyScheme: "t3code-dev",
     iosBundleIdentifier: "com.putmantechnologies.putmancode.dev",
@@ -68,6 +71,7 @@ const VARIANT_CONFIG = {
   },
   preview: {
     appName: "PutmanCode Preview",
+    displayName: "Stoke Preview",
     scheme: "putmancode-preview",
     legacyScheme: "t3code-preview",
     iosBundleIdentifier: "com.putmantechnologies.putmancode.preview",
@@ -76,6 +80,7 @@ const VARIANT_CONFIG = {
   },
   production: {
     appName: "PutmanCode",
+    displayName: "Stoke",
     scheme: "putmancode",
     legacyScheme: "t3code",
     iosBundleIdentifier: "com.putmantechnologies.putmancode",
@@ -202,6 +207,8 @@ const config: ExpoConfig = {
       "keychain-access-groups": [`$(AppIdentifierPrefix)${variant.iosBundleIdentifier}`],
     },
     infoPlist: {
+      CFBundleDisplayName: variant.displayName,
+      CFBundleName: variant.displayName,
       UISupportedInterfaceOrientations: [
         "UIInterfaceOrientationPortrait",
         "UIInterfaceOrientationLandscapeLeft",
@@ -211,11 +218,11 @@ const config: ExpoConfig = {
         NSAllowsArbitraryLoads: true,
       },
       NSLocalNetworkUsageDescription:
-        "Allow PutmanCode to connect to PutmanCode servers on your local network or tailnet.",
+        "Allow Stoke to connect to Stoke servers on your local network or tailnet.",
       // Built with the iOS 27 SDK, only view controllers can hide or style the status bar.
       UIViewControllerBasedStatusBarAppearance: true,
       NSPhotoLibraryAddUsageDescription:
-        "Allow PutmanCode to save images and videos to your photo library.",
+        "Allow Stoke to save images and videos to your photo library.",
       // System picture in picture needs background audio to start and survive outside the app.
       UIBackgroundModes: ["audio"],
       ITSAppUsesNonExemptEncryption: false,
@@ -330,7 +337,7 @@ const config: ExpoConfig = {
     [
       "expo-audio",
       {
-        microphonePermission: "Allow PutmanCode to use your microphone for voice input.",
+        microphonePermission: "Allow Stoke to use your microphone for voice input.",
         recordAudioAndroid: true,
         enableBackgroundPlayback: true,
         enableBackgroundRecording: false,
@@ -340,7 +347,7 @@ const config: ExpoConfig = {
       "expo-camera",
       {
         cameraPermission:
-          "Allow PutmanCode to use your camera to scan pairing QR codes and take photos to attach.",
+          "Allow Stoke to use your camera to scan pairing QR codes and take photos to attach.",
         microphonePermission: false,
         barcodeScannerEnabled: true,
         recordAudioAndroid: false,
@@ -351,7 +358,7 @@ const config: ExpoConfig = {
       {
         photosPermission: false,
         // `false` makes this plugin add RECORD_AUDIO to blockedPermissions, breaking Android dictation.
-        microphonePermission: "Allow PutmanCode to use your microphone for voice input.",
+        microphonePermission: "Allow Stoke to use your microphone for voice input.",
       },
     ],
     [
@@ -390,6 +397,7 @@ const config: ExpoConfig = {
     // Mods run in reverse order; expo-widgets must create and wipe the target before assets are added.
     // Personal Teams cannot sign App Groups or extension targets; keep local builds usable.
     ...(!isIosPersonalTeamBuild ? ["./plugins/withWidgetLogoAsset.cjs", widgetsPlugin] : []),
+    ["./plugins/withAndroidAppLabel.cjs", { label: variant.displayName }],
     "./plugins/withAndroidNetworkSecurityConfig.cjs",
     "./plugins/withAndroidGradleHeap.cjs",
     "./plugins/withAndroidInputBackground.cjs",

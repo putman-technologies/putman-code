@@ -5,7 +5,7 @@ vi.mock("./branding", () => branding);
 import { manualServerUpdateCommand, resolveVersionMismatch } from "./versionSkew";
 
 const MISMATCH_HINT =
-  "Version mismatch. Try syncing the client and server to the same PutmanCode version.";
+  "Version mismatch. Try syncing the client and server to the same Stoke version.";
 
 describe("versionSkew", () => {
   it("updates only the proven install and safely quotes its paths", () => {

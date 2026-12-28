@@ -224,7 +224,7 @@ export function CaptureShortcutConfig({
         <>
           <p className="text-muted-foreground">
             <T>
-              Allow PutmanCode to read your desktop settings. You'll review any changes here before
+              Allow Stoke to read your desktop settings. You'll review any changes here before
               saving.
             </T>
           </p>
@@ -246,7 +246,7 @@ export function CaptureShortcutConfig({
         <p role="status" className="text-muted-foreground">
           {state.shortcutPending
             ? gt`Connecting to your desktop…`
-            : gt`Restart PutmanCode to finish connecting your shortcut.`}
+            : gt`Restart Stoke to finish connecting your shortcut.`}
         </p>
       ) : null}
       <details className="text-xs text-muted-foreground">
@@ -273,7 +273,7 @@ export function CaptureShortcutConfig({
             </p>
             {niri ? (
               <p>
-                <T>PutmanCode also reads any files included by this file.</T>
+                <T>Stoke also reads any files included by this file.</T>
               </p>
             ) : null}
             {preview && preview.resolvedPath !== preview.path ? (
@@ -343,8 +343,8 @@ export function CaptureShortcutConfig({
           </Button>
           <p>
             <T>
-              Turn capture off in PutmanCode to stop it. Remove the shortcut from{" "}
-              <Var>{desktop}</Var> to free up the keys.
+              Turn capture off in Stoke to stop it. Remove the shortcut from <Var>{desktop}</Var> to
+              free up the keys.
             </T>
           </p>
           {state.shortcutActionRegistered === false ? (

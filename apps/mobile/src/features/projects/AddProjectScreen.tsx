@@ -1423,7 +1423,7 @@ export function AddProjectNewScreen(props: { readonly environmentId?: string | s
               <ListRow
                 isFirst
                 title={gt`Save this project to Second Brain`}
-                subtitle={gt`Remember project chats and files in PutmanCode.`}
+                subtitle={gt`Remember project chats and files in Stoke.`}
                 icon={<SymbolView name="folder" size={20} tintColorClassName="accent-icon" />}
                 right={
                   <ThemedSwitch

@@ -93,7 +93,7 @@ const checkForUpdatesFromMenu = Effect.gen(function* () {
       type: "info",
       title: m(msg("You're up to date!")),
       message: m(
-        msg`PutmanCode ${{ version: updateState.currentVersion }} is currently the newest version available.`,
+        msg`Stoke ${{ version: updateState.currentVersion }} is currently the newest version available.`,
       ),
       buttons: [m(msg("OK"))],
     });
@@ -103,9 +103,9 @@ const checkForUpdatesFromMenu = Effect.gen(function* () {
       title: m(msg("Update available")),
       message:
         updateState.availableVersion === null
-          ? m(msg("A new version of PutmanCode is available."))
-          : m(msg`PutmanCode ${{ version: updateState.availableVersion }} is available.`),
-      detail: m(msg`You're running PutmanCode ${{ version: updateState.currentVersion }}.`),
+          ? m(msg("A new version of Stoke is available."))
+          : m(msg`Stoke ${{ version: updateState.availableVersion }} is available.`),
+      detail: m(msg`You're running Stoke ${{ version: updateState.currentVersion }}.`),
       buttons: [m(msg({ context: "button, downloads an app update" })`Download`), m(msg("Later"))],
       defaultId: 0,
       cancelId: 1,
@@ -117,8 +117,8 @@ const checkForUpdatesFromMenu = Effect.gen(function* () {
       title: m(msg("Update downloading")),
       message:
         updateState.availableVersion === null
-          ? m(msg("A new version of PutmanCode is already downloading."))
-          : m(msg`PutmanCode ${{ version: updateState.availableVersion }} is already downloading.`),
+          ? m(msg("A new version of Stoke is already downloading."))
+          : m(msg`Stoke ${{ version: updateState.availableVersion }} is already downloading.`),
       buttons: [m(msg("OK"))],
     });
   } else if (updateState.status === "downloaded") {
@@ -128,11 +128,9 @@ const checkForUpdatesFromMenu = Effect.gen(function* () {
       title: m(msg("Update ready")),
       message:
         version === null
-          ? m(msg("A new version of PutmanCode is ready to install."))
-          : m(msg`PutmanCode ${{ version }} is ready to install.`),
-      detail: m(
-        msg("PutmanCode will restart to install it. Any running tasks will be interrupted."),
-      ),
+          ? m(msg("A new version of Stoke is ready to install."))
+          : m(msg`Stoke ${{ version }} is ready to install.`),
+      detail: m(msg("Stoke will restart to install it. Any running tasks will be interrupted.")),
       buttons: [m(msg({ context: "button, restarts the app" })`Restart`), m(msg("Later"))],
       defaultId: 0,
       cancelId: 1,
