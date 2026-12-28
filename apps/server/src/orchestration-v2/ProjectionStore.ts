@@ -2266,6 +2266,9 @@ export function threadShellFromProjection(
   return {
     createdBy: projection.thread.createdBy,
     creationSource: projection.thread.creationSource,
+    ...(projection.thread.createdByPersonId === undefined
+      ? {}
+      : { createdByPersonId: projection.thread.createdByPersonId }),
     id: projection.thread.id,
     projectId: projection.thread.projectId,
     title: projection.thread.title,
@@ -2516,6 +2519,9 @@ function shellFromState(input: {
   return {
     createdBy: input.state.thread.createdBy,
     creationSource: input.state.thread.creationSource,
+    ...(input.state.thread.createdByPersonId === undefined
+      ? {}
+      : { createdByPersonId: input.state.thread.createdByPersonId }),
     id: input.state.thread.id,
     projectId: input.state.thread.projectId,
     title: input.state.thread.title,

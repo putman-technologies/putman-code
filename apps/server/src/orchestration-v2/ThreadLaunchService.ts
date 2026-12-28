@@ -16,6 +16,7 @@ import {
   type OrchestrationV2ProviderThreadNativeMetadata,
   type OrchestrationV2ThreadProjection,
   type OrchestrationV2ThreadLaunchInput,
+  type PersonId,
   type ProviderDriverKind,
   type ProviderInteractionMode,
   type ThreadGroup,
@@ -132,6 +133,8 @@ export interface ThreadLaunchInput {
   };
   readonly createdBy: OrchestrationV2Actor;
   readonly creationSource: OrchestrationV2CreationSource;
+  /** The member the thread is for; absent means the owner. Set only by the server. */
+  readonly personId?: PersonId;
   /** The linked environment this launch is for, if one asked for it. */
   readonly linkOrigin?: OrchestrationV2LinkOrigin;
   /** The parent there, when that environment's agent delegated this as a task. */
@@ -1695,6 +1698,7 @@ const make = Effect.gen(function* () {
               ...(input.workflowRun === undefined ? {} : { workflowRun: input.workflowRun }),
               createdBy: input.createdBy,
               creationSource: input.creationSource,
+              ...(input.personId === undefined ? {} : { createdByPersonId: input.personId }),
               ...(initialMessage === undefined
                 ? {}
                 : { initialMessage: { ...initialMessage, workspaceStrategy } }),
@@ -1738,6 +1742,9 @@ const make = Effect.gen(function* () {
               dispatchMode: { type: "defer_start", workspaceStrategy },
               createdBy: input.createdBy,
               creationSource: input.creationSource,
+              ...(input.createdBy === "user" && input.personId !== undefined
+                ? { senderPersonId: input.personId }
+                : {}),
             })
             .pipe(
               // An agent's launch can land on a thread that a replay, or a concurrent

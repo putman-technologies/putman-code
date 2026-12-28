@@ -6,6 +6,7 @@ import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAda
 import {
   CommandId,
   MessageId,
+  PersonId,
   ProjectId,
   ProviderDriverKind,
   ProviderInstanceId,
@@ -475,6 +476,29 @@ it.live("an agent's launch never starts work above the modes it asks for", () =>
       assert.equal(projection.messages.length, 0);
     }).pipe(Effect.provide(fixture.layer));
   }),
+);
+
+it.live(
+  "a member's launch records them as the thread's creator and its first message's sender",
+  () =>
+    withGitRepo("launch-person-", ({ repo }) => {
+      const fixture = makeLaunchFixture({ workspaceRoot: repo });
+      return Effect.gen(function* () {
+        const sam = PersonId.make("person:sam");
+        const launches = yield* ThreadLaunch.ThreadLaunchService;
+        const threads = yield* ThreadManagement.ThreadManagementService;
+        const launched = yield* launches.launch({
+          ...launchInput({ command: "command:launch:person", message: "From Sam" }),
+          personId: sam,
+        });
+        const projection = yield* threads.getThreadProjection(launched.threadId);
+        assert.equal(projection.thread.createdByPersonId, sam);
+        assert.deepEqual(
+          projection.messages.map((message) => message.senderPersonId),
+          [sam],
+        );
+      }).pipe(Effect.provide(fixture.layer));
+    }),
 );
 
 it.live("a run asked for a result stores what its agent submits once it fits the schema", () =>

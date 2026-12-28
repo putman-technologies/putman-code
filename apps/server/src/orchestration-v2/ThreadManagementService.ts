@@ -1,6 +1,7 @@
 import type {
   OrchestrationV2SearchThreadInput,
   OrchestrationV2SearchThreadResult,
+  PersonId,
 } from "@t3tools/contracts";
 import type {
   ActiveThreadListEntry,
@@ -89,30 +90,45 @@ export type ThreadManagementSendMode = "auto" | "queue" | "steer" | "restart";
 export interface ThreadManagementProvenance {
   readonly createdBy: OrchestrationV2Actor;
   readonly creationSource: OrchestrationV2CreationSource;
+  /** The member whose session asked; absent for the owner. A command's own person is ignored. */
+  readonly personId?: PersonId | undefined;
 }
 
 export function withCreationProvenance(
   command: OrchestrationV2Command,
   provenance: ThreadManagementProvenance,
 ): OrchestrationV2Command {
+  const { personId, ...actor } = provenance;
+  const createdByPersonId = personId === undefined ? {} : { createdByPersonId: personId };
   switch (command.type) {
     case "thread.create": {
-      // Only the server stamps a link's origin or folds in a first message, so a client cannot.
+      // Only the server stamps a link's origin, a person or a first message, so a client cannot.
       const {
         linkOrigin: _linkOrigin,
         delegatedFrom: _delegatedFrom,
         initialMessage: _initialMessage,
         workflowRun: _workflowRun,
+        createdByPersonId: _createdByPersonId,
         ...rest
       } = command;
-      return { ...rest, ...provenance };
+      return { ...rest, ...actor, ...createdByPersonId };
     }
-    case "message.dispatch":
+    case "thread.fork": {
+      const { createdByPersonId: _createdByPersonId, ...rest } = command;
+      return { ...rest, ...actor, ...createdByPersonId };
+    }
+    case "message.dispatch": {
+      const { senderPersonId: _senderPersonId, ...rest } = command;
+      return {
+        ...rest,
+        ...actor,
+        ...(personId === undefined ? {} : { senderPersonId: personId }),
+      };
+    }
     case "runtime-request.respond":
-    case "thread.fork":
     case "thread.merge_back":
     case "delegated_task.request":
-      return { ...command, ...provenance };
+      return { ...command, ...actor };
     default:
       return command;
   }

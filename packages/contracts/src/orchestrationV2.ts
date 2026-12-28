@@ -3491,6 +3491,8 @@ export const OrchestrationV2Command = Schema.Union([
   Schema.Struct({
     type: Schema.Literal("thread.create"),
     ...OrchestrationV2CreationFields,
+    /** Only the server sets this, from the asking session; absent means the owner. */
+    createdByPersonId: Schema.optional(PersonId),
     commandId: CommandId,
     threadId: ThreadId,
     projectId: ProjectId,
@@ -3813,6 +3815,8 @@ export const OrchestrationV2Command = Schema.Union([
     /** Sends this pending guest message; the server uses the guest's text, not `text`. */
     guestMessageId: Schema.optional(GuestMessageId),
     ...OrchestrationV2CreationFields,
+    /** Only the server sets this, from the asking session; absent means the owner. */
+    senderPersonId: Schema.optional(PersonId),
     scheduledTaskId: Schema.optional(ScheduledTaskId),
     senderThreadId: Schema.optional(ThreadId),
     linkedSender: Schema.optional(OrchestrationV2LinkedSender),
@@ -3975,6 +3979,8 @@ export const OrchestrationV2Command = Schema.Union([
   Schema.Struct({
     type: Schema.Literal("thread.fork"),
     ...OrchestrationV2CreationFields,
+    /** Only the server sets this: a fork belongs to whoever forks, not to its source's creator. */
+    createdByPersonId: Schema.optional(PersonId),
     commandId: CommandId,
     sourceThreadId: ThreadId,
     targetThreadId: ThreadId,

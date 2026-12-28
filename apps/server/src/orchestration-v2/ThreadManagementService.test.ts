@@ -6,11 +6,13 @@ import {
   EventId,
   MessageId,
   type OrchestrationV2Command,
+  PersonId,
   ProjectId,
   ProviderDriverKind,
   ProviderInstanceId,
   ProviderThreadId,
   ProviderTurnId,
+  RunId,
   ThreadId,
 } from "@t3tools/contracts";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
@@ -135,6 +137,143 @@ it("stamps authoritative provenance on commands that create threads or messages"
   expect(stamped).not.toHaveProperty("delegatedFrom");
   expect(stamped).not.toHaveProperty("initialMessage");
   expect(stamped).not.toHaveProperty("workflowRun");
+});
+
+it("takes the person only from the session, never from the command", () => {
+  const sam = PersonId.make("sam");
+  const forged = PersonId.make("forged");
+  const create: OrchestrationV2Command = {
+    type: "thread.create",
+    createdBy: "user",
+    creationSource: "web",
+    createdByPersonId: forged,
+    commandId: CommandId.make("command:person:create"),
+    threadId: ThreadId.make("thread:person"),
+    projectId: ProjectId.make("project:person"),
+    title: "Person",
+    modelSelection,
+    runtimeMode: "full-access",
+    interactionMode: "default",
+    branch: null,
+    worktreePath: null,
+  };
+  const send: OrchestrationV2Command = {
+    type: "message.dispatch",
+    createdBy: "user",
+    creationSource: "web",
+    senderPersonId: forged,
+    commandId: CommandId.make("command:person:send"),
+    threadId: ThreadId.make("thread:person"),
+    messageId: MessageId.make("message:person"),
+    text: "Hello",
+    attachments: [],
+    dispatchMode: { type: "start_immediately" },
+  };
+  const fork: OrchestrationV2Command = {
+    type: "thread.fork",
+    createdBy: "user",
+    creationSource: "web",
+    createdByPersonId: forged,
+    commandId: CommandId.make("command:person:fork"),
+    sourceThreadId: ThreadId.make("thread:person"),
+    targetThreadId: ThreadId.make("thread:person:fork"),
+    sourcePoint: { type: "run", runId: RunId.make("run:person") },
+  };
+  const owner = { createdBy: "user", creationSource: "web" } as const;
+
+  for (const command of [create, send, fork]) {
+    const stamped = ThreadManagementService.withCreationProvenance(command, owner);
+    expect(stamped).not.toHaveProperty("createdByPersonId");
+    expect(stamped).not.toHaveProperty("senderPersonId");
+    expect(stamped).not.toHaveProperty("personId");
+  }
+  const member = { ...owner, personId: sam };
+  expect(ThreadManagementService.withCreationProvenance(create, member)).toMatchObject({
+    createdByPersonId: sam,
+  });
+  expect(ThreadManagementService.withCreationProvenance(fork, member)).toMatchObject({
+    createdByPersonId: sam,
+  });
+  const sent = ThreadManagementService.withCreationProvenance(send, member);
+  expect(sent).toMatchObject({ senderPersonId: sam });
+  expect(sent).not.toHaveProperty("personId");
+});
+
+it.effect("records who started a thread, who sent its messages, and who forked it", () => {
+  const projectId = ProjectId.make("project:thread-management:people");
+  const threadId = ThreadId.make("thread:thread-management:people");
+  const forkId = ThreadId.make("thread:thread-management:people-fork");
+  const sam = PersonId.make("sam");
+  const ada = PersonId.make("ada");
+
+  return Effect.gen(function* () {
+    const orchestrator = yield* Orchestrator.OrchestratorV2;
+    const eventSink = yield* EventSink.EventSinkV2;
+    const threads = yield* ThreadManagementService.ThreadManagementService;
+    const now = yield* DateTime.now;
+
+    yield* orchestrator.dispatch({
+      type: "thread.create",
+      commandId: CommandId.make("people:create"),
+      threadId,
+      projectId,
+      title: "People",
+      modelSelection,
+      runtimeMode: "full-access",
+      interactionMode: "default",
+      branch: null,
+      worktreePath: null,
+      createdBy: "user",
+      creationSource: "web",
+      createdByPersonId: sam,
+    });
+    yield* orchestrator.dispatch({
+      type: "message.dispatch",
+      commandId: CommandId.make("people:send"),
+      threadId,
+      messageId: MessageId.make("people:send"),
+      text: "From Sam",
+      attachments: [],
+      dispatchMode: { type: "start_immediately" },
+      createdBy: "user",
+      creationSource: "web",
+      senderPersonId: sam,
+    });
+    const projection = yield* orchestrator.getThreadProjection(threadId);
+    expect(projection.thread.createdByPersonId).toBe(sam);
+    expect(projection.messages.map((message) => message.senderPersonId)).toEqual([sam]);
+    expect(
+      projection.turnItems.flatMap((item) =>
+        item.type === "user_message" ? [item.senderPersonId] : [],
+      ),
+    ).toEqual([sam]);
+    expect((yield* threads.getThreadShell(threadId))?.createdByPersonId).toBe(sam);
+
+    const run = projection.runs[0]!;
+    yield* eventSink.write({
+      events: [
+        {
+          id: EventId.make("people:run-done"),
+          type: "run.updated",
+          threadId,
+          runId: run.id,
+          occurredAt: now,
+          payload: { ...run, status: "completed", completedAt: now },
+        },
+      ],
+    });
+    yield* orchestrator.dispatch({
+      type: "thread.fork",
+      commandId: CommandId.make("people:fork"),
+      sourceThreadId: threadId,
+      targetThreadId: forkId,
+      sourcePoint: { type: "run", runId: run.id },
+      createdBy: "user",
+      creationSource: "web",
+      createdByPersonId: ada,
+    });
+    expect((yield* orchestrator.getThreadProjection(forkId)).thread.createdByPersonId).toBe(ada);
+  }).pipe(Effect.provide(makeLayer()));
 });
 
 it.effect(
