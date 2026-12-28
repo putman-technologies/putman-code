@@ -2406,9 +2406,14 @@ export const layerWsRpc = (
             visible.add(threadId);
           }
         }
-        return servers.filter((server) => {
+        return servers.flatMap((server) => {
           const threadId = server.terminal?.threadId ?? server.agent?.threadId;
-          return threadId !== undefined && visible.has(threadId);
+          if (threadId === undefined || !visible.has(threadId)) return [];
+          // A server in a visible terminal may still name an agent thread the member cannot see.
+          const agent = server.agent;
+          return agent == null || visible.has(agent.threadId)
+            ? [server]
+            : [{ ...server, agent: null }];
         });
       });
       const previewManager = yield* PreviewManager.PreviewManager;

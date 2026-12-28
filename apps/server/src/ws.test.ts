@@ -7350,7 +7350,7 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
       checkedAt: "2026-12-28T00:00:00.000Z",
       accounts: [],
     });
-    const localServer = (port: number, threadId: string | null) => ({
+    const localServer = (port: number, threadId: string | null, agentThreadId?: string) => ({
       host: "127.0.0.1",
       port,
       url: `http://127.0.0.1:${port}`,
@@ -7358,6 +7358,7 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
       pid: port,
       terminal:
         threadId === null ? null : { threadId: ThreadId.make(threadId), terminalId: "term" },
+      ...(agentThreadId === undefined ? {} : { agent: { threadId: ThreadId.make(agentThreadId) } }),
     });
     // Draft terminals run as whoever opened them; the member opened one of these two.
     const draftTerminals = yield* DraftTerminals.DraftTerminals;
@@ -7369,6 +7370,7 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
       localServer(3002, "draft:sam"),
       localServer(3003, "draft:owner"),
       localServer(3004, null),
+      localServer(3005, f.sharedThread, f.hiddenThread),
     ];
     const services = Layer.mergeAll(
       layerUnusedConfigRpcServices,
@@ -7772,10 +7774,24 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
       client[WS_METHODS.subscribeDiscoveredLocalServers]({}).pipe(
         Stream.take(1),
         Stream.runCollect,
-        Effect.map(([list]) => list?.servers.map((server) => server.port)),
+        Effect.map(([list]) =>
+          list?.servers.map((server) => [server.port, server.agent?.threadId ?? null]),
+        ),
       );
-    expect(yield* firstServers(owner)).toEqual([3000, 3001, 3002, 3003, 3004]);
-    expect(yield* firstServers(member)).toEqual([3000, 3002]);
+    expect(yield* firstServers(owner)).toEqual([
+      [3000, null],
+      [3001, null],
+      [3002, null],
+      [3003, null],
+      [3004, null],
+      [3005, f.hiddenThread],
+    ]);
+    // A server in a shared thread's terminal does not name the hidden thread its agent runs in.
+    expect(yield* firstServers(member)).toEqual([
+      [3000, null],
+      [3002, null],
+      [3005, null],
+    ]);
 
     // Thread lists: search, archive, family, titles, links, worktrees and older settled.
     yield* owner[ORCHESTRATION_V2_WS_METHODS.searchThreads]({ query: "fix" });
