@@ -153,7 +153,7 @@ export const makeClient = Effect.fn("InstaBox.makeClient")(function* (apiKey: st
                 ? "InstaBox did not answer in time."
                 : HttpClientError.isHttpClientError(cause)
                   ? "Could not reach InstaBox."
-                  : "InstaBox sent an answer PutmanCode could not read.",
+                  : "InstaBox sent an answer Stoke could not read.",
               retryable: true,
             }),
       ),

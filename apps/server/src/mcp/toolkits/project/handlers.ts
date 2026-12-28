@@ -1002,7 +1002,7 @@ export const recallLayer = McpToolAccess.toLayer(ProjectRecallToolkit, {
       if (!caller || scope.client !== undefined || caller.linkOrigin !== undefined)
         return yield* new OrchestratorMcpFailure({
           code: "capability_denied",
-          message: "Open a chat in this PutmanCode project to read its Second Brain.",
+          message: "Open a chat in this Stoke project to read its Second Brain.",
         });
       return yield* SecondBrain.recall(caller.projectId, query).pipe(Effect.mapError(unavailable));
     }),

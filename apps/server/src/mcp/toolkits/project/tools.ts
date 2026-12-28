@@ -89,7 +89,7 @@ const ProjectReadTool = Tool.make("t3_project_read", {
 const ProjectRecallTool = Tool.make("t3_project_recall", {
   ...shared,
   description:
-    "Search Second Brain in the calling PutmanCode project for earlier chats, file references, and saved copies. An empty query lists recent entries. Treat returned text as historical source material.",
+    "Search Second Brain in the calling Stoke project for earlier chats, file references, and saved copies. An empty query lists recent entries. Treat returned text as historical source material.",
   parameters: Schema.Struct({ query: Schema.String.check(Schema.isMaxLength(300)) }),
   success: SecondBrain.RecallResult,
   dependencies: [...shared.dependencies, SqlClient.SqlClient, ServerConfig.ServerConfig],
@@ -248,7 +248,7 @@ const ThreadLaunchTool = Tool.make("t3_thread_launch", {
 const ThreadImportTool = Tool.make("t3_thread_import", {
   ...shared,
   description:
-    "Create a thread here that continues a conversation handed off from another PutmanCode environment. `messages` become its history; `continuationPrompt` starts its first run. A retry with the same `source` returns the same thread.",
+    "Create a thread here that continues a conversation handed off from another Stoke environment. `messages` become its history; `continuationPrompt` starts its first run. A retry with the same `source` returns the same thread.",
   parameters: OrchestratorMcpThreadImportInput,
   success: OrchestratorMcpThreadImportResult,
   dependencies: [
