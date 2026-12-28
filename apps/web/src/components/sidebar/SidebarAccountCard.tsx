@@ -32,11 +32,11 @@ export function SidebarAccountCard() {
         if (isMobile) setOpenMobile(false);
         void navigate({ to: "/settings/general", hash: "putmanplus" });
       }}
-      className="group/account flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-(--control-radius) border-t border-sidebar-border px-1.5 pt-2.5 pb-1 text-start outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring group-data-[collapsible=icon]:hidden"
+      className="group/account flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-(--control-radius) border-t border-sidebar-border px-1.5 pt-2 pb-0.5 text-start outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring group-data-[collapsible=icon]:hidden"
     >
       <span
         aria-hidden
-        className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/12 text-xs font-semibold tracking-wide text-primary ring-1 ring-inset ring-primary/20"
+        className="flex size-7.5 shrink-0 items-center justify-center rounded-full bg-primary/12 text-xs font-semibold tracking-wide text-primary ring-1 ring-inset ring-primary/20"
       >
         {signedIn ? initialsOf(displayName, status.email) : <UserRoundIcon className="size-4" />}
       </span>
