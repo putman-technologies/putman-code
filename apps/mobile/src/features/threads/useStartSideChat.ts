@@ -1,6 +1,7 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import type { StartThreadTurnInput } from "@t3tools/client-runtime/operations";
+import { forkStartModelSelection } from "@t3tools/client-runtime/state/people";
 import {
   isAtomCommandInterrupted,
   isAtomCommandOutcomeUnknown,
@@ -150,7 +151,11 @@ export function useStartSideChat() {
       input: {
         threadId: targetThreadId,
         message: { messageId: MessageId.make(uuidv4()), role: "user", ...content },
-        modelSelection: settings.modelSelection,
+        modelSelection: forkStartModelSelection(
+          settings.modelSelection,
+          readShell(source.threadId),
+          sideChat,
+        ),
         titleSeed,
         runtimeMode: settings.runtimeMode,
         interactionMode: "default",

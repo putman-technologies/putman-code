@@ -8,6 +8,7 @@ import {
   type ScopedThreadRef,
 } from "@t3tools/contracts";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { forkStartModelSelection } from "@t3tools/client-runtime/state/people";
 import type { StartThreadTurnInput } from "@t3tools/client-runtime/operations";
 import {
   type AtomCommandResult,
@@ -129,6 +130,10 @@ export function useSideChat(input: {
     }
     // A reused side chat not yet loaded at the retry may turn out to have its own run.
     if (reused !== null && sideChatHasStarted(sideChat)) return start(threadRef, content, false);
+    const startSelection =
+      modelSelection === undefined
+        ? undefined
+        : forkStartModelSelection(modelSelection, readThreadShell(threadRef), sideChat);
     if (runtimeMode !== sideChat.runtimeMode) {
       const mode = await setThreadRuntimeMode({
         environmentId: threadRef.environmentId,
@@ -148,7 +153,7 @@ export function useSideChat(input: {
         input: {
           threadId: targetThreadId,
           message: { messageId: newMessageId(), role: "user", ...content },
-          ...(modelSelection === undefined ? {} : { modelSelection }),
+          ...(startSelection === undefined ? {} : { modelSelection: startSelection }),
           titleSeed,
           runtimeMode,
           interactionMode: "default",
@@ -165,7 +170,7 @@ export function useSideChat(input: {
       }
     } else {
       const drafts = useComposerDraftStore.getState();
-      if (modelSelection !== undefined) drafts.setModelSelection(targetRef, modelSelection);
+      if (startSelection !== undefined) drafts.setModelSelection(targetRef, startSelection);
       if (draft !== undefined) drafts.setPrompt(targetRef, draft);
     }
     useRightPanelStore.getState().openThread(threadRef, targetThreadId);

@@ -1,4 +1,5 @@
 import {
+  type ModelSelection,
   type PeopleDirectory,
   type PersonId,
   type PersonSummary,
@@ -98,3 +99,19 @@ export function otherPersonBadge(
       : (people.byId.get(personId)?.name ?? resolve(UNKNOWN_PERSON_NAME));
   return { name, initials: initialsOf(name, "") };
 }
+
+/**
+ * The server starts a fork of a thread that signs in as someone else on the forker's own instance.
+ * A side chat sent with the source composer's model would ask for the source's instance again, so
+ * it keeps the side chat's own model instead.
+ */
+export const forkStartModelSelection = (
+  selection: ModelSelection,
+  source: { readonly modelSelection: ModelSelection } | null | undefined,
+  fork: { readonly modelSelection: ModelSelection },
+): ModelSelection =>
+  source != null &&
+  selection.instanceId === source.modelSelection.instanceId &&
+  fork.modelSelection.instanceId !== source.modelSelection.instanceId
+    ? fork.modelSelection
+    : selection;

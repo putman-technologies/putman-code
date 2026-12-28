@@ -8,6 +8,7 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { deriveThreadTitleSeed } from "@t3tools/client-runtime/operations";
+import { forkStartModelSelection } from "@t3tools/client-runtime/state/people";
 import {
   type CodexFeedbackSubmission,
   submitCodexFeedback,
@@ -254,7 +255,15 @@ export async function startSideChat(
           attachments: input.attachments,
           ...(input.context === undefined ? {} : { context: input.context }),
         },
-        ...(input.modelSelection === null ? {} : { modelSelection: input.modelSelection }),
+        ...(input.modelSelection === null
+          ? {}
+          : {
+              modelSelection: forkStartModelSelection(
+                input.modelSelection,
+                readShell(input.source.threadId),
+                sideChat,
+              ),
+            }),
         titleSeed: deriveThreadTitleSeed(
           {
             text: stripAttachmentOnlyBootstrapPrompt(input.prompt),

@@ -1,8 +1,13 @@
-import { PersonId } from "@t3tools/contracts";
+import { PersonId, ProviderInstanceId } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 
-import { environmentPeopleOf, isOwnThread, otherPersonBadge } from "./people.ts";
+import {
+  environmentPeopleOf,
+  forkStartModelSelection,
+  isOwnThread,
+  otherPersonBadge,
+} from "./people.ts";
 
 const joelene = PersonId.make("person-joelene");
 const sam = PersonId.make("person-sam");
@@ -31,5 +36,22 @@ describe("people", () => {
   ])("$viewer viewing a thread started by $startedBy", ({ view, startedBy, own, badge }) => {
     expect(isOwnThread({ createdByPersonId: startedBy }, view)).toBe(own);
     expect(otherPersonBadge(startedBy, view)?.initials ?? null).toBe(badge);
+  });
+
+  it("starts a side chat the server moved onto the forker's sign-ins on its own model", () => {
+    const selection = (instanceId: string) => ({
+      instanceId: ProviderInstanceId.make(instanceId),
+      model: "gpt-5",
+    });
+    const source = { modelSelection: selection("codex") };
+    const moved = { modelSelection: selection("codex-joelene") };
+    expect(forkStartModelSelection(selection("codex"), source, moved)).toEqual(
+      selection("codex-joelene"),
+    );
+    // A model the forker picked, or a fork that kept its source's instance, stays as chosen.
+    expect(forkStartModelSelection(selection("claude-joelene"), source, moved)).toEqual(
+      selection("claude-joelene"),
+    );
+    expect(forkStartModelSelection(selection("codex"), source, source)).toEqual(selection("codex"));
   });
 });
