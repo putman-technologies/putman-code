@@ -7427,7 +7427,14 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
               RpcAuthorization.layer(
                 [...AuthMemberClientScopes],
                 undefined,
-                personId === undefined ? undefined : { allows: () => Effect.succeed(true) },
+                personId === undefined
+                  ? undefined
+                  : {
+                      acting: { personId, gitHubToken: () => Effect.succeedNone },
+                      allows: () => Effect.succeed(true),
+                      servesRepository: () => Effect.succeed(true),
+                      servesIssueScope: () => Effect.succeed(true),
+                    },
               ),
             ),
           ),

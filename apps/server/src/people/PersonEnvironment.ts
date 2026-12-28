@@ -8,6 +8,8 @@ import * as NodeUtil from "node:util";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as Option from "effect/Option";
+import * as Redacted from "effect/Redacted";
 import type * as Path from "effect/Path";
 
 const HOME_FOLDERS = { claudeAgent: "claude", codex: "codex" } as const;
@@ -116,6 +118,26 @@ const readEnvFile = Effect.fn("PersonEnvironment.readEnvFile")(function* (
   return Object.entries(NodeUtil.parseEnv(contents)).flatMap(([name, value]) =>
     ENV_NAME.test(name) && value !== undefined ? [{ name, value }] : [],
   );
+});
+
+/**
+ * The member's own GitHub token for `host` from their env file: GH_TOKEN or GITHUB_TOKEN, and only
+ * for github.com or a GHE.com host, as gh reads them.
+ */
+export const personGitHubToken = Effect.fn("PersonEnvironment.gitHubToken")(function* (
+  folders: PeopleFolders,
+  personId: PersonId,
+  host: string,
+) {
+  const normalized = host.trim().toLowerCase();
+  if (normalized !== "github.com" && !normalized.endsWith(".ghe.com")) {
+    return Option.none<Redacted.Redacted<string>>();
+  }
+  const file = yield* readEnvFile(folders, personId);
+  const token = ["GH_TOKEN", "GITHUB_TOKEN"]
+    .map((name) => file.find((entry) => entry.name === name)?.value.trim())
+    .find((value) => value !== undefined && value.length > 0);
+  return token === undefined ? Option.none() : Option.some(Redacted.make(token));
 });
 
 /** Codex refuses a CODEX_HOME that does not exist yet, so a member's homes are made up front. */

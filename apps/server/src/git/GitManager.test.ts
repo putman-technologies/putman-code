@@ -20,6 +20,8 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as PlatformError from "effect/PlatformError";
+import * as Redacted from "effect/Redacted";
+import { PersonForgeCredential } from "@t3tools/source-control-core/server/PersonForgeCredential";
 import * as Result from "effect/Result";
 import * as Scope from "effect/Scope";
 import * as TestClock from "effect/testing/TestClock";
@@ -39,6 +41,7 @@ import {
   EventId,
   GitCommandError,
   MessageId,
+  PersonId,
   PullRequestOperationError,
   ProjectId,
   ProviderDriverKind,
@@ -74,6 +77,7 @@ import * as ServerConfig from "../config.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import * as PullRequestService from "../pullRequest/PullRequestService.ts";
+import { actingAs } from "../people/ActingMember.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ProjectSetupScriptRunner from "../project/ProjectSetupScriptRunner.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
@@ -3763,6 +3767,59 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
         cause: { reason: "unpushed-commits" },
       });
       expect(created(providerCalls)).toEqual([]);
+    }),
+  );
+
+  it.effect("opens a member's pull request only on their own forge token", () =>
+    Effect.gen(function* () {
+      const repoDir = yield* makeTempDir("t3code-git-manager-");
+      yield* initRepo(repoDir);
+      const remoteDir = yield* createBareRemote();
+      yield* runGit(repoDir, ["remote", "add", "origin", remoteDir]);
+      yield* runGit(repoDir, ["push", "-u", "origin", "main"]);
+      yield* runGit(repoDir, ["checkout", "-b", "feature/member"]);
+      NodeFS.writeFileSync(NodePath.join(repoDir, "member.txt"), "member\n");
+      yield* runGit(repoDir, ["add", "member.txt"]);
+      yield* runGit(repoDir, ["commit", "-m", "Member commit"]);
+      const member = actingAs({
+        personId: PersonId.make("sam"),
+        gitHubToken: () => Effect.succeedSome(Redacted.make("member-token")),
+      });
+      const opened: string[] = [];
+      const providerOf = (kind: string) => {
+        const { service } = createFakeSourceControlProvider({ kind });
+        return {
+          ...service,
+          createChangeRequest: () =>
+            Effect.gen(function* () {
+              const person = yield* PersonForgeCredential;
+              const token = person === null ? Option.none() : yield* person.token("github.com");
+              opened.push(
+                `${kind} ${Option.match(token, { onNone: () => "owner", onSome: Redacted.value })}`,
+              );
+            }),
+        };
+      };
+      const request = {
+        cwd: repoDir,
+        projectId: ProjectId.make("project-1"),
+        title: "Feature",
+        body: "Body",
+      };
+
+      // A forge whose writes cannot carry the member's own token opens nothing for them.
+      const gitlab = yield* makeManager({ sourceControlProvider: providerOf("gitlab") });
+      const refused = yield* gitlab.manager.createPullRequest(request).pipe(member, Effect.flip);
+      expect(refused).toMatchObject({
+        _tag: "GitPullRequestNotOpenedError",
+        cause: { _tag: "GitManagerError", detail: expect.stringContaining("owner's sign-in") },
+      });
+      expect(opened).toEqual([]);
+
+      const github = yield* makeManager({ sourceControlProvider: providerOf("github") });
+      yield* github.manager.createPullRequest(request).pipe(member);
+      yield* github.manager.createPullRequest(request);
+      expect(opened).toEqual(["github member-token", "github owner"]);
     }),
   );
 

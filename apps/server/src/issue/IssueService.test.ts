@@ -2,12 +2,14 @@ import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Redacted from "effect/Redacted";
 import {
   IssueTrackerAccountId,
   IssueTrackerKind,
   type IssueTrackerProjectBinding,
   SourceControlProviderKind,
   type OrchestrationProjectShell,
+  PersonId,
   type ProjectId,
 } from "@t3tools/contracts";
 import {
@@ -17,11 +19,13 @@ import {
   type TrackerIssueDetail,
 } from "@t3tools/source-control-core/server/IssueTracker";
 import { IssueTrackerAccount } from "@t3tools/source-control-core/server/IssueTrackerHost";
+import { PersonForgeCredential } from "@t3tools/source-control-core/server/PersonForgeCredential";
 
 import { PersistenceSqlError } from "../persistence/Errors.ts";
 import * as IssueTrackerBindings from "../persistence/IssueTrackerBindings.ts";
 import { normalizeGitRemoteUrl } from "@t3tools/shared/git";
 
+import { actingAs } from "../people/ActingMember.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as RepositoryIdentityResolver from "../project/RepositoryIdentityResolver.ts";
 import * as IssueService from "./IssueService.ts";
@@ -322,6 +326,53 @@ describe("IssueService", () => {
         _tag: "IssueUnavailableError",
         reason: "tracker-unsupported",
       });
+    }),
+  );
+
+  it.effect("keeps a member to the project's own scopes and writes on their own token", () =>
+    Effect.gen(function* () {
+      const writes: string[] = [];
+      const service = yield* makeService({
+        projects: [project({ id: "web", repository: "acme/web" })],
+        trackers: [
+          fakeTracker({
+            comment: (input) =>
+              Effect.gen(function* () {
+                const person = yield* PersonForgeCredential;
+                const token = person === null ? Option.none() : yield* person.token("github.com");
+                writes.push(
+                  `${input.scope}#${input.key} ${Option.match(token, {
+                    onNone: () => "owner",
+                    onSome: Redacted.value,
+                  })}`,
+                );
+              }),
+          }),
+        ],
+      });
+      const member = (token?: string) =>
+        actingAs({
+          personId: PersonId.make("sam"),
+          gitHubToken: () =>
+            Effect.succeed(token === undefined ? Option.none() : Option.some(Redacted.make(token))),
+        });
+      const own = { projectId: "web" as ProjectId, tracker: GITHUB, scope: "acme/web", key: "1" };
+      const external = { ...own, scope: "other/backend", key: "7" };
+
+      expect(yield* service.servesScope(own)).toBe(true);
+      expect(yield* service.servesScope(external)).toBe(false);
+      expect((yield* service.detail(own).pipe(member())).writable).toBe(true);
+      // The owner may read another repository through the project; a member may not.
+      expect(
+        yield* service.detail(external).pipe(member("member-token"), Effect.flip),
+      ).toMatchObject({ _tag: "IssueUnavailableError", reason: "tracker-unsupported" });
+
+      expect(
+        yield* service.comment({ ...own, body: "hi" }).pipe(member(), Effect.flip),
+      ).toMatchObject({ _tag: "IssueOperationError", operation: "comment" });
+      yield* service.comment({ ...own, body: "hi" }).pipe(member("member-token"));
+      yield* service.comment({ ...own, body: "hi" });
+      expect(writes).toEqual(["acme/web#1 member-token", "acme/web#1 owner"]);
     }),
   );
 

@@ -9,6 +9,7 @@ import {
 import * as SecondBrain from "./project/SecondBrain.ts";
 import * as Playbook from "./playbook/Playbook.ts";
 import * as People from "./people/People.ts";
+import * as ActingMember from "./people/ActingMember.ts";
 import {
   canSeeProject,
   canSeeThread,
@@ -5303,6 +5304,7 @@ export const layer = Layer.unwrap(
     const npmRelease = yield* NpmRelease.NpmRelease;
     const pullRequests = yield* PullRequestService.PullRequestService;
     const issues = yield* IssueService.IssueService;
+    const actingMembers = yield* ActingMember.makeActingMembers;
     const threadIssues = yield* ThreadIssueService.ThreadIssueService;
     const issueTrackers = yield* IssueTrackerConnections.IssueTrackerConnections;
     const reviewGuides = yield* PullRequestReviewGuideService.PullRequestReviewGuideService;
@@ -5355,7 +5357,12 @@ export const layer = Layer.unwrap(
         const memberAccess: RpcAuthorization.MemberAccess | undefined =
           memberId === undefined
             ? undefined
-            : { allows: (targets) => people.allows(memberId, targets) };
+            : {
+                acting: actingMembers(memberId),
+                allows: (targets) => people.allows(memberId, targets),
+                servesRepository: (target) => pullRequests.servesRepository(target),
+                servesIssueScope: (target) => issues.servesScope(target),
+              };
         const reportProfiles = yield* serverBrowser.profileReporter;
         const ackWindow = parseSocketAckWindow(
           url.value.searchParams.get(SOCKET_ACK_WINDOW_QUERY_PARAM),

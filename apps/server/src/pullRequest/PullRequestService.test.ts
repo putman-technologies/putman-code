@@ -10,6 +10,7 @@ import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Redacted from "effect/Redacted";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
 import type {
@@ -20,7 +21,9 @@ import type {
 import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
 import type { ServerSettings } from "@t3tools/contracts";
 import * as ServerSettingsService from "../serverSettings.ts";
-import { ProjectId, PullRequestOperationError } from "@t3tools/contracts";
+import { PersonId, ProjectId, PullRequestOperationError } from "@t3tools/contracts";
+import { PersonForgeCredential } from "@t3tools/source-control-core/server/PersonForgeCredential";
+import { actingAs } from "../people/ActingMember.ts";
 
 import * as ProjectService from "../project/ProjectService.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
@@ -1417,6 +1420,70 @@ it.effect("routes a hosted reference to another repository through a project on 
     assert.strictEqual(projectReads, readsPerReference + 2);
     yield* read(11);
     assert.strictEqual(projectReads, readsPerReference * 2 + 2);
+  }),
+);
+
+it.effect("keeps a member to the project's own repositories and writes on their own token", () =>
+  Effect.gen(function* () {
+    const seen: string[] = [];
+    const service = yield* makeService({
+      projects: [
+        project({ id: "frontend", title: "web", workspaceRoot: "/web", repository: "acme/web" }),
+      ],
+      providers: [
+        fakePullRequestProvider(SourceControlProviderKind.make("github"), {
+          getChangeRequestSummary: (input) =>
+            Effect.sync(() => {
+              seen.push(`read ${input.repository}`);
+              return changeRequest(input.number, "2026-07-02T00:00:00Z");
+            }),
+          runAction: (input) =>
+            Effect.gen(function* () {
+              const person = yield* PersonForgeCredential;
+              const token = person === null ? Option.none() : yield* person.token("github.com");
+              seen.push(
+                `${input.action} ${Option.match(token, { onNone: () => "owner", onSome: Redacted.value })}`,
+              );
+            }),
+        }),
+      ],
+    });
+    const member = (token?: string) =>
+      actingAs({
+        personId: PersonId.make("sam"),
+        gitHubToken: () =>
+          Effect.succeed(token === undefined ? Option.none() : Option.some(Redacted.make(token))),
+      });
+    const own = { projectId: "frontend" as ProjectId, host: "github.com", repository: "acme/web" };
+    const unshared = { ...own, repository: "acme/api" };
+
+    expect(yield* service.servesRepository(own)).toBe(true);
+    expect(yield* service.servesRepository(unshared)).toBe(false);
+    // The owner reads another repository through the project's checkout; a member may not.
+    yield* service.summary({ ...unshared, number: 1 }, { recoverTransientFailure: false });
+    expect(
+      yield* service
+        .summary({ ...unshared, number: 2 }, { recoverTransientFailure: false })
+        .pipe(member("member-token"), Effect.flip),
+    ).toMatchObject({ _tag: "PullRequestOperationError", operation: "resolveRepository" });
+    expect(
+      yield* service
+        .runAction({ ...unshared, number: 3, action: "merge" })
+        .pipe(member("member-token"), Effect.flip),
+    ).toMatchObject({ _tag: "PullRequestOperationError", operation: "resolveRepository" });
+
+    // A member's write needs their own token and never falls back to the owner's sign-in.
+    expect(
+      yield* service.runAction({ ...own, number: 4, action: "merge" }).pipe(member(), Effect.flip),
+    ).toMatchObject({ _tag: "PullRequestOperationError", operation: "runAction" });
+    yield* service.runAction({ ...own, number: 5, action: "merge" }).pipe(member("member-token"));
+    yield* service.runAction({ ...own, number: 6, action: "merge" });
+    expect(seen.filter((entry) => entry.startsWith("merge"))).toEqual([
+      "merge member-token",
+      "merge owner",
+    ]);
+    // Only the owner's read of acme/api reached the host.
+    expect(seen.filter((entry) => entry === "read acme/api")).toHaveLength(1);
   }),
 );
 

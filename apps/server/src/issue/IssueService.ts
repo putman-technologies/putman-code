@@ -62,6 +62,7 @@ import * as ProjectService from "../project/ProjectService.ts";
 import * as RepositoryIdentityResolver from "../project/RepositoryIdentityResolver.ts";
 import { sourceControlDefinitions } from "../sourceControl/sourceControlDefinitions.ts";
 import * as IssueTrackerRegistry from "./IssueTrackerRegistry.ts";
+import { ActingMember, forgeWrite } from "../people/ActingMember.ts";
 
 const DEFAULT_LIST_LIMIT = 50;
 const SCOPE_CONCURRENCY = 4;
@@ -216,6 +217,8 @@ export class IssueService extends Context.Service<
     readonly update: (input: IssueUpdateInput) => Effect.Effect<void, IssueError>;
     readonly setState: (input: IssueSetStateInput) => Effect.Effect<void, IssueError>;
     readonly react: (input: IssueReactionInput) => Effect.Effect<void, IssueError>;
+    /** Whether `ref` names one of the project's own tracker scopes, not one it would lend a read to. */
+    readonly servesScope: (ref: IssueScopeRef) => Effect.Effect<boolean>;
     /**
      * The tracker and container a project's own issues live in: the bound `scope` when named, else
      * the one `key`'s prefix names, else the project's default.
@@ -413,6 +416,23 @@ const make = Effect.gen(function* () {
     );
   };
 
+  const ownScope = (supported: ReadonlyArray<SupportedProject>, ref: IssueScopeRef) => {
+    const host = ref.host?.trim().toLowerCase();
+    const scope = ref.scope.trim().toLowerCase();
+    return supported.find(
+      (candidate) =>
+        candidate.tracker === ref.tracker &&
+        (host === undefined || candidate.host === host) &&
+        candidate.scope.toLowerCase() === scope,
+    );
+  };
+
+  const servesScope: IssueService["Service"]["servesScope"] = (ref) =>
+    listProjects({ projectId: ref.projectId }).pipe(
+      Effect.map(({ supported }) => ownScope(supported, ref) !== undefined),
+      Effect.orElseSucceed(() => false),
+    );
+
   /**
    * The project whose checkout and credentials serve a reference, and whether the reference is
    * one of the project's own scopes. A reference naming another scope on the same tracker and
@@ -426,6 +446,15 @@ const make = Effect.gen(function* () {
       Effect.flatMap(
         Effect.fnUntraced(function* ({ supported }) {
           const host = ref.host?.trim().toLowerCase();
+          const scope = ref.scope.trim();
+          // A member's project serves only its own scopes.
+          if ((yield* ActingMember) !== undefined) {
+            const own = ownScope(supported, ref);
+            if (own === undefined) {
+              return yield* new IssueUnavailableError({ reason: "tracker-unsupported" });
+            }
+            return { ...own, scope, writable: true };
+          }
           const onTracker = supported.filter((candidate) => candidate.tracker === ref.tracker);
           const api = yield* registry.get(ref.tracker);
           if (onTracker.length === 0 && api !== null && isStandaloneIssueTracker(api)) {
@@ -434,7 +463,6 @@ const make = Effect.gen(function* () {
           const onHost = onTracker.filter(
             (candidate) => host === undefined || candidate.host === host,
           );
-          const scope = ref.scope.trim();
           const own = onHost.find(
             (candidate) => candidate.scope.toLowerCase() === scope.toLowerCase(),
           );
@@ -446,6 +474,24 @@ const make = Effect.gen(function* () {
         }),
       ),
     );
+
+  /** A write as the caller: a member's goes out on their own GitHub token or not at all. */
+  const asWriter =
+    <I extends IssueScopeRef, A>(
+      operation: string,
+      write: (input: I) => Effect.Effect<A, IssueError>,
+    ) =>
+    (input: I): Effect.Effect<A, IssueError> =>
+      Effect.gen(function* () {
+        if ((yield* ActingMember) === undefined) return yield* write(input);
+        const project = yield* requireProject(input);
+        return yield* write(input).pipe(
+          forgeWrite((detail) => new IssueOperationError({ operation, detail }))(
+            project.tracker,
+            project.host,
+          ),
+        );
+      });
 
   const requireWritable = (ref: IssueScopeRef, operation: string) =>
     requireProject(ref).pipe(
@@ -1068,11 +1114,12 @@ const make = Effect.gen(function* () {
     comments: traced("comments", comments),
     templates: traced("templates", templates),
     candidates: interactive(traced("candidates", candidates)),
-    create: interactive(traced("create", create)),
-    comment: interactive(traced("comment", comment)),
-    update: interactive(traced("update", update)),
-    setState: interactive(traced("setState", setState)),
-    react: interactive(traced("react", react)),
+    create: interactive(traced("create", asWriter("create", create))),
+    comment: interactive(traced("comment", asWriter("comment", comment))),
+    update: interactive(traced("update", asWriter("update", update))),
+    setState: interactive(traced("setState", asWriter("setState", setState))),
+    react: interactive(traced("react", asWriter("react", react))),
+    servesScope,
     projectScope,
     resolveUrl,
   });

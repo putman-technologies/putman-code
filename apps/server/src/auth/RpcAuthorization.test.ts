@@ -41,6 +41,7 @@ import {
   requiredScopeForDeviceList,
 } from "./RpcAuthorization.ts";
 import * as RpcAuthorization from "./RpcAuthorization.ts";
+import { ActingMember } from "../people/ActingMember.ts";
 import type { PersonTargets } from "../people/People.ts";
 
 describe("RPC authorization scopes", () => {
@@ -946,6 +947,7 @@ describe("member access", () => {
   const tested = [
     WS_METHODS.serverProbe,
     WS_METHODS.peopleMutate,
+    WS_METHODS.pullRequestsRunAction,
     ORCHESTRATION_V2_WS_METHODS.dispatchCommand,
   ] as const;
   const group = WsRpcGroup.omit(
@@ -954,7 +956,12 @@ describe("member access", () => {
         !(tested as ReadonlyArray<string>).includes(tag),
     ),
   );
-  const scopes = [AuthOrchestrationReadScope, AuthOrchestrationOperateScope, AuthAccessWriteScope];
+  const scopes = [
+    AuthOrchestrationReadScope,
+    AuthOrchestrationOperateScope,
+    AuthAccessWriteScope,
+    AuthSourceControlWriteScope,
+  ];
   const sharedProject = ProjectId.make("shared");
   const ownThread = ThreadId.make("own");
   const create = {
@@ -1002,6 +1009,13 @@ describe("member access", () => {
               return { sequence: 1 };
             }),
           ),
+          group.toLayerHandler(WS_METHODS.pullRequestsRunAction, (input) =>
+            Effect.gen(function* () {
+              const acting = yield* ActingMember;
+              handled.push(`${input.action} ${input.repository} as ${acting?.personId ?? "owner"}`);
+              return undefined;
+            }),
+          ),
           RpcAuthorization.layer(scopes, undefined, member),
         ),
       ),
@@ -1028,6 +1042,7 @@ describe("member access", () => {
     Effect.gen(function* () {
       const asked: PersonTargets[] = [];
       const { client, handled } = yield* makeClient({
+        acting: { personId: PersonId.make("member"), gitHubToken: () => Effect.succeedNone },
         allows: (targets) =>
           Effect.sync(() => {
             asked.push(targets);
@@ -1081,6 +1096,39 @@ describe("member access", () => {
         { threads: [ThreadId.make("owners")] },
       ]);
     }),
+  );
+
+  it.effect(
+    "keeps a member's pull request calls to the repositories of the project they name",
+    () =>
+      Effect.gen(function* () {
+        const merge = (repository: string) => ({
+          projectId: sharedProject,
+          host: "github.com",
+          repository,
+          number: 7,
+          action: "merge" as const,
+        });
+        const { client, handled } = yield* makeClient({
+          acting: { personId: PersonId.make("member"), gitHubToken: () => Effect.succeedNone },
+          allows: (targets) =>
+            Effect.succeed((targets.projects ?? []).every((id) => id === sharedProject)),
+          servesRepository: (target) =>
+            Effect.succeed(
+              target.projectId === sharedProject && target.repository === "org/shared",
+            ),
+        });
+
+        yield* client[WS_METHODS.pullRequestsRunAction](merge("org/shared"));
+        expect(
+          yield* client[WS_METHODS.pullRequestsRunAction](merge("org/unshared")).pipe(Effect.flip),
+        ).toMatchObject({
+          _tag: "EnvironmentAuthorizationError",
+          message: "This is not shared with you, or it does not exist.",
+        });
+        // The handler learns who is acting, so a write can use only their own forge token.
+        expect(handled).toEqual(["merge org/shared as member"]);
+      }),
   );
 
   it("lets a member fork any thread they can read, into a thread of their own", () => {

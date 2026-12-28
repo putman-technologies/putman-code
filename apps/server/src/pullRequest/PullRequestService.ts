@@ -110,6 +110,7 @@ import {
 import * as PullRequestReadCache from "./PullRequestReadCache.ts";
 import * as PullRequestProviderRegistry from "./PullRequestProviderRegistry.ts";
 import * as ViewedFiles from "./pullRequestViewedFiles.ts";
+import { ActingMember, forgeWrite } from "../people/ActingMember.ts";
 import { toChangeBreakdown } from "./pullRequestChangeBreakdown.ts";
 
 export interface PullRequestMergeEvent extends PullRequestRef {
@@ -274,6 +275,12 @@ export class PullRequestService extends Context.Service<
     readonly changes: (input: PullRequestRef) => Stream.Stream<void>;
     /** Whether the project's checkout is on a forge T3 reads change requests from. */
     readonly servesProject: (projectId: ProjectId) => Effect.Effect<boolean>;
+    /** Whether `repository` is one of the project's own checkouts, not one it would lend a read to. */
+    readonly servesRepository: (ref: {
+      readonly projectId: ProjectId;
+      readonly host?: string | undefined;
+      readonly repository: string;
+    }) => Effect.Effect<boolean>;
     /** The project as `servesProject` sees it: identity resolved, its forge refined. */
     readonly addressedProject: (
       projectId: ProjectId,
@@ -1306,18 +1313,33 @@ export const make = Effect.gen(function* () {
     };
   });
 
+  const ownCheckout = (
+    supported: ReadonlyArray<SupportedProject>,
+    ref: { readonly host?: string | undefined; readonly repository: string },
+  ) => {
+    const repository = ref.repository.trim().toLowerCase();
+    const host = ref.host?.trim().toLowerCase();
+    return supported.find(
+      (candidate) =>
+        candidate.repository.toLowerCase() === repository &&
+        (host === undefined || host === candidate.host),
+    );
+  };
+
+  const servesRepository: PullRequestService["Service"]["servesRepository"] = (ref) =>
+    listWorkspaceProjects({ projectId: ref.projectId }).pipe(
+      Effect.map(({ supported }) => ownCheckout(supported, ref) !== undefined),
+      Effect.orElseSucceed(() => false),
+    );
+
   // Azure derives organization from the checkout; require the matching repository.
-  const requireProject = (ref: PullRequestRef): Effect.Effect<SupportedProject, PullRequestError> =>
+  const routeProject = (ref: PullRequestRef): Effect.Effect<SupportedProject, PullRequestError> =>
     listWorkspaceProjects({ projectId: ref.projectId }).pipe(
       Effect.flatMap(({ supported }): Effect.Effect<SupportedProject, PullRequestError> => {
         const own = supported[0];
         const repository = ref.repository.trim();
         const host = ref.host?.trim().toLowerCase();
-        const match = supported.find(
-          (candidate) =>
-            candidate.repository.toLowerCase() === repository.toLowerCase() &&
-            (host === undefined || host === candidate.host),
-        );
+        const match = ownCheckout(supported, ref);
         if (match !== undefined) return Effect.succeed(match);
         if (host === undefined) {
           if (own === undefined) {
@@ -1414,6 +1436,30 @@ export const make = Effect.gen(function* () {
           }),
         );
       }),
+    );
+
+  // Reading through another project's checkout is for the owner: a member's project reaches
+  // only its own repositories.
+  const requireProject = (ref: PullRequestRef): Effect.Effect<SupportedProject, PullRequestError> =>
+    ActingMember.pipe(
+      Effect.flatMap((member) =>
+        member === undefined
+          ? routeProject(ref)
+          : listWorkspaceProjects({ projectId: ref.projectId }).pipe(
+              Effect.flatMap(({ supported }): Effect.Effect<SupportedProject, PullRequestError> => {
+                const match = ownCheckout(supported, ref);
+                if (match !== undefined) return Effect.succeed(match);
+                return Effect.fail(
+                  supported[0] === undefined
+                    ? new PullRequestUnavailableError({ reason: "provider-unsupported" })
+                    : new PullRequestOperationError({
+                        operation: "resolveRepository",
+                        detail: "The change request does not belong to the selected project.",
+                      }),
+                );
+              }),
+            ),
+      ),
     );
 
   const resolveCanonicalRef = Effect.fn("PullRequestService.canonicalRef")(function* <
@@ -5030,6 +5076,25 @@ export const make = Effect.gen(function* () {
     };
   });
 
+  /** A write as the caller: a member's goes out on their own forge token or not at all. */
+  const asWriter =
+    <I extends PullRequestRef, A>(
+      operation: string,
+      write: (input: I) => Effect.Effect<A, PullRequestError>,
+      writes: (input: I) => boolean = () => true,
+    ) =>
+    (input: I): Effect.Effect<A, PullRequestError> =>
+      Effect.gen(function* () {
+        if ((yield* ActingMember) === undefined || !writes(input)) return yield* write(input);
+        const project = yield* requireProject(input);
+        return yield* write(input).pipe(
+          forgeWrite((detail) => new PullRequestOperationError({ operation, detail }))(
+            project.kind,
+            project.host,
+          ),
+        );
+      });
+
   return PullRequestService.of({
     withSharedProjectReads,
     routing,
@@ -5070,31 +5135,39 @@ export const make = Effect.gen(function* () {
     activity: credentialCached(activity),
     changes,
     servesProject,
+    servesRepository,
     addressedProject,
     preview: credentialCached(preview),
     threadComments,
     diff: credentialCached(diff),
     diffFileContents,
     filesViewed: credentialCached(filesViewed),
-    setFilesViewed,
+    setFilesViewed: asWriter("setFilesViewed", setFilesViewed),
     changeBreakdown: credentialCached((input) =>
       Cache.get(changeBreakdownCache, refCacheKey(input)),
     ),
-    runAction: runActionAndInvalidate,
+    runAction: asWriter("runAction", runActionAndInvalidate),
     checkLogs,
-    workflowButton,
-    rerunChecks,
-    update: invalidatedByMutation(update),
-    comment: invalidatedByMutation(comment),
-    updateComment: invalidatedByMutation(updateComment),
-    submitReview: invalidatedByMutation(submitReview),
-    replyToThread: invalidatedByMutation(replyToThread),
-    setThreadResolution: invalidatedByMutation(setThreadResolution),
-    setReaction: invalidatedByMutation(setReaction),
+    workflowButton: asWriter(
+      "workflowButton",
+      workflowButton,
+      (input) => input.request.kind !== "list",
+    ),
+    rerunChecks: asWriter("rerunChecks", rerunChecks),
+    update: asWriter("update", invalidatedByMutation(update)),
+    comment: asWriter("comment", invalidatedByMutation(comment)),
+    updateComment: asWriter("updateComment", invalidatedByMutation(updateComment)),
+    submitReview: asWriter("submitReview", invalidatedByMutation(submitReview)),
+    replyToThread: asWriter("replyToThread", invalidatedByMutation(replyToThread)),
+    setThreadResolution: asWriter(
+      "setThreadResolution",
+      invalidatedByMutation(setThreadResolution),
+    ),
+    setReaction: asWriter("setReaction", invalidatedByMutation(setReaction)),
     reviewerCandidates,
-    requestReviewers: invalidatedByMutation(requestReviewers),
+    requestReviewers: asWriter("requestReviewers", invalidatedByMutation(requestReviewers)),
     labelCandidates,
-    setLabels: invalidatedByMutation(setLabels),
+    setLabels: asWriter("setLabels", invalidatedByMutation(setLabels)),
     invalidate,
   });
 });

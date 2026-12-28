@@ -1,6 +1,8 @@
 import {
   CLIENT_GUARDED_RPC_SCOPES,
   type DeviceListInput,
+  type IssueScopeRef,
+  type ProjectId,
   clientRpcRequiredScopes,
   containsSecretReference,
   authScopeRequiredResponse,
@@ -42,6 +44,7 @@ import type * as Rpc from "effect/rpc/Rpc";
 import type * as RpcGroup from "effect/rpc/RpcGroup";
 import { isProviderSignOutPrompt } from "../orchestration-v2/CommandPolicy.ts";
 import type { PersonTargets } from "../people/People.ts";
+import * as ActingMember from "../people/ActingMember.ts";
 
 type WsRpc = RpcGroup.Rpcs<typeof WsRpcGroup>;
 type WsRpcMethod = WsRpc["_tag"];
@@ -304,7 +307,21 @@ export type PersonRule<P> =
   | "any"
   | "owner"
   | "filtered"
-  | ((payload: P) => PersonTargets | "owner");
+  | ((payload: P) => MemberTargets | "owner");
+
+export interface RepositoryTarget {
+  readonly projectId: ProjectId;
+  readonly host?: string | undefined;
+  readonly repository: string;
+}
+
+/** What a member's call names: the ids `People.allows` checks, and what the forges check. */
+export interface MemberTargets extends PersonTargets {
+  /** Each must be one of its project's own checkouts, not a repository the project lends reads to. */
+  readonly repositories?: ReadonlyArray<RepositoryTarget>;
+  /** Each must be a tracker scope its project is bound to. */
+  readonly issueScopes?: ReadonlyArray<IssueScopeRef>;
+}
 
 const readsThread = (input: { readonly threadId: string }): PersonTargets => ({
   threads: [input.threadId],
@@ -318,6 +335,14 @@ const startsThread = (input: { readonly threadId: string }): PersonTargets => ({
 });
 const readsProject = (input: { readonly projectId: string }): PersonTargets => ({
   projects: [input.projectId],
+});
+const readsRepository = (input: RepositoryTarget): MemberTargets => ({
+  projects: [input.projectId],
+  repositories: [input],
+});
+const readsIssueScope = (input: IssueScopeRef): MemberTargets => ({
+  projects: [input.projectId],
+  issueScopes: [input],
 });
 
 const commandTargets = (command: OrchestrationV2Command): PersonTargets => {
@@ -352,17 +377,17 @@ const commandTargets = (command: OrchestrationV2Command): PersonTargets => {
 
 export const RPC_PERSON_ACCESS = {
   [WS_METHODS.issuesList]: "filtered",
-  [WS_METHODS.issuesSummaries]: readsProject,
-  [WS_METHODS.issuesDetail]: readsProject,
-  [WS_METHODS.issuesComments]: readsProject,
-  [WS_METHODS.issuesTemplates]: readsProject,
-  [WS_METHODS.issuesCandidates]: readsProject,
+  [WS_METHODS.issuesSummaries]: readsIssueScope,
+  [WS_METHODS.issuesDetail]: readsIssueScope,
+  [WS_METHODS.issuesComments]: readsIssueScope,
+  [WS_METHODS.issuesTemplates]: readsIssueScope,
+  [WS_METHODS.issuesCandidates]: readsIssueScope,
   [WS_METHODS.issuesLinkedThreads]: "filtered",
-  [WS_METHODS.issuesCreate]: readsProject,
-  [WS_METHODS.issuesComment]: readsProject,
-  [WS_METHODS.issuesUpdate]: readsProject,
-  [WS_METHODS.issuesSetState]: readsProject,
-  [WS_METHODS.issuesReact]: readsProject,
+  [WS_METHODS.issuesCreate]: readsIssueScope,
+  [WS_METHODS.issuesComment]: readsIssueScope,
+  [WS_METHODS.issuesUpdate]: readsIssueScope,
+  [WS_METHODS.issuesSetState]: readsIssueScope,
+  [WS_METHODS.issuesReact]: readsIssueScope,
   [WS_METHODS.brainBrowse]: (input) => ({ projects: [input.projectId], threads: [input.threadId] }),
   [WS_METHODS.brainGraph]: readsProject,
   [WS_METHODS.brainNote]: readsProject,
@@ -504,42 +529,46 @@ export const RPC_PERSON_ACCESS = {
   [WS_METHODS.pullRequestsList]: "filtered",
   [WS_METHODS.pullRequestsListStats]: (input) => ({
     projects: input.refs.map((ref) => ref.projectId),
+    repositories: input.refs,
   }),
   [WS_METHODS.pullRequestsFilterOptions]: "filtered",
-  [WS_METHODS.pullRequestsSummary]: readsProject,
-  [WS_METHODS.pullRequestsRouting]: readsProject,
+  [WS_METHODS.pullRequestsSummary]: readsRepository,
+  [WS_METHODS.pullRequestsRouting]: readsRepository,
   [WS_METHODS.pullRequestsRoutingIdentity]: "any",
-  [WS_METHODS.pullRequestsStack]: readsProject,
+  [WS_METHODS.pullRequestsStack]: readsRepository,
   [WS_METHODS.pullRequestsLinkedThreads]: "filtered",
-  [WS_METHODS.pullRequestsDetail]: readsProject,
-  [WS_METHODS.pullRequestsPreview]: readsProject,
-  [WS_METHODS.pullRequestsChecks]: readsProject,
-  [WS_METHODS.pullRequestsActivity]: readsProject,
-  [WS_METHODS.pullRequestsReviewGuide]: readsProject,
-  [WS_METHODS.pullRequestsGenerateReviewGuide]: readsProject,
-  [WS_METHODS.pullRequestsThreadComments]: readsProject,
-  [WS_METHODS.pullRequestsDiffFileContents]: readsProject,
-  [WS_METHODS.pullRequestsFilesViewed]: readsProject,
-  [WS_METHODS.pullRequestsChangeBreakdown]: readsProject,
-  [WS_METHODS.pullRequestsSetFilesViewed]: readsProject,
-  [WS_METHODS.pullRequestsWorkflowButton]: readsProject,
-  [WS_METHODS.pullRequestsRunAction]: readsProject,
-  [WS_METHODS.pullRequestsUpdate]: readsProject,
-  [WS_METHODS.pullRequestsComment]: readsProject,
-  [WS_METHODS.pullRequestsUpdateComment]: readsProject,
-  [WS_METHODS.pullRequestsSubmitReview]: readsProject,
-  [WS_METHODS.pullRequestsReplyToThread]: readsProject,
-  [WS_METHODS.pullRequestsSetThreadResolution]: readsProject,
-  [WS_METHODS.pullRequestsSetReaction]: readsProject,
+  [WS_METHODS.pullRequestsDetail]: readsRepository,
+  [WS_METHODS.pullRequestsPreview]: readsRepository,
+  [WS_METHODS.pullRequestsChecks]: readsRepository,
+  [WS_METHODS.pullRequestsActivity]: readsRepository,
+  [WS_METHODS.pullRequestsReviewGuide]: readsRepository,
+  [WS_METHODS.pullRequestsGenerateReviewGuide]: readsRepository,
+  [WS_METHODS.pullRequestsThreadComments]: readsRepository,
+  [WS_METHODS.pullRequestsDiffFileContents]: readsRepository,
+  [WS_METHODS.pullRequestsFilesViewed]: readsRepository,
+  [WS_METHODS.pullRequestsChangeBreakdown]: readsRepository,
+  [WS_METHODS.pullRequestsSetFilesViewed]: readsRepository,
+  [WS_METHODS.pullRequestsWorkflowButton]: readsRepository,
+  [WS_METHODS.pullRequestsRunAction]: readsRepository,
+  [WS_METHODS.pullRequestsUpdate]: readsRepository,
+  [WS_METHODS.pullRequestsComment]: readsRepository,
+  [WS_METHODS.pullRequestsUpdateComment]: readsRepository,
+  [WS_METHODS.pullRequestsSubmitReview]: readsRepository,
+  [WS_METHODS.pullRequestsReplyToThread]: readsRepository,
+  [WS_METHODS.pullRequestsSetThreadResolution]: readsRepository,
+  [WS_METHODS.pullRequestsSetReaction]: readsRepository,
   // Cache invalidation and refresh signals carry pull request keys, never their contents.
   [WS_METHODS.pullRequestsInvalidate]: "any",
-  [WS_METHODS.pullRequestsReportState]: (input) => ({ projects: [input.reference.projectId] }),
+  [WS_METHODS.pullRequestsReportState]: (input) => ({
+    projects: [input.reference.projectId],
+    repositories: [input.reference],
+  }),
   [WS_METHODS.pullRequestsSubscribeRefreshes]: "any",
   [WS_METHODS.pullRequestsSubscribeLinkedThreadRefreshes]: "any",
-  [WS_METHODS.pullRequestsReviewerCandidates]: readsProject,
-  [WS_METHODS.pullRequestsRequestReviewers]: readsProject,
-  [WS_METHODS.pullRequestsLabelCandidates]: readsProject,
-  [WS_METHODS.pullRequestsSetLabels]: readsProject,
+  [WS_METHODS.pullRequestsReviewerCandidates]: readsRepository,
+  [WS_METHODS.pullRequestsRequestReviewers]: readsRepository,
+  [WS_METHODS.pullRequestsLabelCandidates]: readsRepository,
+  [WS_METHODS.pullRequestsSetLabels]: readsRepository,
   [WS_METHODS.sourceControlLookupRepository]: "any",
   // Cloning and publishing make projects and repositories, which stay the owner's.
   [WS_METHODS.sourceControlCloneRepository]: "owner",
@@ -695,7 +724,12 @@ export const RPC_PERSON_ACCESS = {
 
 /** A member session's check of the ids a call names, bound to that person. */
 export interface MemberAccess {
+  readonly acting: ActingMember.ActingMember;
   readonly allows: (targets: PersonTargets) => Effect.Effect<boolean>;
+  /** Absent refuses every call that names a repository. */
+  readonly servesRepository?: (target: RepositoryTarget) => Effect.Effect<boolean>;
+  /** Absent refuses every call that names an issue tracker scope. */
+  readonly servesIssueScope?: (target: IssueScopeRef) => Effect.Effect<boolean>;
 }
 
 const memberOwnerOnlyError = () =>
@@ -724,6 +758,21 @@ const authorizeMember = Effect.fnUntraced(function* (
   const targets = rule === undefined || rule === "owner" ? "owner" : rule(payload);
   if (targets === "owner") return yield* memberOwnerOnlyError();
   if (!(yield* member.allows(targets))) return yield* memberNotSharedError();
+  const all = <T>(
+    items: ReadonlyArray<T> | undefined,
+    check?: (item: T) => Effect.Effect<boolean>,
+  ) =>
+    items === undefined || items.length === 0
+      ? Effect.succeed(true)
+      : check === undefined
+        ? Effect.succeed(false)
+        : Effect.forEach(items, check).pipe(Effect.map((answers) => answers.every(Boolean)));
+  if (
+    !(yield* all(targets.repositories, member.servesRepository)) ||
+    !(yield* all(targets.issueScopes, member.servesIssueScope))
+  ) {
+    return yield* memberNotSharedError();
+  }
 });
 
 export function requiredScopeForRpcMethod(method: string): AuthEnvironmentScope {
@@ -856,7 +905,10 @@ export const layer = (
         : Effect.tap(effect, () => onAuthorized(rpc._tag, payload));
     return member === undefined
       ? authorized
-      : Effect.andThen(authorizeMember(member, rpc._tag, payload), authorized);
+      : Effect.andThen(
+          authorizeMember(member, rpc._tag, payload),
+          Effect.provideService(authorized, ActingMember.ActingMember, member.acting),
+        );
   });
 
 /** Retrying can install or restart tools even though ordinary listing is readable. */

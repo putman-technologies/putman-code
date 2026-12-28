@@ -13,6 +13,7 @@ import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as TestClock from "effect/testing/TestClock";
 import * as Tracer from "effect/Tracer";
@@ -27,6 +28,7 @@ import * as GitHubCredentials from "./GitHubCredentials.ts";
 import * as GitHubQuota from "./GitHubQuota.ts";
 import * as SourceControlRateLimit from "@t3tools/source-control-core/server/SourceControlRateLimit";
 import type * as SourceControlHost from "@t3tools/source-control-core/server/SourceControlHost";
+import { PersonForgeCredential } from "@t3tools/source-control-core/server/PersonForgeCredential";
 import * as TestSourceControlHost from "@t3tools/source-control-testing/TestSourceControlHost";
 import * as GitHubAppSignIn from "./GitHubAppSignIn.ts";
 import * as GitHubHttpClient from "./GitHubHttpClient.ts";
@@ -537,6 +539,35 @@ describe("GitHubRest", () => {
         "Bearer first",
         "Bearer second",
       ]);
+    }).pipe(Effect.provide(layer));
+  });
+
+  it.effect("sends only a member's own token while they write", () => {
+    const { layer, requests, credentialReads } = harness(() => json({ ok: true }));
+    return Effect.gen(function* () {
+      const api = yield* GitHubRest.GitHubRest;
+      yield* api
+        .rest({ host: "github.com", operation: "merge", path: "repos/acme/web/pulls/7/merge" })
+        .pipe(
+          Effect.provideService(PersonForgeCredential, {
+            token: (host) =>
+              Effect.succeed(
+                host === "github.com" ? Option.some(Redacted.make("member-token")) : Option.none(),
+              ),
+          }),
+        );
+      // Where the member has no token of their own, nothing goes out, not even the owner's.
+      const error = yield* api
+        .rest({ host: "git.acme.internal", operation: "merge", path: "repos/acme/web/merge" })
+        .pipe(
+          Effect.provideService(PersonForgeCredential, { token: () => Effect.succeedNone }),
+          Effect.flip,
+        );
+      expect(error._tag).toBe("GitHubApiAuthenticationError");
+      expect(requests.map((request) => request.headers.authorization)).toEqual([
+        "Bearer member-token",
+      ]);
+      expect(credentialReads()).toBe(0);
     }).pipe(Effect.provide(layer));
   });
 

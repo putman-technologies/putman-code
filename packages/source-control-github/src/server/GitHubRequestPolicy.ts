@@ -9,6 +9,7 @@ import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
+import { PersonForgeCredential } from "@t3tools/source-control-core/server/PersonForgeCredential";
 import * as SourceControlRateLimit from "@t3tools/source-control-core/server/SourceControlRateLimit";
 
 import * as Option from "effect/Option";
@@ -353,6 +354,20 @@ export const make = Effect.gen(function* () {
         token: pinned.token,
         fingerprint: pinned.credentialFingerprint,
         ...originOf(pinned),
+        fromApp: false,
+      } satisfies ChosenCredential;
+    }
+    // A member's write carries only their own token, never what the owner saved or signed in with.
+    const person = yield* PersonForgeCredential;
+    if (person !== null) {
+      const token = yield* person.token(host);
+      if (Option.isNone(token)) {
+        return yield* new GitHubApiAuthenticationError({ host, operation: "credential" });
+      }
+      return {
+        token: token.value,
+        fingerprint: yield* credentials.fingerprint(host, Redacted.value(token.value)),
+        source: "env",
         fromApp: false,
       } satisfies ChosenCredential;
     }

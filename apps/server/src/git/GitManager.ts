@@ -91,6 +91,7 @@ import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import * as ProjectStore from "../orchestration-v2/ProjectStore.ts";
 import * as ProjectSetupScriptRunner from "../project/ProjectSetupScriptRunner.ts";
 import * as PullRequestService from "../pullRequest/PullRequestService.ts";
+import { forgeWrite } from "../people/ActingMember.ts";
 import { createdPullRequestKey } from "./linkCreatedPullRequest.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import { extractBranchNameFromRemoteRef } from "./remoteRefs.ts";
@@ -3222,7 +3223,13 @@ export const make = Effect.gen(function* () {
         bodyFile,
         ...(draft ? { draft: true } : {}),
       })
-      .pipe(Effect.ensuring(fileSystem.remove(bodyFile).pipe(Effect.ignore)));
+      .pipe(
+        forgeWrite(
+          (detail) =>
+            new GitManagerError({ operation: "runPrStep", cwd, reason: undefined, detail }),
+        )(provider.kind),
+        Effect.ensuring(fileSystem.remove(bodyFile).pipe(Effect.ignore)),
+      );
 
     // The PR already exists at this point, so a failed lookup only loses its metadata.
     const created = yield* findOpenPr(cwd, headContext, undefined, baseBranch).pipe(
@@ -3464,6 +3471,15 @@ export const make = Effect.gen(function* () {
         ...(input.draft === true ? { draft: true } : {}),
       })
       .pipe(
+        forgeWrite(
+          (detail) =>
+            new GitManagerError({
+              operation: "GitManager.openPrivatePullRequest",
+              cwd,
+              reason: undefined,
+              detail,
+            }),
+        )(provider.kind),
         Effect.ensuring(fileSystem.remove(bodyFile).pipe(Effect.ignore)),
         Effect.ensuring(invalidateStatus(cwd)),
         afterPush,
