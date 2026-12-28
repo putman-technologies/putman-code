@@ -53,6 +53,11 @@ export function buildHomeListFilterMenuItems(
     readonly onEnvironmentChange: (environmentId: EnvironmentId | null) => void;
     readonly onProjectChange: (projectKey: string | null) => void;
     readonly onSelectThreads?: () => void;
+    /** Set while some environment has people. */
+    readonly mineOnly?: {
+      readonly selected: boolean;
+      readonly onChange: (mineOnly: boolean) => void;
+    };
   },
   resolve: MessageResolver = m,
 ): AppBarMenuItem[] {
@@ -105,6 +110,29 @@ export function buildHomeListFilterMenuItems(
           selected: props.selectedProjectKey === project.key,
           onPress: () => props.onProjectChange(project.key),
         })),
+      ],
+    });
+  }
+
+  const mineOnly = props.mineOnly;
+  if (mineOnly) {
+    items.push({
+      id: "creator",
+      title: resolve(msg({ context: "filter menu heading" })`Threads`),
+      items: [
+        {
+          id: "creator:all",
+          title: resolve(msg("All threads")),
+          selected: !mineOnly.selected,
+          onPress: () => mineOnly.onChange(false),
+        },
+        {
+          id: "creator:mine",
+          title: resolve(msg("My threads")),
+          icon: "person.crop.circle",
+          selected: mineOnly.selected,
+          onPress: () => mineOnly.onChange(true),
+        },
       ],
     });
   }

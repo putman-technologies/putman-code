@@ -11,6 +11,7 @@ import {
   type PendingNewTask,
   type ThreadOutboxSendGate,
 } from "./pending-new-tasks-model";
+import { peopleByEnvironmentAtom } from "./people";
 import { pendingThreadCreationOutcomesAtom, withLaunchingThreads } from "./pending-thread-creation";
 import { flattenQueuedThreadMessages } from "./thread-outbox-model";
 import { environmentThreadShells } from "./threads";
@@ -79,6 +80,7 @@ export function useLaunchingThreads(
   const outcomes = useAtomValue(pendingThreadCreationOutcomesAtom);
   const hiddenThreadKeys = useAtomValue(environmentThreadShells.hiddenThreadKeysAtom);
   const sendGate = useAtomValue(threadOutboxSendGateAtom);
+  const people = useAtomValue(peopleByEnvironmentAtom);
   return useMemo(() => {
     const launches = [
       ...flattenQueuedThreadMessages(queuedMessagesByThreadKey).filter((message) =>
@@ -88,6 +90,6 @@ export function useLaunchingThreads(
         outcome.kind === "delivered" ? [outcome.message] : [],
       ),
     ];
-    return withLaunchingThreads({ threads, launches, hiddenThreadKeys }, resolve);
-  }, [threads, queuedMessagesByThreadKey, outcomes, hiddenThreadKeys, sendGate, resolve]);
+    return withLaunchingThreads({ threads, launches, hiddenThreadKeys, people }, resolve);
+  }, [threads, queuedMessagesByThreadKey, outcomes, hiddenThreadKeys, sendGate, people, resolve]);
 }

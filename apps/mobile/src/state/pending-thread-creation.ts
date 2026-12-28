@@ -1,4 +1,6 @@
+import type { EnvironmentPeople } from "@t3tools/client-runtime/state/people";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import type { EnvironmentId } from "@t3tools/contracts";
 import type { LocalThreadMessage } from "@t3tools/client-runtime/work-log/thread-feed";
 import { threadKey } from "@t3tools/client-runtime/state/entities";
 import { asLaunchingThread } from "@t3tools/client-runtime/state/thread-inbox";
@@ -138,6 +140,8 @@ export function withLaunchingThreads(
     readonly threads: ReadonlyArray<EnvironmentThreadShell>;
     readonly launches: ReadonlyArray<QueuedThreadMessage>;
     readonly hiddenThreadKeys: ReadonlySet<string>;
+    /** Who this app is on each environment with people; its launches are theirs. */
+    readonly people?: ReadonlyMap<EnvironmentId, EnvironmentPeople>;
   },
   resolve: MessageResolver = m,
 ): ReadonlyArray<EnvironmentThreadShell> {
@@ -157,7 +161,12 @@ export function withLaunchingThreads(
   });
   for (const launch of launchByKey.values()) {
     const shell = pendingThreadCreationShell(launch, resolve);
-    if (shell) threads.push(asLaunchingThread(shell));
+    const creator = input.people?.get(launch.environmentId)?.selfPersonId;
+    if (shell) {
+      threads.push(
+        asLaunchingThread(creator === undefined ? shell : { ...shell, createdByPersonId: creator }),
+      );
+    }
   }
   return threads;
 }
