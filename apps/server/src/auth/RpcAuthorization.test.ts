@@ -1117,7 +1117,20 @@ describe("member access", () => {
             Effect.succeed(
               target.projectId === sharedProject && target.repository === "org/shared",
             ),
+          servesThreadRepository: (target) =>
+            Effect.succeed(target.threadId === ownThread && target.repository === "org/shared"),
         });
+        const link = (repository: string) =>
+          client[ORCHESTRATION_V2_WS_METHODS.dispatchCommand]({
+            type: "thread.pull-request.link",
+            commandId: CommandId.make(`link-${repository}`),
+            threadId: ownThread,
+            host: "github.com",
+            repository,
+            number: 7,
+            url: `https://github.com/${repository}/pull/7`,
+            source: "manual",
+          });
 
         yield* client[WS_METHODS.pullRequestsRunAction](merge("org/shared"));
         expect(
@@ -1126,8 +1139,13 @@ describe("member access", () => {
           _tag: "EnvironmentAuthorizationError",
           message: "This is not shared with you, or it does not exist.",
         });
+        // Its thread's sync would read a linked pull request with the owner's forge sign-in.
+        yield* link("org/shared");
+        expect(yield* link("org/unshared").pipe(Effect.flip)).toMatchObject({
+          _tag: "EnvironmentAuthorizationError",
+        });
         // The handler learns who is acting, so a write can use only their own forge token.
-        expect(handled).toEqual(["merge org/shared as member"]);
+        expect(handled).toEqual(["merge org/shared as member", "thread.pull-request.link"]);
       }),
   );
 

@@ -3,6 +3,7 @@ import { PersonForgeCredential } from "@t3tools/source-control-core/server/Perso
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import type * as Redacted from "effect/Redacted";
@@ -37,6 +38,17 @@ export const makeActingMembers = Effect.gen(function* () {
       ),
   });
 });
+
+/**
+ * Each member's ActingMember, for services that act for whichever person calls them. Unless the
+ * server provides `layer`, no member has a token, so their forge writes are refused.
+ */
+export const ActingMembers = Context.Reference<(personId: PersonId) => ActingMember>(
+  "t3/people/ActingMember/ActingMembers",
+  { defaultValue: () => (personId) => ({ personId, gitHubToken: () => Effect.succeedNone }) },
+);
+
+export const layer = Layer.effect(ActingMembers, makeActingMembers);
 
 /** Runs `effect` for `member`, or unchanged for the owner. */
 export const actingAs =

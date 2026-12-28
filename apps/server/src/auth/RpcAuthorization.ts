@@ -3,6 +3,7 @@ import {
   type DeviceListInput,
   type IssueScopeRef,
   type ProjectId,
+  type ThreadId,
   clientRpcRequiredScopes,
   containsSecretReference,
   authScopeRequiredResponse,
@@ -315,12 +316,20 @@ export interface RepositoryTarget {
   readonly repository: string;
 }
 
+/** A repository named for a thread, which must be one of the thread's project's own checkouts. */
+export interface ThreadRepositoryTarget {
+  readonly threadId: ThreadId;
+  readonly host: string;
+  readonly repository: string;
+}
+
 /** What a member's call names: the ids `People.allows` checks, and what the forges check. */
 export interface MemberTargets extends PersonTargets {
   /** Each must be one of its project's own checkouts, not a repository the project lends reads to. */
   readonly repositories?: ReadonlyArray<RepositoryTarget>;
   /** Each must be a tracker scope its project is bound to. */
   readonly issueScopes?: ReadonlyArray<IssueScopeRef>;
+  readonly threadRepositories?: ReadonlyArray<ThreadRepositoryTarget>;
 }
 
 const readsThread = (input: { readonly threadId: string }): PersonTargets => ({
@@ -345,7 +354,7 @@ const readsIssueScope = (input: IssueScopeRef): MemberTargets => ({
   issueScopes: [input],
 });
 
-const commandTargets = (command: OrchestrationV2Command): PersonTargets => {
+const commandTargets = (command: OrchestrationV2Command): MemberTargets => {
   switch (command.type) {
     case "thread.create":
       return { projects: [command.projectId], creates: [command.threadId] };
@@ -364,8 +373,16 @@ const commandTargets = (command: OrchestrationV2Command): PersonTargets => {
     case "message.dispatch":
       return { operates: [command.threadId, command.senderThreadId] };
     case "thread.issue.link":
+      return {
+        operates: [command.threadId],
+        projects: [command.projectId],
+        issueScopes: [command],
+      };
     case "thread.pull-request.sync":
       return { operates: [command.threadId], projects: [command.projectId] };
+    // A linked pull request is read for its thread with the environment's forge sign-in.
+    case "thread.pull-request.link":
+      return { operates: [command.threadId], threadRepositories: [command] };
     // Clients mark a thread read as it opens; ws.ts leaves another person's read state alone.
     case "thread.visit":
     case "thread.mark-unread":
@@ -542,7 +559,8 @@ export const RPC_PERSON_ACCESS = {
   [WS_METHODS.pullRequestsChecks]: readsRepository,
   [WS_METHODS.pullRequestsActivity]: readsRepository,
   [WS_METHODS.pullRequestsReviewGuide]: readsRepository,
-  [WS_METHODS.pullRequestsGenerateReviewGuide]: readsRepository,
+  // A guide is written by the owner's model sign-in.
+  [WS_METHODS.pullRequestsGenerateReviewGuide]: "owner",
   [WS_METHODS.pullRequestsThreadComments]: readsRepository,
   [WS_METHODS.pullRequestsDiffFileContents]: readsRepository,
   [WS_METHODS.pullRequestsFilesViewed]: readsRepository,
@@ -730,6 +748,8 @@ export interface MemberAccess {
   readonly servesRepository?: (target: RepositoryTarget) => Effect.Effect<boolean>;
   /** Absent refuses every call that names an issue tracker scope. */
   readonly servesIssueScope?: (target: IssueScopeRef) => Effect.Effect<boolean>;
+  /** Absent refuses every call that names a repository for a thread. */
+  readonly servesThreadRepository?: (target: ThreadRepositoryTarget) => Effect.Effect<boolean>;
 }
 
 const memberOwnerOnlyError = () =>
@@ -769,7 +789,8 @@ const authorizeMember = Effect.fnUntraced(function* (
         : Effect.forEach(items, check).pipe(Effect.map((answers) => answers.every(Boolean)));
   if (
     !(yield* all(targets.repositories, member.servesRepository)) ||
-    !(yield* all(targets.issueScopes, member.servesIssueScope))
+    !(yield* all(targets.issueScopes, member.servesIssueScope)) ||
+    !(yield* all(targets.threadRepositories, member.servesThreadRepository))
   ) {
     return yield* memberNotSharedError();
   }

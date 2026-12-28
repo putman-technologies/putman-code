@@ -12,10 +12,12 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 
 import * as IssueService from "../../../issue/IssueService.ts";
+import * as ActingMember from "../../../people/ActingMember.ts";
 import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
 import * as ThreadIssueService from "../../../orchestration-v2/ThreadIssueService.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
+import { canSeeProject, memberAccess } from "../../memberAccess.ts";
 import {
   IssueLinkFailedError,
   IssueProjectNotFoundError,
@@ -60,6 +62,26 @@ const make = Effect.gen(function* () {
   const engine = yield* Orchestrator.OrchestratorV2;
   const issues = yield* IssueService.IssueService;
   const threadIssues = yield* ThreadIssueService.ThreadIssueService;
+  const actingMembers = yield* ActingMember.ActingMembers;
+
+  /** Runs a tool as its caller: a member's reaches only their projects and writes on their token. */
+  const asCaller =
+    <P, A, E, R>(handle: (params: P) => Effect.Effect<A, E, R>) =>
+    (params: P) =>
+      Effect.flatMap(McpInvocationContext.McpInvocationContext, (scope) =>
+        handle(params).pipe(
+          ActingMember.actingAs(
+            scope.person === undefined ? undefined : actingMembers(scope.person),
+          ),
+        ),
+      );
+  const reads = <P, A, E, R>(handle: (params: P) => Effect.Effect<A, E, R>) =>
+    McpToolAccess.reads(asCaller(handle));
+  const writes = <P, A, E, R>(handle: (params: P) => Effect.Effect<A, E, R>) =>
+    McpToolAccess.writesWithCapability(asCaller(handle));
+
+  /** The projects the caller may see: all of them for the owner. */
+  const access = McpInvocationContext.McpInvocationContext.pipe(Effect.flatMap(memberAccess));
 
   /** The caller's own thread, read when a tool defaults to it. */
   const callerThread = Effect.fn("IssuesToolkit.callerThread")(function* () {
@@ -82,7 +104,11 @@ const make = Effect.gen(function* () {
       Effect.map(Option.fromNullishOr),
       Effect.mapError((cause) => new IssueLinkFailedError({ cause })),
     );
-    if (Option.isNone(thread) || thread.value.deletedAt !== null) {
+    if (
+      Option.isNone(thread) ||
+      thread.value.deletedAt !== null ||
+      !canSeeProject(yield* access, thread.value.projectId)
+    ) {
       return yield* new IssueThreadNotFoundError({ threadId });
     }
     return thread.value;
@@ -97,6 +123,9 @@ const make = Effect.gen(function* () {
     yield* McpInvocationContext.requireMcpCapability("issues");
     const projectId = requested ?? (yield* callerThread())?.projectId;
     if (projectId === undefined) return yield* new IssueProjectRequiredError();
+    if (!canSeeProject(yield* access, projectId)) {
+      return yield* new IssueProjectNotFoundError({ projectId });
+    }
     return yield* issues.projectScope(projectId, select).pipe(
       Effect.catchTags({
         IssueUnavailableError: () => Effect.fail(new IssueProjectNotFoundError({ projectId })),
@@ -115,6 +144,9 @@ const make = Effect.gen(function* () {
     yield* McpInvocationContext.requireMcpCapability("issues");
     if (input.url !== undefined) {
       const preferred = input.projectId ?? (yield* callerThread())?.projectId;
+      if (preferred !== undefined && !canSeeProject(yield* access, preferred)) {
+        return yield* new IssueProjectNotFoundError({ projectId: preferred });
+      }
       const resolved = yield* issues.resolveUrl(input.url, preferred);
       return { ...resolved, url: input.url } satisfies ResolvedTarget;
     }
@@ -158,10 +190,10 @@ const make = Effect.gen(function* () {
   /** A tool that changes `threadId`, or the caller's own thread when it is omitted. */
   const writesThread = <P extends { readonly threadId?: ThreadId | undefined }, A, E, R>(
     handle: (params: P) => Effect.Effect<A, E, R>,
-  ) => McpToolAccess.writesThreads((params: P) => [params.threadId], handle);
+  ) => McpToolAccess.writesThreads((params: P) => [params.threadId], asCaller(handle));
 
   return {
-    list_issues: McpToolAccess.reads((input) =>
+    list_issues: reads((input) =>
       Effect.gen(function* () {
         const { projectId } = yield* requireProjectScope(input.projectId);
         const result = yield* issues.list({
@@ -196,7 +228,7 @@ const make = Effect.gen(function* () {
         };
       }),
     ),
-    read_issue: McpToolAccess.reads((input) =>
+    read_issue: reads((input) =>
       Effect.gen(function* () {
         const target = yield* resolveTarget(input);
         const detail = yield* readIssue(target);
@@ -233,7 +265,7 @@ const make = Effect.gen(function* () {
         };
       }),
     ),
-    create_issue: McpToolAccess.writesWithCapability((input) =>
+    create_issue: writes((input) =>
       Effect.gen(function* () {
         const scope = yield* requireProjectScope(input.projectId, { scope: input.scope });
         const created = yield* issues.create({
@@ -251,14 +283,14 @@ const make = Effect.gen(function* () {
         };
       }),
     ),
-    comment_on_issue: McpToolAccess.writesWithCapability((input) =>
+    comment_on_issue: writes((input) =>
       Effect.gen(function* () {
         const target = yield* resolveTarget(input);
         yield* issues.comment({ ...refOf(target), body: input.body, audience: input.audience });
         return identityOf(target);
       }),
     ),
-    set_issue_state: McpToolAccess.writesWithCapability((input) =>
+    set_issue_state: writes((input) =>
       Effect.gen(function* () {
         const target = yield* resolveTarget(input);
         yield* issues.setState({
@@ -312,7 +344,7 @@ const make = Effect.gen(function* () {
         return { ...identityOf(target), url: existing.url, wasLinked };
       }),
     ),
-    list_thread_issues: McpToolAccess.reads((input) =>
+    list_thread_issues: reads((input) =>
       requireThread(input.threadId).pipe(Effect.map(listThreadIssues)),
     ),
   } satisfies McpToolAccess.Handlers<typeof IssuesToolkit.tools>;

@@ -114,6 +114,7 @@ import * as ToolSearchHandlers from "./toolkits/toolSearch/handlers.ts";
 import { ToolSearchToolkit } from "./toolkits/toolSearch/tools.ts";
 import { PullRequestsToolkit } from "./toolkits/pullRequests/tools.ts";
 import * as IssuesHandlers from "./toolkits/issues/handlers.ts";
+import * as ActingMember from "../people/ActingMember.ts";
 import { IssuesToolkit } from "./toolkits/issues/tools.ts";
 import * as ComputerHandlers from "./toolkits/computer/handlers.ts";
 import {
@@ -1993,6 +1994,7 @@ export const layerMilestoneEvents = Layer.effectDiscard(
 
 export const layer = layerMcpTransport(
   Layer.mergeAll(layerTools, layerToolSearch, layerMilestoneEvents).pipe(
-    Layer.provide(ToolFailures.layer),
+    // Without it a member's agent has no forge token, so its forge writes are refused.
+    Layer.provide([ToolFailures.layer, ActingMember.layer]),
   ),
 );

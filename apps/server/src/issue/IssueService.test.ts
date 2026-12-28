@@ -367,6 +367,25 @@ describe("IssueService", () => {
         yield* service.detail(external).pipe(member("member-token"), Effect.flip),
       ).toMatchObject({ _tag: "IssueUnavailableError", reason: "tracker-unsupported" });
 
+      // A link resolves only through the project the member named, to that project's own scopes.
+      const web = "web" as ProjectId;
+      expect(
+        yield* service.resolveUrl("https://github.com/other/backend/issues/7", web),
+      ).toMatchObject({ projectId: "web", writable: false });
+      expect(
+        yield* service
+          .resolveUrl("https://github.com/other/backend/issues/7", web)
+          .pipe(member(), Effect.flip),
+      ).toMatchObject({ _tag: "IssueOperationError", operation: "resolveUrl" });
+      expect(
+        yield* service
+          .resolveUrl("https://github.com/acme/web/issues/1")
+          .pipe(member(), Effect.flip),
+      ).toMatchObject({ _tag: "IssueUnavailableError" });
+      expect(
+        yield* service.resolveUrl("https://github.com/acme/web/issues/1", web).pipe(member()),
+      ).toMatchObject({ projectId: "web", writable: true });
+
       expect(
         yield* service.comment({ ...own, body: "hi" }).pipe(member(), Effect.flip),
       ).toMatchObject({ _tag: "IssueOperationError", operation: "comment" });

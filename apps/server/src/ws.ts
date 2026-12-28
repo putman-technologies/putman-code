@@ -5334,6 +5334,7 @@ export const layer = Layer.unwrap(
         const sessions = yield* SessionStore.SessionStore;
         const analytics = yield* AnalyticsService.AnalyticsService;
         const people = yield* People.People;
+        const threadManagement = yield* ThreadManagementService.ThreadManagementService;
         const session = yield* serverAuth.authenticateWebSocketUpgrade(request, "rpc").pipe(
           Effect.catchIf(EnvironmentAuth.isServerAuthCredentialError, (error) =>
             failEnvironmentAuthInvalid(
@@ -5362,6 +5363,15 @@ export const layer = Layer.unwrap(
                 allows: (targets) => people.allows(memberId, targets),
                 servesRepository: (target) => pullRequests.servesRepository(target),
                 servesIssueScope: (target) => issues.servesScope(target),
+                servesThreadRepository: (target) =>
+                  threadManagement.getThreadShell(target.threadId).pipe(
+                    Effect.flatMap((thread) =>
+                      thread === null
+                        ? Effect.succeed(false)
+                        : pullRequests.servesRepository({ ...target, projectId: thread.projectId }),
+                    ),
+                    Effect.orElseSucceed(() => false),
+                  ),
               };
         const reportProfiles = yield* serverBrowser.profileReporter;
         const ackWindow = parseSocketAckWindow(

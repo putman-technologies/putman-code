@@ -32,6 +32,7 @@ import * as Schema from "effect/Schema";
 
 import * as GitManager from "../../../git/GitManager.ts";
 import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
+import * as ActingMember from "../../../people/ActingMember.ts";
 import * as ProjectService from "../../../project/ProjectService.ts";
 import * as PullRequestWatchService from "../../../pullRequest/PullRequestWatchService.ts";
 import { resolveTarget, type ResolvedTarget } from "../../../pullRequest/pullRequestTarget.ts";
@@ -57,6 +58,7 @@ import * as WorkspaceFolders from "../../../workspace/WorkspaceFolders.ts";
 import * as McpClientInput from "../../McpClientInput.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
+import { canSeeProject, memberAccess } from "../../memberAccess.ts";
 import { threadNotFound } from "../../threadAccess.ts";
 import {
   type ListThreadPullRequestsResult,
@@ -442,9 +444,45 @@ const make = Effect.gen(function* () {
 
   const projects = yield* ProjectService.ProjectService;
   const random = yield* SecureRandom.SecureRandom;
+  const actingMembers = yield* ActingMember.ActingMembers;
   // The administrator's limit, fixed for the server's life as it is where turns start.
   const maxRuntimeMode = (yield* ServerSettings.ServerSettingsService).managedPolicy?.limits
     ?.maxRuntimeMode;
+
+  /** Runs a tool as its caller: a member's reaches only their projects and writes on their token. */
+  const asCaller =
+    <P, A, E, R>(handle: (params: P) => Effect.Effect<A, E, R>) =>
+    (params: P) =>
+      Effect.flatMap(McpInvocationContext.McpInvocationContext, (scope) =>
+        handle(params).pipe(
+          ActingMember.actingAs(
+            scope.person === undefined ? undefined : actingMembers(scope.person),
+          ),
+        ),
+      );
+  const reads = <P, A, E, R>(handle: (params: P) => Effect.Effect<A, E, R>) =>
+    McpToolAccess.reads(asCaller(handle));
+  const writes = <P, A, E, R>(handle: (params: P) => Effect.Effect<A, E, R>) =>
+    McpToolAccess.writesWithCapability(asCaller(handle));
+
+  /** The projects the caller may see: all of them for the owner. */
+  const access = McpInvocationContext.McpInvocationContext.pipe(Effect.flatMap(memberAccess));
+
+  /** A member links only pull requests of the thread's own project's repositories. */
+  const requireLinkable = Effect.fnUntraced(function* (
+    thread: OrchestrationV2ThreadShell,
+    target: { readonly host: string; readonly repository: string },
+  ) {
+    if ((yield* access) === undefined) return;
+    const served = yield* pullRequests.servesRepository({
+      projectId: thread.projectId,
+      host: target.host,
+      repository: target.repository,
+    });
+    if (!served) {
+      return yield* new PullRequestProjectNotFoundError({ repository: target.repository });
+    }
+  });
 
   const commandId = (tag: string, threadId: ThreadId) =>
     random.uuidV4().pipe(
@@ -469,7 +507,11 @@ const make = Effect.gen(function* () {
       Effect.map(Option.fromNullishOr),
       Effect.mapError((cause) => new Failure({ cause })),
     );
-    if (Option.isNone(thread) || thread.value.deletedAt !== null) {
+    if (
+      Option.isNone(thread) ||
+      thread.value.deletedAt !== null ||
+      !canSeeProject(yield* access, thread.value.projectId)
+    ) {
       return yield* threadNotFound(engine, scope, threadId, `Thread ${threadId} was not found.`);
     }
     return thread.value;
@@ -568,9 +610,12 @@ const make = Effect.gen(function* () {
             Effect.orElseSucceed(() => null),
             Effect.map((shell) => shell ?? undefined),
           );
-    const known = yield* projects
+    const visible = yield* access;
+    const known = (yield* projects
       .listShells()
-      .pipe(Effect.mapError((cause) => new PullRequestListFailedError({ cause })));
+      .pipe(Effect.mapError((cause) => new PullRequestListFailedError({ cause })))).filter(
+      (project) => canSeeProject(visible, project.id),
+    );
     const callerProject =
       callerThread === undefined
         ? undefined
@@ -624,7 +669,7 @@ const make = Effect.gen(function* () {
 
   const writesThread = <P extends { readonly threadId?: ThreadId | undefined }, A, E, R>(
     handle: (params: P) => Effect.Effect<A, E, R>,
-  ) => McpToolAccess.writesThreads((params: P) => [params.threadId], handle);
+  ) => McpToolAccess.writesThreads((params: P) => [params.threadId], asCaller(handle));
 
   const forgeFailure = (error: { readonly message: string }) =>
     new PullRequestForgeError({
@@ -957,6 +1002,7 @@ const make = Effect.gen(function* () {
             : {};
         const project = yield* projectOf(thread, PullRequestLinkFailedError);
         const target = yield* resolveTarget(input, project);
+        yield* requireLinkable(thread, target);
         const existing = threadPullRequestsOf(thread).find((link) =>
           threadPullRequestKeysEqual(link, target),
         );
@@ -997,6 +1043,9 @@ const make = Effect.gen(function* () {
           links.some(
             (link) => link.source !== "stack-dismissed" && threadPullRequestKeysEqual(link, target),
           );
+        yield* Effect.forEach(targets, (target) => requireLinkable(thread, target), {
+          discard: true,
+        });
         const fresh = targets.filter((target) => !isLinked(target));
         const alreadyLinked = targets.filter(isLinked);
         yield* Effect.forEach(fresh, (target) =>
@@ -1104,66 +1153,72 @@ const make = Effect.gen(function* () {
         };
       }),
     ),
-    list_thread_pull_requests: McpToolAccess.reads((input) =>
+    list_thread_pull_requests: reads((input) =>
       requireThread(PullRequestListFailedError, input.threadId).pipe(
         Effect.map((thread) => listThreadPullRequests(thread, input.cursor, input.states)),
       ),
     ),
     watch_pull_request: writesThread((input) => setWatching(input, true)),
     unwatch_pull_request: writesThread((input) => setWatching(input, false)),
-    write_pull_request_guides: McpToolAccess.writesWithCapability((input) =>
-      Effect.gen(function* () {
-        const located = yield* locateAll(input.pullRequests);
-        const guides = yield* Effect.forEach(
-          located,
-          (entry) =>
-            Effect.gen(function* () {
-              if (entry.target === null) {
-                return {
-                  host: entry.input.host ?? "",
-                  repository: entry.input.repository ?? "",
-                  number: entry.input.number ?? 0,
-                  url: entry.input.url ?? "",
-                  outcome: "failed" as const,
-                  detail: entry.failure,
+    // A guide is written by the owner's model sign-in, which a teammate's agent may not use.
+    write_pull_request_guides: McpToolAccess.ownerOnly(
+      "write review guides",
+      writes((input) =>
+        Effect.gen(function* () {
+          const located = yield* locateAll(input.pullRequests);
+          const guides = yield* Effect.forEach(
+            located,
+            (entry) =>
+              Effect.gen(function* () {
+                if (entry.target === null) {
+                  return {
+                    host: entry.input.host ?? "",
+                    repository: entry.input.repository ?? "",
+                    number: entry.input.number ?? 0,
+                    url: entry.input.url ?? "",
+                    outcome: "failed" as const,
+                    detail: entry.failure,
+                  };
+                }
+                const identity = {
+                  host: entry.target.host,
+                  repository: entry.target.repository,
+                  number: entry.target.number,
+                  url: entry.target.url,
                 };
-              }
-              const identity = {
-                host: entry.target.host,
-                repository: entry.target.repository,
-                number: entry.target.number,
-                url: entry.target.url,
-              };
-              if (entry.project === undefined) {
-                return {
-                  ...identity,
-                  outcome: "failed" as const,
-                  detail: new PullRequestProjectNotFoundError({
-                    repository: entry.target.repository,
-                  }).message,
-                };
-              }
-              return yield* reviewGuides.generate(guideReference(entry.project, entry.target)).pipe(
-                Effect.map((result) => ({
-                  ...identity,
-                  outcome: result.started ? ("started" as const) : ("running" as const),
-                  detail: null,
-                })),
-                Effect.catch((error) =>
-                  Effect.succeed({
+                if (entry.project === undefined) {
+                  return {
                     ...identity,
                     outcome: "failed" as const,
-                    detail: guideFailureDetail(error),
-                  }),
-                ),
-              );
-            }),
-          { concurrency: 4 },
-        );
-        return { guides };
-      }),
+                    detail: new PullRequestProjectNotFoundError({
+                      repository: entry.target.repository,
+                    }).message,
+                  };
+                }
+                return yield* reviewGuides
+                  .generate(guideReference(entry.project, entry.target))
+                  .pipe(
+                    Effect.map((result) => ({
+                      ...identity,
+                      outcome: result.started ? ("started" as const) : ("running" as const),
+                      detail: null,
+                    })),
+                    Effect.catch((error) =>
+                      Effect.succeed({
+                        ...identity,
+                        outcome: "failed" as const,
+                        detail: guideFailureDetail(error),
+                      }),
+                    ),
+                  );
+              }),
+            { concurrency: 4 },
+          );
+          return { guides };
+        }),
+      ),
     ),
-    read_pull_request_guide: McpToolAccess.reads((input) =>
+    read_pull_request_guide: reads((input) =>
       Effect.gen(function* () {
         const [entry] = yield* locateAll([input]);
         if (entry !== undefined && entry.target === null) {
@@ -1206,7 +1261,7 @@ const make = Effect.gen(function* () {
         };
       }),
     ),
-    pull_request_read: McpToolAccess.reads((input) =>
+    pull_request_read: reads((input) =>
       Effect.gen(function* () {
         const cursor =
           input.cursor === undefined ? undefined : yield* readCursors.decode(input.cursor);
@@ -1237,7 +1292,7 @@ const make = Effect.gen(function* () {
         };
       }),
     ),
-    pull_request_list: McpToolAccess.reads((input) =>
+    pull_request_list: reads((input) =>
       Effect.gen(function* () {
         const thread = yield* requireThread(PullRequestForgeError, undefined);
         const listed = yield* pullRequests
@@ -1281,7 +1336,7 @@ const make = Effect.gen(function* () {
         };
       }),
     ),
-    pull_request_create: McpToolAccess.writesWithCapability((input) =>
+    pull_request_create: writes((input) =>
       Effect.gen(function* () {
         const thread = yield* requireThread(PullRequestForgeError, undefined).pipe(
           Effect.mapError(projectUnreadable),
@@ -1405,7 +1460,7 @@ const make = Effect.gen(function* () {
         };
       }),
     ),
-    pull_request_update: McpToolAccess.writesWithCapability((input) =>
+    pull_request_update: writes((input) =>
       Effect.gen(function* () {
         if (
           input.title === undefined &&
@@ -1461,7 +1516,7 @@ const make = Effect.gen(function* () {
         return identityOf(target);
       }),
     ),
-    pull_request_respond: McpToolAccess.writesWithCapability((input) =>
+    pull_request_respond: writes((input) =>
       Effect.gen(function* () {
         if (
           input.body === undefined &&
@@ -1508,7 +1563,7 @@ const make = Effect.gen(function* () {
         };
       }),
     ),
-    pull_request_review: McpToolAccess.writesWithCapability((input) =>
+    pull_request_review: writes((input) =>
       Effect.gen(function* () {
         if (input.verdict === "approve" && input.expectedHeadSha === undefined) {
           return yield* new PullRequestForgeError({
@@ -1532,7 +1587,7 @@ const make = Effect.gen(function* () {
         return identityOf(target);
       }),
     ),
-    pull_request_merge: McpToolAccess.writesWithCapability((input) =>
+    pull_request_merge: writes((input) =>
       Effect.gen(function* () {
         const { target, ref } = yield* locate(input);
         const stack = input.stack === true ? yield* stackMergeScope(ref, input) : {};
@@ -1559,7 +1614,7 @@ const make = Effect.gen(function* () {
         );
       }),
     ),
-    ci_logs: McpToolAccess.reads((input) =>
+    ci_logs: reads((input) =>
       Effect.gen(function* () {
         const { target, ref } = yield* locate(input);
         const checks = yield* pullRequests
@@ -1572,7 +1627,7 @@ const make = Effect.gen(function* () {
         return { ...identityOf(target), checks };
       }),
     ),
-    ci_rerun: McpToolAccess.writesWithCapability((input) =>
+    ci_rerun: writes((input) =>
       Effect.gen(function* () {
         const { thread, target, ref } = yield* locate(input);
         const checks = yield* pullRequests

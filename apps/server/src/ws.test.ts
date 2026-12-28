@@ -7434,6 +7434,7 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
                       allows: () => Effect.succeed(true),
                       servesRepository: () => Effect.succeed(true),
                       servesIssueScope: () => Effect.succeed(true),
+                      servesThreadRepository: () => Effect.succeed(true),
                     },
               ),
             ),

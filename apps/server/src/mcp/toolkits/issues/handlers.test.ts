@@ -1,6 +1,7 @@
 import {
   EnvironmentId,
   IssueTrackerKind,
+  PersonId,
   ProjectId,
   ProviderInstanceId,
   ThreadId,
@@ -23,6 +24,8 @@ import type { Tool } from "effect/ai";
 
 import * as IssueService from "../../../issue/IssueService.ts";
 import * as IssueTrackerRegistry from "../../../issue/IssueTrackerRegistry.ts";
+import * as ActingMember from "../../../people/ActingMember.ts";
+import * as People from "../../../people/People.ts";
 import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
 import * as ThreadIssueService from "../../../orchestration-v2/ThreadIssueService.ts";
 import { v2PullRequestThread } from "../../../orchestration-v2/testkit/pullRequestFixtures.ts";
@@ -41,7 +44,9 @@ const GITHUB = IssueTrackerKind.make("github");
 
 const invocation = (
   capabilities: ReadonlyArray<McpInvocationContext.McpCapability>,
+  person?: PersonId,
 ): McpInvocationContext.McpInvocationScope => ({
+  ...(person === undefined ? {} : { person }),
   environmentId: EnvironmentId.make("environment-1"),
   requestNamespace: "provider-session-1",
   thread: {
@@ -145,15 +150,35 @@ const projectLayer = Layer.mock(ProjectService.ProjectService)({
   listShells: () => Effect.succeed([project]),
 });
 
+const MEMBER = PersonId.make("member");
+const UNSHARED_PROJECT_ID = ProjectId.make("project-2");
+const UNSHARED_THREAD_ID = ThreadId.make("thread-2");
+
 const makeHarness = Effect.fn("makeIssuesToolkitHarness")(function* (
   issues: ReadonlyArray<ThreadIssueLink> = [],
   issueLayer?: Layer.Layer<IssueService.IssueService>,
+  person?: PersonId,
 ) {
   const links = yield* Ref.make<ReadonlyArray<ThreadIssueService.LinkThreadIssueInput>>([]);
   const layerDependencies = Layer.mergeAll(
     projectLayer,
     Layer.mock(Orchestrator.OrchestratorV2)({
-      getThreadShell: (id) => Effect.succeed(id === THREAD_ID ? makeThread(issues) : null),
+      getThreadShell: (id) =>
+        Effect.succeed(
+          id === THREAD_ID
+            ? makeThread(issues)
+            : id === UNSHARED_THREAD_ID
+              ? { ...makeThread([]), id, projectId: UNSHARED_PROJECT_ID }
+              : null,
+        ),
+    }),
+    Layer.mock(People.People)({
+      accessFor: (personId) =>
+        Effect.succeed({
+          kind: "member" as const,
+          personId: personId ?? MEMBER,
+          sharedProjectIds: new Set([PROJECT_ID]),
+        }),
     }),
     issueLayer ??
       Layer.mock(IssueService.IssueService)({
@@ -203,13 +228,62 @@ const makeHarness = Effect.fn("makeIssuesToolkitHarness")(function* (
       Effect.map(
         (chunk) => chunk.at(-1)!.result as Tool.Success<(typeof IssuesToolkit.tools)[Name]>,
       ),
-      Effect.provideService(McpInvocationContext.McpInvocationContext, invocation(capabilities)),
+      Effect.provideService(
+        McpInvocationContext.McpInvocationContext,
+        invocation(capabilities, person),
+      ),
       Effect.provide(layerDependencies),
     );
   return { links, call };
 });
 
 describe("issue toolkit handlers", () => {
+  it.effect("keeps a member's agent to shared projects and acts as that member", () =>
+    Effect.gen(function* () {
+      const actedAs: Array<string> = [];
+      const { call } = yield* makeHarness(
+        [],
+        Layer.mock(IssueService.IssueService)({
+          projectScope: (projectId) =>
+            Effect.succeed({ projectId, tracker: GITHUB, host: "github.com", scope: "acme/web" }),
+          resolveUrl: () =>
+            Effect.succeed({
+              projectId: PROJECT_ID,
+              tracker: GITHUB,
+              host: "github.com",
+              scope: "acme/web",
+              key: "1",
+              writable: true,
+            }),
+          comment: () =>
+            Effect.gen(function* () {
+              actedAs.push((yield* ActingMember.ActingMember)?.personId ?? "owner");
+            }),
+        }),
+        MEMBER,
+      );
+      const url = "https://github.com/acme/web/issues/1";
+
+      expect(
+        yield* call("list_issues", { projectId: UNSHARED_PROJECT_ID }).pipe(Effect.flip),
+      ).toMatchObject({ _tag: "IssueProjectNotFoundError" });
+      expect(
+        yield* call("read_issue", { url, projectId: UNSHARED_PROJECT_ID }).pipe(Effect.flip),
+      ).toMatchObject({ _tag: "IssueProjectNotFoundError" });
+      expect(
+        yield* call("create_issue", { projectId: UNSHARED_PROJECT_ID, title: "x" }).pipe(
+          Effect.flip,
+        ),
+      ).toMatchObject({ _tag: "IssueProjectNotFoundError" });
+      expect(
+        yield* call("list_thread_issues", { threadId: UNSHARED_THREAD_ID }).pipe(Effect.flip),
+      ).toMatchObject({ _tag: "IssueThreadNotFoundError" });
+
+      yield* call("comment_on_issue", { url, body: "hi" });
+      expect(actedAs).toEqual([MEMBER]);
+    }),
+  );
+
   it.effect("returns a Linear issue by URL with one issue read left before the rate limit", () =>
     Effect.gen(function* () {
       const tracker = IssueTrackerKind.make("linear");

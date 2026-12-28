@@ -981,9 +981,17 @@ const make = Effect.gen(function* () {
         });
       }
       const { tracker, link } = parsed;
+      // A member's link resolves only through the project they named, and only to its own scopes.
+      const member = (yield* ActingMember) !== undefined;
+      if (member && preferredProjectId === undefined) {
+        return yield* new IssueUnavailableError({ reason: "tracker-unsupported" });
+      }
       // A link names its server's port; a binding does only when its remote or web URL did.
       const authority = new URL(url).host.toLowerCase();
-      const { supported } = yield* listProjects({ host: link.host, authority });
+      const listed = yield* listProjects({ host: link.host, authority });
+      const supported = member
+        ? listed.supported.filter((project) => project.project.id === preferredProjectId)
+        : listed.supported;
       const onHost = supported.filter((project) => project.tracker === tracker);
       const onAuthority = onHost.filter((project) => project.host === authority);
       const onTracker = onAuthority.length > 0 ? onAuthority : onHost;
@@ -998,7 +1006,7 @@ const make = Effect.gen(function* () {
               (project) => project.scope.toLowerCase() === gitHost?.link.scopeAlias,
             ),
           );
-        const lender = own ?? preferFirst(candidates);
+        const lender = own ?? (member ? undefined : preferFirst(candidates));
         if (lender === undefined) return null;
         const served = {
           ...lender,
@@ -1038,7 +1046,7 @@ const make = Effect.gen(function* () {
       if (accounts.length === 0) {
         // No project is bound to the tracker: the caller's project, the No project included,
         // reads the link with the environment's credential.
-        if (preferredProjectId === undefined) {
+        if (preferredProjectId === undefined || member) {
           return yield* new IssueUnavailableError({ reason: "tracker-unsupported" });
         }
         const served = yield* requireStandaloneProject(

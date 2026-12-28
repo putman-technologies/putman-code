@@ -1,5 +1,6 @@
 import {
   EnvironmentId,
+  PersonId,
   ProjectId,
   ProviderInstanceId,
   ThreadId,
@@ -37,6 +38,8 @@ import {
   type PullRequestTestThread,
   v2PullRequestThread,
 } from "../../../orchestration-v2/testkit/pullRequestFixtures.ts";
+import * as ActingMember from "../../../people/ActingMember.ts";
+import * as People from "../../../people/People.ts";
 import * as ProjectService from "../../../project/ProjectService.ts";
 import * as PullRequestWatchService from "../../../pullRequest/PullRequestWatchService.ts";
 import * as PullRequestReviewGuideService from "../../../pullRequest/PullRequestReviewGuideService.ts";
@@ -57,7 +60,9 @@ const testCrypto = SecureRandom.make((size) => new Uint8Array(size).fill(7));
 
 const invocation = (
   capabilities: ReadonlyArray<McpInvocationContext.McpCapability>,
+  person?: PersonId,
 ): McpInvocationContext.McpInvocationScope => ({
+  ...(person === undefined ? {} : { person }),
   environmentId: EnvironmentId.make("environment-1"),
   requestNamespace: "provider-session-1",
   thread: {
@@ -149,6 +154,9 @@ function makeLink(
 }
 
 interface HarnessOptions {
+  /** Calls as this member, who sees only `sharedProjectIds`. */
+  readonly person?: PersonId;
+  readonly sharedProjectIds?: ReadonlyArray<ProjectId>;
   readonly thread?: PullRequestTestThread | null;
   readonly project?: OrchestrationProjectShell | null;
   readonly reject?: (command: OrchestrationCommand) => string | null;
@@ -235,6 +243,14 @@ const makeHarness = Effect.fn("makePullRequestsToolkitHarness")(function* (
           extraRoots: [],
         }),
     }),
+    Layer.mock(People.People)({
+      accessFor: (personId) =>
+        Effect.succeed({
+          kind: "member" as const,
+          personId: personId ?? PersonId.make("member"),
+          sharedProjectIds: new Set(options.sharedProjectIds ?? []),
+        }),
+    }),
     Layer.succeed(SecureRandom.SecureRandom, testCrypto),
     NodeServices.layer,
     ServerSettings.layerTest({}, options.managedPolicy),
@@ -258,7 +274,10 @@ const makeHarness = Effect.fn("makePullRequestsToolkitHarness")(function* (
       Effect.map(
         (chunk) => chunk.at(-1)!.result as Tool.Success<(typeof PullRequestsToolkit.tools)[Name]>,
       ),
-      Effect.provideService(McpInvocationContext.McpInvocationContext, invocation(capabilities)),
+      Effect.provideService(
+        McpInvocationContext.McpInvocationContext,
+        invocation(capabilities, options.person),
+      ),
       Effect.provide(layerDependencies),
     );
   return { commands, guideRequests, call };
@@ -277,6 +296,55 @@ describe("pull request toolkit handlers", () => {
         threadId: THREAD_ID,
       });
       expect(yield* Ref.get(harness.commands)).toEqual([]);
+    }),
+  );
+
+  it.effect("keeps a member's agent to shared projects and their repositories", () =>
+    Effect.gen(function* () {
+      const actedAs: Array<string> = [];
+      const member = PersonId.make("member");
+      const shared = yield* makeHarness({
+        person: member,
+        sharedProjectIds: [PROJECT_ID],
+        pullRequests: {
+          servesRepository: (ref) =>
+            Effect.gen(function* () {
+              actedAs.push((yield* ActingMember.ActingMember)?.personId ?? "owner");
+              return ref.repository === "t3tools/t3code";
+            }),
+        },
+      });
+      yield* shared.call("link_pull_request", {
+        url: "https://github.com/T3Tools/T3Code/pull/1",
+      });
+      expect(
+        yield* shared
+          .call("link_pull_request", { url: "https://github.com/acme/private/pull/2" })
+          .pipe(Effect.flip),
+      ).toMatchObject({ _tag: "PullRequestProjectNotFoundError", repository: "acme/private" });
+      expect(
+        yield* shared
+          .call("link_pull_requests", { urls: ["https://github.com/acme/private/pull/3"] })
+          .pipe(Effect.flip),
+      ).toMatchObject({ _tag: "PullRequestProjectNotFoundError" });
+      expect((yield* Ref.get(shared.commands)).map((command) => command.type)).toEqual([
+        "thread.pull-request.link",
+      ]);
+      expect(actedAs).toEqual([member, member, member]);
+      // Review guides run on the owner's model sign-in.
+      expect(
+        yield* shared
+          .call("write_pull_request_guides", {
+            pullRequests: [{ url: "https://github.com/T3Tools/T3Code/pull/1" }],
+          })
+          .pipe(Effect.flip),
+      ).toMatchObject({ _tag: "OrchestratorMcpFailure", code: "capability_denied" });
+
+      // A thread in a project not shared with the member is not there for them.
+      const unshared = yield* makeHarness({ person: member });
+      expect(yield* unshared.call("list_thread_pull_requests", {}).pipe(Effect.flip)).toMatchObject(
+        { _tag: "OrchestratorMcpFailure", code: "thread_not_found" },
+      );
     }),
   );
 
