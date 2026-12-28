@@ -79,3 +79,10 @@ export class PeopleError extends Schema.TaggedError<PeopleError>()("PeopleError"
     }
   }
 }
+
+/**
+ * Drivers whose sign-ins live in a person's own folder. An instance of any other driver would run
+ * on the environment owner's sign-ins, so it cannot belong to a person yet.
+ */
+export const isPersonBindableDriver = (driver: string): boolean =>
+  driver === "claudeAgent" || driver === "codex";

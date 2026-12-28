@@ -380,6 +380,31 @@ describe("ProviderInstanceRegistry — multi-instance codex slice", () => {
     }).pipe(Effect.provide(layerTest)),
   );
 
+  it.effect("asks whether an instance may run for the person it belongs to", () =>
+    Effect.gen(function* () {
+      const owners = ProviderInstanceId.make("codex");
+      const members = ProviderInstanceId.make("codex_member");
+      const reason = "Only Claude and Codex instances can belong to a person for now.";
+      const { registry } = yield* makeProviderInstanceRegistry({
+        drivers: [CodexDriver],
+        configMap: {
+          [owners]: { driver: ProviderDriverKind.make("codex"), enabled: false },
+          [members]: {
+            driver: ProviderDriverKind.make("codex"),
+            enabled: false,
+            personId: PersonId.make("member"),
+          },
+        },
+        blockedReason: (_driver, personId) => (personId === undefined ? undefined : reason),
+      });
+
+      expect(yield* registry.getInstance(members)).toBeUndefined();
+      expect(
+        (yield* registry.listUnavailable).map((row) => [row.instanceId, row.unavailableReason]),
+      ).toEqual([[members, reason]]);
+    }).pipe(Effect.provide(layerTest)),
+  );
+
   it.live("runs Codex and Claude readiness probes from configured tilde paths", () =>
     Effect.gen(function* () {
       if (yield* HostProcess.isWindows) return;

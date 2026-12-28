@@ -1492,6 +1492,7 @@ export function ProviderInstanceCard({
         ) : null}
         <ProviderInstancePersonRow
           environmentId={environmentId}
+          driver={instance.driver}
           personId={instance.personId}
           disabled={readOnly}
           onChange={updatePersonId}

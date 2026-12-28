@@ -221,8 +221,9 @@ export const layer: Layer.Layer<
     const layerMutable = ProviderInstanceRegistry.layer({
       drivers: BUILT_IN_DRIVERS,
       configMap: initialConfigMap,
-      blockedReason: (driver) =>
-        ManagedProviders.disallowedDriverReason(serverSettings.managedPolicy, driver),
+      blockedReason: (driver, personId) =>
+        ManagedProviders.disallowedDriverReason(serverSettings.managedPolicy, driver) ??
+        PersonEnvironment.unboundDriverReason(driver, personId),
       personEnvironment,
     }).pipe(
       Layer.provide(ProviderOrchestrationAdapterInfrastructure.layer),

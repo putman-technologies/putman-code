@@ -4,6 +4,7 @@ import {
   DEFAULT_SERVER_SETTINGS,
   type ManagedPolicyDocument,
   ModelSelection,
+  PersonId,
   ProjectId,
   ProjectScript,
   ProviderDriverKind,
@@ -459,6 +460,45 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("server settings"
 
       assert.equal(next.textGenerationModelSelection.instanceId, "claudeAgent");
       assert.equal(next.textGenerationModelSelection.model, "claude-haiku-5-5");
+    }).pipe(Effect.provide(layerServerSettings())),
+  );
+
+  it.effect("gives a person only instances whose sign-ins can live in their own folder", () =>
+    Effect.gen(function* () {
+      const serverSettings = yield* ServerSettingsModule.ServerSettingsService;
+      const config = yield* ServerConfig.ServerConfig;
+      const fs = yield* FileSystem.FileSystem;
+      const person = PersonId.make("member");
+      const cursorId = ProviderInstanceId.make("cursor_member");
+      const refused = yield* serverSettings
+        .updateProviderInstance({
+          operation: "create",
+          instanceId: cursorId,
+          instance: { driver: ProviderDriverKind.make("cursor"), enabled: false, personId: person },
+        })
+        .pipe(Effect.flip);
+      assert.equal(refused.operation, "bind-provider-to-person");
+      assert.include(refused.message, "owner's sign-ins");
+      const codexId = ProviderInstanceId.make("codex_member");
+      const saved = yield* serverSettings.updateProviderInstance({
+        operation: "create",
+        instanceId: codexId,
+        instance: { driver: ProviderDriverKind.make("codex"), enabled: false, personId: person },
+      });
+      assert.equal(saved.providerInstances[codexId]?.personId, person);
+      assert.isUndefined(saved.providerInstances[cursorId]);
+
+      // One already in the file, put there by hand, does not block other changes.
+      yield* fs.writeFileString(
+        config.settingsPath,
+        JSON.stringify({
+          providerInstances: {
+            [cursorId]: { driver: "cursor", enabled: false, personId: person },
+          },
+        }),
+      );
+      const next = yield* serverSettings.updateSettings({ responseStreamingMode: "turn" });
+      assert.equal(next.providerInstances[cursorId]?.personId, person);
     }).pipe(Effect.provide(layerServerSettings())),
   );
 

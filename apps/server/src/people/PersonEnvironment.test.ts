@@ -11,6 +11,7 @@ import {
   peopleFolders,
   personInstanceEnvironment,
   personTerminalEnvironment,
+  unboundDriverReason,
   withPersonHomes,
 } from "./PersonEnvironment.ts";
 
@@ -25,6 +26,25 @@ const ownerEnvironment = {
   CLOUDFLARE_API_TOKEN: "owner-cloudflare",
   GH_TOKEN: "owner-github",
   CLAUDE_CONFIG_DIR: "/home/owner/.claude",
+  SSH_AUTH_SOCK: "/tmp/ssh-owner/agent.1",
+  GOOGLE_APPLICATION_CREDENTIALS: "/home/owner/gcp.json",
+  AZURE_CLIENT_SECRET: "owner-azure",
+  OPENROUTER_API_KEY: "owner-openrouter",
+  STRIPE_SECRET_KEY: "owner-stripe",
+};
+
+// Where each CLI keeps its sign-ins, inside the person's folder.
+const configPaths = (stateDir: string) => {
+  const person = `${stateDir}/people/${joelene}`;
+  return {
+    GH_CONFIG_DIR: `${person}/gh`,
+    AWS_SHARED_CREDENTIALS_FILE: `${person}/aws/credentials`,
+    AWS_CONFIG_FILE: `${person}/aws/config`,
+    CLOUDSDK_CONFIG: `${person}/gcloud`,
+    AZURE_CONFIG_DIR: `${person}/azure`,
+    KUBECONFIG: `${person}/kube/config`,
+    DOCKER_CONFIG: `${person}/docker`,
+  };
 };
 
 const withState = <A, E>(
@@ -82,6 +102,14 @@ it.effect("gives a member's Claude and Codex instances their own sign-in folders
   ),
 );
 
+it("runs no person's instance of a driver that would use the owner's sign-ins", () => {
+  const driver = ProviderDriverKind.make;
+  expect(unboundDriverReason(driver("claudeAgent"), joelene)).toBeUndefined();
+  expect(unboundDriverReason(driver("codex"), joelene)).toBeUndefined();
+  expect(unboundDriverReason(driver("cursor"), undefined)).toBeUndefined();
+  expect(unboundDriverReason(driver("cursor"), joelene)).toContain("owner's sign-ins");
+});
+
 it.effect("keeps a strange person id inside the people folder", () =>
   withState(({ stateDir, folders }) =>
     Effect.sync(() => {
@@ -110,6 +138,7 @@ it.effect("runs a member's agents on their env file, with none of the owner's cr
         PATH: "/usr/bin",
         HOME: "/home/owner",
         FEATURE_FLAG: "on",
+        ...configPaths(stateDir),
         AWS_ACCESS_KEY_ID: "member-access-key",
         AWS_SECRET_ACCESS_KEY: "member-secret",
         AWS_REGION: "us-east-1",
@@ -118,10 +147,17 @@ it.effect("runs a member's agents on their env file, with none of the owner's cr
         "CLOUDFLARE_API_TOKEN",
         "GH_TOKEN",
         "CLAUDE_CONFIG_DIR",
+        "SSH_AUTH_SOCK",
+        "GOOGLE_APPLICATION_CREDENTIALS",
+        "AZURE_CLIENT_SECRET",
+        "OPENROUTER_API_KEY",
+        "STRIPE_SECRET_KEY",
       ]);
       // File values are secrets: the registry never shows them back.
       expect(
-        environment.filter(({ name }) => name.startsWith("AWS_")).every((v) => v.sensitive),
+        environment
+          .filter(({ name }) => name.startsWith("AWS_") && !name.endsWith("_FILE"))
+          .every((v) => v.sensitive),
       ).toBe(true);
       expect(yield* fs.exists(`${stateDir}/people/${joelene}/claude`)).toBe(true);
       expect(yield* fs.exists(`${stateDir}/people/${joelene}/codex`)).toBe(true);
@@ -130,12 +166,12 @@ it.effect("runs a member's agents on their env file, with none of the owner's cr
 );
 
 it.effect("still drops the owner's credentials when a member has no env file", () =>
-  withState(({ folders }) =>
+  withState(({ stateDir, folders }) =>
     Effect.gen(function* () {
       const environment = yield* personInstanceEnvironment(folders, joelene, []);
       const spawned = yield* mergeProviderInstanceEnvironment(environment, ownerEnvironment);
 
-      expect(spawned).toEqual({ PATH: "/usr/bin", HOME: "/home/owner" });
+      expect(spawned).toEqual({ PATH: "/usr/bin", HOME: "/home/owner", ...configPaths(stateDir) });
     }),
   ),
 );
@@ -150,6 +186,7 @@ it.effect("opens a member's terminals on their own homes and env file", () =>
       expect(terminal.env).toEqual({
         CLAUDE_CONFIG_DIR: `${stateDir}/people/${joelene}/claude`,
         CODEX_HOME: `${stateDir}/people/${joelene}/codex`,
+        ...configPaths(stateDir),
         AWS_PROFILE: "joelene",
       });
       expect(terminal.unset).toEqual([
@@ -157,6 +194,11 @@ it.effect("opens a member's terminals on their own homes and env file", () =>
         "AWS_SECRET_ACCESS_KEY",
         "CLOUDFLARE_API_TOKEN",
         "GH_TOKEN",
+        "SSH_AUTH_SOCK",
+        "GOOGLE_APPLICATION_CREDENTIALS",
+        "AZURE_CLIENT_SECRET",
+        "OPENROUTER_API_KEY",
+        "STRIPE_SECRET_KEY",
       ]);
     }),
   ),

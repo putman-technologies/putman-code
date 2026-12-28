@@ -11,6 +11,7 @@ import {
   type ProviderInstanceConfig,
   type ProviderInstanceMutation,
   defaultInstanceIdForDriver,
+  isPersonBindableDriver,
   isProviderDriverKind,
   ProviderDriverKind,
   ProviderInstanceId,
@@ -1486,6 +1487,17 @@ const make = Effect.gen(function* () {
     );
   };
 
+  // An instance newly given to a person must keep its sign-ins in their folder, which only some
+  // drivers do; the rest would run that person's threads on the owner's.
+  const newlyPersonBound = (current: ServerSettings, next: ServerSettings) =>
+    Object.entries(next.providerInstances).find(([instanceId, entry]) => {
+      if (entry.personId === undefined || isPersonBindableDriver(entry.driver)) return false;
+      const before = Object.hasOwn(current.providerInstances, instanceId)
+        ? current.providerInstances[instanceId as ProviderInstanceId]
+        : undefined;
+      return before?.personId !== entry.personId || before.driver !== entry.driver;
+    });
+
   const updateAndPersistSettings = (
     patch: ServerSettingsPatch,
     update: (current: ServerSettings) => Effect.Effect<ServerSettings, ServerSettingsError>,
@@ -1535,6 +1547,17 @@ const make = Effect.gen(function* () {
             providerInstanceId: vettedProviders.instanceId,
             providerLabel: vettedProviders.label,
             managedBy: managedPolicy?.organization,
+          });
+        }
+        const personBound = newlyPersonBound(current, vettedProviders.settings);
+        if (personBound !== undefined) {
+          const [instanceId, entry] = personBound;
+          return yield* new ServerSettingsError({
+            settingsPath,
+            operation: "bind-provider-to-person",
+            providerInstanceId: instanceId,
+            providerLabel:
+              entry.displayName ?? PROVIDER_DISPLAY_NAMES[entry.driver] ?? entry.driver,
           });
         }
         // After vetting, which can keep stored variables a policy hides from clients.

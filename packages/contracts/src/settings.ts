@@ -2192,12 +2192,17 @@ export const ServerSettingsOperation = Schema.Literals([
   "prepare-directory",
   "write-managed-setting",
   "use-disallowed-provider",
+  "bind-provider-to-person",
 ]);
 export type ServerSettingsOperation = typeof ServerSettingsOperation.Type;
 
 /** Why a provider the administrator's policy leaves out cannot be used. */
 export const disallowedProviderMessage = (organization: string | undefined, label: string) =>
   `${organization === undefined ? "Your organization" : `${organization}'s`} policy does not allow the ${label} provider.`;
+
+/** Why an instance of a driver without per-person sign-ins cannot belong to a person. */
+export const personBoundDriverMessage = (label: string) =>
+  `Only Claude and Codex instances can belong to a person for now. ${label} would run on the environment owner's sign-ins.`;
 
 export class ServerSettingsError extends Schema.TaggedError<ServerSettingsError>()(
   "ServerSettingsError",
@@ -2223,6 +2228,9 @@ export class ServerSettingsError extends Schema.TaggedError<ServerSettingsError>
         this.managedBy,
         this.providerLabel ?? this.providerInstanceId ?? "this",
       );
+    }
+    if (this.operation === "bind-provider-to-person") {
+      return personBoundDriverMessage(this.providerLabel ?? this.providerInstanceId ?? "This");
     }
     const provider =
       this.providerInstanceId === undefined ? "" : ` for provider ${this.providerInstanceId}`;

@@ -1,7 +1,11 @@
-import type {
-  PersonId,
-  ProviderInstanceConfig,
-  ResolvedProviderInstanceEnvironment,
+import {
+  isPersonBindableDriver,
+  personBoundDriverMessage,
+  PROVIDER_DISPLAY_NAMES,
+  type PersonId,
+  type ProviderDriverKind,
+  type ProviderInstanceConfig,
+  type ResolvedProviderInstanceEnvironment,
 } from "@t3tools/contracts";
 import * as NodeUtil from "node:util";
 
@@ -25,6 +29,8 @@ export interface PeopleFolders {
     folder: (typeof HOME_FOLDERS)[keyof typeof HOME_FOLDERS],
   ) => string;
   readonly envFile: (personId: PersonId) => string;
+  /** A path under the person's folder for a tool's own config, such as `gh` or `aws/config`. */
+  readonly config: (personId: PersonId, relative: string) => string;
 }
 
 export const peopleFolders = (path: Path.Path, stateDir: string): PeopleFolders => {
@@ -38,8 +44,15 @@ export const peopleFolders = (path: Path.Path, stateDir: string): PeopleFolders 
   return {
     home: (personId, folder) => path.join(personDir(personId), folder),
     envFile: (personId) => path.join(personDir(personId), "env"),
+    config: (personId, relative) => path.join(personDir(personId), ...relative.split("/")),
   };
 };
+
+/** An instance a hand-edited settings file gives a person, of a driver that would use the owner's sign-ins. */
+export const unboundDriverReason = (driver: ProviderDriverKind, personId: PersonId | undefined) =>
+  personId === undefined || isPersonBindableDriver(driver)
+    ? undefined
+    : personBoundDriverMessage(PROVIDER_DISPLAY_NAMES[driver] ?? driver);
 
 const configRecord = (config: unknown): Record<string, unknown> =>
   typeof config === "object" && config !== null && !Array.isArray(config)
@@ -74,18 +87,42 @@ export const withPersonHomes = (
   return entry;
 };
 
-const OWNER_CREDENTIAL_PREFIXES = ["AWS_", "CLOUDFLARE_", "INFISICAL_", "OP_"];
+const OWNER_CREDENTIAL_PREFIXES = [
+  "AWS_",
+  "AZURE_",
+  "ARM_",
+  "CLOUDFLARE_",
+  "CLOUDSDK_",
+  "GOOGLE_",
+  "INFISICAL_",
+  "OP_",
+];
 const OWNER_CREDENTIAL_NAMES = new Set([
   "GH_TOKEN",
   "GITHUB_TOKEN",
   "GH_ENTERPRISE_TOKEN",
+  "GITHUB_ENTERPRISE_TOKEN",
+  "GITLAB_TOKEN",
+  "GL_TOKEN",
   "ANTHROPIC_API_KEY",
   "ANTHROPIC_AUTH_TOKEN",
   "CLAUDE_CODE_OAUTH_TOKEN",
   "OPENAI_API_KEY",
+  "GEMINI_API_KEY",
+  "OPENROUTER_API_KEY",
+  "HF_TOKEN",
+  "HUGGING_FACE_HUB_TOKEN",
+  "NPM_TOKEN",
+  "NODE_AUTH_TOKEN",
+  "SSH_AUTH_SOCK",
+  "GH_CONFIG_DIR",
+  "KUBECONFIG",
+  "DOCKER_CONFIG",
   "CLAUDE_CONFIG_DIR",
   "CODEX_HOME",
 ]);
+// Whatever else the server inherited that names a key, token or password.
+const OWNER_CREDENTIAL_SUFFIX = /_(API_?KEY|TOKEN|SECRET(_KEY)?|ACCESS_KEY|PASSWORD|AUTH_?KEY)$/;
 
 /** The owner's credentials the server inherited, which a member's processes must not see. */
 const ownerCredentialNames = (environment: NodeJS.ProcessEnv, windows: boolean) =>
@@ -93,9 +130,24 @@ const ownerCredentialNames = (environment: NodeJS.ProcessEnv, windows: boolean) 
     const key = windows ? name.toUpperCase() : name;
     return (
       OWNER_CREDENTIAL_NAMES.has(key) ||
-      OWNER_CREDENTIAL_PREFIXES.some((prefix) => key.startsWith(prefix))
+      OWNER_CREDENTIAL_PREFIXES.some((prefix) => key.startsWith(prefix)) ||
+      OWNER_CREDENTIAL_SUFFIX.test(key)
     );
   });
+
+/**
+ * Where CLIs look for saved sign-ins, moved into the person's folder so `gh`, `aws`, `gcloud`,
+ * `az`, `kubectl` and `docker` never read the owner's from the shared home.
+ */
+const personConfigPaths = (folders: PeopleFolders, personId: PersonId) => ({
+  GH_CONFIG_DIR: folders.config(personId, "gh"),
+  AWS_SHARED_CREDENTIALS_FILE: folders.config(personId, "aws/credentials"),
+  AWS_CONFIG_FILE: folders.config(personId, "aws/config"),
+  CLOUDSDK_CONFIG: folders.config(personId, "gcloud"),
+  AZURE_CONFIG_DIR: folders.config(personId, "azure"),
+  KUBECONFIG: folders.config(personId, "kube/config"),
+  DOCKER_CONFIG: folders.config(personId, "docker"),
+});
 
 const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
@@ -166,7 +218,7 @@ const nameKey = (windows: boolean) => (name: string) => (windows ? name.toUpperC
 /**
  * What a member-bound instance runs with: the instance's own variables, kept first where the
  * registry matches a live instance's secrets by position, the owner's inherited credentials
- * unset, then the member's env file, which wins.
+ * unset, the person's CLI config paths, then the member's env file, which wins.
  */
 export const personInstanceEnvironment = Effect.fn("PersonEnvironment.instanceEnvironment")(
   function* (
@@ -178,12 +230,17 @@ export const personInstanceEnvironment = Effect.fn("PersonEnvironment.instanceEn
     const file = yield* readEnvFile(folders, personId);
     const windows = (yield* HostProcess.Platform) === "win32";
     const key = nameKey(windows);
-    const kept = new Set([...configured, ...file].map(({ name }) => key(name)));
+    const own = new Set([...configured, ...file].map(({ name }) => key(name)));
+    const paths = Object.entries(personConfigPaths(folders, personId))
+      .filter(([name]) => !own.has(key(name)))
+      .map(([name, value]) => ({ name, value, sensitive: false }));
+    const kept = new Set([...own, ...paths.map(({ name }) => key(name))]);
     const environment: ResolvedProviderInstanceEnvironment = [
       ...configured,
       ...ownerCredentialNames(yield* HostProcess.Environment, windows)
         .filter((name) => !kept.has(key(name)))
         .map((name) => ({ name, value: "", sensitive: false, unset: true as const })),
+      ...paths,
       ...file.map(({ name, value }) => ({ name, value, sensitive: true })),
     ];
     return environment;
@@ -192,7 +249,7 @@ export const personInstanceEnvironment = Effect.fn("PersonEnvironment.instanceEn
 
 /**
  * A member's terminals: their Claude and Codex homes (so `claude` and `codex login` sign in as
- * them), their env file, and none of the owner's inherited credentials.
+ * them), their CLI config paths, their env file, and none of the owner's inherited credentials.
  */
 export const personTerminalEnvironment = Effect.fn("PersonEnvironment.terminalEnvironment")(
   function* (folders: PeopleFolders, personId: PersonId) {
@@ -200,6 +257,7 @@ export const personTerminalEnvironment = Effect.fn("PersonEnvironment.terminalEn
     const env: Record<string, string> = {
       CLAUDE_CONFIG_DIR: folders.home(personId, HOME_FOLDERS.claudeAgent),
       CODEX_HOME: folders.home(personId, HOME_FOLDERS.codex),
+      ...personConfigPaths(folders, personId),
     };
     for (const { name, value } of yield* readEnvFile(folders, personId)) env[name] = value;
     const windows = (yield* HostProcess.Platform) === "win32";

@@ -23,6 +23,7 @@ import {
   type ProviderInstanceConfig,
   type ProviderInstanceEnvironmentVariable,
   isManagedDriverAllowed,
+  isPersonBindableDriver,
 } from "@t3tools/contracts";
 
 import {
@@ -407,7 +408,7 @@ export function AddProviderInstanceDialog({
       ...(normalizedAccentColor ? { accentColor: normalizedAccentColor } : {}),
       ...(hasConfig ? { config } : {}),
       ...(isLocalAcp && localEnvironment.length > 0 ? { environment: localEnvironment } : {}),
-      ...(personId === undefined ? {} : { personId }),
+      ...(personId === undefined || !isPersonBindableDriver(driver) ? {} : { personId }),
     };
     const brandedId = ProviderInstanceId.make(instanceId);
     setIsSaving(true);
@@ -748,7 +749,8 @@ export function AddProviderInstanceDialog({
                 />
                 <ProviderInstancePersonRow
                   environmentId={environmentId}
-                  personId={personId}
+                  driver={driver}
+                  personId={isPersonBindableDriver(driver) ? personId : undefined}
                   onChange={setPersonId}
                 />
               </SettingsGroup>

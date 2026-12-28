@@ -1,5 +1,5 @@
 import { activePeople } from "@t3tools/client-runtime/state/people";
-import type { EnvironmentId, PersonId } from "@t3tools/contracts";
+import { type EnvironmentId, isPersonBindableDriver, type PersonId } from "@t3tools/contracts";
 import { useGT } from "gt-react";
 
 import { useEnvironmentPeople } from "~/state/people";
@@ -11,22 +11,25 @@ const OWNER_VALUE = "owner";
 
 /**
  * Whose threads use a provider instance and its sign-ins: the owner's, or one person's.
- * Hidden on environments without people, where every instance is the owner's.
+ * Hidden on environments without people, and for drivers whose sign-ins cannot live in a
+ * person's own folder unless the instance already names someone.
  */
 export function ProviderInstancePersonRow({
   environmentId,
+  driver,
   personId,
   disabled = false,
   onChange,
 }: {
   readonly environmentId: EnvironmentId | null | undefined;
+  readonly driver: string;
   readonly personId: PersonId | undefined;
   readonly disabled?: boolean;
   readonly onChange: (personId: PersonId | undefined) => void;
 }) {
   const gt = useGT();
   const people = useEnvironmentPeople(environmentId ?? null);
-  if (people === null) return null;
+  if (people === null || (personId === undefined && !isPersonBindableDriver(driver))) return null;
   const current = personId === undefined ? undefined : people.byId.get(personId);
   const options = activePeople(people);
   // A removed member's instance keeps naming them until the owner picks someone else.
