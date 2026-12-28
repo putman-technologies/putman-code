@@ -246,6 +246,7 @@ import * as ProjectEnrichment from "./project/ProjectEnrichmentService.ts";
 import * as ProjectService from "./project/ProjectService.ts";
 import {
   endThreadStreamWhenHidden,
+  endWhenThreadHidden,
   layerWsRpc,
   sameProvidersIgnoringCheckedAt,
   subscribeOrchestrationV2Shell,
@@ -7912,5 +7913,48 @@ it.effect("ends a member's thread stream once the thread is unshared or moved aw
     const neverShared = yield* run(Stream.make(synchronized));
     assert.deepEqual(neverShared.seen, []);
     assert.isTrue(notShared(neverShared.exit));
+  }),
+);
+
+it.effect("ends a member's terminal, output and setup streams once their thread is unshared", () =>
+  Effect.gen(function* () {
+    const f = memberFixture;
+    let view = f.view;
+    const people = {
+      memberView: () => Effect.sync(() => view),
+      threadOwners: (threadIds: ReadonlyArray<string>) =>
+        Effect.sync(
+          () =>
+            new Map(
+              threadIds.flatMap((id) =>
+                id === f.sharedThread ? [[id, { projectId: f.shared }] as const] : [],
+              ),
+            ),
+        ),
+    };
+    // Two items never come: the stream either fails or is cut after its one item.
+    const run = (
+      threadId: string,
+      changes: Stream.Stream<unknown>,
+      unborn?: Effect.Effect<boolean>,
+    ) =>
+      endWhenThreadHidden(
+        Stream.make("output").pipe(Stream.concat(Stream.never)),
+        threadId,
+        { view: f.view, changes },
+        people,
+        unborn === undefined ? {} : { unborn },
+      ).pipe(Stream.take(unborn === undefined ? 2 : 1), Stream.runCollect, Effect.exit);
+    const notShared = (exit: Exit.Exit<unknown, unknown>) =>
+      Exit.isFailure(exit) &&
+      Predicate.isTagged(Cause.squash(exit.cause), "EnvironmentAuthorizationError");
+
+    // Output flows while the thread is shared; unsharing ends the stream.
+    view = { personId: f.sam, projectIds: new Set() };
+    assert.isTrue(notShared(yield* run(f.sharedThread, Stream.make("unshared"))));
+    // A thread not created yet is hidden unless the member opened its draft terminals.
+    view = f.view;
+    assert.isTrue(notShared(yield* run("draft", Stream.never)));
+    assert.isTrue(Exit.isSuccess(yield* run("draft", Stream.never, Effect.succeed(true))));
   }),
 );

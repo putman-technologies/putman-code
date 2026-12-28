@@ -1706,17 +1706,26 @@ const narrowShellForMember = <E, R>(
   );
 };
 
-/** Fails a member's thread stream once the thread leaves their view: unshared, moved or gone. */
-export const endThreadStreamWhenHidden = <E, R>(
-  stream: Stream.Stream<OrchestrationV2ThreadStreamItem, E, R>,
-  threadId: ThreadId,
+/**
+ * Fails a member's stream about a thread once the thread leaves their view: unshared, moved or
+ * gone. `moved` spots the stream's own news of a move; `unborn` answers for a thread not created
+ * yet, which is hidden unless it says otherwise.
+ */
+export const endWhenThreadHidden = <A, E, R>(
+  stream: Stream.Stream<A, E, R>,
+  threadId: string,
   member: MemberShellAccess,
   people: Pick<People.People["Service"], "memberView" | "threadOwners">,
+  options: {
+    readonly moved?: (item: A, view: People.MemberView) => boolean;
+    readonly unborn?: Effect.Effect<boolean>;
+  } = {},
 ) => {
   let view = member.view;
   const hidden = Effect.fnUntraced(function* () {
     const owner = (yield* people.threadOwners([threadId])).get(threadId);
-    return owner === undefined || !canSeeThread(view, owner);
+    if (owner === undefined) return !(yield* options.unborn ?? Effect.succeed(false));
+    return !canSeeThread(view, owner);
   });
   const revoked = member.changes.pipe(
     Stream.mapEffect(() =>
@@ -1729,16 +1738,17 @@ export const endThreadStreamWhenHidden = <E, R>(
     Stream.take(1),
     Stream.flatMap(() => Stream.fail(RpcAuthorization.memberNotSharedError())),
   );
-  const checked = stream.pipe(
-    Stream.mapEffect((item) =>
-      item.kind === "event" &&
-      item.event.type === "thread.metadata-updated" &&
-      item.event.payload.id === threadId &&
-      !canSeeProject(view, item.event.payload.projectId)
-        ? Effect.fail(RpcAuthorization.memberNotSharedError())
-        : Effect.succeed(item),
-    ),
-  );
+  const moved = options.moved;
+  const checked =
+    moved === undefined
+      ? stream
+      : stream.pipe(
+          Stream.mapEffect((item) =>
+            moved(item, view)
+              ? Effect.fail(RpcAuthorization.memberNotSharedError())
+              : Effect.succeed(item),
+          ),
+        );
   return Stream.unwrap(
     Effect.map(hidden(), (isHidden) =>
       isHidden
@@ -1747,6 +1757,21 @@ export const endThreadStreamWhenHidden = <E, R>(
     ),
   );
 };
+
+/** Fails a member's thread stream once the thread leaves their view: unshared, moved or gone. */
+export const endThreadStreamWhenHidden = <E, R>(
+  stream: Stream.Stream<OrchestrationV2ThreadStreamItem, E, R>,
+  threadId: ThreadId,
+  member: MemberShellAccess,
+  people: Pick<People.People["Service"], "memberView" | "threadOwners">,
+) =>
+  endWhenThreadHidden(stream, threadId, member, people, {
+    moved: (item, view) =>
+      item.kind === "event" &&
+      item.event.type === "thread.metadata-updated" &&
+      item.event.payload.id === threadId &&
+      !canSeeProject(view, item.event.payload.projectId),
+  });
 
 export const subscribeOrchestrationV2Shell = Effect.fn("ws.orchestrationV2.subscribeShell")(
   function* (
@@ -2206,6 +2231,35 @@ export const layerWsRpc = (
           ? [...view.projectIds]
           : requested.filter((projectId) => canSeeProject(view, projectId));
       /** Re-read whenever the member's shares change, for streams that outlive one read. */
+      /** A member's stream about one thread, ended once the thread leaves their view. */
+      const whileThreadVisible = <A, E, R>(
+        threadId: string,
+        stream: Stream.Stream<A, E, R>,
+        unborn?: Effect.Effect<boolean>,
+      ) =>
+        memberId === undefined
+          ? stream
+          : Stream.unwrap(
+              people
+                .watchView(memberId)
+                .pipe(
+                  Effect.map((member) =>
+                    endWhenThreadHidden(
+                      stream,
+                      threadId,
+                      member,
+                      people,
+                      unborn === undefined ? {} : { unborn },
+                    ),
+                  ),
+                ),
+            );
+      /** A draft's terminals stay visible to the member who opened them. */
+      const openedDraft = (threadId: string) =>
+        DraftTerminals.DraftTerminals.pipe(
+          Effect.flatMap((drafts) => drafts.openerOf(threadId)),
+          Effect.map((opener) => opener !== undefined && opener.personId === memberId),
+        );
       const followMemberView = Effect.fnUntraced(function* (personId: PersonId) {
         const watched = yield* people.watchView(personId);
         const current = yield* Ref.make(watched.view);
@@ -3279,11 +3333,14 @@ export const layerWsRpc = (
             Effect.mapError((cause) => new OrchestrationV2SearchThreadError({ cause })),
           ),
         [ORCHESTRATION_V2_WS_METHODS.searchThreadStream]: (input) =>
-          Stream.unwrap(
-            resolveSearchThreadInput(input).pipe(
-              Effect.map((resolved) => threadManagement.searchThreadStream(resolved)),
-            ),
-          ).pipe(Stream.mapError((cause) => new OrchestrationV2SearchThreadError({ cause }))),
+          whileThreadVisible(
+            input.threadId,
+            Stream.unwrap(
+              resolveSearchThreadInput(input).pipe(
+                Effect.map((resolved) => threadManagement.searchThreadStream(resolved)),
+              ),
+            ).pipe(Stream.mapError((cause) => new OrchestrationV2SearchThreadError({ cause }))),
+          ),
         [ORCHESTRATION_V2_WS_METHODS.searchThreads]: (input) =>
           asMember(
             () => searchThreads(input),
@@ -3687,13 +3744,19 @@ export const layerWsRpc = (
               );
         },
         [ORCHESTRATION_V2_WS_METHODS.subscribeCommandOutput]: (input) =>
-          Stream.unwrap(
-            Effect.annotateCurrentSpan({ "orchestration_v2.thread_id": input.threadId }).pipe(
-              Effect.as(commandOutputHub.subscribe(input)),
+          whileThreadVisible(
+            input.threadId,
+            Stream.unwrap(
+              Effect.annotateCurrentSpan({ "orchestration_v2.thread_id": input.threadId }).pipe(
+                Effect.as(commandOutputHub.subscribe(input)),
+              ),
             ),
           ),
         [ORCHESTRATION_V2_WS_METHODS.subscribePromptSuggestion]: (input) =>
-          providerSessionManager.subscribePromptSuggestion(input.threadId),
+          whileThreadVisible(
+            input.threadId,
+            providerSessionManager.subscribePromptSuggestion(input.threadId),
+          ),
         [WS_METHODS.workflowsSubscribe]: (input) =>
           input.changes === true ? workflows.watch : Workflows.wholeLists(workflows.watch),
         [WS_METHODS.workflowsCounts]: (_input) => workflows.counts,
@@ -4668,7 +4731,8 @@ export const layerWsRpc = (
         [WS_METHODS.vcsRefreshBranch]: (input) =>
           vcsStatusBroadcaster.refreshBranchStatus(input).pipe(Effect.asVoid),
         [WS_METHODS.subscribeVcsStatus]: (input) => vcsStatusBroadcaster.streamStatus(input),
-        [WS_METHODS.subscribeWorktreeSetup]: (input) => worktreeSetupTracker.stream(input),
+        [WS_METHODS.subscribeWorktreeSetup]: (input) =>
+          whileThreadVisible(input.threadId, worktreeSetupTracker.stream(input)),
         [WS_METHODS.worktreeSetupCancel]: (input) =>
           worktreeSetupTracker
             .cancel(input.threadId)
@@ -4836,15 +4900,21 @@ export const layerWsRpc = (
             ),
           ),
         [WS_METHODS.terminalAttach]: (input, metadata) =>
-          Stream.unwrap(
-            claimDraftTerminals(input.threadId).pipe(
-              Effect.andThen(prepareTerminalLaunch(input)),
-              Effect.map((launch) =>
-                terminalManager
-                  .attachOutputStream(launch.input, terminalViewerId(metadata))
-                  .pipe(Stream.provideService(TerminalManager.TerminalCwdRecovery, launch.recover)),
+          whileThreadVisible(
+            input.threadId,
+            Stream.unwrap(
+              claimDraftTerminals(input.threadId).pipe(
+                Effect.andThen(prepareTerminalLaunch(input)),
+                Effect.map((launch) =>
+                  terminalManager
+                    .attachOutputStream(launch.input, terminalViewerId(metadata))
+                    .pipe(
+                      Stream.provideService(TerminalManager.TerminalCwdRecovery, launch.recover),
+                    ),
+                ),
               ),
             ),
+            openedDraft(input.threadId),
           ),
         [WS_METHODS.terminalWrite]: (input, metadata) =>
           terminalManager.write(input, terminalViewerId(metadata)),
@@ -4853,11 +4923,14 @@ export const layerWsRpc = (
         [WS_METHODS.terminalClear]: (input) => terminalManager.clear(input),
         [WS_METHODS.terminalClose]: (input) => terminalManager.close(input),
         [WS_METHODS.terminalObserve]: (input) =>
-          terminalOutputStream(
-            (listener, registerCleanup) =>
-              terminalManager.observeStream(input, listener, registerCleanup),
-            (listener, registerCleanup) =>
-              terminalManager.resyncStream(input, listener, registerCleanup),
+          whileThreadVisible(
+            input.threadId,
+            terminalOutputStream(
+              (listener, registerCleanup) =>
+                terminalManager.observeStream(input, listener, registerCleanup),
+              (listener, registerCleanup) =>
+                terminalManager.resyncStream(input, listener, registerCleanup),
+            ),
           ),
         [WS_METHODS.subscribeTerminalMetadata]: (_input) => {
           const events = Stream.callback<TerminalMetadataStreamEvent>((queue) =>
