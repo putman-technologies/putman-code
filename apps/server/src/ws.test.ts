@@ -7061,6 +7061,7 @@ const memberFilteredTags = [
   WS_METHODS.pullRequestsList,
   WS_METHODS.pullRequestsFilterOptions,
   WS_METHODS.pullRequestsLinkedThreads,
+  WS_METHODS.pullRequestsSubscribeRefreshes,
   WS_METHODS.subscribeProjectClones,
   WS_METHODS.mcpGatewayServers,
   WS_METHODS.subscribeTerminalMetadata,
@@ -7327,6 +7328,10 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
             ask("filterOptions", input);
             return { labels: [], authors: [], references: [], truncated: false };
           }),
+        subscribeRefreshEvents: Stream.make(
+          { revision: 1, scope: { projectId: f.hidden } },
+          { revision: 2, scope: { projectId: f.shared } },
+        ),
       }),
       Layer.mock(ProjectCloneTracker.ProjectCloneTracker)({
         stream: Stream.make([clone(f.shared), clone(f.hidden)]),
@@ -7621,6 +7626,11 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
         projectId: f.hidden,
       })).threads,
     ).toEqual([]);
+
+    const refreshes = (client: typeof owner) =>
+      client[WS_METHODS.pullRequestsSubscribeRefreshes]({ scoped: true }).pipe(Stream.runCollect);
+    expect(yield* refreshes(owner)).toHaveLength(2);
+    expect(yield* refreshes(member)).toEqual([{ revision: 2, scope: { projectId: f.shared } }]);
 
     // Environment streams: clones, terminals and previews of shared projects' threads only.
     const firstClones = (client: typeof owner) =>

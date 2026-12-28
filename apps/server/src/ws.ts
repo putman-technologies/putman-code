@@ -16,6 +16,7 @@ import {
   makeMemberShellFilter,
   makeMemberTerminalFilter,
   providersForMember,
+  refreshEventForMember,
   settingsForMember,
   usageLimitSourcesForMember,
   visibleEntries,
@@ -4431,9 +4432,20 @@ export const layerWsRpc = (
               ),
             ),
         [WS_METHODS.pullRequestsSubscribeRefreshes]: (input) =>
-          input.scoped === true
-            ? pullRequests.subscribeRefreshEvents
-            : pullRequests.subscribeRefreshes,
+          input.scoped !== true
+            ? pullRequests.subscribeRefreshes
+            : memberId === undefined
+              ? pullRequests.subscribeRefreshEvents
+              : Stream.unwrap(
+                  Effect.map(followMemberView(memberId), (currentView) =>
+                    pullRequests.subscribeRefreshEvents.pipe(
+                      Stream.mapEffect((event) =>
+                        Effect.map(currentView, (view) => refreshEventForMember(view, event)),
+                      ),
+                      Stream.filter((event) => event !== null),
+                    ),
+                  ),
+                ),
         [WS_METHODS.pullRequestsSubscribeLinkedThreadRefreshes]: () =>
           pullRequests.subscribeLinkedThreadRefreshes,
         [WS_METHODS.pullRequestsReviewerCandidates]: (input) =>

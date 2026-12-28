@@ -3,6 +3,7 @@ import type {
   OrchestrationV2ShellStreamItem,
   OrchestrationV2ThreadShell,
   PersonId,
+  PullRequestRefreshEvent,
   ServerProvider,
   ServerSettings,
   TerminalMetadataStreamEvent,
@@ -30,6 +31,42 @@ export const visibleThreads = <T extends Pick<OrchestrationV2ThreadShell, "proje
   threads: ReadonlyArray<T>,
 ): ReadonlyArray<T> =>
   view === undefined ? threads : threads.filter((thread) => canSeeThread(view, thread));
+
+/**
+ * A pull request refresh as a member may see it: about their projects, naming no other, or
+ * dropped. A refresh that names no project goes out without its scope, which refreshes everything.
+ */
+export function refreshEventForMember(
+  view: MemberView,
+  event: PullRequestRefreshEvent,
+): PullRequestRefreshEvent | null {
+  const { scope, ...rest } = event;
+  if (scope === undefined) return event;
+  const named = [scope.projectId, scope.reference?.projectId, ...(scope.projectIds ?? [])].filter(
+    (projectId) => projectId !== undefined,
+  );
+  if (named.length === 0) return rest;
+  const visible = named.filter((projectId) => canSeeProject(view, projectId));
+  const [first] = visible;
+  if (first === undefined) return null;
+  return {
+    ...rest,
+    scope: {
+      projectId:
+        scope.projectId !== undefined && canSeeProject(view, scope.projectId)
+          ? scope.projectId
+          : first,
+      ...(scope.projectIds === undefined
+        ? {}
+        : { projectIds: scope.projectIds.filter((projectId) => canSeeProject(view, projectId)) }),
+      // The refreshed repository is a visible project's, so the member may know it.
+      ...(scope.repositories === undefined ? {} : { repositories: scope.repositories }),
+      ...(scope.reference !== undefined && canSeeProject(view, scope.reference.projectId)
+        ? { reference: scope.reference }
+        : {}),
+    },
+  };
+}
 
 export function filterShellSnapshot(
   view: MemberView,

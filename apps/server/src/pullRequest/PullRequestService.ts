@@ -2079,6 +2079,13 @@ export const make = Effect.gen(function* () {
       ),
     );
 
+  /** A member's account is the one their own token signs in as; the owner's is never theirs. */
+  const asRoutingMember = (kind: SourceControlProviderKind, host: string) =>
+    forgeWrite((detail) => new PullRequestOperationError({ operation: "routeIdentity", detail }))(
+      kind,
+      host,
+    );
+
   const routingIdentity: PullRequestService["Service"]["routingIdentity"] = Effect.fn(
     "PullRequestService.routingIdentity",
   )(function* (input) {
@@ -2094,7 +2101,10 @@ export const make = Effect.gen(function* () {
         cwd: project.project.workspaceRoot,
         host,
       })
-      .pipe(Effect.mapError(toPullRequestError("routeIdentity")));
+      .pipe(
+        Effect.mapError(toPullRequestError("routeIdentity")),
+        asRoutingMember(project.kind, host),
+      );
     return { ...identity, host, provider: api.kind };
   });
 
@@ -2123,7 +2133,10 @@ export const make = Effect.gen(function* () {
             ? operation.pipe(Effect.provideService(routingCredential, identity), Effect.result)
             : Effect.fail(rejected()),
       )
-      .pipe(Effect.catchTags({ PullRequestProviderError: () => Effect.fail(rejected()) }));
+      .pipe(
+        Effect.catchTags({ PullRequestProviderError: () => Effect.fail(rejected()) }),
+        asRoutingMember(project.kind, project.host),
+      );
     return yield* Effect.fromResult(result);
   });
 
@@ -2138,7 +2151,10 @@ export const make = Effect.gen(function* () {
         cwd: project.project.workspaceRoot,
         host: project.host,
       })
-      .pipe(Effect.mapError(toPullRequestError("routeIdentity")));
+      .pipe(
+        Effect.mapError(toPullRequestError("routeIdentity")),
+        asRoutingMember(project.kind, project.host),
+      );
     if (!identity.viewer.trim() || !identity.accountId.trim()) {
       return yield* new PullRequestOperationError({
         operation: "routeIdentity",

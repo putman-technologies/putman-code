@@ -2206,6 +2206,71 @@ it.effect("rejects mismatched routing credentials before use and preserves actio
   }),
 );
 
+it.effect("verifies a member's routing on their own token, never the owner's account", () =>
+  Effect.gen(function* () {
+    const signedInAs = Effect.gen(function* () {
+      const person = yield* PersonForgeCredential;
+      const token = person === null ? Option.none() : yield* person.token("github.com");
+      return Option.match(token, {
+        onNone: () => ({ accountId: "1", viewer: "owner" }),
+        onSome: () => ({ accountId: "2", viewer: "sam" }),
+      });
+    });
+    const service = yield* makeService({
+      projects: [project({ id: "p1", title: "web", workspaceRoot: "/a", repository: "acme/web" })],
+      providers: [
+        fakePullRequestProvider(SourceControlProviderKind.make("github"), {
+          getRoutingIdentity: () => signedInAs,
+          withVerifiedCredential: (_, use) =>
+            signedInAs.pipe(
+              Effect.flatMap((identity) =>
+                use({ ...identity, credentialFingerprint: identity.viewer }),
+              ),
+            ),
+        }),
+      ],
+    });
+    const member = (token?: string) =>
+      actingAs({
+        personId: PersonId.make("sam"),
+        gitHubToken: () =>
+          Effect.succeed(token === undefined ? Option.none() : Option.some(Redacted.make(token))),
+      });
+    const reference = {
+      projectId: "p1" as ProjectId,
+      repository: "acme/web",
+      number: 1,
+      host: "github.com",
+    };
+    const writer = Effect.flatMap(PersonForgeCredential, (person) =>
+      person === null ? Effect.succeed("owner") : Effect.succeed("member"),
+    );
+
+    expect(yield* service.routingIdentity({ host: "github.com" }).pipe(member("t"))).toMatchObject({
+      accountId: "2",
+      viewer: "sam",
+    });
+    expect((yield* service.routing(reference).pipe(member("t"))).accountId).toBe("2");
+    // Without a token of their own a member is told so, and learns nothing of the owner's account.
+    expect(
+      yield* service.routingIdentity({ host: "github.com" }).pipe(member(), Effect.flip),
+    ).toMatchObject({ _tag: "PullRequestOperationError", operation: "routeIdentity" });
+    expect(
+      yield* service
+        .withRoutingCredential({ ...reference, expectedAccountId: "1" }, writer)
+        .pipe(member("t"), Effect.flip),
+    ).toMatchObject({ _tag: "PullRequestOperationError", operation: "routeIdentity" });
+    expect(
+      yield* service
+        .withRoutingCredential({ ...reference, expectedAccountId: "2" }, writer)
+        .pipe(member("t")),
+    ).toBe("member");
+    expect(
+      yield* service.withRoutingCredential({ ...reference, expectedAccountId: "1" }, writer),
+    ).toBe("owner");
+  }),
+);
+
 it.effect("deduplicates routed PR reports without dropping draft changes", () =>
   Effect.gen(function* () {
     const reference = { projectId: "p1" as ProjectId, repository: "acme/web", number: 1 };

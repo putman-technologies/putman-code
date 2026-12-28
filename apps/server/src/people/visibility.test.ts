@@ -24,6 +24,7 @@ import {
   makeMemberShellFilter,
   makeMemberTerminalFilter,
   providersForMember,
+  refreshEventForMember,
   settingsForMember,
   usageLimitSourcesForMember,
 } from "./visibility.ts";
@@ -232,5 +233,37 @@ describe("member usage limits", () => {
       { ...quotas, quotaAccounts: [quota("sam", own)] },
     ]);
     expect(usageLimitSourcesForMember([], sources)).toEqual([]);
+  });
+});
+
+describe("member pull request refreshes", () => {
+  const repository = { host: "github.com", repository: "acme/web" };
+  const reference = (projectId: ProjectId) => ({ projectId, repository: "acme/web", number: 7 });
+
+  it("names only the member's projects, and drops a refresh about none of them", () => {
+    expect(refreshEventForMember(view, { revision: 1 })).toEqual({ revision: 1 });
+    expect(
+      refreshEventForMember(view, {
+        revision: 2,
+        scope: { projectId: hidden, projectIds: [hidden], reference: reference(hidden) },
+      }),
+    ).toBeNull();
+    expect(
+      refreshEventForMember(view, {
+        revision: 3,
+        scope: {
+          projectId: hidden,
+          projectIds: [hidden, shared],
+          repositories: [repository],
+          reference: reference(hidden),
+        },
+      }),
+    ).toEqual({
+      revision: 3,
+      scope: { projectId: shared, projectIds: [shared], repositories: [repository] },
+    });
+    expect(
+      refreshEventForMember(view, { revision: 4, scope: { repositories: [repository] } }),
+    ).toEqual({ revision: 4 });
   });
 });

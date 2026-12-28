@@ -618,13 +618,15 @@ export const RPC_PERSON_ACCESS = {
   [WS_METHODS.pullRequestsReplyToThread]: readsRepository,
   [WS_METHODS.pullRequestsSetThreadResolution]: readsRepository,
   [WS_METHODS.pullRequestsSetReaction]: readsRepository,
-  // Cache invalidation and refresh signals carry pull request keys, never their contents.
-  [WS_METHODS.pullRequestsInvalidate]: "any",
+  // Cache invalidation and refresh signals carry pull request keys, never their contents. A
+  // member's name a shared project's repository, since a refresh then syncs it.
+  [WS_METHODS.pullRequestsInvalidate]: (input) =>
+    input.reference === undefined ? {} : readsRepository(input.reference),
   [WS_METHODS.pullRequestsReportState]: (input) => ({
     projects: [input.reference.projectId],
     repositories: [input.reference],
   }),
-  [WS_METHODS.pullRequestsSubscribeRefreshes]: "any",
+  [WS_METHODS.pullRequestsSubscribeRefreshes]: "filtered",
   [WS_METHODS.pullRequestsSubscribeLinkedThreadRefreshes]: "any",
   [WS_METHODS.pullRequestsReviewerCandidates]: readsRepository,
   [WS_METHODS.pullRequestsRequestReviewers]: readsRepository,

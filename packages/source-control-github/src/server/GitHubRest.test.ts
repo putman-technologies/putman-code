@@ -571,6 +571,37 @@ describe("GitHubRest", () => {
     }).pipe(Effect.provide(layer));
   });
 
+  it.effect("sends a member's own token even inside an owner's pinned credential", () => {
+    const { layer, requests } = harness(() => json({ ok: true }));
+    return Effect.gen(function* () {
+      const api = yield* GitHubRest.GitHubRest;
+      const pinnedOwner = Effect.provideService(GitHubRequestPolicy.PinnedGitHubCredential, {
+        host: "github.com",
+        token: Redacted.make("owner-gh"),
+        credentialFingerprint: "github.com:owner",
+      });
+      yield* api
+        .rest({ host: "github.com", operation: "merge", path: "repos/acme/web/pulls/7/merge" })
+        .pipe(
+          Effect.provideService(PersonForgeCredential, {
+            token: () => Effect.succeedSome(Redacted.make("member-token")),
+          }),
+          pinnedOwner,
+        );
+      const refused = yield* api
+        .rest({ host: "github.com", operation: "merge", path: "repos/acme/web/pulls/8/merge" })
+        .pipe(
+          Effect.provideService(PersonForgeCredential, { token: () => Effect.succeedNone }),
+          pinnedOwner,
+          Effect.flip,
+        );
+      expect(refused._tag).toBe("GitHubApiAuthenticationError");
+      expect(requests.map((request) => request.headers.authorization)).toEqual([
+        "Bearer member-token",
+      ]);
+    }).pipe(Effect.provide(layer));
+  });
+
   it.effect("refuses to send a pinned credential to another host", () => {
     const { layer, requests } = harness(() => json({}));
     return Effect.gen(function* () {

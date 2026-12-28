@@ -1031,6 +1031,19 @@ describe("member access", () => {
     );
   });
 
+  it("holds a member's pull request invalidation to a repository of a shared project", () => {
+    const rule = RpcAuthorization.RPC_PERSON_ACCESS[WS_METHODS.pullRequestsInvalidate];
+    if (typeof rule !== "function") throw new Error("expected a rule that names targets");
+    const reference = {
+      projectId: sharedProject,
+      host: "github.com",
+      repository: "org/x",
+      number: 1,
+    };
+    expect(rule({ reference })).toEqual({ projects: [sharedProject], repositories: [reference] });
+    expect(rule({})).toEqual({});
+  });
+
   it.effect("asks the owner nothing and refuses nothing", () =>
     Effect.gen(function* () {
       const { client, handled } = yield* makeClient();

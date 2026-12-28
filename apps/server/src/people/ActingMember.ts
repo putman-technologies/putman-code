@@ -1,5 +1,6 @@
 import type { PersonId } from "@t3tools/contracts";
 import { PersonForgeCredential } from "@t3tools/source-control-core/server/PersonForgeCredential";
+import * as SourceControlRateLimit from "@t3tools/source-control-core/server/SourceControlRateLimit";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -83,7 +84,9 @@ export const forgeWrite =
           ),
         );
       }
+      // Its own rate-limit and batch scope, so no request is batched with the owner's.
       return yield* effect.pipe(
         Effect.provideService(PersonForgeCredential, { token: member.gitHubToken }),
+        Effect.provideService(SourceControlRateLimit.CredentialScope, `person:${member.personId}`),
       );
     });

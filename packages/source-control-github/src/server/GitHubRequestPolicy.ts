@@ -345,19 +345,8 @@ export const make = Effect.gen(function* () {
   });
 
   const choose = Effect.fn("GitHubRest.credential")(function* (host: string, personal: boolean) {
-    const pinned = yield* PinnedGitHubCredential;
-    if (pinned !== null) {
-      if (pinned.host !== host) {
-        return yield* new GitHubApiAuthenticationError({ host, operation: "credential" });
-      }
-      return {
-        token: pinned.token,
-        fingerprint: pinned.credentialFingerprint,
-        ...originOf(pinned),
-        fromApp: false,
-      } satisfies ChosenCredential;
-    }
-    // A member's write carries only their own token, never what the owner saved or signed in with.
+    // A member's write carries only their own token, never what the owner saved or signed in
+    // with, nor an owner's credential a caller pinned around it.
     const person = yield* PersonForgeCredential;
     if (person !== null) {
       const token = yield* person.token(host);
@@ -368,6 +357,18 @@ export const make = Effect.gen(function* () {
         token: token.value,
         fingerprint: yield* credentials.fingerprint(host, Redacted.value(token.value)),
         source: "env",
+        fromApp: false,
+      } satisfies ChosenCredential;
+    }
+    const pinned = yield* PinnedGitHubCredential;
+    if (pinned !== null) {
+      if (pinned.host !== host) {
+        return yield* new GitHubApiAuthenticationError({ host, operation: "credential" });
+      }
+      return {
+        token: pinned.token,
+        fingerprint: pinned.credentialFingerprint,
+        ...originOf(pinned),
         fromApp: false,
       } satisfies ChosenCredential;
     }
