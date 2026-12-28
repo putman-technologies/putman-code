@@ -386,7 +386,7 @@ function ProjectOverviewContent(props: {
               subtitle={
                 props.members.length > 1
                   ? member.workspaceRoot
-                  : gt`Remember project chats and files in PutmanCode.`
+                  : gt`Remember project chats and files in Stoke.`
               }
               value={member.secondBrainEnabled === true}
               disabled={!removableEnvironments.has(member.environmentId)}

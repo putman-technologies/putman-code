@@ -23,12 +23,7 @@ export function PutmanCodeMark(props: {
   readonly colorClassName?: string;
 }) {
   return (
-    <Svg
-      accessibilityLabel="PutmanCode"
-      height={props.height}
-      width={props.height}
-      viewBox="0 0 24 24"
-    >
+    <Svg accessibilityLabel="Stoke" height={props.height} width={props.height} viewBox="0 0 24 24">
       <ThemedPath
         d={GLYPH_PATH}
         color={props.color}
@@ -56,7 +51,7 @@ export function PutmanCodeMark(props: {
 /** The full-color app icon tile, as on the home screen and the Mac. */
 export function PutmanCodeTile(props: { readonly size: number }) {
   return (
-    <Svg accessibilityLabel="PutmanCode" height={props.size} width={props.size} viewBox="0 0 24 24">
+    <Svg accessibilityLabel="Stoke" height={props.size} width={props.size} viewBox="0 0 24 24">
       <Defs>
         <LinearGradient id="pc-tile-bg" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#1a1817" />

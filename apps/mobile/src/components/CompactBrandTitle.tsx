@@ -11,7 +11,7 @@ import { resolveMobileStageLabel } from "../lib/mobileBranding";
 import { useAndroidControlSizing } from "./ui/useAndroidControlSizing";
 
 const BRAND_MAX_FONT_SCALE = 1.4;
-const BRAND_NAME = "PutmanCode";
+const BRAND_NAME = "Stoke";
 
 export function brandTitleOffset(): number {
   if (Platform.OS !== "ios") return 0;
@@ -45,7 +45,7 @@ export function CompactBrandTitle(
         props.fit && showStage ? (event) => setFullWidth(event.nativeEvent.layout.width) : undefined
       }
       aria-level={1}
-      accessibilityLabel={props.accessibilityLabel ?? gt`PutmanCode, Threads`}
+      accessibilityLabel={props.accessibilityLabel ?? gt`Stoke, Threads`}
       accessible
       role="heading"
       className="flex-row items-center gap-2"
