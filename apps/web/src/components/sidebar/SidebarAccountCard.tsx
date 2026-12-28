@@ -5,7 +5,7 @@ import { usePutmanPlusStatus } from "../../account/putmanPlus";
 import { useClientSettings } from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
 import { useSidebarMobile } from "../ui/sidebar";
-import { initialsOf } from "./accountInitials";
+import { initialsOf } from "@t3tools/client-runtime/account-initials";
 
 /** PutmanCode: who is signed in to PutmanPlus, at the foot of the sidebar. It opens the account. */
 export function SidebarAccountCard() {
