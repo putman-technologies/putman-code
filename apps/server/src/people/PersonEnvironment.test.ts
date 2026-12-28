@@ -233,6 +233,23 @@ it.effect("opens a member's terminals on their own homes and env file", () =>
   ),
 );
 
+it.effect("unsets the owner's private keys and service DSNs too", () =>
+  withState(({ folders }) =>
+    Effect.gen(function* () {
+      const terminal = yield* personTerminalEnvironment(folders, joelene).pipe(
+        Effect.provideService(HostProcess.Environment, {
+          PATH: "/usr/bin",
+          GITHUB_APP_PRIVATE_KEY: "owner-app-key",
+          SENTRY_DSN: "https://owner@sentry.example/1",
+          DATABASE_DSN: "postgres://owner:secret@db/app",
+        }),
+      );
+
+      expect(terminal.unset).toEqual(["GITHUB_APP_PRIVATE_KEY", "SENTRY_DSN", "DATABASE_DSN"]);
+    }),
+  ),
+);
+
 // Shell start-up files read STOKE_PERSON_ID to skip the owner's keys, so a member must not clear it.
 it.effect(
   "marks every member process with the person, whatever the env file or instance says",

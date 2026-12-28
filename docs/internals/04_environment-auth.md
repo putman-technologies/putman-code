@@ -208,7 +208,7 @@ is a row in `people`, and sees a project when `project_shares` names them for it
   the path) into that member's agents and terminals. It unsets the owner's inherited credentials:
   `AWS_*`, `AZURE_*`, `ARM_*`, `CLOUDFLARE_*`, `CLOUDSDK_*`, `GOOGLE_*`, `INFISICAL_*`, `OP_*`,
   `SSH_AUTH_SOCK`, forge, model and registry tokens, and any name ending in `_API_KEY`, `_TOKEN`,
-  `_SECRET`, `_ACCESS_KEY` or `_PASSWORD`. It points `GH_CONFIG_DIR`, the AWS credentials and
+  `_SECRET`, `_ACCESS_KEY`, `_PASSWORD`, `_PRIVATE_KEY` or `_DSN`. It points `GH_CONFIG_DIR`, the AWS credentials and
   config files, `CLOUDSDK_CONFIG`, `AZURE_CONFIG_DIR`, `KUBECONFIG` and `DOCKER_CONFIG` into the
   member's folder. A missing file reads as empty and still unsets them. See
   [`PersonEnvironment.ts`](../../apps/server/src/people/PersonEnvironment.ts).

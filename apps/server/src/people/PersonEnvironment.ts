@@ -139,8 +139,9 @@ const OWNER_CREDENTIAL_NAMES = new Set([
   "CLAUDE_CONFIG_DIR",
   "CODEX_HOME",
 ]);
-// Whatever else the server inherited that names a key, token or password.
-const OWNER_CREDENTIAL_SUFFIX = /_(API_?KEY|TOKEN|SECRET(_KEY)?|ACCESS_KEY|PASSWORD|AUTH_?KEY)$/;
+// Whatever else the server inherited that names a key, token, password or credentialed URL.
+const OWNER_CREDENTIAL_SUFFIX =
+  /_(API_?KEY|TOKEN|SECRET(_KEY)?|ACCESS_KEY|PASSWORD|AUTH_?KEY|PRIVATE_KEY|DSN)$/;
 
 /** The owner's credentials the server inherited, which a member's processes must not see. */
 const ownerCredentialNames = (environment: NodeJS.ProcessEnv, windows: boolean) =>
