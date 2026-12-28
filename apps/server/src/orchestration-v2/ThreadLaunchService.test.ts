@@ -482,9 +482,15 @@ it.live(
   "a member's launch records them as the thread's creator and its first message's sender",
   () =>
     withGitRepo("launch-person-", ({ repo }) => {
-      const fixture = makeLaunchFixture({ workspaceRoot: repo });
+      const sam = PersonId.make("person:sam");
+      // A member's thread may run only on an instance bound to them.
+      const fixture = makeLaunchFixture({
+        workspaceRoot: repo,
+        serverSettings: {
+          providerInstances: { [modelSelection.instanceId]: { driver: "codex", personId: sam } },
+        },
+      });
       return Effect.gen(function* () {
-        const sam = PersonId.make("person:sam");
         const launches = yield* ThreadLaunch.ThreadLaunchService;
         const threads = yield* ThreadManagement.ThreadManagementService;
         const launched = yield* launches.launch({
