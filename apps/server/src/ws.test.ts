@@ -23,6 +23,7 @@ import {
   CheckpointId,
   CheckpointRef,
   CheckpointScopeId,
+  CommandId,
   NodeId,
   ORCHESTRATION_PROTOCOL_VERSION,
   ORCHESTRATION_PROTOCOL_QUERY_PARAM,
@@ -7583,6 +7584,102 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
     yield* member[ORCHESTRATION_V2_WS_METHODS.getOlderSettledThreads](older);
     expect(asked.older).toEqual([older, { ...(older as object), projectIds: [f.shared] }]);
   }).pipe(Effect.provide(layerWorkflowRpcTest), Effect.scoped),
+);
+
+it.effect(
+  "leaves the read state of a thread someone else started alone when a member opens it",
+  () =>
+    Effect.gen(function* () {
+      const f = memberFixture;
+      const ownThread = ThreadId.make("thread:sam");
+      const dispatched: Array<string> = [];
+      const dispatchRpcs = WsRpcGroup.omit(
+        ...[...WsRpcGroup.requests.keys()].filter(
+          (
+            tag,
+          ): tag is Exclude<
+            keyof typeof RpcAuthorization.RPC_REQUIRED_SCOPES,
+            typeof ORCHESTRATION_V2_WS_METHODS.dispatchCommand
+          > => tag !== ORCHESTRATION_V2_WS_METHODS.dispatchCommand,
+        ),
+      );
+      const services = Layer.mergeAll(
+        layerUnusedConfigRpcServices,
+        Layer.mock(ExternalLauncher.ExternalLauncher)({}),
+        Layer.mock(ProviderRegistry.ProviderRegistry)({}),
+        Layer.mock(UsageLimitSources.UsageLimitSources)({}),
+        Layer.mock(RemoteOpenTargets.RemoteOpenTargets)({}),
+        Layer.mock(DirectEndpoints.DirectEndpoints)({}),
+        Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({ namedProjectsRoot: "/unused" }),
+        Layer.mock(ThreadWorkspaceService.ThreadWorkspaceService)({}),
+        Layer.mock(ServerEnvironment.ServerEnvironment)({}),
+        Layer.mock(EnvironmentAuth.EnvironmentAuth)({}),
+        ServerSettings.layerTest({}),
+        Layer.mock(ServerRuntimeStartup.ServerRuntimeStartup)({
+          enqueueCommand: (effect) => effect,
+        }),
+        Layer.mock(People.People)({
+          allows: (_personId, targets) =>
+            Effect.succeed((targets.operates ?? []).every((id) => id === ownThread)),
+        }),
+        Layer.mock(ThreadManagement.ThreadManagementService)({
+          getThreadEventSequence: () => Effect.succeed(7),
+          dispatch: (command) =>
+            Effect.sync(() => {
+              dispatched.push(`${command.type} ${"threadId" in command ? command.threadId : ""}`);
+              return { sequence: 8, replayed: false } as never;
+            }),
+        }),
+      );
+      const browser = yield* ServerBrowser.ServerBrowser;
+      const makeClient = (personId: PersonId | undefined) =>
+        RpcTest.makeClient(dispatchRpcs).pipe(
+          Effect.provide(
+            layerWsRpc(
+              {
+                sessionId: AuthSessionId.make(`visit-test-${personId ?? "owner"}`),
+                subject: "visit-test",
+                method: "browser-session-cookie",
+                scopes: [...AuthMemberClientScopes],
+                ...(personId === undefined ? {} : { personId }),
+              },
+              {},
+              browser,
+              () => Effect.void,
+              { secretReferences: true },
+            ).pipe(
+              Layer.provide(services),
+              Layer.merge(RpcAuthorization.layer([...AuthMemberClientScopes])),
+            ),
+          ),
+        );
+      const visit = (threadId: ThreadId) =>
+        ({
+          type: "thread.visit",
+          commandId: CommandId.make(`visit:${threadId}`),
+          threadId,
+          visitedAt: "2026-12-28T00:00:00.000Z",
+        }) as const;
+      const markUnread = (threadId: ThreadId) =>
+        ({
+          type: "thread.mark-unread",
+          commandId: CommandId.make(`unread:${threadId}`),
+          threadId,
+        }) as const;
+
+      const member = yield* makeClient(f.sam);
+      // Another person's thread: answered, but nothing reaches the shared read marker.
+      expect(
+        yield* member[ORCHESTRATION_V2_WS_METHODS.dispatchCommand](visit(f.sharedThread)),
+      ).toEqual({ sequence: 7 });
+      yield* member[ORCHESTRATION_V2_WS_METHODS.dispatchCommand](markUnread(f.sharedThread));
+      expect(dispatched).toEqual([]);
+      // The member's own thread, and any thread the owner opens, are marked as before.
+      yield* member[ORCHESTRATION_V2_WS_METHODS.dispatchCommand](visit(ownThread));
+      const owner = yield* makeClient(undefined);
+      yield* owner[ORCHESTRATION_V2_WS_METHODS.dispatchCommand](visit(f.sharedThread));
+      expect(dispatched).toEqual([`thread.visit ${ownThread}`, `thread.visit ${f.sharedThread}`]);
+    }).pipe(Effect.provide(layerWorkflowRpcTest), Effect.scoped),
 );
 
 it.effect(

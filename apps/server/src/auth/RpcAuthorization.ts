@@ -341,6 +341,10 @@ const commandTargets = (command: OrchestrationV2Command): PersonTargets => {
     case "thread.issue.link":
     case "thread.pull-request.sync":
       return { operates: [command.threadId], projects: [command.projectId] };
+    // Clients mark a thread read as it opens; ws.ts leaves another person's read state alone.
+    case "thread.visit":
+    case "thread.mark-unread":
+      return { threads: [command.threadId] };
     default:
       return { operates: [command.threadId] };
   }

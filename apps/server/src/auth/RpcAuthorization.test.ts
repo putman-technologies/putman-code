@@ -1064,13 +1064,21 @@ describe("member access", () => {
           send(ThreadId.make("owners")),
         ).pipe(Effect.flip),
       ).toMatchObject({ _tag: "EnvironmentAuthorizationError" });
+      // Opening a thread they only read marks it read; the handler leaves its read state alone.
+      yield* client[ORCHESTRATION_V2_WS_METHODS.dispatchCommand]({
+        type: "thread.visit",
+        commandId: CommandId.make("visit"),
+        threadId: ThreadId.make("owners"),
+        visitedAt: "2026-12-28T00:00:00.000Z",
+      });
 
-      expect(handled).toEqual(["thread.create", "message.dispatch"]);
+      expect(handled).toEqual(["thread.create", "message.dispatch", "thread.visit"]);
       expect(asked).toEqual([
         { projects: [sharedProject], creates: [create.threadId] },
         { projects: [ProjectId.make("private")], creates: [create.threadId] },
         { operates: [ownThread, undefined] },
         { operates: [ThreadId.make("owners"), undefined] },
+        { threads: [ThreadId.make("owners")] },
       ]);
     }),
   );

@@ -2159,6 +2159,30 @@ export const layerWsRpc = (
         member: (view: People.MemberView) => Effect.Effect<A, E, R>,
       ): Effect.Effect<A, E, R> =>
         memberId === undefined ? owner() : Effect.flatMap(people.memberView(memberId), member);
+      // Read markers are the thread's, not each person's: a member's visit to a thread someone
+      // else started would clear that person's unread state and the phone alerts held for them.
+      const memberLeavesReadMarker = (command: OrchestrationV2Command) =>
+        memberId === undefined ||
+        (command.type !== "thread.visit" && command.type !== "thread.mark-unread")
+          ? Effect.succeedNone
+          : people.allows(memberId, { operates: [command.threadId] }).pipe(
+              Effect.flatMap((own) =>
+                own
+                  ? Effect.succeedNone
+                  : threadManagement.getThreadEventSequence(command.threadId).pipe(
+                      Effect.mapBoth({
+                        onSuccess: (sequence) => Option.some({ sequence }),
+                        onFailure: (cause) =>
+                          new OrchestrationV2DispatchCommandError({
+                            commandId: command.commandId,
+                            commandType: command.type,
+                            message: "Failed to dispatch orchestration V2 command",
+                            cause,
+                          }),
+                      }),
+                    ),
+              ),
+            );
       const visibleThreadIds = Effect.fnUntraced(function* <Id extends string>(
         view: People.MemberView,
         threadIds: ReadonlyArray<Id>,
@@ -3129,43 +3153,47 @@ export const layerWsRpc = (
               ? { "orchestration_v2.source_thread_id": command.sourceThreadId }
               : {}),
           }).pipe(
-            Effect.andThen(
-              startup
-                .enqueueCommand(
-                  (command.type === "prepared-run.retry"
-                    ? threadLaunch.retryPreparation(command)
-                    : ThreadMessageIntake.dispatchCommand(
-                        ThreadManagementService.withCreationProvenance(command, {
-                          createdBy: "user",
-                          creationSource:
-                            ("creationSource" in command ? command.creationSource : undefined) ??
-                            "web",
-                          personId: memberId,
-                        }),
-                        {
-                          managesProviders:
-                            currentSession.scopes.includes(AuthProvidersManageScope),
-                        },
-                      )
-                  ).pipe(Effect.provide(intakeContext)),
-                )
-                .pipe(
-                  Effect.tap((result) =>
-                    result.replayed ? Effect.void : recordClientCommandAnalytics(command),
-                  ),
-                  Effect.map((result) => ({ sequence: result.sequence })),
-                  Effect.mapError((cause) => {
-                    if (cause._tag === "EnvironmentAuthorizationError") return cause;
-                    const detail = userFacingDispatchErrorMessage(cause);
-                    return new OrchestrationV2DispatchCommandError({
-                      commandId: command.commandId,
-                      commandType: command.type,
-                      message: detail ?? "Failed to dispatch orchestration V2 command",
-                      ...(detail === undefined ? {} : { detail }),
-                      cause,
-                    });
-                  }),
-                ),
+            Effect.andThen(memberLeavesReadMarker(command)),
+            Effect.flatMap((left) =>
+              Option.isSome(left)
+                ? Effect.succeed(left.value)
+                : startup
+                    .enqueueCommand(
+                      (command.type === "prepared-run.retry"
+                        ? threadLaunch.retryPreparation(command)
+                        : ThreadMessageIntake.dispatchCommand(
+                            ThreadManagementService.withCreationProvenance(command, {
+                              createdBy: "user",
+                              creationSource:
+                                ("creationSource" in command
+                                  ? command.creationSource
+                                  : undefined) ?? "web",
+                              personId: memberId,
+                            }),
+                            {
+                              managesProviders:
+                                currentSession.scopes.includes(AuthProvidersManageScope),
+                            },
+                          )
+                      ).pipe(Effect.provide(intakeContext)),
+                    )
+                    .pipe(
+                      Effect.tap((result) =>
+                        result.replayed ? Effect.void : recordClientCommandAnalytics(command),
+                      ),
+                      Effect.map((result) => ({ sequence: result.sequence })),
+                      Effect.mapError((cause) => {
+                        if (cause._tag === "EnvironmentAuthorizationError") return cause;
+                        const detail = userFacingDispatchErrorMessage(cause);
+                        return new OrchestrationV2DispatchCommandError({
+                          commandId: command.commandId,
+                          commandType: command.type,
+                          message: detail ?? "Failed to dispatch orchestration V2 command",
+                          ...(detail === undefined ? {} : { detail }),
+                          cause,
+                        });
+                      }),
+                    ),
             ),
           ),
         [ORCHESTRATION_V2_WS_METHODS.stopWorkflow]: (input) => threadManagement.stopWorkflow(input),
