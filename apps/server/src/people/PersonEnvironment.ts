@@ -128,6 +128,9 @@ const OWNER_CREDENTIAL_NAMES = new Set([
   "NPM_TOKEN",
   "NODE_AUTH_TOKEN",
   "SSH_AUTH_SOCK",
+  // Shell start-up files that would load the owner's keys into every script a member runs.
+  "BASH_ENV",
+  "ENV",
   "GH_CONFIG_DIR",
   "KUBECONFIG",
   "DOCKER_CONFIG",
