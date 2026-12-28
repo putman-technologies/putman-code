@@ -4,6 +4,7 @@ import {
   type EnvironmentId,
   McpCapabilityUnavailableError,
   OrchestratorMcpFailure,
+  PersonId,
   PreviewAutomationUnavailableError,
   type ProviderInstanceId,
   type ProviderInteractionMode,
@@ -161,6 +162,11 @@ export interface McpInvocationScope {
   readonly requestNamespace: string;
   readonly thread: McpThreadCaller | undefined;
   readonly client: McpClientCaller | undefined;
+  /**
+   * The member whose thread calls: it sees only their shared projects and none of the owner's
+   * personal tools. Unset for the owner's threads and for clients outside a thread.
+   */
+  readonly person?: PersonId | undefined;
   /** False while a managed policy turns links off here. */
   readonly linkedEnvironments?: boolean;
   /** The Agent feedback mode here; `/mcp` reads it per request. Unset is off. */
@@ -204,6 +210,12 @@ export class McpInvocationContext extends Context.Service<
   McpInvocationScope
 >()("t3/mcp/McpInvocationContext") {}
 
+/**
+ * A thread whose creator could not be read acts as a member no project is shared with, so a
+ * failed read never hands out the owner's tools. Real person ids are UUIDs.
+ */
+export const UNRESOLVED_PERSON = PersonId.make("unresolved");
+
 export const pendingUploadOwner = (scope: McpInvocationScope): string =>
   scope.thread?.threadId ?? scope.requestNamespace;
 
@@ -215,6 +227,16 @@ export const hiddenFromSubagents = (): boolean => {
   const fiber = Fiber.getCurrent();
   const scope = fiber && Context.getOrUndefined(fiber.context, McpInvocationContext);
   return scope?.thread?.subagent !== true;
+};
+
+/**
+ * `McpSchema.EnabledWhen` for the owner's personal tools (passwords, this computer, scheduled
+ * work, environment settings). Discovery only: `McpToolAccess` refuses a member's call too.
+ */
+export const hiddenFromMembers = (): boolean => {
+  const fiber = Fiber.getCurrent();
+  const scope = fiber && Context.getOrUndefined(fiber.context, McpInvocationContext);
+  return scope?.person === undefined;
 };
 
 /**

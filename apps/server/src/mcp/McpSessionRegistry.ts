@@ -1,4 +1,4 @@
-import { ProviderInstanceId, ThreadId } from "@t3tools/contracts";
+import { type PersonId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
@@ -21,6 +21,8 @@ export interface McpCredentialRequest {
   readonly browserToolsAvailable?: boolean;
   readonly capabilities?: ReadonlySet<McpInvocationContext.McpCapability>;
   readonly subagent?: boolean;
+  /** The thread's creator when a member; it never changes, so the credential carries it. */
+  readonly person?: PersonId | undefined;
 }
 
 export interface McpIssuedCredential {
@@ -144,6 +146,7 @@ const makeWithOptions = Effect.fn("McpSessionRegistry.make")(function* (
           ...(request.capabilities ?? (browserToolsAvailable ? (["preview"] as const) : [])),
         ]),
         issuedAt: issuedAlive.wallMs,
+        ...(request.person === undefined ? {} : { person: request.person }),
       };
       yield* SynchronizedRef.update(state, ({ records }) => {
         const next = new Map(records);

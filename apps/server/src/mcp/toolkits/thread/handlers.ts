@@ -16,6 +16,7 @@ import { topOfPinnedRunOrderKey } from "@t3tools/shared/pinOrderKey";
 
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
+import { canSeeProject, memberAccess, projectNotShared } from "../../memberAccess.ts";
 import {
   dispatchFailure,
   newCommandId,
@@ -231,16 +232,22 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
     Effect.gen(function* () {
       const { caller } = yield* readCaller();
       const scope = yield* McpInvocationContext.McpInvocationContext;
+      const member = yield* memberAccess(scope);
+      const projectId = input.projectId ?? caller?.projectId;
+      if (projectId !== undefined && !canSeeProject(member, projectId))
+        return yield* projectNotShared(projectId);
       const threadSearch = yield* ThreadSearch.ThreadSearch;
       const { matches } = yield* threadSearch
-        .searchThreads({ ...input, projectId: input.projectId ?? caller?.projectId })
+        .searchThreads({ ...input, projectId })
         .pipe(Effect.mapError(unavailable));
       return {
         currentThreadId: scope.thread?.threadId ?? null,
-        matches: matches.map((match) => ({
-          ...match,
-          link: McpInvocationContext.threadLinkFor(scope, match.threadId, match.title),
-        })),
+        matches: matches
+          .filter((match) => canSeeProject(member, match.projectId))
+          .map((match) => ({
+            ...match,
+            link: McpInvocationContext.threadLinkFor(scope, match.threadId, match.title),
+          })),
       };
     }),
   ),

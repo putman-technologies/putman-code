@@ -446,7 +446,8 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
     const toolExposure = parseMcpToolExposureMode(request.headers[MCP_TOOL_EXPOSURE_HEADER]);
     return {
       ...limited,
-      linkedEnvironments: linksDisabled === undefined,
+      // A member's thread may not reach the owner's linked environments (the owner's Mac).
+      linkedEnvironments: linksDisabled === undefined && limited.person === undefined,
       agentFeedback,
       workflows,
       threadGroups,

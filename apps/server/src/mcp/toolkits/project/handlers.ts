@@ -55,6 +55,13 @@ import {
 } from "../../delegatedTaskModes.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
+import {
+  canSeeProject,
+  type MemberAccess,
+  memberAccess,
+  memberRefused,
+  projectNotShared,
+} from "../../memberAccess.ts";
 import * as OrchestrationMcp from "../../OrchestratorMcpService.ts";
 import { firstLineTitle } from "../../firstLineTitle.ts";
 import * as PeerForwarding from "../../../peer/PeerForwarding.ts";
@@ -220,6 +227,24 @@ const access = Effect.gen(function* () {
   return yield* Project.ProjectService;
 });
 
+/** A member's `t3_project_list`: the projects shared with them, in a stable order. */
+const sharedProjectsPage = Effect.fn("mcp.sharedProjectsPage")(function* (
+  projects: Project.ProjectService["Service"],
+  member: MemberAccess,
+  cursor: number,
+  limit: number,
+) {
+  const shared = (yield* Effect.forEach(
+    [...member.sharedProjectIds].toSorted(),
+    (projectId) => projects.getById(projectId),
+    { concurrency: 8 },
+  ).pipe(Effect.mapError(unavailable))).flatMap(Option.toArray);
+  return {
+    projects: shared.slice(cursor, cursor + limit),
+    nextCursor: cursor + limit < shared.length ? cursor + limit : null,
+  };
+});
+
 /** Settings, not the project record, hold the default model and actions that new threads use. */
 const withSavedProjectSettings = Effect.gen(function* () {
   const settings = yield* ServerSettings.ServerSettingsService.pipe(
@@ -371,6 +396,8 @@ const launchesThread = McpToolAccess.startsThreads(
           code: "invalid_request",
           message: "A new thread accepts only pending attachment uploads.",
         });
+      if (input.scratch === true && scope.person !== undefined)
+        return yield* memberRefused("start threads outside a shared project");
       if (
         input.scratch === true &&
         (input.projectId !== undefined || input.workspaceStrategy !== undefined)
@@ -653,6 +680,7 @@ const launchesThread = McpToolAccess.startsThreads(
             }),
         createdBy: "agent",
         creationSource: "mcp",
+        ...(scope.person === undefined ? {} : { personId: scope.person }),
         ...(linkOrigin === undefined ? {} : { linkOrigin }),
         // Kept only alongside linkOrigin: thread.create drops it otherwise.
         ...(input.delegatedFrom === undefined ? {} : { delegatedFrom: input.delegatedFrom }),
@@ -868,17 +896,24 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
   t3_project_list: McpToolAccess.reads((input) =>
     Effect.gen(function* () {
       const projects = yield* access;
+      const member = yield* memberAccess(yield* McpInvocationContext.McpInvocationContext);
+      const cursor = input.cursor ?? 0;
+      const limit = input.limit ?? 20;
       // Identities are resolved: linked environments find this side's project by repository.
-      const page = yield* projects
-        .listPage({ cursor: input.cursor ?? 0, limit: input.limit ?? 20 })
-        .pipe(Effect.mapError(unavailable));
+      const page =
+        member === undefined
+          ? yield* projects.listPage({ cursor, limit }).pipe(Effect.mapError(unavailable))
+          : yield* sharedProjectsPage(projects, member, cursor, limit);
       return { ...page, projects: page.projects.map(yield* withSavedProjectSettings) };
     }),
   ),
   t3_project_read: McpToolAccess.reads((input) =>
     Effect.gen(function* () {
       const projects = yield* access;
-      const result = yield* projects.getById(input.projectId).pipe(Effect.mapError(unavailable));
+      const member = yield* memberAccess(yield* McpInvocationContext.McpInvocationContext);
+      const result = canSeeProject(member, input.projectId)
+        ? yield* projects.getById(input.projectId).pipe(Effect.mapError(unavailable))
+        : Option.none();
       if (Option.isNone(result))
         return yield* new OrchestratorMcpFailure({
           code: "invalid_request",
@@ -1004,6 +1039,8 @@ export const recallLayer = McpToolAccess.toLayer(ProjectRecallToolkit, {
           code: "capability_denied",
           message: "Open a chat in this PutmanCode project to read its Second Brain.",
         });
+      if (!canSeeProject(yield* memberAccess(scope), caller.projectId))
+        return yield* projectNotShared(caller.projectId);
       return yield* SecondBrain.recall(caller.projectId, query).pipe(Effect.mapError(unavailable));
     }),
   ),

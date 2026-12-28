@@ -9,7 +9,7 @@ import {
   PasswordToolError,
 } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
-import { Tool, Toolkit } from "effect/ai";
+import { McpSchema, Tool, Toolkit } from "effect/ai";
 
 import * as PasswordVault from "../../../passwords/PasswordVault.ts";
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
@@ -37,7 +37,8 @@ const PasswordSearchTool = Tool.make("password_search", {
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false)
   .annotate(Tool.Idempotent, true)
-  .annotate(Tool.OpenWorld, true);
+  .annotate(Tool.OpenWorld, true)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromMembers);
 
 const PasswordGetTool = Tool.make("password_get", {
   description:
@@ -51,7 +52,8 @@ const PasswordGetTool = Tool.make("password_get", {
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false)
   .annotate(Tool.Idempotent, false)
-  .annotate(Tool.OpenWorld, true);
+  .annotate(Tool.OpenWorld, true)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromMembers);
 
 const PasswordSaveTool = Tool.make("password_save", {
   description:
@@ -65,6 +67,7 @@ const PasswordSaveTool = Tool.make("password_save", {
   .annotate(Tool.Readonly, false)
   .annotate(Tool.Destructive, false)
   .annotate(Tool.Idempotent, false)
-  .annotate(Tool.OpenWorld, true);
+  .annotate(Tool.OpenWorld, true)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromMembers);
 
 export const PasswordsToolkit = Toolkit.make(PasswordSearchTool, PasswordGetTool, PasswordSaveTool);

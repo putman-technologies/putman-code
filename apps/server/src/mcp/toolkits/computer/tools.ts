@@ -6,7 +6,7 @@ import {
   OrchestratorMcpFailure,
 } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
-import { Tool, Toolkit } from "effect/ai";
+import { McpSchema, Tool, Toolkit } from "effect/ai";
 
 import * as CloudComputer from "../../../computer/cloud/CloudComputer.ts";
 import * as ComputerControl from "../../../computer/ComputerControl.ts";
@@ -34,7 +34,8 @@ export const ComputerScreenshotTool = Tool.make("computer_screenshot", {
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false)
   .annotate(Tool.Idempotent, true)
-  .annotate(Tool.OpenWorld, true);
+  .annotate(Tool.OpenWorld, true)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromMembers);
 
 export const ComputerActTool = Tool.make("computer_act", {
   description:
@@ -48,6 +49,7 @@ export const ComputerActTool = Tool.make("computer_act", {
   .annotate(Tool.Readonly, false)
   .annotate(Tool.Destructive, true)
   .annotate(Tool.Idempotent, false)
-  .annotate(Tool.OpenWorld, true);
+  .annotate(Tool.OpenWorld, true)
+  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromMembers);
 
 export const ComputerToolkit = Toolkit.make(ComputerScreenshotTool, ComputerActTool);

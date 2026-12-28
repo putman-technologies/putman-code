@@ -33,6 +33,7 @@ import {
 } from "./linkOrigin.ts";
 import * as McpInvocationContext from "./McpInvocationContext.ts";
 import { resolveInteractionMode, resolveRuntimeMode } from "./delegatedTaskModes.ts";
+import { canOperateThread, memberAccess, memberRefused, notOperable } from "./memberAccess.ts";
 import {
   assertBroadestAccess,
   assertFullAccess,
@@ -135,6 +136,14 @@ const refuseReadOnlyClient = McpInvocationContext.McpInvocationContext.pipe(
   ),
 );
 
+/** A member's thread gets none of the owner's personal tools. `what` follows "cannot". */
+const refuseMember = (what: string) =>
+  McpInvocationContext.McpInvocationContext.pipe(
+    Effect.flatMap((scope) =>
+      scope.person === undefined ? Effect.void : Effect.fail(memberRefused(what)),
+    ),
+  );
+
 const writingCaller = refuseReadOnlyClient.pipe(
   Effect.andThen(loadCaller()),
   Effect.tap(assertLiveCaller),
@@ -209,7 +218,8 @@ export const writesOwnerWork = <P, A, E, R>(
   what: string,
   handle: (params: P) => Effect.Effect<A, E, R>,
 ) => {
-  const check = orchestratingCaller.pipe(
+  const check = refuseMember(what).pipe(
+    Effect.andThen(orchestratingCaller),
     Effect.tap((caller) => assertNotLinked(caller, what)),
     Effect.tap((caller) => assertBroadestAccess(caller, what)),
   );
@@ -230,7 +240,8 @@ const computerControlRequired =
 export const controlsComputer = <P, A, E, R>(
   handle: (params: P, caller: Caller) => Effect.Effect<A, E, R>,
 ) => {
-  const check = writingCaller.pipe(
+  const check = refuseMember("control this computer").pipe(
+    Effect.andThen(writingCaller),
     Effect.tap((caller) =>
       assertFullAccessNamingLink(caller, computerControlRequired, "control this computer"),
     ),
@@ -253,7 +264,8 @@ export const usesPasswords = <P, A, E, R>(
   handle: (params: P, caller: Caller) => Effect.Effect<A, E, R>,
   remote?: (params: P) => Effect.Effect<void, OrchestratorMcpFailure>,
 ) => {
-  const check = writingCaller.pipe(
+  const check = refuseMember("use this machine's passwords").pipe(
+    Effect.andThen(writingCaller),
     Effect.tap((caller) =>
       assertFullAccessNamingLink(caller, passwordsRequired, "use this machine's passwords"),
     ),
@@ -283,12 +295,14 @@ export const writesThreads = <P, A, E, R>(
     (params: P) =>
       Effect.gen(function* () {
         const caller = yield* writingCaller;
+        const access = yield* memberAccess(caller.scope);
         for (const threadId of threads(params)) {
           if (threadId === undefined || threadId === caller.scope.thread?.threadId) continue;
           const target = yield* caller.threads
             .getThreadShell(threadId)
             .pipe(Effect.mapError(unavailable));
           if (target !== null && target.deletedAt === null) {
+            if (!canOperateThread(access, target)) return yield* notOperable(threadId);
             yield* assertTargetWithinLimits(caller.limits, target, caller.scope.client);
             yield* assertSameLink(caller, target);
           }
@@ -384,6 +398,24 @@ export const either = <P, A, E, R, A2, E2, R2>(
 };
 
 /**
+ * `declaration`, refused to a member's thread: work that runs as this environment's owner, such
+ * as scheduled tasks. `what` follows "cannot".
+ */
+export const ownerOnly = <P, A, E, R>(
+  what: string,
+  declaration: Declaration<(params: P) => Effect.Effect<A, E, R>>,
+) => {
+  const remote = remoteCheckOf(declaration) as RemoteCheck<P> | undefined;
+  return declare(
+    (params: P) => refuseMember(what).pipe(Effect.andThen(checkedHandler(declaration)(params))),
+    remote === undefined
+      ? undefined
+      : (params: P) => refuseMember(what).pipe(Effect.andThen(remote(params))),
+    forwardedOf(declaration) as Forwarded<P, A, E, R> | undefined,
+  );
+};
+
+/**
  * `declaration`, whose result from a linked environment then goes through
  * `forwarded` here, for what this environment records about the call.
  */
@@ -415,7 +447,8 @@ export const writesEnvironment = <P, A, E, R>(
     readonly linkedCallers?: "allowed";
   },
 ) => {
-  const check = orchestratingCaller.pipe(
+  const check = refuseMember(changesEnvironment).pipe(
+    Effect.andThen(orchestratingCaller),
     Effect.tap((caller) =>
       options?.linkedCallers === "allowed"
         ? Effect.void
@@ -429,7 +462,8 @@ export const writesEnvironment = <P, A, E, R>(
     (params: P) => check.pipe(Effect.flatMap(() => handle(params, check))),
     // Linked work never reaches a link at all; that is checked as the call goes.
     () =>
-      orchestratingCaller.pipe(
+      refuseMember(changesEnvironment).pipe(
+        Effect.andThen(orchestratingCaller),
         Effect.tap((caller) => assertFullAccess(caller, fullAccessRequired)),
       ),
   );
@@ -534,6 +568,8 @@ const routed = Effect.fn("McpToolAccess.routed")(function* <Tools extends Record
         const scope = yield* McpInvocationContext.McpInvocationContext;
         const target = PeerForwarding.remoteTarget(scope, environmentId);
         if (target === undefined) return yield* here(params);
+        // Links sign in as this environment's owner, wherever they lead.
+        if (scope.person !== undefined) return yield* memberRefused("reach linked environments");
         if (scope.linkedEnvironments === false) return yield* PeerForwarding.linkedEnvironmentsOff;
         yield* (remote as RemoteCheck<typeof params>)(params);
         if (Option.isNone(forwarding)) return yield* linksUnavailable;
