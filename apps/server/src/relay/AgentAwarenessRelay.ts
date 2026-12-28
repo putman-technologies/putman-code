@@ -4,6 +4,7 @@ import {
   isListedThreadLineage,
   type EnvironmentId,
   type OrchestrationV2DomainEvent,
+  type PersonId,
   type Project,
   type ThreadId,
 } from "@t3tools/contracts";
@@ -616,11 +617,18 @@ export const make = Effect.gen(function* () {
       readonly projectId: string | null;
       readonly state: RelayAgentActivityState | null;
       readonly reason: string;
+      readonly personId: PersonId | undefined;
     }) {
       if (relayConfig === null) {
-        yield* directPush.publishThreadState({ threadId, state: input.state });
+        yield* directPush.publishThreadState({
+          threadId,
+          state: input.state,
+          personId: input.personId,
+        });
         return;
       }
+      // T3 Connect delivers to the owner's account, so a teammate's chats stay off it.
+      if (input.personId !== undefined) return;
       if (cachedRelayClient === undefined) {
         cachedRelayClient = yield* makeRelayClient(relayConfig);
       }
@@ -767,6 +775,7 @@ export const make = Effect.gen(function* () {
           projectId: unsettled.projectId,
           state: completion,
           reason: unsettled.reason,
+          personId: threadShell?.createdByPersonId,
         }).pipe(withRelayClientTracing);
         heldCompletions.delete(threadId);
         publishedWaitByThread.delete(threadId);
@@ -817,6 +826,7 @@ export const make = Effect.gen(function* () {
       projectId: snapshot.projectId,
       state,
       reason: snapshot.reason,
+      personId: threadShell?.createdByPersonId,
     }).pipe(withRelayClientTracing);
     if (state !== null && childRequestId !== undefined) {
       childAlertByThread.set(threadId, { requestId: childRequestId, updatedAt: state.updatedAt });
