@@ -7072,14 +7072,15 @@ const memberFilteredTags = [
   ORCHESTRATION_V2_WS_METHODS.getWorktreeThreadIds,
   ORCHESTRATION_V2_WS_METHODS.getOlderSettledThreads,
 ] as const;
+const memberCheckedTags = [...memberFilteredTags, WS_METHODS.toolsList] as const;
 const memberFilteredRpcs = WsRpcGroup.omit(
   ...[...WsRpcGroup.requests.keys()].filter(
     (
       tag,
     ): tag is Exclude<
       keyof typeof RpcAuthorization.RPC_REQUIRED_SCOPES,
-      (typeof memberFilteredTags)[number]
-    > => !(memberFilteredTags as ReadonlyArray<string>).includes(tag),
+      (typeof memberCheckedTags)[number]
+    > => !(memberCheckedTags as ReadonlyArray<string>).includes(tag),
   ),
 );
 
@@ -7129,7 +7130,7 @@ const memberFixture = (() => {
       checkedAt: "2026-12-28T00:00:00.000Z",
       models: [],
       slashCommands: [],
-      skills: [],
+      skills: [{ name: `${instanceId}-skill`, path: `/skills/${instanceId}`, enabled: true }],
     }) satisfies ServerProvider;
   return {
     sam,
@@ -7163,6 +7164,23 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
     const settings = yield* ServerSettings.ServerSettingsService;
     yield* settings.updateSettings({
       projectAutoPullOverrides: both,
+      mcpServers: {
+        "owner-db": {
+          enabled: true,
+          transport: { type: "stdio", command: "db-mcp", args: ["--owner"], env: [] },
+        },
+      },
+      projectSettingsOverrides: {
+        [f.shared]: {
+          defaultAutoPull: true,
+          mcpServers: {
+            "project-docs": {
+              enabled: true,
+              transport: { type: "stdio", command: "docs-mcp", args: [], env: [] },
+            },
+          },
+        },
+      },
       providerInstances: {
         [f.ownInstance]: { driver: ProviderDriverKind.make("codex"), personId: f.sam },
         [f.ownersInstance]: { driver: ProviderDriverKind.make("codex") },
@@ -7347,6 +7365,7 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
       Layer.mock(ProjectStore.ProjectStoreV2)({
         listShells: () => Effect.succeed([f.project(f.shared), f.project(f.hidden)]),
       }),
+      Layer.mock(ProjectService.ProjectService)({ getById: () => Effect.succeedNone }),
       Layer.mock(ProjectEnrichment.ProjectEnrichmentService)({
         getAvailable: () =>
           Effect.succeed({
@@ -7519,6 +7538,22 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
     expect(ownerConfig.settings.projectAutoPullOverrides).toEqual(both);
     expect(memberConfig.settings.projectAutoPullOverrides).toEqual({ [f.shared]: true });
     expect(memberConfig.settings.mcpServers).toEqual({});
+    // Tools: the project's MCP servers and the member's own providers' skills.
+    const tools = (client: typeof owner) =>
+      client[WS_METHODS.toolsList]({ projectId: f.shared }).pipe(
+        Effect.map((list) => ({
+          servers: list.mcpServers.map((server) => server.name),
+          skills: list.skills.map((skill) => skill.name),
+        })),
+      );
+    expect(yield* tools(owner)).toEqual({
+      servers: ["owner-db", "project-docs"],
+      skills: [`${f.ownInstance}-skill`, `${f.ownersInstance}-skill`].toSorted(),
+    });
+    expect(yield* tools(member)).toEqual({
+      servers: ["project-docs"],
+      skills: [`${f.ownInstance}-skill`],
+    });
     expect(yield* member[WS_METHODS.serverGetSettings]({})).toEqual(memberConfig.settings);
     expect(yield* owner[WS_METHODS.serverGetSettings]({})).toEqual(ownerConfig.settings);
     expect(

@@ -4157,10 +4157,20 @@ export const layerWsRpc = (
                     (project) => project.workspaceRoot,
                   ),
                 ));
+          // A member sees their own providers' skills and the project's MCP servers, not the
+          // environment's servers and the owner's skills.
+          const allSettings = yield* serverSettings.getSettings;
+          const view = memberId === undefined ? undefined : yield* people.memberView(memberId);
+          const visibleProviders = (providers: ReadonlyArray<ServerProvider>) =>
+            view === undefined
+              ? providers
+              : providersForMember(view.personId, allSettings, providers);
           if (cwd !== undefined) {
             const scanCwd = yield* projectService.workspaceScanDirectory(cwd);
             yield* Effect.forEach(
-              (yield* providerRegistry.getProviders).filter((provider) => provider.enabled),
+              visibleProviders(yield* providerRegistry.getProviders).filter(
+                (provider) => provider.enabled,
+              ),
               (provider) =>
                 providerRegistry.refreshWorkspaceSnapshot({
                   instanceId: provider.instanceId,
@@ -4171,10 +4181,10 @@ export const layerWsRpc = (
             );
           }
           return listAgentTools({
-            settings: yield* serverSettings.getSettings,
+            settings: view === undefined ? allSettings : settingsForMember(view, allSettings),
             projectId,
             overrides: thread?.toolOverrides,
-            providers: yield* providerRegistry.getProviders,
+            providers: visibleProviders(yield* providerRegistry.getProviders),
             cwd,
           });
         }),
