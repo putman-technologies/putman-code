@@ -88,7 +88,7 @@ export function resolveOverflowStatus(input: {
 const BYTE_UNITS = ["B", "KB", "MB", "GB", "TB"] as const;
 
 /** One unit for several byte counts, picked by the largest, so "38 / 64 GB" reads at a glance. */
-export function sharedByteUnit(values: ReadonlyArray<number>): {
+function sharedByteUnit(values: ReadonlyArray<number>): {
   readonly divisor: number;
   readonly unit: (typeof BYTE_UNITS)[number];
 } {
@@ -99,7 +99,7 @@ export function sharedByteUnit(values: ReadonlyArray<number>): {
 }
 
 /** One decimal below ten, whole numbers above, as the gauges have little room. */
-export function formatInUnit(value: number, divisor: number): string {
+function formatInUnit(value: number, divisor: number): string {
   const scaled = value / divisor;
   return scaled < 10 && divisor > 1 ? scaled.toFixed(1) : Math.round(scaled).toString();
 }

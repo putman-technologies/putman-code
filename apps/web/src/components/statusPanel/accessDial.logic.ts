@@ -2,7 +2,7 @@ import type { RuntimeMode } from "@t3tools/contracts";
 
 export type AccessDialStop = "ask" | "auto" | "full";
 
-export const ACCESS_DIAL_STOPS: ReadonlyArray<AccessDialStop> = ["ask", "auto", "full"];
+const ACCESS_DIAL_STOPS: ReadonlyArray<AccessDialStop> = ["ask", "auto", "full"];
 
 /** The knob's angle at each stop, in degrees from straight up. */
 export const ACCESS_DIAL_ANGLE: Record<AccessDialStop, number> = { ask: -120, auto: 0, full: 120 };

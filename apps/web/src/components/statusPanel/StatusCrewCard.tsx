@@ -240,8 +240,8 @@ function CrewWorkerRow(props: {
   );
 }
 
-/** The ember dot the sidebar and crew use for an agent at work. Static: no repainting animation. */
-export function WorkingDot({ label }: { readonly label: string }) {
+/** The ember dot for an agent at work. Static: no repainting animation. */
+function WorkingDot({ label }: { readonly label: string }) {
   return (
     <span
       role="img"

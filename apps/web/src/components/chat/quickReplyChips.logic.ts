@@ -3,9 +3,9 @@ import { msg } from "gt-react";
 
 import { m, type MessageResolver } from "~/i18n/messages";
 
-export const QUICK_REPLY_MAX_CHIPS = 4;
+const QUICK_REPLY_MAX_CHIPS = 4;
 /** One chip says little that the composer's own suggestion does not, so fewer show none. */
-export const QUICK_REPLY_MIN_CHIPS = 2;
+const QUICK_REPLY_MIN_CHIPS = 2;
 
 export type QuickReplyChipId =
   | "suggestion"
