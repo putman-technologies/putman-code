@@ -31,6 +31,7 @@ import {
 } from "@t3tools/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 import * as RpcTest from "effect/rpc/RpcTest";
@@ -1090,10 +1091,10 @@ describe("member access", () => {
 
       expect(handled).toEqual(["thread.create", "message.dispatch", "thread.visit"]);
       expect(asked).toEqual([
-        { projects: [sharedProject], creates: [create.threadId] },
-        { projects: [ProjectId.make("private")], creates: [create.threadId] },
-        { operates: [ownThread, undefined] },
-        { operates: [ThreadId.make("owners"), undefined] },
+        { projects: [sharedProject], creates: [create.threadId], folders: [] },
+        { projects: [ProjectId.make("private")], creates: [create.threadId], folders: [] },
+        { operates: [ownThread, undefined], folders: [] },
+        { operates: [ThreadId.make("owners"), undefined], folders: [] },
         { threads: [ThreadId.make("owners")] },
       ]);
     }),
@@ -1168,6 +1169,72 @@ describe("member access", () => {
       yield* client[ORCHESTRATION_V2_WS_METHODS.dispatchCommand](draft("members-draft"));
       yield* client[ORCHESTRATION_V2_WS_METHODS.dispatchCommand](draft("nobodys-draft"));
       expect(handled).toEqual(["thread.create", "thread.create"]);
+    }),
+  );
+
+  it.effect("keeps a member's threads in folders of the project they work in", () =>
+    Effect.gen(function* () {
+      const asked: Array<RpcAuthorization.FolderTarget> = [];
+      const { client, handled } = yield* makeClient({
+        acting: { personId: PersonId.make("member"), gitHubToken: () => Effect.succeedNone },
+        allows: () => Effect.succeed(true),
+        servesFolder: (target) =>
+          Effect.sync(() => {
+            asked.push(target);
+            return target.folder.startsWith("/workspace/shared");
+          }),
+      });
+      const dispatch = (command: Parameters<(typeof client)["orchestration.dispatchCommand"]>[0]) =>
+        client[ORCHESTRATION_V2_WS_METHODS.dispatchCommand](command).pipe(Effect.exit);
+      const ownThread = ThreadId.make("own");
+      const refused = [
+        yield* dispatch({ ...create, worktreePath: "/home/owner/private" }),
+        yield* dispatch({
+          type: "thread.metadata.update",
+          commandId: CommandId.make("move"),
+          threadId: ownThread,
+          worktreePath: "/home/owner/private",
+        }),
+        yield* dispatch({
+          ...send(ownThread),
+          dispatchMode: {
+            type: "defer_start",
+            workspaceStrategy: { type: "existing_worktree", worktreePath: "/home/owner/private" },
+          },
+        }),
+      ];
+      expect(refused.every(Exit.isFailure)).toBe(true);
+      expect(handled).toEqual([]);
+
+      yield* dispatch({ ...create, worktreePath: "/workspace/shared/feature" });
+      yield* dispatch({
+        type: "thread.metadata.update",
+        commandId: CommandId.make("back"),
+        threadId: ownThread,
+        worktreePath: null,
+      });
+      expect(handled).toEqual(["thread.create", "thread.metadata.update"]);
+      expect(asked).toEqual([
+        { projectId: sharedProject, folder: "/home/owner/private" },
+        { threadId: ownThread, folder: "/home/owner/private" },
+        { threadId: ownThread, folder: "/home/owner/private" },
+        { projectId: sharedProject, folder: "/workspace/shared/feature" },
+      ]);
+      const launch = RpcAuthorization.RPC_PERSON_ACCESS[ORCHESTRATION_V2_WS_METHODS.launchThread];
+      expect(
+        launch({
+          commandId: CommandId.make("launch"),
+          projectId: sharedProject,
+          threadId: ThreadId.make("launched"),
+          title: "Launched",
+          modelSelection: create.modelSelection,
+          runtimeMode: "full-access",
+          interactionMode: "default",
+          workspaceStrategy: { type: "existing_worktree", worktreePath: "/home/owner/private" },
+        }),
+      ).toMatchObject({
+        folders: [{ projectId: sharedProject, folder: "/home/owner/private" }],
+      });
     }),
   );
 

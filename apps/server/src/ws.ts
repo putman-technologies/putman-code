@@ -90,7 +90,7 @@ import {
   type OrchestrationV2SearchThreadsInput,
   type PersonId,
   type WsServerRefreshProvidersRpc,
-  type ProjectId,
+  ProjectId,
   type AcpRegistryDeleteSessionInput,
   type AcpRegistryDisableProviderInput,
   type AcpRegistryListProvidersInput,
@@ -309,6 +309,7 @@ import { linkCreatedPullRequest } from "./git/linkCreatedPullRequest.ts";
 import * as ReviewService from "./review/ReviewService.ts";
 import * as ProjectEnrichmentService from "./project/ProjectEnrichmentService.ts";
 import * as ProjectService from "./project/ProjectService.ts";
+import { isProjectFolder } from "./people/projectFolder.ts";
 import { threadWorkspaceRoot } from "./project/threadWorkspaceRoot.ts";
 import * as ManagedProjectFolders from "./project/ManagedProjectFolders.ts";
 import * as ThreadWorkspaceService from "./project/ThreadWorkspaceService.ts";
@@ -5425,6 +5426,9 @@ export const layer = Layer.unwrap(
     const pullRequests = yield* PullRequestService.PullRequestService;
     const issues = yield* IssueService.IssueService;
     const actingMembers = yield* ActingMember.makeActingMembers;
+    const folderServices = yield* Effect.context<
+      FileSystem.FileSystem | Path.Path | ProjectService.ProjectService
+    >();
     const threadIssues = yield* ThreadIssueService.ThreadIssueService;
     const issueTrackers = yield* IssueTrackerConnections.IssueTrackerConnections;
     const reviewGuides = yield* PullRequestReviewGuideService.PullRequestReviewGuideService;
@@ -5475,6 +5479,22 @@ export const layer = Layer.unwrap(
         }
         const clientAnalyticsProps = readClientAnalyticsProps(request);
         const memberId = session.personId;
+        const memberServesFolder = Effect.fn("ws.memberServesFolder")(function* (
+          target: RpcAuthorization.FolderTarget,
+        ) {
+          const projectId =
+            "projectId" in target
+              ? target.projectId
+              : (yield* threadManagement.getThreadShell(ThreadId.make(target.threadId)))?.projectId;
+          if (projectId === undefined) return false;
+          const project = yield* (yield* ProjectService.ProjectService).getById(
+            ProjectId.make(projectId),
+          );
+          return (
+            Option.isSome(project) &&
+            (yield* isProjectFolder(project.value.workspaceRoot, target.folder))
+          );
+        });
         const memberAccess: RpcAuthorization.MemberAccess | undefined =
           memberId === undefined
             ? undefined
@@ -5490,6 +5510,11 @@ export const layer = Layer.unwrap(
                         ? Effect.succeed(false)
                         : pullRequests.servesRepository({ ...target, projectId: thread.projectId }),
                     ),
+                    Effect.orElseSucceed(() => false),
+                  ),
+                servesFolder: (target) =>
+                  memberServesFolder(target).pipe(
+                    Effect.provideContext(folderServices),
                     Effect.orElseSucceed(() => false),
                   ),
               };

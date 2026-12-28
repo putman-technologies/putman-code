@@ -324,6 +324,11 @@ export interface ThreadRepositoryTarget {
   readonly repository: string;
 }
 
+/** A folder a thread is to work in, in the named project or the thread's own. */
+export type FolderTarget =
+  | { readonly projectId: string; readonly folder: string }
+  | { readonly threadId: string; readonly folder: string };
+
 /** What a member's call names: the ids `People.allows` checks, and what the forges check. */
 export interface MemberTargets extends PersonTargets {
   /** Each must be one of its project's own checkouts, not a repository the project lends reads to. */
@@ -331,6 +336,8 @@ export interface MemberTargets extends PersonTargets {
   /** Each must be a tracker scope its project is bound to. */
   readonly issueScopes?: ReadonlyArray<IssueScopeRef>;
   readonly threadRepositories?: ReadonlyArray<ThreadRepositoryTarget>;
+  /** Each must be its project's checkout, a folder in it, or one of its worktrees. */
+  readonly folders?: ReadonlyArray<FolderTarget>;
 }
 
 const readsThread = (input: { readonly threadId: string }): PersonTargets => ({
@@ -355,10 +362,33 @@ const readsIssueScope = (input: IssueScopeRef): MemberTargets => ({
   issueScopes: [input],
 });
 
+type Place = { readonly projectId: string } | { readonly threadId: string };
+const folderOf = (place: Place, folder: string | null | undefined): Array<FolderTarget> =>
+  typeof folder === "string" ? [{ ...place, folder }] : [];
+const strategyFolder = (
+  place: Place,
+  strategy: { readonly type: string; readonly worktreePath?: string } | undefined,
+) => folderOf(place, strategy?.type === "existing_worktree" ? strategy.worktreePath : undefined);
+
 const commandTargets = (command: OrchestrationV2Command): MemberTargets => {
   switch (command.type) {
     case "thread.create":
-      return { projects: [command.projectId], creates: [command.threadId] };
+      return {
+        projects: [command.projectId],
+        creates: [command.threadId],
+        folders: [
+          ...folderOf({ projectId: command.projectId }, command.worktreePath),
+          ...strategyFolder(
+            { projectId: command.projectId },
+            command.initialMessage?.workspaceStrategy,
+          ),
+        ],
+      };
+    case "thread.metadata.update":
+      return {
+        operates: [command.threadId],
+        folders: folderOf({ threadId: command.threadId }, command.worktreePath),
+      };
     // Forking is how a member continues someone else's thread as their own.
     case "thread.fork":
       return { threads: [command.sourceThreadId], creates: [command.targetThreadId] };
@@ -367,12 +397,22 @@ const commandTargets = (command: OrchestrationV2Command): MemberTargets => {
     case "thread.created.record":
       return { operates: [command.parentThreadId], threads: [command.targetThreadId] };
     case "delegated_task.request":
+      return {
+        operates: [command.parentThreadId],
+        folders: strategyFolder({ threadId: command.parentThreadId }, command.workspaceStrategy),
+      };
     case "delegated_task.wake-policy":
     case "delegated_task.completion-delivery.acknowledge":
     case "delegated_task.completion-delivery.dispose":
       return { operates: [command.parentThreadId] };
     case "message.dispatch":
-      return { operates: [command.threadId, command.senderThreadId] };
+      return {
+        operates: [command.threadId, command.senderThreadId],
+        folders:
+          command.dispatchMode.type === "defer_start"
+            ? strategyFolder({ threadId: command.threadId }, command.dispatchMode.workspaceStrategy)
+            : [],
+      };
     case "thread.issue.link":
       return {
         operates: [command.threadId],
@@ -739,6 +779,7 @@ export const RPC_PERSON_ACCESS = {
   [ORCHESTRATION_V2_WS_METHODS.launchThread]: (input) => ({
     projects: [input.projectId],
     creates: [input.threadId],
+    folders: strategyFolder({ projectId: input.projectId }, input.workspaceStrategy),
   }),
   [ORCHESTRATION_V2_WS_METHODS.subscribeShell]: "filtered",
   // Checked here at the start; the handler ends the stream when the thread leaves the member's view.
@@ -757,6 +798,8 @@ export interface MemberAccess {
   readonly servesIssueScope?: (target: IssueScopeRef) => Effect.Effect<boolean>;
   /** Absent refuses every call that names a repository for a thread. */
   readonly servesThreadRepository?: (target: ThreadRepositoryTarget) => Effect.Effect<boolean>;
+  /** Absent refuses every call that names a folder for a thread. */
+  readonly servesFolder?: (target: FolderTarget) => Effect.Effect<boolean>;
 }
 
 const memberOwnerOnlyError = () =>
@@ -803,7 +846,8 @@ const authorizeMember = Effect.fnUntraced(function* (
   if (
     !(yield* all(targets.repositories, member.servesRepository)) ||
     !(yield* all(targets.issueScopes, member.servesIssueScope)) ||
-    !(yield* all(targets.threadRepositories, member.servesThreadRepository))
+    !(yield* all(targets.threadRepositories, member.servesThreadRepository)) ||
+    !(yield* all(targets.folders, member.servesFolder))
   ) {
     return yield* memberNotSharedError();
   }
