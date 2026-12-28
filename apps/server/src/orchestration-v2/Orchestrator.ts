@@ -13071,6 +13071,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         ...(command.decision === undefined ? {} : { decision: command.decision }),
         ...(command.feedback === undefined ? {} : { feedback: command.feedback }),
         ...(answers === undefined ? {} : { answers }),
+        ...(command.senderPersonId === undefined
+          ? {}
+          : { respondedByPersonId: command.senderPersonId }),
       };
       const emitEvent = emit(events, command);
       const requestNode = context.node;
@@ -13096,6 +13099,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             : undefined;
       if (userReply !== undefined) {
         const { messageId } = userReply;
+        const sender =
+          userReply.createdBy === "user" && command.senderPersonId !== undefined
+            ? { senderPersonId: command.senderPersonId }
+            : {};
         // Record the reply for every client without dispatching a prompt to the parent agent.
         yield* emitEvent({
           type: "message.updated",
@@ -13114,6 +13121,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             streaming: false,
             createdBy: userReply.createdBy,
             creationSource: userReply.creationSource,
+            ...sender,
             createdAt: now,
             updatedAt: now,
           },
@@ -13153,6 +13161,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             attachments: [],
             createdBy: userReply.createdBy,
             creationSource: userReply.creationSource,
+            ...sender,
           },
         });
       }

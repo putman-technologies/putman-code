@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { RuntimeRequestId } from "@t3tools/contracts";
+import { PersonId, RuntimeRequestId } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 
 import { Provider, Story, Thread } from "../Story.ts";
@@ -274,4 +274,31 @@ describe("Spec: Steering & Completion Races", () => {
       );
     },
   );
+
+  it.effect("records which member declined an approval and wrote its feedback", () => {
+    const t1 = Thread.ref("runtime-request-member");
+    const sam = PersonId.make("sam");
+    return story(
+      Story.runningTurn(t1, "run command"),
+      Story.emit(Provider.approvalRequest(t1, { id: "req-member", supportsFeedback: true })),
+      Story.when(
+        Thread.respond(t1, "req-member", {
+          decision: "decline",
+          feedback: "Not on main.",
+          senderPersonId: sam,
+        }),
+      ),
+      Story.call(Provider.respondToRuntimeRequest, { threadId: t1, decision: "decline" }),
+      Story.succeed(Provider.respondToRuntimeRequest),
+      Story.projection(t1, (p) => {
+        assert.equal(p.runtimeRequests[0]?.respondedByPersonId, sam);
+        const feedback = p.messages.find((m) => m.text === "Not on main.");
+        assert.equal(feedback?.senderPersonId, sam);
+        const item = p.turnItems.find(
+          (turnItem) => turnItem.type === "user_message" && turnItem.messageId === feedback?.id,
+        );
+        assert.equal(item?.type === "user_message" ? item.senderPersonId : undefined, sam);
+      }),
+    );
+  });
 });

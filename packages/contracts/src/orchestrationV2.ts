@@ -1558,6 +1558,8 @@ export const OrchestrationV2RuntimeRequest = Schema.Struct({
   decision: Schema.optional(ProviderApprovalDecision),
   feedback: Schema.optional(Schema.String),
   answers: Schema.optional(ProviderUserInputAnswers),
+  /** The member who answered. Absent: the owner, or not answered by a person. */
+  respondedByPersonId: Schema.optional(PersonId),
 });
 export type OrchestrationV2RuntimeRequest = typeof OrchestrationV2RuntimeRequest.Type;
 
@@ -3961,6 +3963,8 @@ export const OrchestrationV2Command = Schema.Union([
     /** Who answered, stamped by the server. Absent when the responder is unknown. */
     createdBy: Schema.optional(OrchestrationV2Actor),
     creationSource: Schema.optional(OrchestrationV2CreationSource),
+    /** Only the server sets this, from the asking session; absent means the owner. */
+    senderPersonId: Schema.optional(PersonId),
   }),
   Schema.Struct({
     type: Schema.Literal("thread.user-input.dismiss"),

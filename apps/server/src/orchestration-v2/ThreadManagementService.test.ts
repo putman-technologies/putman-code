@@ -13,6 +13,7 @@ import {
   ProviderThreadId,
   ProviderTurnId,
   RunId,
+  RuntimeRequestId,
   ThreadId,
 } from "@t3tools/contracts";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
@@ -179,9 +180,19 @@ it("takes the person only from the session, never from the command", () => {
     targetThreadId: ThreadId.make("thread:person:fork"),
     sourcePoint: { type: "run", runId: RunId.make("run:person") },
   };
+  const respond: OrchestrationV2Command = {
+    type: "runtime-request.respond",
+    createdBy: "user",
+    creationSource: "web",
+    senderPersonId: forged,
+    commandId: CommandId.make("command:person:respond"),
+    threadId: ThreadId.make("thread:person"),
+    requestId: RuntimeRequestId.make("request:person"),
+    decision: "accept",
+  };
   const owner = { createdBy: "user", creationSource: "web" } as const;
 
-  for (const command of [create, send, fork]) {
+  for (const command of [create, send, fork, respond]) {
     const stamped = ThreadManagementService.withCreationProvenance(command, owner);
     expect(stamped).not.toHaveProperty("createdByPersonId");
     expect(stamped).not.toHaveProperty("senderPersonId");
@@ -197,6 +208,9 @@ it("takes the person only from the session, never from the command", () => {
   const sent = ThreadManagementService.withCreationProvenance(send, member);
   expect(sent).toMatchObject({ senderPersonId: sam });
   expect(sent).not.toHaveProperty("personId");
+  expect(ThreadManagementService.withCreationProvenance(respond, member)).toMatchObject({
+    senderPersonId: sam,
+  });
 });
 
 it.effect("records who started a thread, who sent its messages, and who forked it", () => {

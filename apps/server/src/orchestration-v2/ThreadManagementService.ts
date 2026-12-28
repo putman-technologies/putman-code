@@ -126,7 +126,14 @@ export function withCreationProvenance(
         ...(personId === undefined ? {} : { senderPersonId: personId }),
       };
     }
-    case "runtime-request.respond":
+    case "runtime-request.respond": {
+      const { senderPersonId: _senderPersonId, ...rest } = command;
+      return {
+        ...rest,
+        ...actor,
+        ...(personId === undefined ? {} : { senderPersonId: personId }),
+      };
+    }
     case "thread.merge_back":
     case "delegated_task.request":
       return { ...command, ...actor };

@@ -528,6 +528,7 @@ export const Thread = {
       readonly decision?: ProviderApprovalDecision;
       readonly answers?: ProviderUserInputAnswers;
       readonly feedback?: string;
+      readonly senderPersonId?: PersonId;
     },
   ): CommandBuilder => ({
     _tag: "CommandBuilder",
