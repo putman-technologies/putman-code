@@ -5,10 +5,11 @@ import { WebSocket } from "@effect/platform-node/NodeWS";
 import * as NodeHttp from "node:http";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { assert, it } from "@effect/vitest";
+import { assert, expect, it } from "@effect/vitest";
 import {
   AuthAccessReadScope,
   AuthEnvironmentScope,
+  AuthMemberClientScopes,
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
   AuthProvidersManageScope,
@@ -34,6 +35,7 @@ import {
   VcsProcessSpawnError,
   MessageId,
   mcpClientScopes,
+  PersonId,
   ProjectId,
   ThreadId,
   TurnItemId,
@@ -86,6 +88,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Exit from "effect/Exit";
 import * as Cause from "effect/Cause";
+import * as Predicate from "effect/Predicate";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -240,6 +243,7 @@ import * as ExternalLauncher from "./process/externalLauncher.ts";
 import * as ProjectEnrichment from "./project/ProjectEnrichmentService.ts";
 import * as ProjectService from "./project/ProjectService.ts";
 import {
+  endThreadStreamWhenHidden,
   layerWsRpc,
   sameProvidersIgnoringCheckedAt,
   subscribeOrchestrationV2Shell,
@@ -7039,4 +7043,703 @@ it.effect("vcs.refreshStatus omits the full status payload when omitResult is tr
       { cwd: "/repo", localOnly: true },
     ]);
   }).pipe(Effect.provide(layerWorkflowRpcTest), Effect.scoped),
+);
+
+const memberFilteredTags = [
+  WS_METHODS.issuesList,
+  WS_METHODS.issuesLinkedThreads,
+  WS_METHODS.issueTrackersList,
+  WS_METHODS.serverGetConfig,
+  WS_METHODS.serverRefreshProviders,
+  WS_METHODS.serverGetSettings,
+  WS_METHODS.subscribeServerConfig,
+  WS_METHODS.pullRequestsList,
+  WS_METHODS.pullRequestsFilterOptions,
+  WS_METHODS.pullRequestsLinkedThreads,
+  WS_METHODS.subscribeProjectClones,
+  WS_METHODS.mcpGatewayServers,
+  WS_METHODS.subscribeTerminalMetadata,
+  WS_METHODS.subscribePreviewEvents,
+  ORCHESTRATION_V2_WS_METHODS.searchThreads,
+  ORCHESTRATION_V2_WS_METHODS.getArchivedShellSnapshot,
+  ORCHESTRATION_V2_WS_METHODS.getThreadFamily,
+  ORCHESTRATION_V2_WS_METHODS.getThreadTitles,
+  ORCHESTRATION_V2_WS_METHODS.getThreadLinkMetadata,
+  ORCHESTRATION_V2_WS_METHODS.getWorktreeThreadIds,
+  ORCHESTRATION_V2_WS_METHODS.getOlderSettledThreads,
+] as const;
+const memberFilteredRpcs = WsRpcGroup.omit(
+  ...[...WsRpcGroup.requests.keys()].filter(
+    (
+      tag,
+    ): tag is Exclude<
+      keyof typeof RpcAuthorization.RPC_REQUIRED_SCOPES,
+      (typeof memberFilteredTags)[number]
+    > => !(memberFilteredTags as ReadonlyArray<string>).includes(tag),
+  ),
+);
+
+const memberFixture = (() => {
+  const sam = PersonId.make("person:sam");
+  const shared = ProjectId.make("project:shared");
+  const hidden = ProjectId.make("project:hidden");
+  const sharedThread = ThreadId.make("thread:shared");
+  const hiddenThread = ThreadId.make("thread:hidden");
+  const view: People.MemberView = { personId: sam, projectIds: new Set([shared]) };
+  const project = (id: ProjectId) =>
+    ({
+      id,
+      title: id,
+      workspaceRoot: `/workspace/${id}`,
+      repositoryIdentity: null,
+      defaultModelSelection: null,
+      scripts: [],
+      createdAt: "2026-12-28T00:00:00.000Z",
+      updatedAt: "2026-12-28T00:00:00.000Z",
+    }) as OrchestrationProjectShell;
+  const shell = (id: ThreadId, projectId: ProjectId) =>
+    ({
+      id,
+      projectId,
+      title: id,
+      archivedAt: null,
+      status: "completed",
+      activityRunStatus: null,
+      pendingRuntimeRequest: null,
+      pendingBackgroundTasks: [],
+      settledOverride: null,
+      settledAt: null,
+      lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: id },
+    }) as unknown as OrchestrationV2ThreadShell;
+  const ownInstance = ProviderInstanceId.make("codex-sam");
+  const ownersInstance = ProviderInstanceId.make("codex");
+  const provider = (instanceId: ProviderInstanceId) =>
+    ({
+      instanceId,
+      driver: ProviderDriverKind.make("codex"),
+      enabled: true,
+      installed: true,
+      version: "1.0.0",
+      status: "ready",
+      auth: { status: "authenticated" },
+      checkedAt: "2026-12-28T00:00:00.000Z",
+      models: [],
+      slashCommands: [],
+      skills: [],
+    }) satisfies ServerProvider;
+  return {
+    sam,
+    shared,
+    hidden,
+    sharedThread,
+    hiddenThread,
+    view,
+    project,
+    shell,
+    ownInstance,
+    ownersInstance,
+    providers: [provider(ownInstance), provider(ownersInstance)],
+  };
+})();
+
+it.effect("filters every handler a member's session reads, and leaves the owner's as it was", () =>
+  Effect.gen(function* () {
+    const f = memberFixture;
+    expect(
+      new Set(
+        Object.entries(RpcAuthorization.RPC_PERSON_ACCESS).flatMap(([tag, rule]) =>
+          rule === "filtered" ? [tag] : [],
+        ),
+      ),
+    ).toEqual(new Set([...memberFilteredTags, ORCHESTRATION_V2_WS_METHODS.subscribeShell]));
+
+    const asked: Record<string, Array<unknown>> = {};
+    const ask = (key: string, value: unknown) => (asked[key] ??= []).push(value);
+    const both = { [f.shared]: true, [f.hidden]: true };
+    const settings = yield* ServerSettings.ServerSettingsService;
+    yield* settings.updateSettings({
+      projectAutoPullOverrides: both,
+      providerInstances: {
+        [f.ownInstance]: { driver: ProviderDriverKind.make("codex"), personId: f.sam },
+        [f.ownersInstance]: { driver: ProviderDriverKind.make("codex") },
+      },
+    });
+    const sql = yield* SqlClient.SqlClient;
+    for (const [threadId, projectId] of [
+      [f.sharedThread, f.shared],
+      [f.hiddenThread, f.hidden],
+    ] as const) {
+      yield* sql`INSERT INTO orchestration_v2_projection_threads ${sql.insert({
+        thread_id: threadId,
+        project_id: projectId,
+        title: threadId,
+        default_provider: "codex",
+        runtime_mode: "full-access",
+        interaction_mode: "default",
+        created_at: "2026-12-28T00:00:00.000Z",
+        updated_at: "2026-12-28T00:00:00.000Z",
+        payload_json: JSON.stringify({
+          id: threadId,
+          projectId,
+          pullRequests: [
+            {
+              host: "github.com",
+              repository: "acme/web",
+              number: 7,
+              url: "https://github.com/acme/web/pull/7",
+              source: "manual",
+            },
+          ],
+        }),
+      })}`;
+    }
+    const linked = (id: ThreadId, projectId: ProjectId) => ({
+      id,
+      projectId,
+      title: id,
+      archivedAt: null,
+      settled: false,
+    });
+    const terminal = (threadId: ThreadId) =>
+      ({ threadId, terminalId: "term", cwd: "/workspace" }) as never;
+    const preview = (threadId: ThreadId) => ({ type: "closed", threadId }) as never;
+    const clone = (projectId: ProjectId) => ({ projectId }) as never;
+    const snapshotWith = (
+      threads: ReadonlyArray<OrchestrationV2ThreadShell>,
+      archivedThreads: ReadonlyArray<OrchestrationV2ThreadShell>,
+    ) =>
+      Effect.succeed(
+        Effect.succeed({
+          schemaVersion: 1,
+          snapshotSequence: 0,
+          threads,
+          archivedThreads,
+        }),
+      );
+    const bothThreads = [f.shell(f.sharedThread, f.shared), f.shell(f.hiddenThread, f.hidden)];
+    const services = Layer.mergeAll(
+      layerUnusedConfigRpcServices,
+      Layer.mock(People.People)({
+        memberView: () => Effect.succeed(f.view),
+        viewFor: (personId) => Effect.succeed(personId === undefined ? undefined : f.view),
+        watchView: () => Effect.succeed({ view: f.view, changes: Stream.never }),
+        threadOwners: (threadIds) =>
+          Effect.succeed(
+            new Map(
+              threadIds.flatMap((id) =>
+                id === f.sharedThread
+                  ? [[id, { projectId: f.shared }] as const]
+                  : id === f.hiddenThread
+                    ? [[id, { projectId: f.hidden }] as const]
+                    : [],
+              ),
+            ),
+          ),
+      }),
+      Layer.mock(IssueService.IssueService)({
+        list: (input) =>
+          Effect.sync(() => {
+            ask("issues", input);
+            return { viewers: {}, trackers: [], entries: [], errors: [], nextCursors: {} };
+          }),
+      }),
+      Layer.mock(ThreadIssueService.ThreadIssueService)({
+        linkedThreads: () =>
+          Effect.succeed({
+            threads: [linked(f.sharedThread, f.shared), linked(f.hiddenThread, f.hidden)],
+          }),
+      }),
+      Layer.mock(IssueTrackerConnections.IssueTrackerConnections)({
+        list: Effect.succeed({
+          trackers: [],
+          bindings: both,
+          accountBindings: { [f.hidden]: true },
+        } as never),
+      }),
+      Layer.mock(PullRequestService.PullRequestService)({
+        list: (input) =>
+          Effect.sync(() => {
+            ask("pullRequests", input);
+            return {
+              viewers: {},
+              providers: [],
+              entries: [],
+              errors: [],
+              truncated: false,
+              nextCursors: {},
+            };
+          }),
+        filterOptions: (input) =>
+          Effect.sync(() => {
+            ask("filterOptions", input);
+            return { labels: [], authors: [], references: [], truncated: false };
+          }),
+      }),
+      Layer.mock(ProjectCloneTracker.ProjectCloneTracker)({
+        stream: Stream.make([clone(f.shared), clone(f.hidden)]),
+      }),
+      Layer.mock(McpSignIn.McpSignIn)({
+        gatewayServers: Effect.succeed({ enabled: true, servers: [{ name: "owner" } as never] }),
+      }),
+      Layer.mock(TerminalManager.TerminalManager)({
+        subscribeMetadata: (listener) =>
+          Effect.forEach(
+            [
+              { type: "snapshot", terminals: [terminal(f.sharedThread), terminal(f.hiddenThread)] },
+              { type: "upsert", terminal: terminal(f.sharedThread) },
+              { type: "upsert", terminal: terminal(f.hiddenThread) },
+              { type: "remove", threadId: f.hiddenThread, terminalId: "term" },
+            ] as const,
+            listener,
+            { discard: true },
+          ).pipe(Effect.as(() => undefined)),
+      }),
+      Layer.mock(PreviewManager.PreviewManager)({
+        events: Stream.make(preview(f.sharedThread), preview(f.hiddenThread)),
+      }),
+      Layer.mock(ThreadSearch.ThreadSearch)({
+        search: (input) =>
+          Effect.sync(() => {
+            ask("search", input);
+            return { matches: [] };
+          }),
+      }),
+      Layer.mock(ProjectStore.ProjectStoreV2)({
+        listShells: () => Effect.succeed([f.project(f.shared), f.project(f.hidden)]),
+      }),
+      Layer.mock(ProjectEnrichment.ProjectEnrichmentService)({
+        getAvailable: () =>
+          Effect.succeed({
+            repositoryIdentity: null,
+            faviconPath: null,
+            repositoryIdentityResolved: false,
+          }),
+      }),
+      Layer.mock(ThreadManagement.ThreadManagementService)({
+        readShellSnapshot: (options) =>
+          options?.location === "archive"
+            ? snapshotWith([], bothThreads)
+            : snapshotWith(bothThreads, []),
+        getThreadTitles: (threadIds) =>
+          Effect.sync(() => {
+            ask("titles", threadIds);
+            return Object.fromEntries(threadIds.map((id) => [id, id]));
+          }),
+        getThreadLinkMetadata: (threadIds) =>
+          Effect.sync(() => {
+            ask("links", threadIds);
+            return Object.fromEntries(threadIds.map((id) => [id, { title: id, projectId: null }]));
+          }),
+        listOlderSettledThreads: (input) =>
+          Effect.sync(() => {
+            ask("older", input);
+            return { threadIds: [], counts: [] };
+          }),
+      }),
+      Layer.mock(TaskFolders.TaskFolders)({
+        worktreeThreadIds: () => Effect.succeed([f.sharedThread, f.hiddenThread]),
+      }),
+      Layer.mock(OrchestrationEventStore.OrchestrationEventStore)({
+        latestApplicationSequence: Effect.succeed(0),
+      }),
+      Layer.mock(ProviderRegistry.ProviderRegistry)({
+        getProviders: Effect.succeed(f.providers),
+        refresh: () => Effect.succeed(f.providers),
+        streamChanges: Stream.never,
+      }),
+      Layer.mock(UsageLimitSources.UsageLimitSources)({
+        current: Effect.succeed([]),
+        refresh: Effect.void,
+        streamChanges: Stream.never,
+      }),
+      Layer.mock(ExternalLauncher.ExternalLauncher)({
+        resolveAvailableEditors: () => Effect.succeed([]),
+        resolveSettledAvailableEditors: () => Effect.succeed([]),
+        resolveFileManagerRevealKind: () => Effect.undefined,
+        resolveSettledFileManagerRevealKind: () => Effect.undefined,
+      }),
+      Layer.mock(RemoteOpenTargets.RemoteOpenTargets)({
+        resolveTargets: () => Effect.succeed([]),
+        resolveSettledTargets: () => Effect.succeed([]),
+      }),
+      Layer.mock(DirectEndpoints.DirectEndpoints)({
+        resolve: () => Effect.succeed([]),
+        resolveAvailable: () => Effect.succeed([]),
+      }),
+      Layer.mock(ManagedProjectFolders.ManagedProjectFolders)({
+        scratchRoot: Effect.succeedNone,
+        settledScratchRoot: Effect.succeedNone,
+        namedProjectsRoot: "/unused",
+      }),
+      Layer.mock(ThreadWorkspaceService.ThreadWorkspaceService)({}),
+      Layer.mock(ServerEnvironment.ServerEnvironment)({
+        getDescriptor: Effect.succeed({
+          environmentId: EnvironmentId.make("member-test"),
+          label: "Member test",
+          platform: { os: "linux", arch: "x64" },
+          serverVersion: "0.0.0",
+          capabilities: { repositoryIdentity: false },
+        }),
+      }),
+      Layer.mock(EnvironmentAuth.EnvironmentAuth)({
+        getDescriptor: () =>
+          Effect.succeed({
+            policy: "loopback-browser",
+            bootstrapMethods: [],
+            sessionMethods: ["browser-session-cookie"],
+            sessionCookieName: "member-test-session",
+          }),
+      }),
+      Layer.succeed(SqlClient.SqlClient, sql),
+    );
+    const browser = yield* ServerBrowser.ServerBrowser;
+    const makeClient = (personId: PersonId | undefined) =>
+      RpcTest.makeClient(memberFilteredRpcs).pipe(
+        Effect.provide(
+          layerWsRpc(
+            {
+              sessionId: AuthSessionId.make(`member-test-${personId ?? "owner"}`),
+              subject: "member-test",
+              method: "browser-session-cookie",
+              scopes: [...AuthMemberClientScopes],
+              ...(personId === undefined ? {} : { personId }),
+            },
+            {},
+            browser,
+            () => Effect.void,
+            { secretReferences: true },
+          ).pipe(
+            Layer.provide(services),
+            Layer.merge(
+              RpcAuthorization.layer(
+                [...AuthMemberClientScopes],
+                undefined,
+                personId === undefined ? undefined : { allows: () => Effect.succeed(true) },
+              ),
+            ),
+          ),
+        ),
+      );
+    const owner = yield* makeClient(undefined);
+    const member = yield* makeClient(f.sam);
+    const ids = <A extends { readonly id: string }>(rows: ReadonlyArray<A>) =>
+      rows.map((row) => row.id);
+    const both2 = [f.sharedThread, f.hiddenThread];
+
+    // Issues: hidden projects are excluded from the member's listing.
+    yield* owner[WS_METHODS.issuesList]({ state: "open" });
+    yield* member[WS_METHODS.issuesList]({ state: "open" });
+    expect(asked.issues).toEqual([
+      { state: "open" },
+      { state: "open", excludeProjectIds: [f.hidden] },
+    ]);
+    const issueKey = {
+      tracker: "github",
+      host: "github.com",
+      scope: "acme/web",
+      key: "7",
+    } as never;
+    expect(ids((yield* owner[WS_METHODS.issuesLinkedThreads](issueKey)).threads)).toEqual(both2);
+    expect(ids((yield* member[WS_METHODS.issuesLinkedThreads](issueKey)).threads)).toEqual([
+      f.sharedThread,
+    ]);
+    const memberTrackers = yield* member[WS_METHODS.issueTrackersList]({});
+    expect((yield* owner[WS_METHODS.issueTrackersList]({})).bindings).toEqual(both);
+    expect(memberTrackers.bindings).toEqual({ [f.shared]: true });
+    expect(memberTrackers.accountBindings).toEqual({});
+
+    // Config and settings: only the member's providers, shared overrides, no MCP servers.
+    const ownerConfig = yield* owner[WS_METHODS.serverGetConfig]({});
+    const memberConfig = yield* member[WS_METHODS.serverGetConfig]({});
+    expect(ownerConfig.providers.map((row) => row.instanceId)).toEqual([
+      f.ownInstance,
+      f.ownersInstance,
+    ]);
+    expect(memberConfig.providers.map((row) => row.instanceId)).toEqual([f.ownInstance]);
+    expect(Object.keys(ownerConfig.settings.providerInstances).toSorted()).toEqual(
+      [f.ownInstance, f.ownersInstance].toSorted(),
+    );
+    expect(Object.keys(memberConfig.settings.providerInstances)).toEqual([f.ownInstance]);
+    expect(ownerConfig.settings.projectAutoPullOverrides).toEqual(both);
+    expect(memberConfig.settings.projectAutoPullOverrides).toEqual({ [f.shared]: true });
+    expect(memberConfig.settings.mcpServers).toEqual({});
+    expect(yield* member[WS_METHODS.serverGetSettings]({})).toEqual(memberConfig.settings);
+    expect(yield* owner[WS_METHODS.serverGetSettings]({})).toEqual(ownerConfig.settings);
+    expect(
+      (yield* member[WS_METHODS.serverRefreshProviders]({})).providers.map((row) => row.instanceId),
+    ).toEqual([f.ownInstance]);
+    expect((yield* owner[WS_METHODS.serverRefreshProviders]({})).providers).toHaveLength(2);
+    const [memberStream] = yield* member[WS_METHODS.subscribeServerConfig]({}).pipe(
+      Stream.take(1),
+      Stream.runCollect,
+    );
+    expect(
+      memberStream?.type === "snapshot" &&
+        memberStream.config.providers.map((row) => row.instanceId),
+    ).toEqual([f.ownInstance]);
+
+    // Pull requests: listings narrow to shared projects; an unshared project lists nothing.
+    yield* owner[WS_METHODS.pullRequestsList]({ state: "open" });
+    yield* member[WS_METHODS.pullRequestsList]({ state: "open" });
+    yield* member[WS_METHODS.pullRequestsList]({ state: "open", projectId: f.hidden });
+    expect(asked.pullRequests).toEqual([
+      { state: "open" },
+      { state: "open", projectIds: [f.shared] },
+      { state: "open", projectIds: [] },
+    ]);
+    yield* owner[WS_METHODS.pullRequestsFilterOptions]({ kind: "labels" });
+    yield* member[WS_METHODS.pullRequestsFilterOptions]({ kind: "labels" });
+    expect(asked.filterOptions).toEqual([
+      { kind: "labels" },
+      { kind: "labels", projectIds: [f.shared] },
+    ]);
+    const pullRequest = { host: "github.com", repository: "acme/web", number: 7 };
+    expect(
+      ids(
+        (yield* owner[WS_METHODS.pullRequestsLinkedThreads]({
+          ...pullRequest,
+          projectId: f.shared,
+        })).threads,
+      ).toSorted(),
+    ).toEqual(both2.toSorted());
+    expect(
+      ids(
+        (yield* member[WS_METHODS.pullRequestsLinkedThreads]({
+          ...pullRequest,
+          projectId: f.shared,
+        })).threads,
+      ),
+    ).toEqual([f.sharedThread]);
+    expect(
+      (yield* member[WS_METHODS.pullRequestsLinkedThreads]({
+        ...pullRequest,
+        projectId: f.hidden,
+      })).threads,
+    ).toEqual([]);
+
+    // Environment streams: clones, terminals and previews of shared projects' threads only.
+    const firstClones = (client: typeof owner) =>
+      client[WS_METHODS.subscribeProjectClones]({}).pipe(Stream.take(1), Stream.runCollect);
+    expect((yield* firstClones(owner))[0]).toHaveLength(2);
+    expect((yield* firstClones(member))[0]).toEqual([clone(f.shared)]);
+    expect((yield* owner[WS_METHODS.mcpGatewayServers]({})).servers).toHaveLength(1);
+    expect((yield* member[WS_METHODS.mcpGatewayServers]({})).servers).toEqual([]);
+    const terminals = (client: typeof owner, count: number) =>
+      client[WS_METHODS.subscribeTerminalMetadata]({}).pipe(Stream.take(count), Stream.runCollect);
+    expect(yield* terminals(owner, 4)).toHaveLength(4);
+    expect(yield* terminals(member, 3)).toEqual([
+      { type: "snapshot", terminals: [terminal(f.sharedThread)] },
+      { type: "upsert", terminal: terminal(f.sharedThread) },
+      { type: "remove", threadId: f.hiddenThread, terminalId: "term" },
+    ]);
+    expect(
+      yield* owner[WS_METHODS.subscribePreviewEvents]({}).pipe(Stream.runCollect),
+    ).toHaveLength(2);
+    expect(yield* member[WS_METHODS.subscribePreviewEvents]({}).pipe(Stream.runCollect)).toEqual([
+      preview(f.sharedThread),
+    ]);
+
+    // Thread lists: search, archive, family, titles, links, worktrees and older settled.
+    yield* owner[ORCHESTRATION_V2_WS_METHODS.searchThreads]({ query: "fix" });
+    yield* member[ORCHESTRATION_V2_WS_METHODS.searchThreads]({ query: "fix" });
+    expect(asked.search).toEqual([{ query: "fix" }, { query: "fix", projectIds: [f.shared] }]);
+    const ownerArchive = yield* owner[ORCHESTRATION_V2_WS_METHODS.getArchivedShellSnapshot]({});
+    const memberArchive = yield* member[ORCHESTRATION_V2_WS_METHODS.getArchivedShellSnapshot]({});
+    expect(ids(ownerArchive.projects)).toEqual([f.shared, f.hidden]);
+    expect(ids(ownerArchive.threads)).toEqual(both2);
+    expect(ids(memberArchive.projects)).toEqual([f.shared]);
+    expect(ids(memberArchive.threads)).toEqual([f.sharedThread]);
+    const family = { threadId: f.sharedThread };
+    expect(
+      ids((yield* owner[ORCHESTRATION_V2_WS_METHODS.getThreadFamily](family)).threads),
+    ).toEqual(both2);
+    expect(
+      ids((yield* member[ORCHESTRATION_V2_WS_METHODS.getThreadFamily](family)).threads),
+    ).toEqual([f.sharedThread]);
+    expect(
+      Object.keys(yield* member[ORCHESTRATION_V2_WS_METHODS.getThreadTitles]({ threadIds: both2 })),
+    ).toEqual([f.sharedThread]);
+    yield* owner[ORCHESTRATION_V2_WS_METHODS.getThreadTitles]({ threadIds: both2 });
+    expect(asked.titles).toEqual([[f.sharedThread], both2]);
+    expect(
+      Object.keys(
+        yield* member[ORCHESTRATION_V2_WS_METHODS.getThreadLinkMetadata]({ threadIds: both2 }),
+      ),
+    ).toEqual([f.sharedThread]);
+    expect(
+      Object.keys(
+        yield* owner[ORCHESTRATION_V2_WS_METHODS.getThreadLinkMetadata]({ threadIds: both2 }),
+      ),
+    ).toEqual(both2);
+    const worktree = { worktreePath: "/worktrees/feature" };
+    expect(
+      (yield* owner[ORCHESTRATION_V2_WS_METHODS.getWorktreeThreadIds](worktree)).threadIds,
+    ).toEqual(both2);
+    expect(
+      (yield* member[ORCHESTRATION_V2_WS_METHODS.getWorktreeThreadIds](worktree)).threadIds,
+    ).toEqual([f.sharedThread]);
+    const older = { before: { settledAt: "2026-12-01T00:00:00.000Z" }, limit: 10 } as never;
+    yield* owner[ORCHESTRATION_V2_WS_METHODS.getOlderSettledThreads](older);
+    yield* member[ORCHESTRATION_V2_WS_METHODS.getOlderSettledThreads](older);
+    expect(asked.older).toEqual([older, { ...(older as object), projectIds: [f.shared] }]);
+  }).pipe(Effect.provide(layerWorkflowRpcTest), Effect.scoped),
+);
+
+it.effect(
+  "starts a member's shell from a filtered snapshot and asks for a new one when shares change",
+  () =>
+    Effect.gen(function* () {
+      const f = memberFixture;
+      const threads = [f.shell(f.sharedThread, f.shared), f.shell(f.hiddenThread, f.hidden)];
+      const projects = [f.project(f.shared), f.project(f.hidden)];
+      const changes = yield* Queue.unbounded<string>();
+      const subscribe = (member?: Ws.MemberShellAccess) =>
+        subscribeOrchestrationV2Shell(
+          { afterSequence: 0, requestCompletionMarker: true },
+          member,
+        ).pipe(
+          Effect.provideService(ThreadManagement.ThreadManagementService, {
+            listActiveShellIndex: () =>
+              Effect.succeed(
+                threads.map((thread) => ({
+                  ...thread,
+                  pinnedAt: null,
+                  snoozedUntil: null,
+                  mayBeLive: false,
+                  hasRemoteTasks: false,
+                })),
+              ),
+            readShellSnapshot: () =>
+              Effect.succeed(
+                Effect.succeed({
+                  schemaVersion: 1,
+                  snapshotSequence: 0,
+                  threads,
+                  archivedThreads: [],
+                }),
+              ),
+            listActiveSubagentThreadIds: () => Effect.succeed([]),
+          } as unknown as ThreadManagement.ThreadManagementService["Service"]),
+          Effect.provideService(ProjectStore.ProjectStoreV2, {
+            listShells: () => Effect.succeed(projects),
+          } as unknown as ProjectStore.ProjectStoreV2["Service"]),
+          Effect.provideService(ProjectService.ProjectService, {
+            getShell: () => Effect.succeedNone,
+          } as unknown as ProjectService.ProjectService["Service"]),
+          Effect.provideServiceEffect(
+            ProjectEnrichment.ProjectEnrichmentService,
+            PubSub.unbounded().pipe(
+              Effect.map(
+                (enrichment) =>
+                  ({
+                    subscribeChanges: PubSub.subscribe(enrichment),
+                    getAvailable: () =>
+                      Effect.succeed({
+                        repositoryIdentity: null,
+                        faviconPath: null,
+                        repositoryIdentityResolved: false,
+                      }),
+                  }) as unknown as ProjectEnrichment.ProjectEnrichmentService["Service"],
+              ),
+            ),
+          ),
+        );
+
+      // The owner resumes from its cursor as before; the member gets a snapshot of its projects.
+      const ownerItems = yield* subscribe().pipe(
+        Effect.flatMap((stream) =>
+          stream.pipe(
+            Stream.takeUntil((item) => item.kind === "synchronized"),
+            Stream.runCollect,
+          ),
+        ),
+      );
+      assert.notInclude(
+        ownerItems.map((item) => item.kind),
+        "snapshot",
+      );
+      const memberItems = yield* subscribe({
+        view: f.view,
+        changes: Stream.fromQueue(changes),
+      }).pipe(
+        Effect.flatMap((stream) =>
+          stream.pipe(
+            Stream.tap((item) =>
+              item.kind === "synchronized" ? Queue.offer(changes, "shared") : Effect.void,
+            ),
+            Stream.runCollect,
+          ),
+        ),
+      );
+      const snapshot = memberItems.find((item) => item.kind === "snapshot");
+      assert.deepEqual(
+        snapshot?.kind === "snapshot" ? snapshot.snapshot.projects.map((row) => row.id) : null,
+        [f.shared],
+      );
+      assert.deepEqual(
+        snapshot?.kind === "snapshot" ? snapshot.snapshot.threads.map((row) => row.id) : null,
+        [f.sharedThread],
+      );
+      assert.deepEqual(memberItems.at(-1), { kind: "snapshot-required" });
+    }).pipe(Effect.scoped, Effect.provide(ReplayTestLayer)),
+);
+
+it.effect("ends a member's thread stream once the thread is unshared or moved away", () =>
+  Effect.gen(function* () {
+    const f = memberFixture;
+    let threadProject = f.shared;
+    let view = f.view;
+    const people = {
+      memberView: () => Effect.sync(() => view),
+      threadOwners: (threadIds: ReadonlyArray<string>) =>
+        Effect.sync(() => new Map(threadIds.map((id) => [id, { projectId: threadProject }]))),
+    };
+    const synchronized = { kind: "synchronized" } as const;
+    const moved = (sequence: number, projectId: ProjectId) =>
+      ({
+        kind: "event",
+        sequence,
+        event: {
+          type: "thread.metadata-updated",
+          threadId: f.sharedThread,
+          payload: { id: f.sharedThread, projectId },
+        },
+      }) as unknown as OrchestrationV2ThreadStreamItem;
+    const run = (
+      upstream: Stream.Stream<OrchestrationV2ThreadStreamItem>,
+      changes: Stream.Stream<unknown> = Stream.never,
+    ) => {
+      const seen: Array<OrchestrationV2ThreadStreamItem> = [];
+      return endThreadStreamWhenHidden(
+        upstream,
+        f.sharedThread,
+        { view: f.view, changes },
+        people,
+      ).pipe(
+        Stream.runForEach((item) => Effect.sync(() => seen.push(item))),
+        Effect.exit,
+        Effect.map((exit) => ({ seen, exit })),
+      );
+    };
+    const notShared = (exit: Exit.Exit<void, unknown>) =>
+      Exit.isFailure(exit) &&
+      Predicate.isTagged(Cause.squash(exit.cause), "EnvironmentAuthorizationError");
+
+    const kept = yield* run(Stream.make(synchronized, moved(1, f.shared)), Stream.make("renamed"));
+    assert.deepEqual(kept.seen, [synchronized, moved(1, f.shared)]);
+    assert.isTrue(Exit.isSuccess(kept.exit));
+
+    const movedAway = yield* run(Stream.make(synchronized, moved(2, f.hidden), synchronized));
+    assert.deepEqual(movedAway.seen, [synchronized]);
+    assert.isTrue(notShared(movedAway.exit));
+
+    view = { personId: f.sam, projectIds: new Set() };
+    const revoked = yield* run(Stream.never, Stream.make("unshared"));
+    assert.isTrue(notShared(revoked.exit));
+
+    threadProject = f.hidden;
+    const neverShared = yield* run(Stream.make(synchronized));
+    assert.deepEqual(neverShared.seen, []);
+    assert.isTrue(notShared(neverShared.exit));
+  }),
 );

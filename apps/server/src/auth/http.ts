@@ -38,6 +38,7 @@ import * as HttpEffect from "effect/http/HttpEffect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 
+import * as People from "../people/People.ts";
 import * as EnvironmentAuth from "./EnvironmentAuth.ts";
 import * as SessionStore from "./SessionStore.ts";
 import { traceAuthenticatedRelayRequest, traceRelayRequest } from "../cloud/traceRelayRequest.ts";
@@ -255,6 +256,46 @@ export const requireEnvironmentScope = Effect.fn("environment.auth.requireScope"
     return yield* failEnvironmentScopeRequired(scope);
   }
   return session;
+});
+
+/** What the request's session sees: undefined for the owner, who never reads People. */
+export const requestMemberView = Effect.fn("environment.auth.requestMemberView")(function* (
+  people: People.People["Service"],
+) {
+  const session = yield* EnvironmentAuthenticatedPrincipal;
+  if (session.personId === undefined) return undefined;
+  return yield* people.memberView(session.personId);
+});
+
+/** A thread outside a member's shared projects answers as if it did not exist. */
+export const requireThreadVisible = Effect.fn("environment.auth.requireThreadVisible")(function* (
+  people: People.People["Service"],
+  threadId: string,
+) {
+  const session = yield* EnvironmentAuthenticatedPrincipal;
+  if (session.personId === undefined) return;
+  if (!(yield* people.allows(session.personId, { threads: [threadId] }))) {
+    return yield* failEnvironmentNotFound("thread_not_found");
+  }
+});
+
+export const requireProjectVisible = Effect.fn("environment.auth.requireProjectVisible")(function* (
+  people: People.People["Service"],
+  projectId: string,
+) {
+  const session = yield* EnvironmentAuthenticatedPrincipal;
+  if (session.personId === undefined) return;
+  if (!(yield* people.allows(session.personId, { projects: [projectId] }))) {
+    return yield* failEnvironmentScopeRequired(AuthAccessWriteScope);
+  }
+});
+
+/** For routes only the owner may use even though a member holds their scope. */
+export const requireOwnerSession = Effect.gen(function* () {
+  const session = yield* EnvironmentAuthenticatedPrincipal;
+  if (session.personId !== undefined) {
+    return yield* failEnvironmentScopeRequired(AuthAccessWriteScope);
+  }
 });
 
 export const layerAuthenticatedAuth = Layer.effect(

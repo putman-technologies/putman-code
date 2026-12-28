@@ -10,8 +10,12 @@ import {
   annotateEnvironmentRequest,
   failEnvironmentInternal,
   failEnvironmentInvalidRequest,
+  requestMemberView,
   requireEnvironmentScope,
+  requireOwnerSession,
 } from "../auth/http.ts";
+import * as People from "../people/People.ts";
+import { canSeeProject } from "../people/visibility.ts";
 import { traceLocalHandlerWork } from "../cloud/traceRelayRequest.ts";
 import * as ServerRuntimeStartup from "../serverRuntimeStartup.ts";
 import * as ProjectCloneTracker from "./ProjectCloneTracker.ts";
@@ -39,6 +43,7 @@ export const layer = HttpApiBuilder.group(
   "projects",
   Effect.fnUntraced(function* (handlers) {
     const projects = yield* ProjectService.ProjectService;
+    const people = yield* People.People;
     const startup = yield* ServerRuntimeStartup.ServerRuntimeStartup;
     const projectClones = yield* ProjectCloneTracker.ProjectCloneTracker;
 
@@ -48,10 +53,17 @@ export const layer = HttpApiBuilder.group(
         Effect.fn("environment.projects.snapshot")(function* (args) {
           yield* annotateEnvironmentRequest(args.endpoint.identifier);
           yield* requireEnvironmentScope(AuthOrchestrationReadScope);
-          return yield* projects.snapshot.pipe(
+          const view = yield* requestMemberView(people);
+          const snapshot = yield* projects.snapshot.pipe(
             traceLocalHandlerWork,
             Effect.catch((cause) => failEnvironmentInternal("project_snapshot_failed", cause)),
           );
+          return view === undefined
+            ? snapshot
+            : {
+                ...snapshot,
+                projects: snapshot.projects.filter((project) => canSeeProject(view, project.id)),
+              };
         }),
       )
       .handle(
@@ -61,6 +73,8 @@ export const layer = HttpApiBuilder.group(
           for (const scope of requiredScopesForProjectMutation(args.payload)) {
             yield* requireEnvironmentScope(scope);
           }
+          // Projects are the owner's to create, change and delete, as over RPC.
+          yield* requireOwnerSession;
           const operation = mutateProjectWithClone(projects, projectClones, args.payload);
           return yield* startup
             .enqueueCommand(operation)

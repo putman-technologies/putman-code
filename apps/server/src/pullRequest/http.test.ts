@@ -18,6 +18,7 @@ import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 
 import * as PullRequestHttp from "./http.ts";
+import * as People from "../people/People.ts";
 import * as PullRequestService from "./PullRequestService.ts";
 
 class PullRequestTestApi extends HttpApi.make("environment").add(
@@ -56,6 +57,7 @@ it.effect("returns 200 JSON without 304 on POST pull request diffs and enforces 
             ),
           ),
         ),
+        Layer.provide(Layer.mock(People.People)({})),
         Layer.provide(HttpPlatform.layer),
         Layer.provide(Etag.layerWeak),
         Layer.provide(NodeServices.layer),

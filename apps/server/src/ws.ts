@@ -9,6 +9,15 @@ import {
 import * as SecondBrain from "./project/SecondBrain.ts";
 import * as Playbook from "./playbook/Playbook.ts";
 import * as People from "./people/People.ts";
+import {
+  canSeeProject,
+  canSeeThread,
+  makeMemberShellFilter,
+  providersForMember,
+  settingsForMember,
+  visibleEntries,
+  visibleThreads,
+} from "./people/visibility.ts";
 import { requestLyd } from "./project/lydWorker.ts";
 import * as LydProcessRunner from "./processRunner.ts";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- A synchronous digest inside the pure provider mapping.
@@ -74,6 +83,10 @@ import {
   type GitActionProgressEvent,
   type GitManagerServiceError,
   type MessageId,
+  type OrchestrationV2SearchThreadsInput,
+  type PersonId,
+  type WsServerRefreshProvidersRpc,
+  type ProjectId,
   type AcpRegistryDeleteSessionInput,
   type AcpRegistryDisableProviderInput,
   type AcpRegistryListProvidersInput,
@@ -154,6 +167,7 @@ import {
   HttpServerResponse,
 } from "effect/http";
 import { RpcGroup, RpcSerialization, RpcServer } from "effect/rpc";
+import type * as Rpc from "effect/rpc/Rpc";
 
 import * as CheckpointDiffQuery from "./checkpointing/CheckpointDiffQuery.ts";
 import * as NativeChildWorkQuery from "./orchestration-v2/NativeChildWorkQuery.ts";
@@ -1663,18 +1677,89 @@ const shellReads = new WeakMap<
   ShellRead
 >();
 
+export interface MemberShellAccess {
+  readonly view: People.MemberView;
+  /** Any element ends the stream with `snapshot-required`. */
+  readonly changes: Stream.Stream<unknown>;
+}
+
+const narrowShellForMember = <E, R>(
+  stream: Stream.Stream<OrchestrationV2ShellStreamItem, E, R>,
+  member: MemberShellAccess,
+): Stream.Stream<OrchestrationV2ShellStreamItem, E, R> => {
+  const narrow = makeMemberShellFilter(member.view);
+  return Stream.merge(
+    stream.pipe(
+      Stream.map(narrow),
+      Stream.filter((item): item is OrchestrationV2ShellStreamItem => item !== undefined),
+    ),
+    member.changes.pipe(
+      Stream.take(1),
+      Stream.as<OrchestrationV2ShellStreamItem>({ kind: "snapshot-required" }),
+    ),
+    { haltStrategy: "either" },
+  );
+};
+
+/** Fails a member's thread stream once the thread leaves their view: unshared, moved or gone. */
+export const endThreadStreamWhenHidden = <E, R>(
+  stream: Stream.Stream<OrchestrationV2ThreadStreamItem, E, R>,
+  threadId: ThreadId,
+  member: MemberShellAccess,
+  people: Pick<People.People["Service"], "memberView" | "threadOwners">,
+) => {
+  let view = member.view;
+  const hidden = Effect.fnUntraced(function* () {
+    const owner = (yield* people.threadOwners([threadId])).get(threadId);
+    return owner === undefined || !canSeeThread(view, owner);
+  });
+  const revoked = member.changes.pipe(
+    Stream.mapEffect(() =>
+      people.memberView(view.personId).pipe(
+        Effect.tap((next) => Effect.sync(() => (view = next))),
+        Effect.andThen(hidden()),
+      ),
+    ),
+    Stream.filter((isHidden) => isHidden),
+    Stream.take(1),
+    Stream.flatMap(() => Stream.fail(RpcAuthorization.memberNotSharedError())),
+  );
+  const checked = stream.pipe(
+    Stream.mapEffect((item) =>
+      item.kind === "event" &&
+      item.event.type === "thread.metadata-updated" &&
+      item.event.payload.id === threadId &&
+      !canSeeProject(view, item.event.payload.projectId)
+        ? Effect.fail(RpcAuthorization.memberNotSharedError())
+        : Effect.succeed(item),
+    ),
+  );
+  return Stream.unwrap(
+    Effect.map(hidden(), (isHidden) =>
+      isHidden
+        ? Stream.fail(RpcAuthorization.memberNotSharedError())
+        : Stream.merge(checked, revoked, { haltStrategy: "left" }),
+    ),
+  );
+};
+
 export const subscribeOrchestrationV2Shell = Effect.fn("ws.orchestrationV2.subscribeShell")(
-  function* (input: {
-    readonly afterSequence?: number;
-    readonly httpSnapshotFallback?: true;
-    readonly knownProjectIdentities?: string;
-    readonly requestCompletionMarker?: boolean;
-    readonly omitIdleSubagents?: boolean;
-    readonly omitOlderSettled?: boolean;
-    readonly compactShell?: boolean;
-    readonly compactIds?: boolean;
-    readonly acceptShellDeltas?: boolean;
-  }) {
+  function* (
+    input: {
+      readonly afterSequence?: number;
+      readonly httpSnapshotFallback?: true;
+      readonly knownProjectIdentities?: string;
+      readonly requestCompletionMarker?: boolean;
+      readonly omitIdleSubagents?: boolean;
+      readonly omitOlderSettled?: boolean;
+      readonly compactShell?: boolean;
+      readonly compactIds?: boolean;
+      readonly acceptShellDeltas?: boolean;
+    },
+    member?: MemberShellAccess,
+  ) {
+    // A member's shares may have changed since the cursor, so members always start from a snapshot.
+    const afterSequence = member === undefined ? input.afterSequence : undefined;
     const sql = yield* SqlClient.SqlClient;
     const threadManagement = yield* ThreadManagementService.ThreadManagementService;
     const applicationEvents = yield* OrchestrationEventStore.OrchestrationEventStore;
@@ -1905,7 +1990,7 @@ export const subscribeOrchestrationV2Shell = Effect.fn("ws.orchestrationV2.subsc
     };
 
     const stream = yield* Effect.gen(function* () {
-      if (input.afterSequence === undefined) {
+      if (afterSequence === undefined) {
         const loaded = yield* loadSnapshot();
         return composeShellStreamWithEnrichment({
           initial: initialSnapshotItems(loaded),
@@ -1930,7 +2015,7 @@ export const subscribeOrchestrationV2Shell = Effect.fn("ws.orchestrationV2.subsc
             });
       const resume = yield* planShellResume(
         applicationEvents,
-        input.afterSequence,
+        afterSequence,
         yield* applicationEvents.latestApplicationSequence,
       );
       yield* Effect.annotateCurrentSpan({
@@ -1949,22 +2034,22 @@ export const subscribeOrchestrationV2Shell = Effect.fn("ws.orchestrationV2.subsc
       });
       subagentThreadIds = new Set(yield* threadManagement.listActiveSubagentThreadIds());
       let replayed: ReadonlyArray<ShellApplicationEvent> | undefined;
-      if (input.afterSequence < highWater) {
+      if (afterSequence < highWater) {
         if (resume.kind === "changes") {
-          replayed = shellReplayFromChanges(resume.changes, input.afterSequence, subagentThreadIds);
+          replayed = shellReplayFromChanges(resume.changes, afterSequence, subagentThreadIds);
         } else {
           // Read before replying: the range is budgeted above, and a prune pass during the read
           // publishes its boundary first, so the recheck below catches deleted rows.
           const events = yield* applicationEvents
             .readApplicationEvents({
-              afterSequence: input.afterSequence,
+              afterSequence: afterSequence,
               throughSequence: highWater,
               // A row a newer build wrote (e.g. after a downgrade) must not fail every
               // resubscribe. The live tail resumes from highWater regardless.
               skipUnknownEventTypes: true,
             })
             .pipe(Stream.filter(filterSubagentTranscript), Stream.runCollect);
-          if (input.afterSequence < (yield* applicationEvents.prunedThroughSequence)) {
+          if (afterSequence < (yield* applicationEvents.prunedThroughSequence)) {
             yield* Fiber.interrupt(projectMetadata);
             return yield* fromSnapshot;
           }
@@ -2012,11 +2097,14 @@ export const subscribeOrchestrationV2Shell = Effect.fn("ws.orchestrationV2.subsc
     const deduped = (
       input.acceptShellDeltas === true ? guarded : skipUnchangedThreadShells(guarded)
     ).pipe(dedupeShellEnrichment);
-    return applyShellStreamWireOptions(deduped, {
-      compactShell: input.compactShell === true,
-      compactIds: input.compactIds === true,
-      acceptShellDeltas: input.acceptShellDeltas === true,
-    }).pipe(
+    return applyShellStreamWireOptions(
+      member === undefined ? deduped : narrowShellForMember(deduped, member),
+      {
+        compactShell: input.compactShell === true,
+        compactIds: input.compactIds === true,
+        acceptShellDeltas: input.acceptShellDeltas === true,
+      },
+    ).pipe(
       Stream.mapError(
         (cause) =>
           new OrchestrationV2GetShellSnapshotError({
@@ -2063,6 +2151,43 @@ export const layerWsRpc = (
       const mcpSignIn = yield* McpSignIn.McpSignIn;
       const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
       const canManageProviders = currentSession.scopes.includes(AuthProvidersManageScope);
+      const people = yield* People.People;
+      const memberId = currentSession.personId;
+      // Owner sessions take the first branch and never read People.
+      const asMember = <A, E, R>(
+        owner: () => Effect.Effect<A, E, R>,
+        member: (view: People.MemberView) => Effect.Effect<A, E, R>,
+      ): Effect.Effect<A, E, R> =>
+        memberId === undefined ? owner() : Effect.flatMap(people.memberView(memberId), member);
+      const visibleThreadIds = Effect.fnUntraced(function* <Id extends string>(
+        view: People.MemberView,
+        threadIds: ReadonlyArray<Id>,
+      ) {
+        const owners = yield* people.threadOwners(threadIds);
+        return threadIds.filter((threadId) => {
+          const owner = owners.get(threadId);
+          return owner !== undefined && canSeeThread(view, owner);
+        });
+      });
+      const memberProjectIds = (
+        view: People.MemberView,
+        requested: ReadonlyArray<ProjectId> | undefined,
+      ): ReadonlyArray<ProjectId> =>
+        requested === undefined
+          ? [...view.projectIds]
+          : requested.filter((projectId) => canSeeProject(view, projectId));
+      /** Re-read whenever the member's shares change, for streams that outlive one read. */
+      const followMemberView = Effect.fnUntraced(function* (personId: PersonId) {
+        const watched = yield* people.watchView(personId);
+        const current = yield* Ref.make(watched.view);
+        yield* watched.changes.pipe(
+          Stream.runForEach(() =>
+            people.memberView(personId).pipe(Effect.flatMap((view) => Ref.set(current, view))),
+          ),
+          Effect.forkScoped,
+        );
+        return Ref.get(current);
+      });
       const withMcpFailures = (
         providers: ReadonlyArray<ServerProvider>,
         failures: Effect.Success<typeof mcpSessions.startupFailures>,
@@ -2507,17 +2632,24 @@ export const layerWsRpc = (
         const commandProviders = options.usageLimitsCommand
           ? withUsageLimitsCommands(currentProviders, yield* usageLimitSources.current)
           : currentProviders;
-        const providers = options.workspaceSnapshotsOnDemand
+        const allProviders = options.workspaceSnapshotsOnDemand
           ? withoutWorkspaceSnapshots(
               commandProviders,
               options.catalogsPerCwd,
               options.catalogDigests,
             )
           : commandProviders;
-        const settings = ServerSettings.redactServerSettingsForClient(
+        const redactedSettings = ServerSettings.redactServerSettingsForClient(
           currentSettings,
           settingsClient,
         );
+        const view = memberId === undefined ? undefined : yield* people.memberView(memberId);
+        const providers =
+          view === undefined
+            ? allProviders
+            : providersForMember(view.personId, currentSettings, allProviders);
+        const settings =
+          view === undefined ? redactedSettings : settingsForMember(view, redactedSettings);
         const discovery = yield* resolveOpenDiscoveryForConfig({
           editors: options.deferOpenDiscovery
             ? Effect.succeed([])
@@ -2635,11 +2767,15 @@ export const layerWsRpc = (
             latestSequence: applicationEvents.latestApplicationSequence,
           });
           const enriched = yield* enrichProjectShells(projects);
+          const view = yield* people.viewFor(memberId);
           return {
             schemaVersion: threads.schemaVersion,
             snapshotSequence,
-            projects: enriched.projects,
-            threads: threads.archivedThreads,
+            projects:
+              view === undefined
+                ? enriched.projects
+                : enriched.projects.filter((project) => canSeeProject(view, project.id)),
+            threads: visibleThreads(view, threads.archivedThreads),
             ...(input.compactShell === true ? { compactShell: true as const } : {}),
             ...(input.compactIds === true ? { idTable: true as const } : {}),
           } as const;
@@ -2676,7 +2812,6 @@ export const layerWsRpc = (
       const secondBrain = yield* SecondBrain.SecondBrain;
       const playbook = yield* Playbook.Playbook;
       const playbookCaller = { sessionId: currentSession.sessionId, scopes: currentSession.scopes };
-      const people = yield* People.People;
       const brainRpc = <A>(
         effect: Effect.Effect<A, SecondBrainError | SecondBrain.SecondBrainStorageError>,
       ) =>
@@ -2731,14 +2866,180 @@ export const layerWsRpc = (
         },
       );
 
+      /* Request instrumentation already owns the span; keep this helper in that context. */
+      const refreshProviders = Effect.fnUntraced(function* (
+        input: Rpc.Payload<typeof WsServerRefreshProvidersRpc>,
+      ) {
+        if (input.modelCatalogOnly === true) {
+          yield* providerRegistry.refreshModelCatalog;
+          return { providers: [] };
+        }
+        if (input.limitsOnly === true) {
+          yield* Effect.all(
+            [
+              input.instanceId === undefined ? usageLimitSources.refresh : Effect.void,
+              providerRegistry.refreshUsageLimits(input.instanceId, {
+                fresh: input.fresh === true,
+              }),
+            ],
+            { concurrency: "unbounded", discard: true },
+          );
+          return { providers: [] };
+        }
+        if (input.refreshModels) {
+          yield* providerRegistry.invalidateModelCaches({
+            instanceId: input.instanceId,
+            cwd: input.cwd,
+            fresh: input.fresh,
+          });
+        }
+        if (input.reloadSecrets === true && input.instanceId === undefined) {
+          yield* invalidateSettingsSecrets(secretResolver, serverSettings.getSettings);
+        }
+        // Await refresh; RPC scope closure would interrupt a fork before the hub answered.
+        if (input.instanceId === undefined) {
+          yield* usageLimitSources.refresh;
+        }
+        let providers = yield* input.cwd !== undefined && input.instanceId !== undefined
+          ? providerRegistry.refreshWorkspaceSnapshot({
+              instanceId: input.instanceId,
+              cwd: input.cwd,
+              scanCwd: yield* projectService.workspaceScanDirectory(input.cwd),
+              fresh: input.fresh === true,
+            })
+          : input.reloadSecrets === true
+            ? providerRegistry.reloadSecretsAndRefresh(input.instanceId)
+            : input.instanceId !== undefined
+              ? providerRegistry.refreshInstance(input.instanceId)
+              : providerRegistry.refresh();
+        if (input.refreshModels) {
+          const instances = yield* providerInstances.listInstances;
+          for (const instance of instances) {
+            if (
+              !instance.refreshModels ||
+              (input.instanceId !== undefined && input.instanceId !== instance.instanceId) ||
+              !providers.some(
+                (provider) =>
+                  provider.instanceId === instance.instanceId &&
+                  provider.enabled &&
+                  provider.installed,
+              )
+            )
+              continue;
+            yield* instance.refreshModels().pipe(
+              Effect.mapError(
+                (error) =>
+                  new ProviderSetupError({
+                    instanceId: instance.instanceId,
+                    operation: "refresh-models",
+                    detail: error.detail,
+                  }),
+              ),
+            );
+            providers = yield* providerRegistry.refreshInstance(instance.instanceId);
+          }
+        }
+        const { instanceId, cwd } = input;
+        if (input.omitProviders === true && (instanceId === undefined || cwd === undefined)) {
+          return { providers: [] };
+        }
+        if (input.workspaceSnapshotsOnDemand !== true) return { providers };
+        const commandProviders =
+          input.usageLimitsCommand === true
+            ? withUsageLimitsCommands(providers, yield* usageLimitSources.current)
+            : providers;
+        if (instanceId === undefined || cwd === undefined) {
+          return { providers: withoutWorkspaceSnapshots(commandProviders) };
+        }
+        const catalogOnDemand =
+          input.providerCatalogsOnDemand === true &&
+          (yield* providerInstances.getInstance(instanceId))?.snapshotForCwd !== undefined;
+        return {
+          providers: commandProviders
+            .filter((provider) => provider.instanceId === instanceId)
+            .map((provider) => {
+              const catalog =
+                catalogOnDemand && input.machineCatalog === true
+                  ? machineCatalogNames(provider)
+                  : undefined;
+              return {
+                ...provider,
+                // Callers read only the cwd snapshot; the config stream carries the rest.
+                models: [],
+                slashCommands: catalog?.slashCommands ?? [],
+                skills: catalog?.skills ?? [],
+                ...(catalog === undefined ? {} : { catalogDigest: machineCatalogDigest(provider) }),
+                workspaceSnapshots: workspaceSnapshotOrCatalog(provider, cwd, catalogOnDemand),
+              };
+            }),
+        };
+      });
+      const withMemberProviders = <
+        A extends { readonly providers: ReadonlyArray<ServerProvider> },
+        E,
+        R,
+      >(
+        effect: Effect.Effect<A, E, R>,
+      ): Effect.Effect<A, E, R> =>
+        memberId === undefined
+          ? effect
+          : // Unfiltered is never a fallback: a failed settings read is a defect.
+            Effect.zipWith(
+              effect,
+              Effect.orDie(serverSettings.getSettings),
+              (result, settings): A => ({
+                ...result,
+                providers: providersForMember(memberId, settings, result.providers),
+              }),
+            );
+
+      const searchThreads = (request: OrchestrationV2SearchThreadsInput) =>
+        ThreadSearch.searchThreadsWithOlderSettledRows({
+          request,
+          search: threadSearch.search,
+          searchOlderSettled: threadSearch.searchOlderSettled,
+          sql,
+          readThreads: (threadIds) =>
+            threadManagement.readShellSnapshot({ location: "active", threadIds }),
+          latestSequence: applicationEvents.latestApplicationSequence,
+        }).pipe(
+          Effect.mapError(
+            (cause) =>
+              new OrchestrationSearchThreadsError({
+                message: "Failed to search threads",
+                cause,
+              }),
+          ),
+        );
+
       const handlers = ServerWsRpcGroup.of({
-        [WS_METHODS.issuesList]: (input) => issues.list(input),
+        [WS_METHODS.issuesList]: (input) =>
+          asMember(
+            () => issues.list(input),
+            Effect.fnUntraced(function* (view) {
+              // An unshared `projectId` is excluded too, so it lists nothing.
+              const hidden = (yield* Effect.orDie(projectStore.listShells())).flatMap((project) =>
+                canSeeProject(view, project.id) ? [] : [project.id],
+              );
+              return yield* issues.list({
+                ...input,
+                excludeProjectIds: [...(input.excludeProjectIds ?? []), ...hidden],
+              });
+            }),
+          ),
         [WS_METHODS.issuesSummaries]: (input) => issues.summaries(input),
         [WS_METHODS.issuesDetail]: (input) => issues.detail(input),
         [WS_METHODS.issuesComments]: (input) => issues.comments(input),
         [WS_METHODS.issuesTemplates]: (input) => issues.templates(input),
         [WS_METHODS.issuesCandidates]: (input) => issues.candidates(input),
-        [WS_METHODS.issuesLinkedThreads]: (input) => threadIssues.linkedThreads(input),
+        [WS_METHODS.issuesLinkedThreads]: (input) =>
+          asMember(
+            () => threadIssues.linkedThreads(input),
+            (view) =>
+              threadIssues
+                .linkedThreads(input)
+                .pipe(Effect.map((result) => ({ threads: visibleThreads(view, result.threads) }))),
+          ),
         [WS_METHODS.issuesCreate]: (input) => issues.create(input),
         [WS_METHODS.issuesComment]: (input) => issues.comment(input),
         [WS_METHODS.issuesUpdate]: (input) => issues.update(input),
@@ -2793,7 +3094,20 @@ export const layerWsRpc = (
                 ),
             }),
           ),
-        [WS_METHODS.issueTrackersList]: () => issueTrackers.list,
+        [WS_METHODS.issueTrackersList]: () =>
+          asMember(
+            () => issueTrackers.list,
+            (view) =>
+              issueTrackers.list.pipe(
+                Effect.map((list) => ({
+                  ...list,
+                  bindings: visibleEntries(view, list.bindings),
+                  ...(list.accountBindings === undefined
+                    ? {}
+                    : { accountBindings: visibleEntries(view, list.accountBindings) }),
+                })),
+              ),
+          ),
         [WS_METHODS.issueTrackersConnect]: (input) => issueTrackers.connect(input),
         [WS_METHODS.issueTrackersBindProject]: (input) => issueTrackers.bindProject(input),
         [ORCHESTRATION_V2_WS_METHODS.dispatchCommand]: (command) =>
@@ -2825,6 +3139,7 @@ export const layerWsRpc = (
                           creationSource:
                             ("creationSource" in command ? command.creationSource : undefined) ??
                             "web",
+                          personId: memberId,
                         }),
                         {
                           managesProviders:
@@ -2902,22 +3217,10 @@ export const layerWsRpc = (
             ),
           ).pipe(Stream.mapError((cause) => new OrchestrationV2SearchThreadError({ cause }))),
         [ORCHESTRATION_V2_WS_METHODS.searchThreads]: (input) =>
-          ThreadSearch.searchThreadsWithOlderSettledRows({
-            request: input,
-            search: threadSearch.search,
-            searchOlderSettled: threadSearch.searchOlderSettled,
-            sql,
-            readThreads: (threadIds) =>
-              threadManagement.readShellSnapshot({ location: "active", threadIds }),
-            latestSequence: applicationEvents.latestApplicationSequence,
-          }).pipe(
-            Effect.mapError(
-              (cause) =>
-                new OrchestrationSearchThreadsError({
-                  message: "Failed to search threads",
-                  cause,
-                }),
-            ),
+          asMember(
+            () => searchThreads(input),
+            (view) =>
+              searchThreads({ ...input, projectIds: memberProjectIds(view, input.projectIds) }),
           ),
         [ORCHESTRATION_V2_WS_METHODS.getArchivedShellSnapshot]: (input) =>
           getOrchestrationV2ArchivedShellSnapshot(input),
@@ -2926,6 +3229,13 @@ export const layerWsRpc = (
             { location: "active", familyOf: input.threadId },
             "Failed to load the thread family",
           ).pipe(
+            Effect.flatMap((family) =>
+              asMember(
+                () => Effect.succeed(family),
+                (view) =>
+                  Effect.succeed({ ...family, threads: visibleThreads(view, family.threads) }),
+              ),
+            ),
             Effect.map((family) => ({
               ...family,
               ...(input.compactShell === true ? { compactShell: true as const } : {}),
@@ -2933,7 +3243,11 @@ export const layerWsRpc = (
             })),
           ),
         [ORCHESTRATION_V2_WS_METHODS.getThreadLinkMetadata]: (input) =>
-          threadManagement.getThreadLinkMetadata(input.threadIds).pipe(
+          asMember(
+            () => Effect.succeed(input.threadIds),
+            (view) => visibleThreadIds(view, input.threadIds),
+          ).pipe(
+            Effect.flatMap((threadIds) => threadManagement.getThreadLinkMetadata(threadIds)),
             Effect.mapError(
               (cause) =>
                 new OrchestrationV2GetShellSnapshotError({
@@ -2943,7 +3257,11 @@ export const layerWsRpc = (
             ),
           ),
         [ORCHESTRATION_V2_WS_METHODS.getThreadTitles]: (input) =>
-          threadManagement.getThreadTitles(input.threadIds).pipe(
+          asMember(
+            () => Effect.succeed(input.threadIds),
+            (view) => visibleThreadIds(view, input.threadIds),
+          ).pipe(
+            Effect.flatMap((threadIds) => threadManagement.getThreadTitles(threadIds)),
             Effect.mapError(
               (cause) =>
                 new OrchestrationV2GetShellSnapshotError({
@@ -2953,13 +3271,20 @@ export const layerWsRpc = (
             ),
           ),
         [ORCHESTRATION_V2_WS_METHODS.getOlderSettledThreads]: (input) =>
-          loadOlderSettledThreadsPage({
-            sql,
-            listThreads: threadManagement.listOlderSettledThreads(input),
-            readThreads: (threadIds) =>
-              threadManagement.readShellSnapshot({ location: "active", threadIds }),
-            latestSequence: applicationEvents.latestApplicationSequence,
-          }).pipe(
+          asMember(
+            () => Effect.succeed(input),
+            (view) =>
+              Effect.succeed({ ...input, projectIds: memberProjectIds(view, input.projectIds) }),
+          ).pipe(
+            Effect.flatMap((request) =>
+              loadOlderSettledThreadsPage({
+                sql,
+                listThreads: threadManagement.listOlderSettledThreads(request),
+                readThreads: (threadIds) =>
+                  threadManagement.readShellSnapshot({ location: "active", threadIds }),
+                latestSequence: applicationEvents.latestApplicationSequence,
+              }),
+            ),
             Effect.map((page) => ({
               ...page,
               ...(input.compactShell === true ? { compactShell: true as const } : {}),
@@ -2975,6 +3300,12 @@ export const layerWsRpc = (
           ),
         [ORCHESTRATION_V2_WS_METHODS.getWorktreeThreadIds]: (input) =>
           taskFolders.worktreeThreadIds(input.worktreePath).pipe(
+            Effect.flatMap((threadIds) =>
+              asMember(
+                () => Effect.succeed(threadIds),
+                (view) => visibleThreadIds(view, threadIds),
+              ),
+            ),
             Effect.map((threadIds) => ({ threadIds })),
             Effect.mapError(
               (cause) =>
@@ -3148,6 +3479,7 @@ export const layerWsRpc = (
                           }),
                       createdBy: "user",
                       creationSource: input.creationSource ?? "web",
+                      ...(memberId === undefined ? {} : { personId: memberId }),
                     });
                   }).pipe(Effect.provide(intakeContext)),
                 )
@@ -3260,14 +3592,32 @@ export const layerWsRpc = (
             ),
           ),
         [ORCHESTRATION_V2_WS_METHODS.subscribeShell]: (input) =>
-          Stream.unwrap(subscribeOrchestrationV2Shell(input)),
-        [ORCHESTRATION_V2_WS_METHODS.subscribeThread]: (input) =>
-          Stream.unwrap(
+          memberId === undefined
+            ? Stream.unwrap(subscribeOrchestrationV2Shell(input))
+            : Stream.unwrap(
+                people
+                  .watchView(memberId)
+                  .pipe(Effect.flatMap((member) => subscribeOrchestrationV2Shell(input, member))),
+              ),
+        [ORCHESTRATION_V2_WS_METHODS.subscribeThread]: (input) => {
+          const stream = Stream.unwrap(
             Effect.annotateCurrentSpan({ "orchestration_v2.thread_id": input.threadId }).pipe(
               Effect.andThen(threadViewers.view(input.threadId)),
               Effect.andThen(subscribeOrchestrationV2Thread(input)),
             ),
-          ),
+          );
+          return memberId === undefined
+            ? stream
+            : Stream.unwrap(
+                people
+                  .watchView(memberId)
+                  .pipe(
+                    Effect.map((member) =>
+                      endThreadStreamWhenHidden(stream, input.threadId, member, people),
+                    ),
+                  ),
+              );
+        },
         [ORCHESTRATION_V2_WS_METHODS.subscribeCommandOutput]: (input) =>
           Stream.unwrap(
             Effect.annotateCurrentSpan({ "orchestration_v2.thread_id": input.threadId }).pipe(
@@ -3474,115 +3824,8 @@ export const layerWsRpc = (
               }),
             ),
           ),
-        [WS_METHODS.serverRefreshProviders]:
-          /* Request instrumentation already owns the span; keep this helper in that context. */
-          Effect.fnUntraced(function* (input) {
-            if (input.modelCatalogOnly === true) {
-              yield* providerRegistry.refreshModelCatalog;
-              return { providers: [] };
-            }
-            if (input.limitsOnly === true) {
-              yield* Effect.all(
-                [
-                  input.instanceId === undefined ? usageLimitSources.refresh : Effect.void,
-                  providerRegistry.refreshUsageLimits(input.instanceId, {
-                    fresh: input.fresh === true,
-                  }),
-                ],
-                { concurrency: "unbounded", discard: true },
-              );
-              return { providers: [] };
-            }
-            if (input.refreshModels) {
-              yield* providerRegistry.invalidateModelCaches({
-                instanceId: input.instanceId,
-                cwd: input.cwd,
-                fresh: input.fresh,
-              });
-            }
-            if (input.reloadSecrets === true && input.instanceId === undefined) {
-              yield* invalidateSettingsSecrets(secretResolver, serverSettings.getSettings);
-            }
-            // Await refresh; RPC scope closure would interrupt a fork before the hub answered.
-            if (input.instanceId === undefined) {
-              yield* usageLimitSources.refresh;
-            }
-            let providers = yield* input.cwd !== undefined && input.instanceId !== undefined
-              ? providerRegistry.refreshWorkspaceSnapshot({
-                  instanceId: input.instanceId,
-                  cwd: input.cwd,
-                  scanCwd: yield* projectService.workspaceScanDirectory(input.cwd),
-                  fresh: input.fresh === true,
-                })
-              : input.reloadSecrets === true
-                ? providerRegistry.reloadSecretsAndRefresh(input.instanceId)
-                : input.instanceId !== undefined
-                  ? providerRegistry.refreshInstance(input.instanceId)
-                  : providerRegistry.refresh();
-            if (input.refreshModels) {
-              const instances = yield* providerInstances.listInstances;
-              for (const instance of instances) {
-                if (
-                  !instance.refreshModels ||
-                  (input.instanceId !== undefined && input.instanceId !== instance.instanceId) ||
-                  !providers.some(
-                    (provider) =>
-                      provider.instanceId === instance.instanceId &&
-                      provider.enabled &&
-                      provider.installed,
-                  )
-                )
-                  continue;
-                yield* instance.refreshModels().pipe(
-                  Effect.mapError(
-                    (error) =>
-                      new ProviderSetupError({
-                        instanceId: instance.instanceId,
-                        operation: "refresh-models",
-                        detail: error.detail,
-                      }),
-                  ),
-                );
-                providers = yield* providerRegistry.refreshInstance(instance.instanceId);
-              }
-            }
-            const { instanceId, cwd } = input;
-            if (input.omitProviders === true && (instanceId === undefined || cwd === undefined)) {
-              return { providers: [] };
-            }
-            if (input.workspaceSnapshotsOnDemand !== true) return { providers };
-            const commandProviders =
-              input.usageLimitsCommand === true
-                ? withUsageLimitsCommands(providers, yield* usageLimitSources.current)
-                : providers;
-            if (instanceId === undefined || cwd === undefined) {
-              return { providers: withoutWorkspaceSnapshots(commandProviders) };
-            }
-            const catalogOnDemand =
-              input.providerCatalogsOnDemand === true &&
-              (yield* providerInstances.getInstance(instanceId))?.snapshotForCwd !== undefined;
-            return {
-              providers: commandProviders
-                .filter((provider) => provider.instanceId === instanceId)
-                .map((provider) => {
-                  const catalog =
-                    catalogOnDemand && input.machineCatalog === true
-                      ? machineCatalogNames(provider)
-                      : undefined;
-                  return {
-                    ...provider,
-                    // Callers read only the cwd snapshot; the config stream carries the rest.
-                    models: [],
-                    slashCommands: catalog?.slashCommands ?? [],
-                    skills: catalog?.skills ?? [],
-                    ...(catalog === undefined
-                      ? {}
-                      : { catalogDigest: machineCatalogDigest(provider) }),
-                    workspaceSnapshots: workspaceSnapshotOrCatalog(provider, cwd, catalogOnDemand),
-                  };
-                }),
-            };
-          }),
+        [WS_METHODS.serverRefreshProviders]: (input) =>
+          withMemberProviders(refreshProviders(input)),
         [WS_METHODS.serverGetProviderRuntimeModeLimits]: Effect.fnUntraced(function* (input) {
           return {
             limits: yield* providerRegistry.runtimeModeLimits({
@@ -3597,7 +3840,10 @@ export const layerWsRpc = (
         [WS_METHODS.mcpAppsReadResource]: (input) => mcpAppRequests.readResource(input),
         [WS_METHODS.providerMcpSignInStart]: (input) => mcpSignIn.start(input),
         [WS_METHODS.providerMcpSignInComplete]: (input) => mcpSignIn.complete(input),
-        [WS_METHODS.mcpGatewayServers]: () => mcpSignIn.gatewayServers,
+        [WS_METHODS.mcpGatewayServers]: () =>
+          memberId === undefined
+            ? mcpSignIn.gatewayServers
+            : Effect.map(mcpSignIn.gatewayServers, (gateway) => ({ ...gateway, servers: [] })),
         [WS_METHODS.mcpServerIcons]: () => mcpSignIn.serverIcons,
         [WS_METHODS.mcpGatewaySignInStart]: (input) => mcpSignIn.gatewaySignInStart(input),
         [WS_METHODS.mcpGatewaySignInComplete]: (input) => mcpSignIn.gatewaySignInComplete(input),
@@ -3818,6 +4064,13 @@ export const layerWsRpc = (
         [WS_METHODS.serverGetSettings]: (_input) =>
           Effect.map(serverSettings.getSettings, (settings) =>
             ServerSettings.redactServerSettingsForClient(settings, settingsClient),
+          ).pipe(
+            Effect.flatMap((settings) =>
+              asMember(
+                () => Effect.succeed(settings),
+                (view) => Effect.succeed(settingsForMember(view, settings)),
+              ),
+            ),
           ),
         [WS_METHODS.serverUpdateSettings]:
           /* Request instrumentation already owns the span; keep this helper in that context. */
@@ -3902,9 +4155,31 @@ export const layerWsRpc = (
                 Effect.forkScoped,
               ),
           ),
-        [WS_METHODS.pullRequestsList]: (input) => pullRequests.list(input),
+        [WS_METHODS.pullRequestsList]: (input) =>
+          asMember(
+            () => pullRequests.list(input),
+            (view) => {
+              const { projectId, ...rest } = input;
+              return pullRequests.list(
+                projectId !== undefined && !canSeeProject(view, projectId)
+                  ? { ...rest, projectIds: [] }
+                  : { ...input, projectIds: memberProjectIds(view, input.projectIds) },
+              );
+            },
+          ),
         [WS_METHODS.pullRequestsListStats]: (input) => pullRequests.listStats(input),
-        [WS_METHODS.pullRequestsFilterOptions]: (input) => pullRequests.filterOptions(input),
+        [WS_METHODS.pullRequestsFilterOptions]: (input) =>
+          asMember(
+            () => pullRequests.filterOptions(input),
+            (view) => {
+              const { projectId, ...rest } = input;
+              return pullRequests.filterOptions(
+                projectId !== undefined && !canSeeProject(view, projectId)
+                  ? { ...rest, projectIds: [] }
+                  : { ...input, projectIds: memberProjectIds(view, input.projectIds) },
+              );
+            },
+          ),
         [WS_METHODS.pullRequestsRoutingIdentity]: (input) => pullRequests.routingIdentity(input),
         [WS_METHODS.pullRequestsRouting]: (input) => pullRequests.routing(input),
         [WS_METHODS.pullRequestsSummary]: (input) =>
@@ -3919,6 +4194,17 @@ export const layerWsRpc = (
                 : listLinkedPullRequestThreads(key).pipe(
                     Effect.provideService(SqlClient.SqlClient, sql),
                   ),
+            ),
+            Effect.flatMap((result) =>
+              asMember(
+                () => Effect.succeed(result),
+                (view) =>
+                  Effect.succeed(
+                    canSeeProject(view, input.projectId)
+                      ? { threads: visibleThreads(view, result.threads) }
+                      : { threads: [] },
+                  ),
+              ),
             ),
           ),
         [WS_METHODS.pullRequestsDetail]: (input) =>
@@ -4070,7 +4356,20 @@ export const layerWsRpc = (
           projectCloneTracker.cancel(input.projectId).pipe(Effect.map((applied) => ({ applied }))),
         [WS_METHODS.projectCloneRetry]: (input) =>
           projectCloneTracker.retry(input.projectId).pipe(Effect.map((applied) => ({ applied }))),
-        [WS_METHODS.subscribeProjectClones]: () => projectCloneTracker.stream,
+        [WS_METHODS.subscribeProjectClones]: () =>
+          memberId === undefined
+            ? projectCloneTracker.stream
+            : Stream.unwrap(
+                Effect.map(followMemberView(memberId), (currentView) =>
+                  projectCloneTracker.stream.pipe(
+                    Stream.mapEffect((clones) =>
+                      Effect.map(currentView, (view) =>
+                        clones.filter((clone) => canSeeProject(view, clone.projectId)),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
         [WS_METHODS.sourceControlPublishRepository]: (input) =>
           sourceControlRepositories.publishRepository(input).pipe(
             // A failed push still leaves the new remote added.
@@ -4485,13 +4784,52 @@ export const layerWsRpc = (
             (listener, registerCleanup) =>
               terminalManager.resyncStream(input, listener, registerCleanup),
           ),
-        [WS_METHODS.subscribeTerminalMetadata]: (_input) =>
-          Stream.callback<TerminalMetadataStreamEvent>((queue) =>
+        [WS_METHODS.subscribeTerminalMetadata]: (_input) => {
+          const events = Stream.callback<TerminalMetadataStreamEvent>((queue) =>
             Effect.acquireRelease(
               terminalManager.subscribeMetadata((event) => Queue.offer(queue, event)),
               (unsubscribe) => Effect.sync(unsubscribe),
             ),
-          ),
+          );
+          return memberId === undefined
+            ? events
+            : Stream.unwrap(
+                Effect.map(followMemberView(memberId), (currentView) =>
+                  events.pipe(
+                    Stream.mapEffect(
+                      Effect.fnUntraced(function* (event): Effect.fn.Return<
+                        TerminalMetadataStreamEvent | undefined
+                      > {
+                        const view = yield* currentView;
+                        if (event.type === "snapshot") {
+                          const visible = new Set(
+                            yield* visibleThreadIds(
+                              view,
+                              event.terminals.map((terminal) => terminal.threadId),
+                            ),
+                          );
+                          return {
+                            ...event,
+                            terminals: event.terminals.filter((terminal) =>
+                              visible.has(terminal.threadId),
+                            ),
+                          };
+                        }
+                        // A removal names only ids, and its thread may already be gone.
+                        if (event.type === "remove") return event;
+                        return (yield* visibleThreadIds(view, [event.terminal.threadId])).length ===
+                          0
+                          ? undefined
+                          : event;
+                      }),
+                    ),
+                    Stream.filter(
+                      (event): event is TerminalMetadataStreamEvent => event !== undefined,
+                    ),
+                  ),
+                ),
+              );
+        },
         [WS_METHODS.previewOpen]: (input) => previewManager.open(input),
         [WS_METHODS.previewResize]: (input) => previewManager.resize(input),
         [WS_METHODS.previewAdjust]: (input) => previewManager.adjust(input),
@@ -4500,7 +4838,21 @@ export const layerWsRpc = (
         [WS_METHODS.previewClearProfile]: (input) => serverBrowser.clearProfile(input.profileId),
         [WS_METHODS.previewReportProfiles]: (input) => reportProfiles(input),
         [WS_METHODS.previewReportStatus]: (input) => previewManager.reportStatus(input),
-        [WS_METHODS.subscribePreviewEvents]: (_input) => previewManager.events,
+        [WS_METHODS.subscribePreviewEvents]: (_input) =>
+          memberId === undefined
+            ? previewManager.events
+            : Stream.unwrap(
+                Effect.map(followMemberView(memberId), (currentView) =>
+                  previewManager.events.pipe(
+                    Stream.filterEffect((event) =>
+                      currentView.pipe(
+                        Effect.flatMap((view) => visibleThreadIds(view, [event.threadId])),
+                        Effect.map((visible) => visible.length > 0),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
         [WS_METHODS.subscribeHtmlPreviewTheme]: ({ threadId, theme }) =>
           threadViewers.watchPreviewTheme(threadId, theme),
         [WS_METHODS.deviceConfigure]: (input) => deviceService.configure(input),
@@ -4589,6 +4941,8 @@ export const layerWsRpc = (
                 ? Stream.empty
                 : yield* keybindings.subscribeChanges;
               const settingsChanges = yield* serverSettings.subscribeChanges;
+              const memberViewChanges =
+                memberId === undefined ? Stream.empty : (yield* people.watchView(memberId)).changes;
               const remoteTargets = yield* Effect.forkScoped(remoteOpenTargets.resolveTargets(), {
                 startImmediately: true,
               });
@@ -4654,6 +5008,14 @@ export const layerWsRpc = (
                       )
                     : Effect.succeed(commandProviders),
                 ),
+                (updates) =>
+                  memberId === undefined
+                    ? updates
+                    : Stream.mapEffect(updates, (providers) =>
+                        Effect.map(serverSettings.getSettings, (settings) =>
+                          providersForMember(memberId, settings, providers),
+                        ),
+                      ),
                 // Compare initial paired values with the snapshot; blindly dropping them loses changes between snapshot and subscription.
                 (updates) => Stream.concat(rpcInitialItems([config.providers]), updates),
                 Stream.changesWith((previous, next) => sameJsonValue(previous, next)),
@@ -4696,10 +5058,28 @@ export const layerWsRpc = (
                       })),
                     )
                   : Stream.empty;
-              const settingsUpdates = settingsChanges.pipe(
-                Stream.map((settings) =>
-                  ServerSettings.redactServerSettingsForClient(settings, settingsClient),
-                ),
+              const settingsUpdates = (
+                memberId === undefined
+                  ? settingsChanges.pipe(
+                      Stream.map((settings) =>
+                        ServerSettings.redactServerSettingsForClient(settings, settingsClient),
+                      ),
+                    )
+                  : Stream.merge(
+                      settingsChanges,
+                      // A share changes which project overrides the member sees.
+                      memberViewChanges.pipe(Stream.mapEffect(() => serverSettings.getSettings)),
+                    ).pipe(
+                      Stream.mapEffect((settings) =>
+                        Effect.map(people.memberView(memberId), (view) =>
+                          settingsForMember(
+                            view,
+                            ServerSettings.redactServerSettingsForClient(settings, settingsClient),
+                          ),
+                        ),
+                      ),
+                    )
+              ).pipe(
                 Stream.map((settings) => ({
                   version: 1 as const,
                   type: "settingsUpdated" as const,
@@ -4906,6 +5286,7 @@ export const layer = Layer.unwrap(
         const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
         const sessions = yield* SessionStore.SessionStore;
         const analytics = yield* AnalyticsService.AnalyticsService;
+        const people = yield* People.People;
         const session = yield* serverAuth.authenticateWebSocketUpgrade(request, "rpc").pipe(
           Effect.catchIf(EnvironmentAuth.isServerAuthCredentialError, (error) =>
             failEnvironmentAuthInvalid(
@@ -4925,6 +5306,11 @@ export const layer = Layer.unwrap(
           ];
         }
         const clientAnalyticsProps = readClientAnalyticsProps(request);
+        const memberId = session.personId;
+        const memberAccess: RpcAuthorization.MemberAccess | undefined =
+          memberId === undefined
+            ? undefined
+            : { allows: (targets) => people.allows(memberId, targets) };
         const reportProfiles = yield* serverBrowser.profileReporter;
         const ackWindow = parseSocketAckWindow(
           url.value.searchParams.get(SOCKET_ACK_WINDOW_QUERY_PARAM),
@@ -4935,21 +5321,25 @@ export const layer = Layer.unwrap(
             Effect.provideService(RpcServer.Protocol, withOutputWindow(protocol, { ackWindow })),
             Effect.provide(
               Layer.merge(
-                RpcAuthorization.layer(session.scopes, (method, payload) => {
-                  // Anonymous product signal: the feature and its enum variant,
-                  // credited to the connecting client's surface only.
-                  const usage = featureUsage(method, payload);
-                  return usage === undefined
-                    ? Effect.void
-                    : analytics
-                        .record("feature.used", {
-                          ...usage,
-                          ...(clientAnalyticsProps.surface === undefined
-                            ? {}
-                            : { surface: clientAnalyticsProps.surface }),
-                        })
-                        .pipe(Effect.ignore);
-                }),
+                RpcAuthorization.layer(
+                  session.scopes,
+                  (method, payload) => {
+                    // Anonymous product signal: the feature and its enum variant,
+                    // credited to the connecting client's surface only.
+                    const usage = featureUsage(method, payload);
+                    return usage === undefined
+                      ? Effect.void
+                      : analytics
+                          .record("feature.used", {
+                            ...usage,
+                            ...(clientAnalyticsProps.surface === undefined
+                              ? {}
+                              : { surface: clientAnalyticsProps.surface }),
+                          })
+                          .pipe(Effect.ignore);
+                  },
+                  memberAccess,
+                ),
                 RpcInstrumentation.makeRpcInstrumentationLayer({
                   userAgent: request.headers["user-agent"],
                   surface: clientAnalyticsProps.surface,
