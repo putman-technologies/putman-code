@@ -7264,6 +7264,9 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
     const asked: Record<string, Array<unknown>> = {};
     const ask = (key: string, value: unknown) => (asked[key] ??= []).push(value);
     const both = { [f.shared]: true, [f.hidden]: true };
+    const sharedRoot = yield* (yield* FileSystem.FileSystem).makeTempDirectoryScoped();
+    // Empty until the media checks, so the handlers before them see no project as they did.
+    const projectRoots = new Map<ProjectId, string>();
     const settings = yield* ServerSettings.ServerSettingsService;
     yield* settings.updateSettings({
       projectAutoPullOverrides: both,
@@ -7374,6 +7377,11 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
     ];
     const services = Layer.mergeAll(
       layerUnusedConfigRpcServices,
+      Layer.mock(BuiltInDrivers.SourceControlDrivers)({
+        kinds: [],
+        loaded: () => [],
+        get: () => Effect.succeed({ fetchMedia: () => Effect.succeed(null) } as never),
+      }),
       Layer.mock(People.People)({
         memberView: () => Effect.succeed(f.view),
         viewFor: (personId) => Effect.succeed(personId === undefined ? undefined : f.view),
@@ -7434,6 +7442,8 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
           { revision: 1, scope: { projectId: f.hidden } },
           { revision: 2, scope: { projectId: f.shared } },
         ),
+        servesRepository: ({ projectId, repository }) =>
+          Effect.succeed(projectId === f.shared && repository === "acme/web"),
       }),
       Layer.mock(ProjectCloneTracker.ProjectCloneTracker)({
         stream: Stream.make([clone(f.shared), clone(f.hidden)]),
@@ -7474,7 +7484,14 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
       Layer.mock(ProjectStore.ProjectStoreV2)({
         listShells: () => Effect.succeed([f.project(f.shared), f.project(f.hidden)]),
       }),
-      Layer.mock(ProjectService.ProjectService)({ getById: () => Effect.succeedNone }),
+      Layer.mock(ProjectService.ProjectService)({
+        getById: (projectId) => {
+          const workspaceRoot = projectRoots.get(projectId);
+          return workspaceRoot === undefined
+            ? Effect.succeedNone
+            : Effect.succeedSome({ workspaceRoot } as never);
+        },
+      }),
       Layer.mock(ProjectEnrichment.ProjectEnrichmentService)({
         getAvailable: () =>
           Effect.succeed({
@@ -7729,20 +7746,41 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
       })).threads,
     ).toEqual([]);
 
-    // Media fetched on the owner's forge sign-in must come from a shared project's repository.
-    const media = (repository?: string) =>
+    // Media fetched on the owner's forge sign-in must come from a shared project's repository,
+    // and its URL must read from that repository.
+    const media = (
+      repository?: string,
+      url = "https://raw.githubusercontent.com/acme/web/main/shot.png",
+      cwd = sharedRoot,
+    ) =>
       member[WS_METHODS.assetsCreateUrl]({
         resource: {
           _tag: "github-media",
-          cwd: "/workspace/project:hidden",
-          url: "https://github.com/user-attachments/assets/0d6f7a52-3b1e-4c1a-9d1e-6a4f1f3f2c11",
+          cwd,
+          url,
           ...(repository === undefined ? {} : { repository }),
         },
-      }).pipe(Effect.flip);
-    expect(yield* media()).toMatchObject({ _tag: "AssetGitHubMediaUrlValidationError" });
-    expect(yield* media("acme/private")).toMatchObject({
-      _tag: "AssetGitHubMediaUrlValidationError",
+      });
+    const refused = { _tag: "AssetGitHubMediaUrlValidationError" };
+    projectRoots.set(f.shared, sharedRoot);
+    expect(yield* media("acme/web")).toMatchObject({ relativeUrl: expect.any(String) });
+    expect(yield* media("ACME/Web", "https://github.com/acme/web/blob/main/a.png")).toMatchObject({
+      relativeUrl: expect.any(String),
     });
+    expect(yield* Effect.flip(media())).toMatchObject(refused);
+    expect(
+      yield* Effect.flip(media("acme/web", undefined, "/workspace/project:hidden")),
+    ).toMatchObject(refused);
+    expect(yield* Effect.flip(media("acme/private"))).toMatchObject(refused);
+    for (const url of [
+      "https://raw.githubusercontent.com/acme/private/main/secret.png",
+      "https://raw.githubusercontent.com/acme/web/../private/main/secret.png",
+      "https://media.githubusercontent.com/media/acme/private/main/secret.mp4",
+      "https://github.com/acme/web/assets/45952064/1a1842fb",
+      "https://github.com/user-attachments/assets/0d6f7a52-3b1e-4c1a-9d1e-6a4f1f3f2c11",
+    ]) {
+      expect(yield* Effect.flip(media("acme/web", url)), url).toMatchObject(refused);
+    }
 
     const refreshes = (client: typeof owner) =>
       client[WS_METHODS.pullRequestsSubscribeRefreshes]({ scoped: true }).pipe(Stream.runCollect);

@@ -274,6 +274,7 @@ import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretReso
 import * as ManagedProviders from "./policy/managedProviders.ts";
 import * as ServerSettings from "./serverSettings.ts";
 import { invalidateSettingsSecrets } from "./sourceControl/sourceControlHostSecrets.ts";
+import { sourceControlDefinitions } from "./sourceControl/sourceControlDefinitions.ts";
 import * as DatabaseStorage from "./persistence/DatabaseStorage.ts";
 import * as StorageCleanup from "./storageCleanup.ts";
 import * as TerminalManager from "./terminal/Manager.ts";
@@ -2445,16 +2446,22 @@ export const layerWsRpc = (
       const memberGitFileSystem = yield* FileSystem.FileSystem;
       const memberMediaPath = yield* Path.Path;
       /**
-       * A pull request's media goes out on the owner's forge sign-in, so a member's must belong to
-       * a repository of a shared project whose folder they name. Otherwise their client loads the
-       * original URL, on their own sign-in.
+       * A pull request's media goes out on the owner's forge sign-in, so a member's URL must read
+       * from the repository they name, one of a shared project whose folder they name. Otherwise
+       * their client loads the original URL, on their own sign-in.
        */
       const memberServesMedia = Effect.fnUntraced(function* (
         personId: PersonId,
-        media: { readonly cwd: string; readonly repository?: string },
+        media: { readonly cwd: string; readonly url: string; readonly repository?: string },
       ) {
-        const repository = media.repository;
-        if (repository === undefined) return false;
+        // An upload names no repository, so the owner's sign-in could read one from any of them.
+        const repository = sourceControlDefinitions.mediaUrl(media.url)?.repository;
+        if (
+          repository === undefined ||
+          repository.toLowerCase() !== media.repository?.toLowerCase()
+        ) {
+          return false;
+        }
         for (const projectId of (yield* people.memberView(personId)).projectIds) {
           const project = yield* projectService
             .getById(projectId)

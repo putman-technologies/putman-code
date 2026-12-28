@@ -235,7 +235,10 @@ is a row in `people`, and sees a project when `project_shares` names them for it
   credential pinned around the call, and the account a member's client routes and verifies pull
   request calls by is the one their own token signs in as, never the owner's. A member links,
   watches and relinks only pull requests of their thread's project's repositories, and the
-  server's pull request sync reads a member's links only when they name one of those.
+  server's pull request sync reads a member's links only when they name one of those. Pull
+  request media the server fetches for a member on the owner's sign-in must name, in its own URL,
+  the shared repository the member names. Uploads name none, so the member's client loads those
+  itself.
 - **A member's commit and push buttons use their own Git credentials.** The call must name a
   project or thread the member works in and a folder of that project; pull, branch, worktree and
   init calls, which name only a folder, need it in a project shared with the member. The commit

@@ -134,6 +134,8 @@ export interface SourceControlMediaUrl {
   readonly kind?: "image" | "video" | "unknown";
   /** Set when the bytes behind `fetchUrl` can never change, so a client may cache them by it. */
   readonly immutable?: true;
+  /** The `owner/name` repository `fetchUrl` reads from, when its path names one. */
+  readonly repository?: string;
 }
 
 export interface ReferenceAutolink {

@@ -114,6 +114,7 @@ describe("GitHub media URLs", () => {
     expect(media("https://github.com/owner/repo/blob/main/docs/shot.png")).toEqual({
       fetchUrl: "https://raw.githubusercontent.com/owner/repo/main/docs/shot.png",
       fileName: "shot.png",
+      repository: "owner/repo",
     });
     expect(media("https://github.com/owner/repo/assets/45952064/1a1842fb")?.fetchUrl).toBe(
       "https://github.com/owner/repo/assets/45952064/1a1842fb",
@@ -121,8 +122,30 @@ describe("GitHub media URLs", () => {
     expect(media("https://media.githubusercontent.com/media/owner/repo/main/a.mp4")).toEqual({
       fetchUrl: "https://media.githubusercontent.com/media/owner/repo/main/a.mp4",
       fileName: "a.mp4",
+      repository: "owner/repo",
     });
     expect(media("https://raw.githubusercontent.com/o/r/main/100%.png")?.fileName).toBe("100%.png");
+  });
+
+  it("names the repository a URL reads from, and none for an upload", () => {
+    const repository = (url: string) => media(url)?.repository;
+    expect(repository("https://raw.githubusercontent.com/acme/web/main/shot.png")).toBe("acme/web");
+    expect(repository("https://github.com/acme/web/raw/main/shot.png")).toBe("acme/web");
+    expect(repository("https://media.githubusercontent.com/media/acme/web/main/a.mp4")).toBe(
+      "acme/web",
+    );
+    // What is fetched is the normalized path, so that is what names the repository.
+    expect(
+      repository("https://raw.githubusercontent.com/acme/web/../../acme/private/main/a.png"),
+    ).toBe("acme/private");
+    for (const url of [
+      "https://github.com/user-attachments/assets/1a1842fb-6383-492f-873c-57aa0033fa6c",
+      "https://github.com/acme/web/assets/45952064/1a1842fb",
+      "https://raw.githubusercontent.com/acme/web%2F..%2F..%2Facme%2Fprivate/main/a.png",
+      "https://media.githubusercontent.com/user/acme/web/a.mp4",
+    ]) {
+      expect(repository(url), url).toBeUndefined();
+    }
   });
 
   it("claims nothing a request without a credential loads just as well", () => {
