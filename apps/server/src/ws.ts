@@ -152,6 +152,7 @@ import {
   usageLimitSourceCheckStamps,
   type FilesystemBrowseFailure,
   FilesystemBrowseError,
+  AssetSourceControlMediaUrlValidationError,
   AssetWorkspaceContextNotFoundError,
   AssetWorkspaceContextResolutionError,
   SOURCE_CONTROL_MEDIA_ASSET,
@@ -2431,6 +2432,36 @@ export const layerWsRpc = (
       const serverSettings = yield* ServerSettings.ServerSettingsService;
       const hostEnvironment = yield* HostProcess.Environment;
       const memberGitFileSystem = yield* FileSystem.FileSystem;
+      const memberMediaPath = yield* Path.Path;
+      /**
+       * A pull request's media goes out on the owner's forge sign-in, so a member's must belong to
+       * a repository of a shared project whose folder they name. Otherwise their client loads the
+       * original URL, on their own sign-in.
+       */
+      const memberServesMedia = Effect.fnUntraced(function* (
+        personId: PersonId,
+        media: { readonly cwd: string; readonly repository?: string },
+      ) {
+        const repository = media.repository;
+        if (repository === undefined) return false;
+        for (const projectId of (yield* people.memberView(personId)).projectIds) {
+          const project = yield* projectService
+            .getById(projectId)
+            .pipe(Effect.orElseSucceed(() => Option.none()));
+          if (
+            Option.isSome(project) &&
+            (yield* isProjectFolder(project.value.workspaceRoot, media.cwd).pipe(
+              Effect.provideService(FileSystem.FileSystem, memberGitFileSystem),
+              Effect.provideService(Path.Path, memberMediaPath),
+              Effect.orElseSucceed(() => false),
+            )) &&
+            (yield* pullRequests.servesRepository({ projectId, repository }))
+          ) {
+            return true;
+          }
+        }
+        return false;
+      });
       /** A member's commits, pushes and fetches run on their own credentials, never the owner's. */
       const asMemberGit = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
         memberId === undefined
@@ -4697,6 +4728,13 @@ export const layerWsRpc = (
           /* Request instrumentation already owns the span; keep this helper in that context. */
           Effect.fnUntraced(function* (input) {
             const path = yield* Path.Path;
+            if (
+              input.resource._tag === SOURCE_CONTROL_MEDIA_ASSET &&
+              memberId !== undefined &&
+              !(yield* memberServesMedia(memberId, input.resource))
+            ) {
+              return yield* new AssetSourceControlMediaUrlValidationError({});
+            }
             if (
               input.resource._tag === "attachment" ||
               input.resource._tag === "native-app-icon" ||

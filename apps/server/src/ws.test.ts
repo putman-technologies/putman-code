@@ -7171,7 +7171,11 @@ const memberFilteredTags = [
   ORCHESTRATION_V2_WS_METHODS.getWorktreeThreadIds,
   ORCHESTRATION_V2_WS_METHODS.getOlderSettledThreads,
 ] as const;
-const memberCheckedTags = [...memberFilteredTags, WS_METHODS.toolsList] as const;
+const memberCheckedTags = [
+  ...memberFilteredTags,
+  WS_METHODS.toolsList,
+  WS_METHODS.assetsCreateUrl,
+] as const;
 const memberFilteredRpcs = WsRpcGroup.omit(
   ...[...WsRpcGroup.requests.keys()].filter(
     (
@@ -7722,6 +7726,21 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
         projectId: f.hidden,
       })).threads,
     ).toEqual([]);
+
+    // Media fetched on the owner's forge sign-in must come from a shared project's repository.
+    const media = (repository?: string) =>
+      member[WS_METHODS.assetsCreateUrl]({
+        resource: {
+          _tag: "github-media",
+          cwd: "/workspace/project:hidden",
+          url: "https://github.com/user-attachments/assets/0d6f7a52-3b1e-4c1a-9d1e-6a4f1f3f2c11",
+          ...(repository === undefined ? {} : { repository }),
+        },
+      }).pipe(Effect.flip);
+    expect(yield* media()).toMatchObject({ _tag: "AssetGitHubMediaUrlValidationError" });
+    expect(yield* media("acme/private")).toMatchObject({
+      _tag: "AssetGitHubMediaUrlValidationError",
+    });
 
     const refreshes = (client: typeof owner) =>
       client[WS_METHODS.pullRequestsSubscribeRefreshes]({ scoped: true }).pipe(Stream.runCollect);
