@@ -94,6 +94,10 @@ export class PeopleRepository extends Context.Service<
     readonly threadOwners: (
       threadIds: ReadonlyArray<string>,
     ) => Effect.Effect<ReadonlyArray<ThreadOwnerRecord>, PeopleRepositoryError>;
+    /** The threads this person started that are not deleted. */
+    readonly threadsCreatedBy: (
+      personId: PersonId,
+    ) => Effect.Effect<ReadonlyArray<ThreadOwnerRecord>, PeopleRepositoryError>;
     /**
      * Auth tables missing their `person_id` column. An upstream migration that rebuilds one would
      * drop it, and every member would then sign in as the owner.
@@ -226,6 +230,20 @@ const make = Effect.gen(function* () {
     `,
   });
 
+  const createdByRows = SqlSchema.findAll({
+    Request: PersonId,
+    Result: ThreadOwnerRecord,
+    execute: (personId) => sql`
+      SELECT
+        thread_id AS "threadId",
+        project_id AS "projectId",
+        json_extract(payload_json, '$.createdByPersonId') AS "createdByPersonId"
+      FROM orchestration_v2_projection_threads
+      WHERE deleted_at IS NULL
+        AND json_extract(payload_json, '$.createdByPersonId') = ${personId}
+    `,
+  });
+
   const personColumnRows = SqlSchema.findAll({
     Request: Schema.Struct({ table: Schema.String }),
     Result: Schema.Struct({ name: Schema.String }),
@@ -298,6 +316,12 @@ const make = Effect.gen(function* () {
       return yield* threadOwnerRows(threadIds).pipe(
         NodeSqliteClient.readOnly,
         Effect.mapError(toSqlOrDecodeError("threadOwners")),
+      );
+    }),
+    threadsCreatedBy: Effect.fn("PeopleRepository.threadsCreatedBy")(function* (personId) {
+      return yield* createdByRows(personId).pipe(
+        NodeSqliteClient.readOnly,
+        Effect.mapError(toSqlOrDecodeError("threadsCreatedBy")),
       );
     }),
     tablesMissingPersonColumn: Effect.forEach(PERSON_COLUMN_TABLES, (table) =>

@@ -9,6 +9,8 @@ export interface DraftTerminalsShape {
   /** Records the first opener of `threadId`'s draft terminals; later openers change nothing. */
   readonly claim: (threadId: string, personId: PersonId | undefined) => Effect.Effect<void>;
   readonly openerOf: (threadId: string) => Effect.Effect<DraftTerminalOpener | undefined>;
+  /** The drafts whose terminals this person opened first. */
+  readonly openedBy: (personId: PersonId) => Effect.Effect<ReadonlyArray<string>>;
 }
 
 const make = (): DraftTerminalsShape => {
@@ -19,6 +21,12 @@ const make = (): DraftTerminalsShape => {
         if (!openers.has(threadId)) openers.set(threadId, { personId });
       }),
     openerOf: (threadId) => Effect.sync(() => openers.get(threadId)),
+    openedBy: (personId) =>
+      Effect.sync(() =>
+        [...openers].flatMap(([threadId, opener]) =>
+          opener.personId === personId ? [threadId] : [],
+        ),
+      ),
   };
 };
 

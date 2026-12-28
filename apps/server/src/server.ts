@@ -117,6 +117,7 @@ import * as PeerLinkRequests from "./peer/PeerLinkRequests.ts";
 import * as HandoffGit from "./peer/handoff/HandoffGit.ts";
 import * as HandoffImport from "./peer/handoff/HandoffImport.ts";
 import * as ThreadHandoff from "./peer/handoff/ThreadHandoff.ts";
+import * as MemberRevocation from "./people/MemberRevocation.ts";
 import * as PeerLinks from "./peer/PeerLinks.ts";
 import * as OverflowRouting from "./peer/OverflowRouting.ts";
 import * as PeerMcpClient from "./peer/PeerMcpClient.ts";
@@ -1055,6 +1056,8 @@ const layerMakeRoutes = Layer.mergeAll(
   Layer.effectDiscard(
     ThreadHandoff.ThreadHandoff.pipe(Effect.flatMap((handoff) => handoff.start_())),
   ),
+  // Stops a member's turns and terminals where removing them or unsharing ends their access.
+  MemberRevocation.layer,
 ).pipe(
   Layer.provide(
     PullRequestReviewGuideService.layer.pipe(Layer.provide(PullRequestReviewGuides.layer)),

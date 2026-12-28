@@ -204,6 +204,11 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))("People",
         "thread-owner": { projectId: alpha },
         "thread-sam": { projectId: alpha, createdByPersonId: sam.personId },
       });
+      yield* insertThread("thread-sam-gone", alpha, sam.personId);
+      yield* sql`UPDATE orchestration_v2_projection_threads SET deleted_at = ${DELETED_AT} WHERE thread_id = 'thread-sam-gone'`;
+      expect(yield* people.threadsOf(sam.personId)).toEqual([
+        { threadId: "thread-sam", projectId: alpha },
+      ]);
 
       const allows = (targets: People.PersonTargets) => people.allows(sam.personId, targets);
       expect(yield* allows({ projects: [alpha, undefined] })).toBe(true);

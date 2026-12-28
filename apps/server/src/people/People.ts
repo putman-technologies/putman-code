@@ -4,6 +4,7 @@ import {
   type PeopleMutation,
   type PersonSummary,
   type ProjectId,
+  type ThreadId,
 } from "@t3tools/contracts";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -132,6 +133,12 @@ export class People extends Context.Service<
     readonly threadOwners: (
       threadIds: ReadonlyArray<string>,
     ) => Effect.Effect<ReadonlyMap<string, ThreadOwner>>;
+    /** The threads a person started that are not deleted. */
+    readonly threadsOf: (
+      personId: PersonId,
+    ) => Effect.Effect<
+      ReadonlyArray<{ readonly threadId: ThreadId; readonly projectId: ProjectId }>
+    >;
     readonly allows: (personId: PersonId, targets: PersonTargets) => Effect.Effect<boolean>;
     /** The member's view now, and each later change that can alter it (renames cannot). */
     readonly watchView: (personId: PersonId) => Effect.Effect<
@@ -355,6 +362,12 @@ const make = Effect.gen(function* () {
       ),
     );
 
+  const threadsOf: People["Service"]["threadsOf"] = (personId) =>
+    repository.threadsCreatedBy(personId).pipe(
+      Effect.orDie,
+      Effect.map((rows) => rows.map(({ threadId, projectId }) => ({ threadId, projectId }))),
+    );
+
   const allows: People["Service"]["allows"] = Effect.fn("People.allows")(
     function* (personId, targets) {
       const defined = (ids: ReadonlyArray<string | undefined> | undefined) =>
@@ -524,6 +537,7 @@ const make = Effect.gen(function* () {
     memberView,
     viewFor,
     threadOwners,
+    threadsOf,
     allows,
     watchView,
     changes,

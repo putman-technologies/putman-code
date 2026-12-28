@@ -187,7 +187,10 @@ is a row in `people`, and sees a project when `project_shares` names them for it
   or one of its git worktrees ([`projectFolder.ts`](../../apps/server/src/people/projectFolder.ts)).
   A draft's terminals belong to whoever opened them first
   ([`DraftTerminals.ts`](../../apps/server/src/terminal/DraftTerminals.ts)), and terminal, output,
-  setup and search streams end once their thread leaves the member's view.
+  setup, search and browser streams end once their thread leaves the member's view. Unsharing a
+  project stops the member's running turns and closes their terminals in its threads, and their
+  draft terminals, which name no project; removing a person does that in all of their threads
+  ([`MemberRevocation.ts`](../../apps/server/src/people/MemberRevocation.ts)).
 - **A member reads every thread in a shared project but acts only in their own.** In a thread
   someone else started, the member's message would run on that person's sign-ins and tools.
   Forking is how a member continues such a thread: the fork moves to an instance the forker may
@@ -228,7 +231,9 @@ is a row in `people`, and sees a project when `project_shares` names them for it
   ([`ActingMember.ts`](../../apps/server/src/people/ActingMember.ts)). MCP tools run as the member
   who calls them, so the same rules hold for their agents. A member's token wins over any
   credential pinned around the call, and the account a member's client routes and verifies pull
-  request calls by is the one their own token signs in as, never the owner's.
+  request calls by is the one their own token signs in as, never the owner's. A member links,
+  watches and relinks only pull requests of their thread's project's repositories, and the
+  server's pull request sync reads a member's links only when they name one of those.
 - **A member's commit and push buttons use their own Git credentials.** The call must name a
   project or thread the member works in and a folder of that project. The commit and push, and
   the fetches of preparing a pull request thread, creating a worktree or switching a branch, run
