@@ -28,6 +28,7 @@ import {
   failEnvironmentInternal,
   failEnvironmentInvalidRequest,
   requireEnvironmentScope,
+  requireOwnerSession,
 } from "../auth/http.ts";
 import * as SpeechPostProcessing from "./postProcessing.ts";
 import * as CloudSpeech from "./CloudSpeech.ts";
@@ -170,11 +171,21 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
       yield* annotateEnvironmentRequest(endpoint);
       yield* requireEnvironmentScope(scope);
     });
+    // Cloud voices, cloud transcription and cleanup run on the owner's keys and model sign-ins.
+    const ownerGuard = Effect.fnUntraced(function* (
+      endpoint: string,
+      scope: AuthEnvironmentScope = AuthOrchestrationOperateScope,
+    ) {
+      yield* guard(endpoint, scope);
+      yield* requireOwnerSession;
+    });
+    const providerGuard = (endpoint: string, provider: string) =>
+      provider === "local" ? guard(endpoint) : ownerGuard(endpoint);
     return handlers
       .handle(
         "synthesisModels",
         Effect.fn("environment.voice.synthesisModels")(function* (args) {
-          yield* guard(args.endpoint.identifier);
+          yield* providerGuard(args.endpoint.identifier, args.params.provider);
           const catalog =
             args.params.provider === "local"
               ? yield* local.catalog.pipe(Effect.flatMap(withoutCatalogHostPaths))
@@ -197,7 +208,7 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
       .handle(
         "startSynthesis",
         Effect.fn("environment.voice.startSynthesis")(function* (args) {
-          yield* guard(args.endpoint.identifier);
+          yield* providerGuard(args.endpoint.identifier, args.params.provider);
           const token = yield* synthesisStreams.start(args.params.provider, args.payload).pipe(
             Effect.catchTags({
               SpeechSynthesisError: (error) =>
@@ -284,7 +295,7 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
       .handle(
         "cloudKeys",
         Effect.fn("environment.voice.cloudKeys")(function* (args) {
-          yield* guard(args.endpoint.identifier);
+          yield* ownerGuard(args.endpoint.identifier);
           return yield* cloud.configured.pipe(
             Effect.catch((error) => failEnvironmentInternal("internal_error", error)),
           );
@@ -293,7 +304,7 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
       .handle(
         "setCloudKey",
         Effect.fn("environment.voice.setCloudKey")(function* (args) {
-          yield* guard(args.endpoint.identifier, AuthSettingsWriteScope);
+          yield* ownerGuard(args.endpoint.identifier, AuthSettingsWriteScope);
           // The key is a setting, so saving it needs what the same settings patch would.
           const { key } = args.payload;
           const value = key === null || Redacted.isRedacted(key) ? "" : key;
@@ -311,7 +322,7 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
         "startOpenRouterSignIn",
         Effect.fn("environment.voice.startOpenRouterSignIn")(function* (args) {
           // Signing in saves a key, so it needs what saving one does.
-          yield* guard(args.endpoint.identifier, AuthSettingsWriteScope);
+          yield* ownerGuard(args.endpoint.identifier, AuthSettingsWriteScope);
           for (const scope of requiredScopesForServerSettingsPatch({
             cloudSpeechCredentials: { openrouter: "key" },
           }))
@@ -326,14 +337,14 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
       .handle(
         "finishOpenRouterSignIn",
         Effect.fn("environment.voice.finishOpenRouterSignIn")(function* (args) {
-          yield* guard(args.endpoint.identifier, AuthSettingsWriteScope);
+          yield* ownerGuard(args.endpoint.identifier, AuthSettingsWriteScope);
           yield* openRouter.finish(args.payload.state, args.payload.code);
         }),
       )
       .handle(
         "openRouterSignInStatus",
         Effect.fn("environment.voice.openRouterSignInStatus")(function* (args) {
-          yield* guard(args.endpoint.identifier, AuthSettingsWriteScope);
+          yield* ownerGuard(args.endpoint.identifier, AuthSettingsWriteScope);
           return { status: yield* openRouter.status(args.payload.state) };
         }),
       )
@@ -366,14 +377,14 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
       .handle(
         "cloudModels",
         Effect.fn("environment.voice.cloudModels")(function* (args) {
-          yield* guard(args.endpoint.identifier);
+          yield* ownerGuard(args.endpoint.identifier);
           return { models: yield* cloud.models };
         }),
       )
       .handle(
         "transcribeCloud",
         Effect.fn("environment.voice.transcribeCloud")(function* (args) {
-          yield* guard(args.endpoint.identifier);
+          yield* ownerGuard(args.endpoint.identifier);
           const decoded = parseAudio(args.payload);
           if (Option.isNone(decoded)) return yield* failEnvironmentInvalidRequest("invalid_audio");
           const text = yield* cloud
@@ -496,7 +507,7 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
       .handle(
         "postProcess",
         Effect.fn("environment.voice.postProcess")(function* (args) {
-          yield* guard(args.endpoint.identifier);
+          yield* ownerGuard(args.endpoint.identifier);
           return yield* postProcessing
             .process(args.payload)
             .pipe(

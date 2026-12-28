@@ -21,6 +21,7 @@ import {
   EnvironmentAuthenticatedPrincipal,
   type EnvironmentSpeechModel,
   EnvironmentVoiceHttpApi,
+  PersonId,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -183,6 +184,109 @@ effectIt.effect.each([false, true])(
       } else {
         expect(synthesisModels).not.toHaveBeenCalled();
       }
+    }).pipe(Effect.scoped),
+);
+
+effectIt.effect(
+  "keeps a member off the owner's cloud voices, cloud transcription and cleanup",
+  () =>
+    Effect.gen(function* () {
+      const start = vi.fn<SpeechSynthesisStreams.SpeechSynthesisStreams["Service"]["start"]>(() =>
+        Effect.succeed("stream-token"),
+      );
+      const cloud = {
+        configured: Effect.die("configured"),
+        models: Effect.die("models"),
+        synthesisModels: () => Effect.die("synthesisModels"),
+        transcribe: () => Effect.die("transcribe"),
+      };
+      const { handler, dispose } = HttpRouter.toWebHandler(
+        HttpApiBuilder.layer(HttpApi.make("environment").add(EnvironmentVoiceHttpApi)).pipe(
+          Layer.provide(speechHttpApiLayer),
+          Layer.provide(Layer.mock(OpenRouterSignIn.OpenRouterSignIn)({})),
+          Layer.provide(Layer.mock(MathSpeech.MathSpeech)({})),
+          Layer.provide(Layer.mock(ServerEnvironment.ServerEnvironment)({})),
+          Layer.provide(
+            Layer.mock(LocalSpeechSynthesis.LocalSpeechSynthesis)({
+              catalog: Effect.succeed(EMPTY_SPEECH_SYNTHESIS_CATALOG),
+              wordTiming: Effect.undefined,
+            }),
+          ),
+          Layer.provide(
+            Layer.succeed(EnvironmentAuthenticatedAuth, (effect) =>
+              effect.pipe(
+                Effect.provideService(EnvironmentAuthenticatedPrincipal, {
+                  sessionId: decodeSessionId("voice-member"),
+                  subject: "member",
+                  method: "bearer-access-token",
+                  scopes: new Set([AuthOrchestrationOperateScope, AuthSettingsWriteScope]),
+                  personId: PersonId.make("member"),
+                }),
+              ),
+            ),
+          ),
+          Layer.provide(Layer.mock(CloudSpeech.CloudSpeech)(cloud)),
+          Layer.provide(Layer.mock(SpeechSynthesisStreams.SpeechSynthesisStreams)({ start })),
+          Layer.provide(Layer.mock(SpeechService.SpeechService)({})),
+          Layer.provide(dependencies),
+          Layer.provide(HttpServer.layerServices),
+          Layer.provide(NodeServices.layer),
+        ),
+        { disableLogger: true },
+      );
+      yield* Effect.addFinalizer(() => Effect.promise(dispose));
+      const context = yield* Layer.build(NodeServices.layer);
+      const call = (path: string, body?: unknown) =>
+        Effect.promise(() =>
+          handler(
+            new Request(
+              `http://localhost/api/voice/${path}`,
+              body === undefined
+                ? {}
+                : body instanceof Uint8Array
+                  ? {
+                      method: "POST",
+                      headers: { "content-type": "application/octet-stream" },
+                      body,
+                    }
+                  : {
+                      method: "POST",
+                      headers: { "content-type": "application/json" },
+                      body: JSON.stringify(body),
+                    },
+            ),
+            context,
+          ),
+        ).pipe(Effect.map((response) => response.status));
+      const speech = {
+        text: "Hello.",
+        model: "speech",
+        voice: "reader",
+        speed: 1,
+        language: "auto",
+      };
+      const audio = encodeSpeechPcmRequest(new Uint8Array(4), DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS);
+      expect(yield* call("synthesis/xai/models")).toBe(403);
+      expect(yield* call("synthesis/xai/stream", speech)).toBe(403);
+      expect(yield* call("cloud/keys")).toBe(403);
+      expect(yield* call("cloud/openrouter/models")).toBe(403);
+      expect(yield* call("cloud/openai/transcribe", audio)).toBe(403);
+      expect(yield* call("cloud/openai/key", { key: "fixture" })).toBe(403);
+      expect(
+        yield* call("post-process", {
+          options: {
+            speechCustomWords: [],
+            speechPostProcessingPrompt: { mode: "default", customInstructions: "" },
+          },
+          transcript: "hello",
+          draft: { text: "", selection: { start: 0, end: 0 } },
+        }),
+      ).toBe(403);
+      expect(start).not.toHaveBeenCalled();
+      // Voices that run on this machine stay open to them.
+      expect(yield* call("synthesis/local/models")).toBe(200);
+      expect(yield* call("synthesis/local/stream", speech)).toBe(200);
+      expect(start).toHaveBeenCalledWith("local", speech);
     }).pipe(Effect.scoped),
 );
 
