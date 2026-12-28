@@ -157,6 +157,21 @@ Agents can see and use your Mac's screen: take screenshots, click, scroll, type,
 - **Unlocked screen**: The Mac has to be awake and unlocked. A sleeping display is woken, but a locked screen stops the agent until you unlock it.
 - Only the Mac's main display is used. Key combos assume a US keyboard layout; typed text works in any language.
 
+## Share projects with people
+
+Add a teammate to an environment so they can work in the projects you choose, on their own sign-ins.
+
+1. Open **Settings → Sharing & access → People** and click **Add person**.
+2. Tick the projects to share under their name, or use **Shared with** in a project's settings.
+3. Click **Invite link** and send it to them. They pair with it like any pairing link, and their devices show under their name.
+
+- **What they see**: Only the projects you share, with every thread in them, yours included. You see their threads too. Initials show who started each thread and sent each message, and the sidebar's **Show only my chats** (**My threads** on mobile) hides everyone else's.
+- **What they can do**: Start threads, work in them and answer their agents' approvals. A thread someone else started is read-only for them; they can fork it to carry on in a thread of their own. They cannot change settings, manage access or providers, or use scheduled tasks, workflows, linked environments, computer use or passwords.
+- **Their sign-ins**: Their threads run only on provider instances that belong to them. Add one and set **Belongs to** (see [Settings and project overrides](./project-settings.md#share-projects-and-provider-instances)), then they sign in from a terminal in one of their threads (`claude`, then `/login`, or `codex login`). For cloud keys, save a dotenv file named `env` in their folder on the server, `people/<person id>/` in the state directory (`~/.putman-code/userdata` by default), and `chmod 600` it. `dirname "$CODEX_HOME"` in a terminal in one of their threads prints that folder. Their agents and terminals get those values and none of yours.
+- **Phone alerts**: Everyone gets alerts only for the threads they started, on their own phones.
+- **Remove**: **Remove…** signs out their devices and stops their invite links. Their threads stay.
+- **Trust**: Their agents and terminals run as the same user on that machine as yours, so they can open the same files. Share an environment only with people you would trust with it.
+
 ## Manage or revoke access
 
 Manage pairing links and active client sessions in **Settings → Sharing & access** or via `t3 auth --help`.

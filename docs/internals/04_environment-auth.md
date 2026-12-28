@@ -159,6 +159,59 @@ Each environment hashes the value into its own database record and keeps indepen
 signing keys, and revocation state. Normal credentials always take precedence: a rejected normal
 credential never falls back to the reusable dev credential.
 
+## People and member sessions
+
+An environment has one owner and may have members. The owner has no row: a missing person id
+means the owner everywhere, so an environment without people works as it did before. A member
+is a row in `people`, and sees a project when `project_shares` names them for it. See
+[`People.ts`](../../apps/server/src/people/People.ts).
+
+- **A member signs in with an invite.** An invite is a pairing link with a `personId`. The server
+  ignores the scopes asked for and grants `AuthMemberClientScopes`: reading and operating
+  threads, previews, terminals, source control writes, and file reads and writes. It leaves out
+  settings, provider management, maintenance, diagnostics, access, relay and the personal
+  assistant, and refuses an invite for an MCP client or a peer link. The person is stored on the
+  session row (`person_id`), not in the signed token, so a renewed session keeps it, and removing
+  a person ends their sessions and invite links at once. CLI and MCP client sessions are always
+  the owner's. If an upstream migration drops a `person_id` column, the server refuses to start
+  rather than treat members as the owner.
+- **`RPC_PERSON_ACCESS` is checked on top of scopes.** Every RPC has a rule in
+  [`RpcAuthorization.ts`](../../apps/server/src/auth/RpcAuthorization.ts), and a new RPC does not
+  compile without one. `any` answers nothing about a project, `owner` refuses members, `filtered`
+  handlers narrow their own answer in `ws.ts` (the member fixture in `ws.test.ts` covers each),
+  and a function names the projects and threads `People.allows` checks: threads to read, threads
+  to act in, and threads about to be created. `dispatchCommand` takes these from the command. The
+  owner skips the check. HTTP routes use `requireThreadVisible` and `requireProjectVisible`.
+- **A member reads every thread in a shared project but acts only in their own.** In a thread
+  someone else started, the member's message would run on that person's sign-ins and tools.
+  Forking is how a member continues such a thread: the fork moves to an instance the forker may
+  use, same driver first, and the conversation goes with it as context. Opening another person's
+  thread leaves its read state alone.
+- **The server stamps who did what.** `ThreadManagementService.withCreationProvenance` drops any
+  person a client names and stamps the session's: `createdByPersonId` on new and forked threads,
+  `senderPersonId` on messages and on answers to approvals and questions.
+- **A member's agents run on their own sign-ins.** A provider instance with a `personId` (Belongs
+  to, in its settings) serves only that person's threads; the owner's threads use only instances
+  without one. A member's Claude and Codex instances sign in under
+  `<stateDir>/people/<personId>/claude` and `codex` unless the owner chose another home. The
+  server reads `<stateDir>/people/<personId>/env` (dotenv, kept at 0600) into that member's
+  agents and terminals, and unsets the owner's inherited credentials (`AWS_*`, `CLOUDFLARE_*`,
+  `INFISICAL_*`, `OP_*`, GitHub tokens, Anthropic and OpenAI keys, `CLAUDE_CONFIG_DIR` and
+  `CODEX_HOME`). A missing file reads as empty and still unsets them. See
+  [`PersonEnvironment.ts`](../../apps/server/src/people/PersonEnvironment.ts).
+- **The owner's personal tools stay the owner's.** A member's thread gets no computer use,
+  passwords, scheduled tasks, workflows, linked environments or environment MCP servers
+  ([`McpToolAccess.ts`](../../apps/server/src/mcp/McpToolAccess.ts)). A member's streams carry
+  only their own provider instances and usage limits, and no tracker accounts. Phone alerts go to
+  the phones of whoever started the thread.
+- **This is not a sandbox.** Members are trusted teammates. People decide what each person sees,
+  whose sign-ins their agents use, and who did what. A member's agents and terminals still run as
+  the server's OS user, the same one the owner's run as, so they can read any file that user can,
+  as the next section describes. That includes the owner's SSH keys and any sign-in kept in a file
+  rather than in the variables unset above. Server features that use the host's Git and `gh`
+  credentials, such as T3 Code's own pull request tools, and title and commit message generation,
+  still run as the owner.
+
 ## The environment is the filesystem boundary
 
 Projects are organizational boundaries, not filesystem sandboxes. `filesystem:read` permits reading

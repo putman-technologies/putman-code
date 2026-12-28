@@ -22,6 +22,13 @@ Use the **"Applying settings for …"** selector at the top of Settings (web/des
 - **Folders**: Click the folder button next to **All projects** to make a folder in the sidebar's **Projects** list, then type its name. File a project by dragging it onto the folder, or right-click the project and choose **Move to folder**. Click a folder's name to show the threads of all its projects. Use the arrow to collapse it, and right-click it to rename, reorder or delete it. Deleting a folder keeps its projects. Each device keeps its own folders.
 - Pinning or archiving a project that exists on multiple machines requires all of those machines to be connected.
 
+## Share projects and provider instances
+
+Once you add people in **Settings → Sharing & access → People** (see [Remote access](./remote-access.md#share-projects-with-people)):
+
+- **Shared with**: In **Settings → Projects**, pick who sees a project. **Only you** keeps it to yourself. A person sees a shared project's threads, yours included, and starts their own there.
+- **Belongs to**: On a provider instance in **Settings → Providers**, pick the person whose threads use it. Their threads never use yours, so give each person at least one instance of their own. Claude and Codex instances that belong to someone keep their sign-ins in that person's folder on the server unless you set a home folder.
+
 ## Project icons and multi-repo projects
 
 - **Icons**: In **Settings → Projects**, set an icon, emoji, monogram, or image (applies across checkouts). Without one, T3 Code generates a two-character monogram (or single CJK character) from the project name.
