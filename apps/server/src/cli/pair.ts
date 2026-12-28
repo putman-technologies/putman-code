@@ -72,7 +72,7 @@ export class NoRunningServerError extends Schema.TaggedError<NoRunningServerErro
 ) {
   override get message(): string {
     return [
-      "No running PutmanCode server found.",
+      "No running Stoke server found.",
       ...this.checkedStatePaths.map((statePath) => `  checked ${statePath}`),
       ...(this.inLinkedWorktree
         ? ["In a linked worktree, pass --base-dir to pair with a server outside it."]
@@ -92,7 +92,7 @@ export class IncompatibleServerProtocolError extends Schema.TaggedError<Incompat
 ) {
   override get message(): string {
     return [
-      `The running PutmanCode server (${this.serverVersion}) speaks orchestration protocol ${String(this.serverProtocolVersion)}, but this CLI speaks protocol ${String(ORCHESTRATION_PROTOCOL_VERSION)}.`,
+      `The running Stoke server (${this.serverVersion}) speaks orchestration protocol ${String(this.serverProtocolVersion)}, but this CLI speaks protocol ${String(ORCHESTRATION_PROTOCOL_VERSION)}.`,
       `Pair with the matching CLI instead: \`${this.pairCommand}\`.`,
     ].join("\n");
   }
@@ -130,7 +130,7 @@ export class ServesOtherEnvironmentError extends Schema.TaggedError<ServesOtherE
   { servePort: Schema.Number },
 ) {
   override get message(): string {
-    return `Tailscale Serve on HTTPS port ${String(this.servePort)} already fronts a different PutmanCode server. Pass --tailscale-serve-port to publish this one on another port.`;
+    return `Tailscale Serve on HTTPS port ${String(this.servePort)} already fronts a different Stoke server. Pass --tailscale-serve-port to publish this one on another port.`;
   }
 }
 
@@ -148,7 +148,7 @@ export class TailscaleOperatorRequiredError extends Schema.TaggedError<Tailscale
   { cause: Schema.Defect() },
 ) {
   override get message(): string {
-    return "This VPS needs a mobile address. Ask the server administrator to configure Tailscale HTTPS for this PutmanCode server. Then select the VPS in Settings → Sharing & access and create a pairing link.";
+    return "This VPS needs a mobile address. Ask the server administrator to configure Tailscale HTTPS for this Stoke server. Then select the VPS in Settings → Sharing & access and create a pairing link.";
   }
 }
 
@@ -166,7 +166,7 @@ export class ServePortOccupiedError extends Schema.TaggedError<ServePortOccupied
   { servePort: Schema.Number },
 ) {
   override get message(): string {
-    return `HTTPS port ${String(this.servePort)} on the tailnet already serves something that is not a PutmanCode server. Pass --tailscale-serve-port to publish this one on another port.`;
+    return `HTTPS port ${String(this.servePort)} on the tailnet already serves something that is not a Stoke server. Pass --tailscale-serve-port to publish this one on another port.`;
   }
 }
 
@@ -540,7 +540,7 @@ export const pairCommand = Command.make("pair", {
   tailscaleServePort: tailscaleServePortFlag,
 }).pipe(
   Command.withDescription(
-    "Mint a pairing token for a running PutmanCode server and print it as a QR code.",
+    "Mint a pairing token for a running Stoke server and print it as a QR code.",
   ),
   Command.withHandler((flags) =>
     Effect.gen(function* () {

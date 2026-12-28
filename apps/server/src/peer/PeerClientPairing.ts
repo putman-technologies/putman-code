@@ -110,9 +110,11 @@ const makeIssuer = Effect.gen(function* () {
         message: "Only a full-access link may pair a client here.",
       });
     }
-    const via = caller.label.startsWith(PeerLinks.LINK_CLIENT_NAME_PREFIX)
-      ? caller.label.slice(PeerLinks.LINK_CLIENT_NAME_PREFIX.length)
-      : caller.label;
+    const prefix = [
+      PeerLinks.LINK_CLIENT_NAME_PREFIX,
+      PeerLinks.LEGACY_LINK_CLIENT_NAME_PREFIX,
+    ].find((candidate) => caller.label.startsWith(candidate));
+    const via = prefix === undefined ? caller.label : caller.label.slice(prefix.length);
     const refusedByPolicy = (error: { readonly message: string }) =>
       Effect.fail(new PeerClientPairingRefused({ reason: "policy", message: error.message }));
     if (request.link !== undefined) {
@@ -164,7 +166,7 @@ const make = Effect.gen(function* () {
           sessions.find((session) => session.sessionId === sessionId)?.client,
         ),
       ),
-      Effect.orElseSucceed(() => "PutmanCode client"),
+      Effect.orElseSucceed(() => "Stoke client"),
     );
 
   /** Asks the linked environment for a pairing; `payload` says for whom. */

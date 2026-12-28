@@ -301,7 +301,7 @@ const make = Effect.gen(function* () {
     );
     if (runtime === undefined) return yield* stopped(input.server);
     if (runtime.mcpSignIn === undefined) {
-      return yield* fail(input.server, "This agent can't sign MCP servers in from PutmanCode.");
+      return yield* fail(input.server, "This agent can't sign MCP servers in from Stoke.");
     }
     return { providerThread, mcpSignIn: runtime.mcpSignIn };
   });
@@ -589,7 +589,7 @@ const make = Effect.gen(function* () {
       return yield* fail(name, "Turn on Labs → MCP gateway to sign servers in here.");
     }
     if (unavailable !== undefined || Option.isNone(oauth)) {
-      return yield* fail(name, `PutmanCode can't sign ${name} in for the gateway.`);
+      return yield* fail(name, `Stoke can't sign ${name} in for the gateway.`);
     }
     return { server, oauth: oauth.value };
   });
@@ -780,7 +780,7 @@ const make = Effect.gen(function* () {
           Effect.mapError((error) =>
             fail(
               input.name,
-              `Saved, but PutmanCode couldn't sign out of the old address: ${error.detail}`,
+              `Saved, but Stoke couldn't sign out of the old address: ${error.detail}`,
             ),
           ),
         );

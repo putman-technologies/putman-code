@@ -65,7 +65,7 @@ export class PeopleSchemaMissingError extends Schema.TaggedError<PeopleSchemaMis
   { tables: Schema.Array(Schema.String) },
 ) {
   override get message(): string {
-    return `The database lost the person column of ${this.tables.join(" and ")}, so members would sign in as the owner. PutmanCode will not start until a migration restores it.`;
+    return `The database lost the person column of ${this.tables.join(" and ")}, so members would sign in as the owner. Stoke will not start until a migration restores it.`;
   }
 }
 

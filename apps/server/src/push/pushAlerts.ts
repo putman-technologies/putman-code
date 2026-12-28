@@ -164,7 +164,7 @@ export function heldAlertsSummary(states: ReadonlyArray<RelayAgentActivityState>
 }
 
 export const testAlert: PhoneAlert = {
-  title: "PutmanCode notifications work",
+  title: "Stoke notifications work",
   body: "You'll get an alert here when a chat finishes or needs you.",
   data: { [PUSH_DATA_KIND_KEY]: PUSH_KIND_TEST },
   tag: "putman-test",

@@ -40,8 +40,8 @@ export function materializeReplayClientIdentity(
       const text =
         part.text
           .slice(0, end)
-          .replace("running in T3 Code through", "running in PutmanCode through")
-          .replace("T3 Code's files viewer.", "PutmanCode's files viewer.") + part.text.slice(end);
+          .replace("running in T3 Code through", "running in Stoke through")
+          .replace("T3 Code's files viewer.", "Stoke's files viewer.") + part.text.slice(end);
       return {
         ...entry,
         frame: { ...frame, params: { ...params, [key]: parts.with(index, { ...part, text }) } },

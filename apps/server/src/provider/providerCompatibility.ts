@@ -91,11 +91,11 @@ export function resolveProviderCompatibility(
       : "unknown";
   const message =
     status === "broken"
-      ? "This provider version is known to be incompatible with this PutmanCode release."
+      ? "This provider version is known to be incompatible with this Stoke release."
       : status === "unsupported"
-        ? "This provider version is outside the supported range for this PutmanCode release."
+        ? "This provider version is outside the supported range for this Stoke release."
         : status === "graceful"
-          ? "This provider version has limited compatibility with this PutmanCode release."
+          ? "This provider version has limited compatibility with this Stoke release."
           : null;
   const recommendedVersion = policy.recommendedVersion ?? null;
   const recommendedRange = policy.recommendedRange ?? null;

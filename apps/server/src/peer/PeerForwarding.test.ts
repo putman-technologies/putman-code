@@ -89,7 +89,7 @@ const boxThreads = (seen: Ref.Ref<Seen>, linkSession: Ref.Ref<string>) => {
   const linked = Ref.get(linkSession).pipe(
     Effect.map((sessionId) => ({
       ...base,
-      linkOrigin: { sessionId, label: "PutmanCode · Laptop" },
+      linkOrigin: { sessionId, label: "Stoke · Laptop" },
     })),
   );
   const users = { ...liveThreadShell(usersThread, { runtimeMode: "auto" }), projectId: boxProject };
@@ -337,7 +337,7 @@ const makeLaptop = Effect.gen(function* () {
               ? {
                   ...liveThreadShell(threadId, { runtimeMode: "full-access" }),
                   // Work another environment's link started on this laptop.
-                  linkOrigin: { sessionId: "session:desk", label: "PutmanCode · Desk" },
+                  linkOrigin: { sessionId: "session:desk", label: "Stoke · Desk" },
                 }
               : liveThreadShell(
                   threadId,

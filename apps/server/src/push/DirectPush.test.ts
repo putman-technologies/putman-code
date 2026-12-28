@@ -115,7 +115,7 @@ function activity(
   return {
     environmentId: EnvironmentId.make("env-1"),
     threadId: ThreadId.make(thread),
-    projectTitle: "PutmanCode",
+    projectTitle: "Stoke",
     threadTitle: "Fix Android notifications",
     phase,
     headline: phase === "completed" ? "Agent finished" : "Agent is working",
@@ -224,7 +224,7 @@ describe("DirectPush", () => {
       ]);
       expect(google.sent[0]?.notification).toEqual({
         title: "Fix Android notifications",
-        body: "Agent finished · PutmanCode",
+        body: "Agent finished · Stoke",
       });
       expect(google.sent[0]?.data.deepLink).toBe("/threads/env-1/thread-1");
     }).pipe(Effect.scoped),
@@ -271,7 +271,7 @@ describe("DirectPush", () => {
       expect(request?.headers["apns-push-type"]).toBe("alert");
       expect(request?.headers["apns-collapse-id"]).toBe("putman-test");
       expect(JSON.parse(request?.body ?? "{}")).toMatchObject({
-        aps: { alert: { title: "PutmanCode notifications work" }, sound: "default" },
+        aps: { alert: { title: "Stoke notifications work" }, sound: "default" },
         body: { putman_kind: "test" },
       });
 
@@ -313,7 +313,7 @@ describe("DirectPush", () => {
       ]);
       expect(apple.sent[0]?.headers["apns-collapse-id"]).toBe("agent-alert:thread-1");
       expect(JSON.parse(apple.sent[0]?.body ?? "{}")).toMatchObject({
-        aps: { alert: { title: "Fix Android notifications", body: "Agent finished · PutmanCode" } },
+        aps: { alert: { title: "Fix Android notifications", body: "Agent finished · Stoke" } },
         body: { deepLink: "/threads/env-1/thread-1", threadId: "thread-1" },
       });
     }).pipe(Effect.scoped),
@@ -471,7 +471,7 @@ describe("DirectPush", () => {
         yield* service.reportDeskPresence({ clientId: "mac-window", active: false });
         expect(collapseIds(apple.sent)).toEqual(["agent-alert:thread-1"]);
         expect(JSON.parse(apple.sent[0]?.body ?? "{}")).toMatchObject({
-          aps: { alert: { body: "Agent finished · PutmanCode" } },
+          aps: { alert: { body: "Agent finished · Stoke" } },
         });
 
         yield* service.reportDeskPresence({ clientId: "mac-window", active: true });

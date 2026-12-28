@@ -30,7 +30,7 @@ it("preserves user text, other clients and inbound frames when replaying legacy 
   const { entries } = materializeReplayClientIdentity(transcript);
   assert.deepEqual(entries, [
     otherClient,
-    { type: "expect_outbound", frame: turn(note("PutmanCode")) },
+    { type: "expect_outbound", frame: turn(note("Stoke")) },
     inbound,
   ]);
 });
