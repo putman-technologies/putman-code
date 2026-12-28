@@ -20,6 +20,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
 import { HttpRouter, HttpServer } from "effect/http";
 
 import * as EnvironmentAuth from "../auth/EnvironmentAuth.ts";
@@ -39,6 +40,10 @@ const makeAuth = (
   error?: EnvironmentAuth.ServerAuthCredentialError,
   awaitInvalidation: SessionStore.SessionStore["Service"]["awaitInvalidation"] = () => Effect.never,
   personId?: PersonId,
+  sharing: {
+    readonly shared?: () => boolean;
+    readonly changes?: Stream.Stream<People.PeopleChange>;
+  } = {},
 ) => {
   const requests: string[] = [];
   const layer = Layer.mock(EnvironmentAuth.EnvironmentAuth, {
@@ -65,7 +70,16 @@ const makeAuth = (
       }),
       Layer.mock(People.People, {
         allows: (_, targets) =>
-          Effect.succeed((targets.operates ?? []).every((threadId) => threadId === "own-thread")),
+          Effect.sync(
+            () =>
+              (targets.operates ?? []).every((threadId) => threadId === "own-thread") &&
+              (sharing.shared?.() ?? true),
+          ),
+        watchView: (viewer) =>
+          Effect.succeed({
+            view: { personId: viewer, projectIds: new Set() },
+            changes: sharing.changes ?? Stream.never,
+          }),
       }),
     ),
     requests,
@@ -192,6 +206,71 @@ it.effect.each([
       ]);
       expect(auth.requests).toEqual([resource]);
     }),
+);
+
+it.effect("ends a member's stream once the thread is no longer shared with them", () =>
+  Effect.gen(function* () {
+    const output = yield* Queue.make<ServerBrowser.ServerBrowserViewerOutput>();
+    yield* Queue.offer(output, { _tag: "frame", data: new Uint8Array([1]), ack: Effect.void });
+    const changes = yield* Queue.unbounded<People.PeopleChange>();
+    let shared = true;
+    const browser = ServerBrowser.ServerBrowser.of({
+      clearProfile: () => Effect.void,
+      profileReporter: Effect.succeed(() => Effect.void),
+      profileReporterFor: () => Effect.succeed(() => Effect.void),
+      openDownload: () => Effect.succeedNone,
+      answerFileChooser: () => Effect.succeed(false),
+      attachViewer: () =>
+        Effect.succeed({
+          output,
+          setPaused: () => Effect.void,
+          setFrameCap: () => Effect.void,
+          input: () => Effect.void,
+        }),
+    });
+    const services = yield* Layer.build(
+      HttpRouter.serve(
+        routeLayer.pipe(
+          Layer.provide(Layer.succeed(ServerBrowser.ServerBrowser, browser)),
+          Layer.provide(platformLayer),
+        ),
+        { disableListenLog: true },
+      ).pipe(
+        Layer.provideMerge(NodeHttpServer.layerTest),
+        Layer.provide(
+          makeAuth([AuthOrchestrationReadScope], undefined, undefined, MEMBER, {
+            shared: () => shared,
+            changes: Stream.fromQueue(changes),
+          }).layer,
+        ),
+      ),
+    );
+    const server = Context.get(services, HttpServer.HttpServer);
+    const origin = HttpServer.formatAddress(server.address).replace(/^http/, "ws");
+    const socket = yield* Effect.acquireRelease(
+      Effect.sync(
+        () =>
+          new WebSocket(
+            `${origin}/api/preview-stream/ws?threadId=thread&tabId=tab&wsTicket=one-use-ticket`,
+          ),
+      ),
+      (socket) => Effect.sync(() => socket.close()),
+    );
+    socket.binaryType = "arraybuffer";
+    const framed = Promise.withResolvers<void>();
+    const closed = Promise.withResolvers<void>();
+    socket.addEventListener("message", (event) => {
+      if (typeof event.data !== "string" && (event.data as ArrayBuffer).byteLength > 0) {
+        framed.resolve();
+      }
+    });
+    socket.addEventListener("close", () => closed.resolve(), { once: true });
+    yield* Effect.promise(() => framed.promise);
+
+    shared = false;
+    yield* Queue.offer(changes, { revision: 2, personId: MEMBER, type: "unshared" });
+    yield* Effect.promise(() => closed.promise);
+  }),
 );
 
 it.effect("sends replies ahead of stale frames and only the newest frame after an ack", () =>

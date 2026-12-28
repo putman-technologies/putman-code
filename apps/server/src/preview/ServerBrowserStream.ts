@@ -12,6 +12,7 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
+import * as Stream from "effect/Stream";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import {
@@ -101,6 +102,23 @@ const memberMay = Effect.fnUntraced(function* (
     operate ? { operates: [threadId] } : { threads: [threadId] },
   );
 });
+
+/** Returns once a member may no longer watch the thread, as their other streams end on unsharing. */
+const memberLosesThread = Effect.fnUntraced(
+  function* (personId: PersonId, threadId: string) {
+    const people = yield* People.People;
+    // Subscribed before the check, so a change between the two is not missed.
+    const { changes } = yield* people.watchView(personId);
+    if (!(yield* people.allows(personId, { threads: [threadId] }))) return;
+    yield* changes.pipe(
+      Stream.mapEffect(() => people.allows(personId, { threads: [threadId] })),
+      Stream.filter((allowed) => !allowed),
+      Stream.take(1),
+      Stream.runDrain,
+    );
+  },
+  (effect) => effect.pipe(Effect.scoped),
+);
 
 // Request middleware owns tracing, including long-lived WebSocket sessions.
 const makeHandler = Effect.fnUntraced(function* (browser: ServerBrowser.ServerBrowser["Service"]) {
@@ -331,15 +349,21 @@ const makeHandler = Effect.fnUntraced(function* (browser: ServerBrowser.ServerBr
     }),
     Effect.orElseSucceed(() => HttpServerResponse.empty()),
   );
+  const invalidated = sessions.awaitInvalidation(session.sessionId).pipe(
+    Effect.as(HttpServerResponse.empty()),
+    Effect.catchTags({
+      SessionCredentialVerificationError: (error) =>
+        failEnvironmentInternal("internal_error", error),
+    }),
+  );
   return yield* Effect.raceFirst(
     stream,
-    sessions.awaitInvalidation(session.sessionId).pipe(
-      Effect.as(HttpServerResponse.empty()),
-      Effect.catchTags({
-        SessionCredentialVerificationError: (error) =>
-          failEnvironmentInternal("internal_error", error),
-      }),
-    ),
+    session.personId === undefined
+      ? invalidated
+      : Effect.raceFirst(
+          invalidated,
+          memberLosesThread(session.personId, threadId).pipe(Effect.as(HttpServerResponse.empty())),
+        ),
   );
 });
 
