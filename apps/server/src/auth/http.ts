@@ -39,6 +39,7 @@ import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 
 import * as People from "../people/People.ts";
+import * as ActingMember from "../people/ActingMember.ts";
 import * as EnvironmentAuth from "./EnvironmentAuth.ts";
 import * as SessionStore from "./SessionStore.ts";
 import { traceAuthenticatedRelayRequest, traceRelayRequest } from "../cloud/traceRelayRequest.ts";
@@ -288,6 +289,16 @@ export const requireProjectVisible = Effect.fn("environment.auth.requireProjectV
   if (!(yield* people.allows(session.personId, { projects: [projectId] }))) {
     return yield* failEnvironmentScopeRequired(AuthAccessWriteScope);
   }
+});
+
+/** Runs `effect` as the request's member, so services hold them to their projects and token. */
+export const asRequestMember = Effect.fn("environment.auth.asRequestMember")(function* <A, E, R>(
+  effect: Effect.Effect<A, E, R>,
+) {
+  const session = yield* EnvironmentAuthenticatedPrincipal;
+  if (session.personId === undefined) return yield* effect;
+  const members = yield* ActingMember.ActingMembers;
+  return yield* effect.pipe(ActingMember.actingAs(members(session.personId)));
 });
 
 /** For routes only the owner may use even though a member holds their scope. */

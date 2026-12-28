@@ -5,6 +5,7 @@ import {
   EnvironmentAuthenticatedAuth,
   EnvironmentAuthenticatedPrincipal,
   EnvironmentHttpApi,
+  PersonId,
   PullRequestDiffResult,
 } from "@t3tools/contracts";
 import { expect, it } from "@effect/vitest";
@@ -18,6 +19,7 @@ import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 
 import * as PullRequestHttp from "./http.ts";
+import { ActingMember } from "../people/ActingMember.ts";
 import * as People from "../people/People.ts";
 import * as PullRequestService from "./PullRequestService.ts";
 
@@ -31,6 +33,8 @@ it.effect("returns 200 JSON without 304 on POST pull request diffs and enforces 
   Effect.scoped(
     Effect.gen(function* () {
       let allowed = true;
+      let personId: PersonId | undefined;
+      const actedAs: Array<string> = [];
       const currentDiff: PullRequestDiffResult = {
         patch: "diff --git a/a.ts b/a.ts\n+export const x = 1;\n",
         truncated: false,
@@ -40,7 +44,10 @@ it.effect("returns 200 JSON without 304 on POST pull request diffs and enforces 
         Layer.provide(PullRequestHttp.layer),
         Layer.provide(
           Layer.mock(PullRequestService.PullRequestService)({
-            diff: () => Effect.succeed(currentDiff),
+            diff: () =>
+              Effect.flatMap(ActingMember, (acting) =>
+                Effect.sync(() => actedAs.push(acting?.personId ?? "owner")),
+              ).pipe(Effect.as(currentDiff)),
           }),
         ),
         Layer.provide(
@@ -52,12 +59,13 @@ it.effect("returns 200 JSON without 304 on POST pull request diffs and enforces 
                   subject: "test",
                   method: "bearer-access-token",
                   scopes: new Set<AuthEnvironmentScope>(allowed ? ["orchestration:read"] : []),
+                  ...(personId === undefined ? {} : { personId }),
                 }),
               ),
             ),
           ),
         ),
-        Layer.provide(Layer.mock(People.People)({})),
+        Layer.provide(Layer.mock(People.People)({ allows: () => Effect.succeed(true) })),
         Layer.provide(HttpPlatform.layer),
         Layer.provide(Etag.layerWeak),
         Layer.provide(NodeServices.layer),
@@ -91,6 +99,12 @@ it.effect("returns 200 JSON without 304 on POST pull request diffs and enforces 
         expect(response.status).toBe(200);
         expect(decodeDiff(yield* Effect.promise(() => response.json()))).toEqual(currentDiff);
       }
+
+      // A member's diff is read as them, which holds it to the project's own repositories.
+      personId = PersonId.make("person:sam");
+      expect((yield* postDiff()).status).toBe(200);
+      expect(actedAs.at(-1)).toBe("person:sam");
+      expect(actedAs[0]).toBe("owner");
 
       allowed = false;
       const forbidden = yield* postDiff();

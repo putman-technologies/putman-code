@@ -4,6 +4,7 @@ import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 
 import {
   annotateEnvironmentRequest,
+  asRequestMember,
   requireEnvironmentScope,
   requireProjectVisible,
 } from "../auth/http.ts";
@@ -24,7 +25,8 @@ export const layer = HttpApiBuilder.group(
         yield* annotateEnvironmentRequest(args.endpoint.identifier);
         yield* requireEnvironmentScope(AuthOrchestrationReadScope);
         yield* requireProjectVisible(people, args.payload.projectId);
-        return yield* pullRequests.diff(args.payload).pipe(traceLocalHandlerWork);
+        // A member's diff must be of a repository of the project they name.
+        return yield* pullRequests.diff(args.payload).pipe(asRequestMember, traceLocalHandlerWork);
       }),
     );
   }),
