@@ -20,41 +20,45 @@ const isRead = (action: string): action is (typeof WORKFLOW_READ_ACTIONS)[number
 export const layer = McpToolAccess.toLayer(WorkflowToolkit, {
   t3_workflow: McpToolAccess.either(
     (input) => isRead(input.action),
-    McpToolAccess.reads((input) =>
-      Effect.gen(function* () {
-        const workflows = yield* Workflows.Workflows;
-        if (input.action === "questions") {
-          const questions = yield* workflows.questions.pipe(Effect.mapError(refused));
-          return {
-            questions:
-              input.kind === undefined
-                ? questions
-                : questions.filter((question) => question.kind === input.kind),
-          };
-        }
-        if (input.action === "store") {
-          return {
-            entries: yield* workflows.stored(input.key ?? "").pipe(Effect.mapError(refused)),
-          };
-        }
-        if (input.action === "list") {
-          const paged = input.limit !== undefined || input.before !== undefined;
-          const limit = input.limit ?? 500;
-          const runs = yield* workflows
-            .list({
-              ...(input.status === undefined ? {} : { status: input.status }),
-              ...(input.tag === undefined ? {} : { tag: input.tag }),
-              ...(input.subject === undefined ? {} : { subject: input.subject }),
-              // One more than asked, to tell whether more follow.
-              ...(paged ? { limit: limit + 1 } : {}),
-              ...(input.before === undefined ? {} : { before: input.before }),
-            })
-            .pipe(Effect.mapError(refused));
-          return paged ? { runs: runs.slice(0, limit), more: runs.length > limit } : { runs };
-        }
-        const runId = yield* required(input.runId, "runId");
-        return yield* workflows.get(runId).pipe(Effect.mapError(refused));
-      }),
+    // Runs, questions and stored values are the owner's work.
+    McpToolAccess.ownerOnly(
+      "read workflow runs",
+      McpToolAccess.reads((input) =>
+        Effect.gen(function* () {
+          const workflows = yield* Workflows.Workflows;
+          if (input.action === "questions") {
+            const questions = yield* workflows.questions.pipe(Effect.mapError(refused));
+            return {
+              questions:
+                input.kind === undefined
+                  ? questions
+                  : questions.filter((question) => question.kind === input.kind),
+            };
+          }
+          if (input.action === "store") {
+            return {
+              entries: yield* workflows.stored(input.key ?? "").pipe(Effect.mapError(refused)),
+            };
+          }
+          if (input.action === "list") {
+            const paged = input.limit !== undefined || input.before !== undefined;
+            const limit = input.limit ?? 500;
+            const runs = yield* workflows
+              .list({
+                ...(input.status === undefined ? {} : { status: input.status }),
+                ...(input.tag === undefined ? {} : { tag: input.tag }),
+                ...(input.subject === undefined ? {} : { subject: input.subject }),
+                // One more than asked, to tell whether more follow.
+                ...(paged ? { limit: limit + 1 } : {}),
+                ...(input.before === undefined ? {} : { before: input.before }),
+              })
+              .pipe(Effect.mapError(refused));
+            return paged ? { runs: runs.slice(0, limit), more: runs.length > limit } : { runs };
+          }
+          const runId = yield* required(input.runId, "runId");
+          return yield* workflows.get(runId).pipe(Effect.mapError(refused));
+        }),
+      ),
     ),
     McpToolAccess.writesOwnerWork("start or change workflow runs, or read hook paths", (input) =>
       Effect.gen(function* () {

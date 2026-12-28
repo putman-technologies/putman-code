@@ -1,6 +1,6 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { expect, it } from "@effect/vitest";
-import { EnvironmentId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, PersonId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
@@ -93,6 +93,33 @@ it.effect("a caller below the broadest mode reads runs but does not start or cha
     }
     expect(reached).toEqual([]);
     expect(results.slice(changes.length)).toEqual([{ runs: [] }, { questions: [] }]);
+  }),
+);
+
+it.effect("a member's agent reads none of the owner's workflow runs, questions or store", () =>
+  Effect.gen(function* () {
+    const read = yield* Effect.forEach(
+      [
+        { action: "list" },
+        { action: "questions" },
+        { action: "store" },
+        { action: "read", runId: "run-1" },
+      ],
+      call,
+    ).pipe(
+      Effect.provide(
+        handlersWith(
+          {
+            stored: () => Effect.die("read"),
+            get: () => Effect.die("read"),
+            list: () => Effect.die("read"),
+            questions: Effect.die("read"),
+          },
+          { person: PersonId.make("member") },
+        ),
+      ),
+    );
+    for (const result of read) expect(result).toMatchObject({ code: "capability_denied" });
   }),
 );
 
