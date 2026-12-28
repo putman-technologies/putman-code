@@ -10,6 +10,7 @@ import {
   type OrchestrationV2ProviderCapabilities,
   type OrchestrationV2ProviderSession,
   type OrchestrationV2ProviderThread,
+  PersonId,
   ProjectId,
   ProviderDriverKind,
   ProviderInstanceId,
@@ -332,6 +333,7 @@ function makeThreadCreatedEvent(input: {
   readonly projectId?: ProjectId;
   readonly delegatedBy?: ThreadId;
   readonly toolOverrides?: ThreadToolOverrides;
+  readonly createdByPersonId?: PersonId;
 }) {
   return Effect.gen(function* () {
     const projectId =
@@ -373,6 +375,9 @@ function makeThreadCreatedEvent(input: {
       lastVisitedAt: null,
       deletedAt: null,
       ...(input.toolOverrides === undefined ? {} : { toolOverrides: input.toolOverrides }),
+      ...(input.createdByPersonId === undefined
+        ? {}
+        : { createdByPersonId: input.createdByPersonId }),
     };
     return {
       id: yield* input.idAllocator.allocate.event({ threadId: input.threadId }),
@@ -921,6 +926,7 @@ function runBrowserAccessScenario(input: {
   readonly mcpServers?: ServerSettingsType["mcpServers"];
   readonly projectMcpServers?: McpServerProjectOverrides;
   readonly disabledAgentMcpServers?: ReadonlyArray<string>;
+  readonly createdByPersonId?: PersonId;
 }) {
   return Effect.gen(function* () {
     const state = yield* Ref.make(emptyState);
@@ -952,6 +958,9 @@ function runBrowserAccessScenario(input: {
               projectId,
               ...(input.delegatedBy === undefined ? {} : { delegatedBy: input.delegatedBy }),
               ...(input.toolOverrides === undefined ? {} : { toolOverrides: input.toolOverrides }),
+              ...(input.createdByPersonId === undefined
+                ? {}
+                : { createdByPersonId: input.createdByPersonId }),
             }),
           ],
         });
@@ -981,6 +990,17 @@ function runBrowserAccessScenario(input: {
               ...(input.enableDeviceSupport === undefined
                 ? {}
                 : { enableDeviceSupport: input.enableDeviceSupport }),
+              // A teammate's thread runs only on an instance of their own.
+              ...(input.createdByPersonId === undefined
+                ? {}
+                : {
+                    providerInstances: {
+                      [modelSelection.instanceId]: {
+                        driver: CODEX_DRIVER,
+                        personId: input.createdByPersonId,
+                      },
+                    },
+                  }),
               projectSettingsOverrides: {
                 [projectId]: {
                   enableAgentBrowserAccess: input.projectOverride,
@@ -2316,6 +2336,21 @@ it.effect("ProviderSessionManagerV2 withholds device tools while device support 
       missingProject?.capabilities?.has("device"),
       "agent device access granted device tools with device support off for a missing project",
     );
+  }),
+);
+
+it.effect("ProviderSessionManagerV2 gives a teammate's thread no device tools", () =>
+  Effect.gen(function* () {
+    const scenario = (createdByPersonId?: PersonId) =>
+      runBrowserAccessScenario({
+        enableAgentBrowserAccess: false,
+        projectOverride: false,
+        enableAgentDeviceAccess: true,
+        enableDeviceSupport: true,
+        ...(createdByPersonId === undefined ? {} : { createdByPersonId }),
+      });
+    assert.isTrue((yield* scenario())?.capabilities?.has("device"));
+    assert.isFalse((yield* scenario(PersonId.make("person:sam")))?.capabilities?.has("device"));
   }),
 );
 

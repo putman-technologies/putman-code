@@ -111,6 +111,15 @@ const requireDeviceAccess = McpInvocationContext.requireThreadMcpCapability("dev
           "Agent device access is turned off for this environment. Ask the user to turn on the Device hub and Agent device access in Settings > Integrations > Devices; it applies when the agent session next starts, such as in a new thread.",
       }),
   ),
+  // Devices, simulators and their cloud accounts are the owner's, whatever the session was granted.
+  Effect.filterOrFail(
+    (scope) => scope.person === undefined,
+    () =>
+      new DeviceToolUnavailableError({
+        reason:
+          "A teammate's thread cannot use this environment's devices: they belong to the environment's owner.",
+      }),
+  ),
 );
 
 const slicePrefix = (text: string, max: number) =>

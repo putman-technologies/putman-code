@@ -6,6 +6,7 @@ import {
   DeviceOperationError,
   EnvironmentId,
   type OrchestrationV2ThreadShell,
+  PersonId,
   ProviderInstanceId,
   ThreadId,
 } from "@t3tools/contracts";
@@ -230,6 +231,23 @@ it.effect("registers the device tools and returns the screenshot as image conten
       expect(unknownHost.content).toEqual([
         { type: "text", text: "No device host oliverMac. Known hosts: This machine (local)." },
       ]);
+
+      // A teammate's thread is refused even if its session was granted device access.
+      for (const name of ["device_list", "device_open", "device_screenshot"]) {
+        const teammate = yield* server
+          .callTool({ name, arguments: name === "device_open" ? { platform: "ios" } : {} })
+          .pipe(
+            Effect.provideService(McpInvocationContext.McpInvocationContext, {
+              ...invocation(["device"]),
+              person: PersonId.make("person:sam"),
+            }),
+            Effect.provideService(McpSchema.McpServerClient, client),
+          );
+        expect(teammate.isError, name).toBe(true);
+        expect(JSON.stringify(teammate.content), name).toContain(
+          "belong to the environment's owner",
+        );
+      }
 
       const denied = yield* server
         .callTool({ name: "device_list", arguments: {} })

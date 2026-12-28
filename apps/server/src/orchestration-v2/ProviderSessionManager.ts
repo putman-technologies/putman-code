@@ -632,6 +632,7 @@ export const layerWithOptions = (
                   mcpProject,
                   browser: browserOverridden ? false : settings.enableAgentBrowserAccess,
                   device:
+                    person === undefined &&
                     settings.enableDeviceSupport &&
                     !deviceOverridden &&
                     settings.enableAgentDeviceAccess,
@@ -645,7 +646,11 @@ export const layerWithOptions = (
             return {
               mcpProject,
               browser: effective.enableAgentBrowserAccess,
-              device: settings.enableDeviceSupport && effective.enableAgentDeviceAccess,
+              // Devices are the owner's machines, so a member's thread gets no device tools.
+              device:
+                person === undefined &&
+                settings.enableDeviceSupport &&
+                effective.enableAgentDeviceAccess,
               tools: yield* threadTools(
                 resolveAgentTools(settings, thread.projectId, thread.toolOverrides),
               ),
