@@ -1,4 +1,4 @@
-name: Verify packaged PutmanCode beta updates
+name: Verify packaged Stoke beta updates
 on:
   push:
     branches: ["verify/desktop-beta-*"]

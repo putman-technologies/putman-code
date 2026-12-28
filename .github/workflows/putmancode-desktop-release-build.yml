@@ -1,4 +1,4 @@
-name: Build PutmanCode desktop release
+name: Build Stoke desktop release
 
 on:
   push:

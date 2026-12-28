@@ -1,4 +1,4 @@
-name: Draft PutmanCode Mac release
+name: Draft Stoke Mac release
 on:
   workflow_dispatch:
 
