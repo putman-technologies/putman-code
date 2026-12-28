@@ -215,6 +215,9 @@ import { copyActiveReference } from "../lib/copyThreadReference";
 import { subscribeSnapShotComposerFocus } from "../lib/desktopSnapShot";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { ThreadStatusPanel } from "./statusPanel/ThreadStatusPanel";
+import { QuickReplyChips } from "./chat/QuickReplyChips";
+import { deriveQuickReplyChips } from "./chat/quickReplyChips.logic";
+import { usePromptSuggestion } from "./chat/usePromptSuggestion";
 import { useThreadStatusPanel } from "./statusPanel/useThreadStatusPanel";
 import { FileMetadataThreadProvider } from "../hooks/FileMetadataThreadProvider";
 import { useRightPanelSheetLayout } from "../hooks/useRightPanelSheetLayout";
@@ -852,6 +855,9 @@ export default function ChatView(props: ChatViewProps) {
     const draft = store.getComposerDraft(composerDraftTarget);
     return draft ? composerDraftHasUserContent({ ...draft, prompt: "" }) : false;
   });
+  const composerPromptEmpty = useComposerDraftStore(
+    (store) => (store.getComposerDraft(composerDraftTarget)?.prompt ?? "").trim().length === 0,
+  );
   const setComposerDraftPrompt = useComposerDraftStore((store) => store.setPrompt);
   const setDraftThreadContext = useComposerDraftStore((store) => store.setDraftThreadContext);
   const composerImagesRef = useRef<ComposerImageAttachment[]>([]);
@@ -3834,6 +3840,47 @@ export default function ChatView(props: ChatViewProps) {
         message.inputIntent === "queued_turn" &&
         !serverProjection?.messages.some((committed) => committed.id === message.id),
     );
+  // The same suggestion the composer offers as its placeholder; both read one query.
+  const { suggestion: quickReplySuggestion } = usePromptSuggestion(
+    environmentId,
+    activeThread,
+    serverProjection?.runs ?? EMPTY_RUNS,
+  );
+  const quickReplyChips =
+    isServerThread &&
+    composerMounted &&
+    canOperateThread &&
+    composerPromptEmpty &&
+    !composerHasNonPromptContent &&
+    !isSendBusy &&
+    !isWorking &&
+    !hasQueuedTurns &&
+    !queuedRunEdit.isEditing &&
+    pendingUserInputs.length === 0 &&
+    activePendingApproval === null
+      ? deriveQuickReplyChips(
+          {
+            suggestion: quickReplySuggestion,
+            latestRunStatus: activeLatestRun?.status ?? null,
+            latestRunChangedFiles:
+              activeLatestRun != null &&
+              turnDiffSummaries.some(
+                (summary) =>
+                  summary.runId === activeLatestRun.runId &&
+                  (summary.files.length > 0 || (summary.repositories?.length ?? 0) > 0),
+              ),
+            canOpenPullRequest:
+              isGitRepo && canWriteSourceControl && visiblePullRequests.length === 0,
+          },
+          messages,
+        )
+      : [];
+  const fillQuickReply = (prompt: string) => {
+    if (composerRef.current?.insertTextAtEnd(prompt)) scheduleComposerFocusStable();
+  };
+  const sendQuickReply = (prompt: string) => {
+    void sendStandaloneCommand(prompt, gt`Failed to send the reply.`);
+  };
   const timelineFooter =
     pendingHandoff === null &&
     !hasThreadNow &&
@@ -4353,6 +4400,11 @@ export default function ChatView(props: ChatViewProps) {
                         : undefined
                     }
                   >
+                    <QuickReplyChips
+                      chips={quickReplyChips}
+                      onFill={fillQuickReply}
+                      onSend={sendQuickReply}
+                    />
                     <ChildThreadApprovals threadRef={activeThreadRef} />
                     <div className="relative">
                       {hasQueuedTurns ? queuedRunsControl : null}
