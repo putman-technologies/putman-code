@@ -20,6 +20,7 @@ export * from "./secondBrain.ts";
 export * from "./playbook.ts";
 export * from "./people.ts";
 export * from "./help.ts";
+export * from "./ship.ts";
 export * from "./ipc.ts";
 export * from "./terminal.ts";
 export * from "./provider.ts";

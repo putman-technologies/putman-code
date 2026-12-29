@@ -1,5 +1,13 @@
-import type { RepoWorkflow, RepoWorkflowButtonResult, RepoWorkflowField } from "@t3tools/contracts";
-import type { WorkflowButtonHostInput } from "@t3tools/source-control-core/server/PullRequestProvider";
+import type {
+  RepoWorkflow,
+  RepoWorkflowButtonResult,
+  RepoWorkflowField,
+  RepoWorkflowRun,
+} from "@t3tools/contracts";
+import type {
+  WorkflowButtonHostInput,
+  WorkflowRunHostInput,
+} from "@t3tools/source-control-core/server/PullRequestProvider";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { parse } from "yaml";
@@ -58,25 +66,46 @@ const Workflow = Schema.Struct({
   state: Schema.String,
 });
 const WorkflowPage = Schema.Struct({ workflows: Schema.Array(Workflow), total_count: Schema.Int });
+const Repository = Schema.Struct({ default_branch: Schema.String });
+const Run = Schema.Struct({
+  id: Schema.Int,
+  run_number: Schema.NullOr(Schema.Int),
+  status: Schema.NullOr(Schema.String),
+  conclusion: Schema.NullOr(Schema.String),
+  html_url: Schema.String,
+  updated_at: Schema.NullOr(Schema.String),
+});
 const decodeRun = Schema.decodeEffect(
   Schema.fromJsonString(Schema.Struct({ workflow_run_id: Schema.Int })),
 );
 const decodePull = Schema.decodeEffect(Schema.fromJsonString(Pull));
 const decodeWorkflow = Schema.decodeEffect(Schema.fromJsonString(Workflow));
 const decodePage = Schema.decodeEffect(Schema.fromJsonString(WorkflowPage));
+const decodeRepository = Schema.decodeEffect(Schema.fromJsonString(Repository));
+const decodeRunDetail = Schema.decodeEffect(Schema.fromJsonString(Run));
 const readFailure = () => fail("GitHub returned unreadable workflow information.");
 
-export const repoWorkflowButton = Effect.fn("GitHub.workflowButton")(function* (
-  api: Pick<GitHubRest["Service"], "rest">,
-  input: WorkflowButtonHostInput,
-) {
-  const parts = input.repository.trim().split("/").slice(-2);
+/** `owner/name`, URL-encoded, or null when the selector is not a GitHub repository. */
+function repositoryPath(repository: string): string | null {
+  const parts = repository.trim().split("/").slice(-2);
   if (
     parts.length !== 2 ||
     parts.some((part) => !/^[\w.-]+$/.test(part) || part === "." || part === "..")
   )
-    return yield* fail("Invalid GitHub repository.");
-  const repo = parts.map(encodeURIComponent).join("/");
+    return null;
+  return parts.map(encodeURIComponent).join("/");
+}
+
+/**
+ * Lists or runs a repository's manually runnable workflows. With a pull request number they run
+ * on its base branch once it merged; without one, on the repository's default branch (Deploy).
+ */
+export const repoWorkflowButton = Effect.fn("GitHub.workflowButton")(function* (
+  api: Pick<GitHubRest["Service"], "rest">,
+  input: WorkflowButtonHostInput,
+) {
+  const repo = repositoryPath(input.repository);
+  if (repo === null) return yield* fail("Invalid GitHub repository.");
   const root = `repos/${repo}`;
   const get = (path: string, accept?: string) =>
     api.rest({
@@ -85,11 +114,20 @@ export const repoWorkflowButton = Effect.fn("GitHub.workflowButton")(function* (
       path: root + path,
       ...(accept ? { accept } : {}),
     });
-  const pull = yield* get(`/pulls/${input.number}`).pipe(
-    Effect.flatMap((r) => decodePull(r.body)),
-    Effect.catchTags({ SchemaError: readFailureEffect }),
-  );
-  const base = pull.base.ref;
+  const pull =
+    input.number === undefined
+      ? null
+      : yield* get(`/pulls/${input.number}`).pipe(
+          Effect.flatMap((r) => decodePull(r.body)),
+          Effect.catchTags({ SchemaError: readFailureEffect }),
+        );
+  const base =
+    pull !== null
+      ? pull.base.ref
+      : (yield* get("").pipe(
+          Effect.flatMap((r) => decodeRepository(r.body)),
+          Effect.catchTags({ SchemaError: readFailureEffect }),
+        )).default_branch;
   const describe = Effect.fnUntraced(function* (entry: typeof Workflow.Type) {
     const file = /^\.github\/workflows\/([^/]+\.ya?ml)$/i.exec(entry.path)?.[1];
     if (entry.state !== "active" || !file) return null;
@@ -122,11 +160,12 @@ export const repoWorkflowButton = Effect.fn("GitHub.workflowButton")(function* (
     return {
       kind: "list",
       base,
-      mergeSha: pull.merged ? pull.merge_commit_sha : null,
+      mergeSha: pull?.merged === true ? pull.merge_commit_sha : null,
       workflows,
     } satisfies RepoWorkflowButtonResult;
   }
-  if (!pull.merged) return yield* fail("Merge this pull request before running the workflow.");
+  if (pull !== null && !pull.merged)
+    return yield* fail("Merge this pull request before running the workflow.");
   const { workflowId, inputs } = input.request;
   const selected = yield* get(`/actions/workflows/${workflowId}`).pipe(
     Effect.flatMap((r) => decodeWorkflow(r.body)),
@@ -160,11 +199,46 @@ export const repoWorkflowButton = Effect.fn("GitHub.workflowButton")(function* (
   // Older GitHub hosts return 204. Link to the selected workflow there.
   const urlRoot = `https://${input.host}/${repo}/actions`;
   let url = `${urlRoot}/workflows/${encodeURIComponent(workflow.file)}`;
+  let runId: number | undefined;
   if (response.body.trim()) {
     const run = yield* decodeRun(response.body).pipe(Effect.orElseSucceed(() => null));
-    if (run && run.workflow_run_id > 0) url = `${urlRoot}/runs/${run.workflow_run_id}`;
+    if (run && run.workflow_run_id > 0) {
+      runId = run.workflow_run_id;
+      url = `${urlRoot}/runs/${run.workflow_run_id}`;
+    }
   }
-  return { kind: "dispatched", base, url } satisfies RepoWorkflowButtonResult;
+  return {
+    kind: "dispatched",
+    base,
+    url,
+    ...(runId === undefined ? {} : { runId }),
+  } satisfies RepoWorkflowButtonResult;
+});
+
+export const repoWorkflowRun = Effect.fn("GitHub.workflowRun")(function* (
+  api: Pick<GitHubRest["Service"], "rest">,
+  input: WorkflowRunHostInput,
+) {
+  const repo = repositoryPath(input.repository);
+  if (repo === null) return yield* fail("Invalid GitHub repository.");
+  const run = yield* api
+    .rest({
+      host: input.host,
+      operation: "readWorkflowRun",
+      path: `repos/${repo}/actions/runs/${input.runId}`,
+    })
+    .pipe(
+      Effect.flatMap((r) => decodeRunDetail(r.body)),
+      Effect.catchTags({ SchemaError: readFailureEffect }),
+    );
+  return {
+    id: run.id,
+    runNumber: run.run_number !== null && run.run_number > 0 ? run.run_number : null,
+    status: run.status ?? "queued",
+    conclusion: run.conclusion,
+    url: run.html_url,
+    updatedAt: run.updated_at,
+  } satisfies RepoWorkflowRun;
 });
 function readFailureEffect() {
   return Effect.fail(readFailure());

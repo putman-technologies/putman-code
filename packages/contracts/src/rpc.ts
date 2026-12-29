@@ -32,6 +32,14 @@ import {
   PersonSummary,
 } from "./people.ts";
 import { HelpEntries, HelpEntry, HelpError, HelpPost } from "./help.ts";
+import {
+  ShipDeployInput,
+  ShipDeployResult,
+  ShipError,
+  ShipEvent,
+  ShipEvents,
+  ShipRecordMergeInput,
+} from "./ship.ts";
 import { BrainPageInput, BrainPage, WorkspacePageError } from "./workspacePages.ts";
 import {
   ProjectGitHubStatus,
@@ -868,6 +876,9 @@ export const WS_METHODS = {
   peopleOwnAgent: "people.ownAgent",
   helpSubscribe: "help.subscribe",
   helpPost: "help.post",
+  shipSubscribe: "ship.subscribe",
+  shipRecordMerge: "ship.recordMerge",
+  shipDeploy: "ship.deploy",
   issueTrackersList: "issueTrackers.list",
   issueTrackersConnect: "issueTrackers.connect",
   issueTrackersBindProject: "issueTrackers.bindProject",
@@ -1878,6 +1889,25 @@ const WsHelpPostRpc = Rpc.make(WS_METHODS.helpPost, {
   payload: HelpPost,
   success: HelpEntry,
   error: helpErrors,
+});
+const shipErrors = Schema.Union([ShipError, EnvironmentAuthorizationError]);
+/** Every merge and deploy the session may see on chats, sent again on each change. */
+const WsShipSubscribeRpc = Rpc.make(WS_METHODS.shipSubscribe, {
+  payload: Schema.Struct({}),
+  success: ShipEvents,
+  error: shipErrors,
+  stream: true,
+});
+const WsShipRecordMergeRpc = Rpc.make(WS_METHODS.shipRecordMerge, {
+  payload: ShipRecordMergeInput,
+  success: ShipEvent,
+  error: shipErrors,
+});
+/** Lists the project's deploy workflows, or runs one on the default branch for a chat. */
+const WsShipDeployRpc = Rpc.make(WS_METHODS.shipDeploy, {
+  payload: ShipDeployInput,
+  success: ShipDeployResult,
+  error: shipErrors,
 });
 const WsPlaybookLibraryRpc = Rpc.make(WS_METHODS.playbookLibrary, {
   payload: Schema.Struct({}),
@@ -3051,6 +3081,9 @@ export const WsRpcGroup = RpcGroup.make(
   WsPeopleOwnAgentRpc,
   WsHelpSubscribeRpc,
   WsHelpPostRpc,
+  WsShipSubscribeRpc,
+  WsShipRecordMergeRpc,
+  WsShipDeployRpc,
   WsPlaybookSetFavoriteRpc,
   WsPlaybookRecordInsertRpc,
   WsPlaybookHistoryRpc,

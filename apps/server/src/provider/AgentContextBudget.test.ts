@@ -59,6 +59,7 @@ import { FeedbackStore } from "../feedback/FeedbackStore.ts";
 import { AnalyticsService } from "../telemetry/AnalyticsService.ts";
 import { ServerSettingsService } from "../serverSettings.ts";
 import { HelpRequests } from "../help/HelpRequests.ts";
+import { ShipEvents } from "../ship/ShipEvents.ts";
 import { SourceControlRepositoryService } from "../sourceControl/SourceControlRepositoryService.ts";
 import { GitVcsDriver } from "../vcs/GitVcsDriver.ts";
 import { VcsStatusBroadcaster } from "../vcs/VcsStatusBroadcaster.ts";
@@ -80,6 +81,7 @@ const toolHandlerServices = Layer.mergeAll(
   Layer.mock(GitVcsDriver)({}),
   Layer.mock(GitWorkflowService)({}),
   Layer.mock(HelpRequests)({}),
+  Layer.mock(ShipEvents)({}),
   Layer.mock(HostResources)({}),
   Layer.mock(McpSignIn)({}),
   Layer.mock(TaskFolders)({}),

@@ -898,9 +898,27 @@ export const RepoWorkflowButtonResult = Schema.Union([
     base: Schema.String,
     mergeSha: Schema.NullOr(Schema.String),
   }),
-  Schema.Struct({ kind: Schema.Literal("dispatched"), base: Schema.String, url: Schema.String }),
+  Schema.Struct({
+    kind: Schema.Literal("dispatched"),
+    base: Schema.String,
+    url: Schema.String,
+    /** The run GitHub started, when it said. */
+    runId: Schema.optionalKey(PositiveInt),
+  }),
 ]);
 export type RepoWorkflowButtonResult = typeof RepoWorkflowButtonResult.Type;
+
+/** A workflow run as GitHub reports it. */
+export const RepoWorkflowRun = Schema.Struct({
+  id: PositiveInt,
+  runNumber: Schema.NullOr(PositiveInt),
+  /** queued, in_progress, completed, waiting, requested, pending. */
+  status: Schema.String,
+  conclusion: Schema.NullOr(Schema.String),
+  url: Schema.String,
+  updatedAt: Schema.NullOr(Schema.String),
+});
+export type RepoWorkflowRun = typeof RepoWorkflowRun.Type;
 
 export const PullRequestActionInput = Schema.Struct({
   /** Native stack scope; only send to environments advertising pullRequestStackActions. */

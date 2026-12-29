@@ -231,9 +231,9 @@ describe("runMigrations", () => {
       const sql = yield* SqlClient.SqlClient;
       yield* runMigrations();
       // As if this build added a fork migration while upstream's ledger is already current.
-      yield* sql`DROP TRIGGER help_entries_deleted_thread`;
-      yield* sql`DROP TABLE help_entries`;
-      yield* sql`DELETE FROM putmancode_migrations WHERE migration_id = 9`;
+      yield* sql`DROP TRIGGER ship_events_deleted_thread`;
+      yield* sql`DROP TABLE ship_events`;
+      yield* sql`DELETE FROM putmancode_migrations WHERE migration_id = 10`;
       const messages: Array<string> = [];
       const logger = Logger.make((options) => {
         messages.push(String(options.message));

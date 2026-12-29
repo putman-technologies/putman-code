@@ -54,7 +54,7 @@ import {
 } from "@t3tools/contracts";
 
 import * as GitHubAppAccess from "./GitHubAppAccess.ts";
-import { repoWorkflowButton, RepoWorkflowError } from "./repoWorkflowButton.ts";
+import { repoWorkflowButton, repoWorkflowRun, RepoWorkflowError } from "./repoWorkflowButton.ts";
 import * as GitHubRest from "./GitHubRest.ts";
 import * as GitHubPullRequestEvents from "./gitHubPullRequestEvents.ts";
 import * as GitHubRequestPolicy from "./GitHubRequestPolicy.ts";
@@ -836,6 +836,9 @@ export class GitHubPullRequestApi extends Context.Service<
       import("@t3tools/contracts").RepoWorkflowButtonResult,
       GitHubPullRequestApiError
     >;
+    readonly workflowRun: (
+      input: import("@t3tools/source-control-core/server/PullRequestProvider").WorkflowRunHostInput,
+    ) => Effect.Effect<import("@t3tools/contracts").RepoWorkflowRun, GitHubPullRequestApiError>;
     readonly rerunChecks: (input: {
       readonly host: string;
       readonly repository: string;
@@ -3490,6 +3493,9 @@ export const make = Effect.gen(function* () {
 
     workflowButton: Effect.fn("GitHubPullRequestApi.workflowButton")((input) =>
       repoWorkflowButton(api, input),
+    ),
+    workflowRun: Effect.fn("GitHubPullRequestApi.workflowRun")((input) =>
+      repoWorkflowRun(api, input),
     ),
     rerunChecks: Effect.fn("GitHubPullRequestApi.rerunChecks")(function* (input) {
       const { owner, name } = parseRepositorySelector(input.repository);

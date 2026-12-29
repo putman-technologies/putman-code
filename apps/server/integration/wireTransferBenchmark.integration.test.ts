@@ -151,6 +151,7 @@ import * as OrchestrationEventStore from "../src/persistence/OrchestrationEventS
 import * as SqlitePersistence from "../src/persistence/Sqlite.ts";
 import * as People from "../src/people/People.ts";
 import * as HelpRequests from "../src/help/HelpRequests.ts";
+import * as ShipEvents from "../src/ship/ShipEvents.ts";
 import * as Playbook from "../src/playbook/Playbook.ts";
 import * as ManagedPolicy from "../src/policy/ManagedPolicy.ts";
 import * as PreviewManager from "../src/preview/Manager.ts";
@@ -1351,6 +1352,7 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
         Layer.mock(Playbook.Playbook)({}),
         Layer.mock(People.People)({}),
         Layer.mock(HelpRequests.HelpRequests)({}),
+        Layer.mock(ShipEvents.ShipEvents)({}),
         Layer.mock(PeerLinkRequests.PeerLinkRequests)({}),
         Layer.mock(PeerThreadRelay.PeerThreadRelay)({}),
         Layer.mock(PeerClientPairing.PeerClientPairing)({}),

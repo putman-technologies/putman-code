@@ -806,6 +806,7 @@ export const make = Effect.gen(function* () {
     getCheckLogs: (input) => cli.readCheckLogs(input).pipe(Effect.mapError(fail("getCheckLogs"))),
     workflowButton: (input) =>
       cli.workflowButton(input).pipe(Effect.mapError(fail("workflowButton"))),
+    workflowRun: (input) => cli.workflowRun(input).pipe(Effect.mapError(fail("workflowRun"))),
     rerunChecks: (input) => cli.rerunChecks(input).pipe(Effect.mapError(fail("rerunChecks"))),
 
     updateChangeRequest: (input) =>

@@ -362,9 +362,12 @@ export interface ProviderRepositoryRef {
 }
 
 export type WorkflowButtonHostInput = ProviderRepositoryRef & {
-  readonly number: number;
+  /** Absent: no pull request, so the workflow runs on the repository's default branch. */
+  readonly number?: number;
   readonly request: import("@t3tools/contracts").RepoWorkflowButtonRequest;
 };
+
+export type WorkflowRunHostInput = ProviderRepositoryRef & { readonly runId: number };
 
 export interface PullRequestProviderApi {
   readonly withVerifiedCredential?: <A, E, R>(
@@ -617,6 +620,11 @@ export interface PullRequestProviderApi {
     import("@t3tools/contracts").RepoWorkflowButtonResult,
     PullRequestProviderError
   >;
+
+  /** One workflow run's status, to follow a deploy until it finishes. */
+  readonly workflowRun?: (
+    input: WorkflowRunHostInput,
+  ) => Effect.Effect<import("@t3tools/contracts").RepoWorkflowRun, PullRequestProviderError>;
 
   readonly rerunChecks?: (
     input: ProviderRepositoryRef & { readonly checks: ReadonlyArray<ProviderCheckReference> },

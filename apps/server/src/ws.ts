@@ -11,6 +11,7 @@ import * as SecondBrain from "./project/SecondBrain.ts";
 import * as Playbook from "./playbook/Playbook.ts";
 import * as People from "./people/People.ts";
 import * as HelpRequests from "./help/HelpRequests.ts";
+import * as ShipEvents from "./ship/ShipEvents.ts";
 import * as ActingMember from "./people/ActingMember.ts";
 import {
   canSeeProject,
@@ -2191,6 +2192,7 @@ export const layerWsRpc = (
       const canManageProviders = currentSession.scopes.includes(AuthProvidersManageScope);
       const people = yield* People.People;
       const helpRequests = yield* HelpRequests.HelpRequests;
+      const shipEvents = yield* ShipEvents.ShipEvents;
       const memberId = currentSession.personId;
       // Owner sessions take the first branch and never read People.
       const asMember = <A, E, R>(
@@ -3359,6 +3361,23 @@ export const layerWsRpc = (
               ),
         [WS_METHODS.helpPost]: (post) =>
           helpRequests.post({ post, author: memberId, via: "person" }),
+        [WS_METHODS.shipSubscribe]: () =>
+          memberId === undefined
+            ? shipEvents.stream
+            : Stream.unwrap(
+                Effect.map(followMemberView(memberId), (currentView) =>
+                  shipEvents.stream.pipe(
+                    Stream.mapEffect((ship) =>
+                      Effect.map(currentView, (view) => ({
+                        ...ship,
+                        events: ship.events.filter((event) => canSeeProject(view, event.projectId)),
+                      })),
+                    ),
+                  ),
+                ),
+              ),
+        [WS_METHODS.shipRecordMerge]: (input) => shipEvents.recordMerge({ input, actor: memberId }),
+        [WS_METHODS.shipDeploy]: (input) => shipEvents.deploy({ input, actor: memberId }),
         [WS_METHODS.issueTrackersList]: () =>
           asMember(
             () => issueTrackers.list,

@@ -1,7 +1,6 @@
 import type {
   EnvironmentId,
   PullRequestRef,
-  RepoWorkflow,
   RepoWorkflowButtonRequest,
   RepoWorkflowButtonResult,
 } from "@t3tools/contracts";
@@ -25,6 +24,12 @@ import { Input } from "../ui/input";
 import { Select, SelectTrigger, SelectPopup, SelectItem } from "../ui/select";
 import { toastManager } from "../ui/toast";
 import { readableFailure } from "./pullRequestDetail.logic";
+import {
+  initialWorkflowInputs,
+  RepoWorkflowFields,
+  workflowInputsComplete,
+  workflowInputsToSend,
+} from "./RepoWorkflowFields";
 import { readLocalApi } from "../../localApi";
 
 const Config = Schema.NullOr(
@@ -104,7 +109,7 @@ export function RepoWorkflowAction({
     const workflow = reply.workflows.find((w) => w.id === config?.id);
     if (next === "run" && !workflow)
       setError(gt`The saved workflow is unavailable. Choose another in Configure workflow button.`);
-    if (workflow) setValues(initialInputs(workflow, reply.mergeSha));
+    if (workflow) setValues(initialWorkflowInputs(workflow, reply.mergeSha));
   };
   useImperativeHandle(ref, () => ({
     configure: () => {
@@ -200,47 +205,15 @@ export function RepoWorkflowAction({
                   {gt`Runs on the latest commit of ${{ branch: catalog.base }} after merge.`}
                 </p>
               )}
-              {mode === "run" &&
-                selected?.fields.map((f) => {
-                  const change = (value: string) =>
-                    setValues((previous) => ({ ...previous, [f.name]: value }));
-                  return (
-                    <div key={f.name} className="grid gap-1 text-sm">
-                      <span>
-                        {f.name}
-                        {f.required ? " *" : ""}
-                      </span>
-                      {f.description && (
-                        <span className="text-xs text-muted-foreground">{f.description}</span>
-                      )}
-                      {f.type === "choice" || f.type === "boolean" ? (
-                        <Select
-                          modal={false}
-                          value={values[f.name] ?? ""}
-                          onValueChange={(v) => change(String(v ?? ""))}
-                        >
-                          <SelectTrigger aria-label={f.name}>
-                            {values[f.name] || gt`Choose an option`}
-                          </SelectTrigger>
-                          <SelectPopup>
-                            {(f.type === "boolean" ? ["true", "false"] : f.options).map((value) => (
-                              <SelectItem key={value} value={value}>
-                                {value}
-                              </SelectItem>
-                            ))}
-                          </SelectPopup>
-                        </Select>
-                      ) : (
-                        <Input
-                          aria-label={f.name}
-                          type={f.type === "number" ? "number" : "text"}
-                          value={values[f.name] ?? ""}
-                          onChange={(e) => change(e.target.value)}
-                        />
-                      )}
-                    </div>
-                  );
-                })}
+              {mode === "run" && selected && (
+                <RepoWorkflowFields
+                  workflow={selected}
+                  values={values}
+                  onChange={(name, value) =>
+                    setValues((previous) => ({ ...previous, [name]: value }))
+                  }
+                />
+              )}
               {error && (
                 <p role="alert" className="text-sm text-destructive">
                   {error}
@@ -280,20 +253,9 @@ export function RepoWorkflowAction({
               </>
             ) : (
               <Button
-                disabled={
-                  busy ||
-                  !merged ||
-                  !selected ||
-                  selected.fields.some((f) => f.required && !values[f.name]?.trim())
-                }
+                disabled={busy || !merged || !selected || !workflowInputsComplete(selected, values)}
                 onClick={() => {
-                  if (selected)
-                    void dispatch(
-                      selected.id,
-                      Object.fromEntries(
-                        Object.entries(values).filter(([, value]) => value !== ""),
-                      ),
-                    );
+                  if (selected) void dispatch(selected.id, workflowInputsToSend(values));
                 }}
               >
                 {gt`Run workflow`}
@@ -303,21 +265,5 @@ export function RepoWorkflowAction({
         </DialogPopup>
       </Dialog>
     </>
-  );
-}
-
-function initialInputs(workflow: RepoWorkflow, mergeSha: string | null) {
-  return Object.fromEntries(
-    workflow.fields.map((f) => [
-      f.name,
-      f.defaultValue ??
-        (f.name === "source_sha" && mergeSha
-          ? mergeSha
-          : f.type === "boolean"
-            ? "false"
-            : f.type === "choice"
-              ? (f.options[0] ?? "")
-              : ""),
-    ]),
   );
 }

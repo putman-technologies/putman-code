@@ -249,6 +249,8 @@ import { LinkPullRequestDialogHost } from "./pullRequest/LinkPullRequestDialog";
 import { GuestPendingMessages } from "./chat/GuestShareControls";
 import { ThreadHelpCard } from "./help/ThreadHelp";
 import { useThreadHelp } from "../state/help";
+import { useThreadShipEvents } from "../state/ship";
+import { ThreadShipCards } from "./ship/ShipCards";
 import {
   ThreadHandoffFollower,
   threadHandoffSendBlockReason,
@@ -3667,6 +3669,7 @@ export default function ChatView(props: ChatViewProps) {
   const pendingGuestMessageCount = pendingGuestMessageIds.length;
   // A member's request for the owner's help, with its notes; null on threads that never asked.
   const threadHelp = useThreadHelp(environmentId, threadId);
+  const shipEvents = useThreadShipEvents(environmentId, threadId);
   const pendingGuestMessageKey = pendingGuestMessageIds.join(",");
   const previousPendingGuestMessagesRef = useRef({
     threadKey: routeThreadKey,
@@ -3891,6 +3894,7 @@ export default function ChatView(props: ChatViewProps) {
     threadStatusLine === null &&
     pendingGuestMessageCount === 0 &&
     threadHelp === null &&
+    shipEvents.length === 0 &&
     missingWorkspace === null ? null : (
       <>
         {pendingHandoff === null ? null : (
@@ -3915,6 +3919,15 @@ export default function ChatView(props: ChatViewProps) {
         {threadHelp !== null ? (
           <div className="chat-content-lane">
             <ThreadHelpCard environmentId={environmentId} threadId={threadId} help={threadHelp} />
+          </div>
+        ) : null}
+        {shipEvents.length > 0 ? (
+          <div className="chat-content-lane">
+            <ThreadShipCards
+              environmentId={environmentId}
+              threadId={threadId}
+              events={shipEvents}
+            />
           </div>
         ) : null}
         {missingWorkspace !== null && activeThreadRef !== null ? (

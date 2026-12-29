@@ -70,6 +70,7 @@ import {
   type OrchestrationV2Subagent,
   type OrchestrationV2ThreadProjection,
   type HelpEntry,
+  type ShipEvent,
   type OrchestrationV2ThreadShell,
   type OrchestrationProjectShell,
   type ProviderOptionDescriptor,
@@ -196,6 +197,7 @@ import * as SecretRequests from "./secrets/SecretRequests.ts";
 import * as FeedbackStore from "./feedback/FeedbackStore.ts";
 import * as DirectPush from "./push/DirectPush.ts";
 import * as HelpRequests from "./help/HelpRequests.ts";
+import * as ShipEvents from "./ship/ShipEvents.ts";
 import * as GuestShareService from "./guest/GuestShareService.ts";
 import * as ServerEnvironment from "./environment/ServerEnvironment.ts";
 import * as ServerLifecycleEvents from "./serverLifecycleEvents.ts";
@@ -1695,6 +1697,7 @@ const layerUnusedConfigRpcServices = Layer.mergeAll(
   Layer.mock(Playbook.Playbook)({}),
   Layer.mock(People.People)({}),
   Layer.mock(HelpRequests.HelpRequests)({}),
+  Layer.mock(ShipEvents.ShipEvents)({}),
   Workflows.layerDisabled,
   Layer.mock(WorkflowRuntime.WorkflowDefinitions)({}),
   Layer.mock(SecretRequests.SecretRequests)({}),
@@ -7163,6 +7166,7 @@ const memberFilteredTags = [
   WS_METHODS.pullRequestsSubscribeRefreshes,
   WS_METHODS.subscribeProjectClones,
   WS_METHODS.helpSubscribe,
+  WS_METHODS.shipSubscribe,
   WS_METHODS.mcpGatewayServers,
   WS_METHODS.subscribeTerminalMetadata,
   WS_METHODS.subscribePreviewEvents,
@@ -7346,6 +7350,21 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
       body: "Stuck on the deploy",
       createdAt: "2026-12-29T00:00:00.000Z",
     });
+    const shipMerge = (threadId: ThreadId, projectId: ProjectId): ShipEvent => ({
+      eventId: `ship:${threadId}`,
+      threadId,
+      projectId,
+      createdAt: "2026-12-29T00:00:00.000Z",
+      updatedAt: "2026-12-29T00:00:00.000Z",
+      kind: "merged",
+      merge: {
+        number: 7,
+        url: "https://github.com/acme/web/pull/7",
+        title: "Fix the export",
+        baseBranch: "main",
+        method: "squash",
+      },
+    });
     const snapshotWith = (
       threads: ReadonlyArray<OrchestrationV2ThreadShell>,
       archivedThreads: ReadonlyArray<OrchestrationV2ThreadShell>,
@@ -7466,6 +7485,12 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
         stream: Stream.make({
           revision: 1,
           entries: [helpRequest(f.sharedThread, f.shared), helpRequest(f.hiddenThread, f.hidden)],
+        }),
+      }),
+      Layer.mock(ShipEvents.ShipEvents)({
+        stream: Stream.make({
+          revision: 1,
+          events: [shipMerge(f.sharedThread, f.shared), shipMerge(f.hiddenThread, f.hidden)],
         }),
       }),
       Layer.mock(McpSignIn.McpSignIn)({
@@ -7816,6 +7841,10 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
       client[WS_METHODS.helpSubscribe]({}).pipe(Stream.take(1), Stream.runCollect);
     expect((yield* firstHelp(owner))[0]?.entries).toHaveLength(2);
     expect((yield* firstHelp(member))[0]?.entries).toEqual([helpRequest(f.sharedThread, f.shared)]);
+    const firstShip = (client: typeof owner) =>
+      client[WS_METHODS.shipSubscribe]({}).pipe(Stream.take(1), Stream.runCollect);
+    expect((yield* firstShip(owner))[0]?.events).toHaveLength(2);
+    expect((yield* firstShip(member))[0]?.events).toEqual([shipMerge(f.sharedThread, f.shared)]);
     expect((yield* owner[WS_METHODS.mcpGatewayServers]({})).servers).toHaveLength(1);
     expect((yield* member[WS_METHODS.mcpGatewayServers]({})).servers).toEqual([]);
     const terminals = (client: typeof owner, count: number) =>

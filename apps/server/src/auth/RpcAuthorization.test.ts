@@ -1069,6 +1069,37 @@ describe("member access", () => {
     expect(rule({})).toEqual({});
   });
 
+  it("holds a member's deploy to their own thread and the shared project's own repository", () => {
+    const rule = RpcAuthorization.RPC_PERSON_ACCESS[WS_METHODS.shipDeploy];
+    if (typeof rule !== "function") throw new Error("expected a rule that names targets");
+    const input = {
+      threadId: ownThread,
+      projectId: sharedProject,
+      host: "github.com",
+      repository: "org/x",
+      request: { kind: "run", workflowId: 3, inputs: {} },
+    } as const;
+    expect(rule(input)).toEqual({
+      operates: [ownThread],
+      projects: [sharedProject],
+      repositories: [input],
+    });
+    const merge = RpcAuthorization.RPC_PERSON_ACCESS[WS_METHODS.shipRecordMerge];
+    if (typeof merge !== "function") throw new Error("expected a rule that names targets");
+    const recordMerge = {
+      threadId: ownThread,
+      merge: {
+        number: 1,
+        url: "https://github.com/org/x/pull/1",
+        title: "",
+        baseBranch: "main",
+        method: null,
+      },
+    };
+    expect(merge(recordMerge)).toEqual({ operates: [ownThread] });
+    expect(RpcAuthorization.RPC_PERSON_ACCESS[WS_METHODS.shipSubscribe]).toBe("filtered");
+  });
+
   it.effect("asks the owner nothing and refuses nothing", () =>
     Effect.gen(function* () {
       const { client, handled } = yield* makeClient();

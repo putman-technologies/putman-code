@@ -378,6 +378,10 @@
       "types": "./src/state/help.ts",
       "default": "./src/state/help.ts"
     },
+    "./state/ship": {
+      "types": "./src/state/ship.ts",
+      "default": "./src/state/ship.ts"
+    },
     "./state/environmentHttpAuth": {
       "types": "./src/state/environmentHttpAuth.ts",
       "default": "./src/state/environmentHttpAuth.ts"

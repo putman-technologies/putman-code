@@ -222,6 +222,17 @@ is a row in `people`, and sees a project when `project_shares` names them for it
   threads in their projects. The owner sets the name members see (`ownerName`, Sharing &
   access); unset, they see "the owner". See
   [`HelpRequests.ts`](../../apps/server/src/help/HelpRequests.ts).
+- **Merge and Deploy on a chat.** The chat header's Merge button merges the thread's pull
+  request (committing, pushing and opening one first if there isn't one) through the usual
+  pull request actions, then `ship.recordMerge` saves a `merged` event. Deploy runs
+  `ship.deploy`, which dispatches only the project's `deployWorkflow` setting on the default
+  branch and saves a `deploy` event. The server then follows the run with its own credential
+  until it finishes (every 15 s, for up to 3 h). Both need `source-control:write`, and only
+  the thread's creator or the owner may use them. A member's dispatch runs under their own
+  `GH_TOKEN`, which needs Actions read and write. `ship.deploy` without a `threadId` only
+  lists workflows, and only for the owner (the project settings' picker). `ship.subscribe`
+  sends members only events in their projects. See
+  [`ShipEvents.ts`](../../apps/server/src/ship/ShipEvents.ts).
   The server reads `<stateDir>/people/<personId>/env` (dotenv, kept at 0600; People settings shows
   the path) into that member's agents and terminals. It unsets the owner's inherited credentials:
   `AWS_*`, `AZURE_*`, `ARM_*`, `CLOUDFLARE_*`, `CLOUDSDK_*`, `GOOGLE_*`, `INFISICAL_*`, `OP_*`,

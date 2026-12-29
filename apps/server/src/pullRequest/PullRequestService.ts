@@ -110,7 +110,7 @@ import {
 import * as PullRequestReadCache from "./PullRequestReadCache.ts";
 import * as PullRequestProviderRegistry from "./PullRequestProviderRegistry.ts";
 import * as ViewedFiles from "./pullRequestViewedFiles.ts";
-import { ActingMember, forgeWrite } from "../people/ActingMember.ts";
+import { ActingMember, asServer, forgeWrite } from "../people/ActingMember.ts";
 import { toChangeBreakdown } from "./pullRequestChangeBreakdown.ts";
 
 export interface PullRequestMergeEvent extends PullRequestRef {
@@ -178,6 +178,11 @@ const FILES_VIEWED_CACHE_CAPACITY = 128;
 const VIEWER_CACHE_CAPACITY = 32;
 
 export type PullRequestError = PullRequestUnavailableError | PullRequestOperationError;
+
+/** A project's repository, without a pull request: what routing a call to a checkout needs. */
+export type RepositoryRouteRef = Pick<PullRequestRef, "projectId" | "repository"> & {
+  readonly host?: string | undefined;
+};
 
 const routingCredential = Context.Reference<{
   readonly credentialFingerprint: string;
@@ -314,6 +319,16 @@ export class PullRequestService extends Context.Service<
     readonly workflowButton: (
       input: import("@t3tools/contracts").RepoWorkflowButtonInput,
     ) => Effect.Effect<import("@t3tools/contracts").RepoWorkflowButtonResult, PullRequestError>;
+    /** Deploy: the project's manually runnable workflows, listed or run on its default branch. */
+    readonly deployButton: (
+      input: RepositoryRouteRef & {
+        readonly request: import("@t3tools/contracts").RepoWorkflowButtonRequest;
+      },
+    ) => Effect.Effect<import("@t3tools/contracts").RepoWorkflowButtonResult, PullRequestError>;
+    /** One workflow run's status, read with the server's own credential. */
+    readonly workflowRun: (
+      input: RepositoryRouteRef & { readonly runId: number },
+    ) => Effect.Effect<import("@t3tools/contracts").RepoWorkflowRun, PullRequestError>;
     readonly rerunChecks: (
       input: PullRequestRef & { readonly check?: string },
     ) => Effect.Effect<ReadonlyArray<ProviderCheckRerun>, PullRequestError>;
@@ -715,6 +730,7 @@ function withRateLimitBackoff(
     ...(api.workflowButton === undefined
       ? {}
       : { workflowButton: interactive("workflowButton", api.workflowButton) }),
+    ...(api.workflowRun === undefined ? {} : { workflowRun: wrap("workflowRun", api.workflowRun) }),
     ...(api.rerunChecks === undefined
       ? {}
       : { rerunChecks: interactive("rerunChecks", api.rerunChecks) }),
@@ -1333,7 +1349,9 @@ export const make = Effect.gen(function* () {
     );
 
   // Azure derives organization from the checkout; require the matching repository.
-  const routeProject = (ref: PullRequestRef): Effect.Effect<SupportedProject, PullRequestError> =>
+  const routeProject = (
+    ref: RepositoryRouteRef,
+  ): Effect.Effect<SupportedProject, PullRequestError> =>
     listWorkspaceProjects({ projectId: ref.projectId }).pipe(
       Effect.flatMap(({ supported }): Effect.Effect<SupportedProject, PullRequestError> => {
         const own = supported[0];
@@ -1440,7 +1458,9 @@ export const make = Effect.gen(function* () {
 
   // Reading through another project's checkout is for the owner: a member's project reaches
   // only its own repositories.
-  const requireProject = (ref: PullRequestRef): Effect.Effect<SupportedProject, PullRequestError> =>
+  const requireProject = (
+    ref: RepositoryRouteRef,
+  ): Effect.Effect<SupportedProject, PullRequestError> =>
     ActingMember.pipe(
       Effect.flatMap((member) =>
         member === undefined
@@ -4825,6 +4845,42 @@ export const make = Effect.gen(function* () {
       })
       .pipe(Effect.mapError(toPullRequestError("workflowButton")));
   });
+  const deployButton: PullRequestService["Service"]["deployButton"] = Effect.fn(
+    "PullRequestService.deployButton",
+  )(function* (input) {
+    const project = yield* requireProject(input);
+    if (!project.api.workflowButton)
+      return yield* new PullRequestOperationError({
+        operation: "deployButton",
+        detail: "This host does not support GitHub Actions.",
+      });
+    return yield* project.api
+      .workflowButton({
+        cwd: project.project.workspaceRoot,
+        host: project.host,
+        repository: project.repository,
+        request: input.request,
+      })
+      .pipe(Effect.mapError(toPullRequestError("deployButton")));
+  });
+  const workflowRun: PullRequestService["Service"]["workflowRun"] = Effect.fn(
+    "PullRequestService.workflowRun",
+  )(function* (input) {
+    const project = yield* requireProject(input);
+    if (!project.api.workflowRun)
+      return yield* new PullRequestOperationError({
+        operation: "workflowRun",
+        detail: "This host does not support GitHub Actions.",
+      });
+    return yield* project.api
+      .workflowRun({
+        cwd: project.project.workspaceRoot,
+        host: project.host,
+        repository: project.repository,
+        runId: input.runId,
+      })
+      .pipe(Effect.mapError(toPullRequestError("workflowRun")));
+  }, asServer);
   const rerunChecks: PullRequestService["Service"]["rerunChecks"] = Effect.fn(
     "PullRequestService.rerunChecks",
   )(function* (input) {
@@ -5094,7 +5150,7 @@ export const make = Effect.gen(function* () {
 
   /** A write as the caller: a member's goes out on their own forge token or not at all. */
   const asWriter =
-    <I extends PullRequestRef, A>(
+    <I extends RepositoryRouteRef, A>(
       operation: string,
       write: (input: I) => Effect.Effect<A, PullRequestError>,
       writes: (input: I) => boolean = () => true,
@@ -5169,6 +5225,8 @@ export const make = Effect.gen(function* () {
       workflowButton,
       (input) => input.request.kind !== "list",
     ),
+    deployButton: asWriter("deployButton", deployButton, (input) => input.request.kind !== "list"),
+    workflowRun,
     rerunChecks: asWriter("rerunChecks", rerunChecks),
     update: asWriter("update", invalidatedByMutation(update)),
     comment: asWriter("comment", invalidatedByMutation(comment)),

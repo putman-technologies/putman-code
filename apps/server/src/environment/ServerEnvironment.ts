@@ -230,6 +230,7 @@ export const make = Effect.gen(function* () {
       engineeringPlaybook: true,
       people: true,
       help: true,
+      ship: true,
       ownAgents: true,
       hostTelemetry: true,
       sessionKeyPairing: true,

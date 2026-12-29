@@ -3,6 +3,7 @@ import {
   type DeviceListInput,
   type IssueScopeRef,
   type OwnAgentMutation,
+  type ShipDeployInput,
   type ProjectId,
   type ProviderInstanceId,
   type ThreadId,
@@ -26,6 +27,7 @@ import {
   AuthDiagnosticsReadScope,
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
+  AuthSourceControlWriteScope,
   AuthPreviewOperateScope,
   AuthRelayReadScope,
   AuthRelayWriteScope,
@@ -73,6 +75,10 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.peopleSubscribe]: AuthOrchestrationReadScope,
   [WS_METHODS.helpSubscribe]: AuthOrchestrationReadScope,
   [WS_METHODS.helpPost]: AuthOrchestrationOperateScope,
+  [WS_METHODS.shipSubscribe]: AuthOrchestrationReadScope,
+  // Merging and deploying write to the forge, as the pull request actions do.
+  [WS_METHODS.shipRecordMerge]: AuthSourceControlWriteScope,
+  [WS_METHODS.shipDeploy]: AuthSourceControlWriteScope,
   [ORCHESTRATION_V2_WS_METHODS.dispatchCommand]: AuthOrchestrationOperateScope,
   [ORCHESTRATION_V2_WS_METHODS.getWorkflowScript]: AuthOrchestrationReadScope,
   [ORCHESTRATION_V2_WS_METHODS.getNativeChildWork]: AuthOrchestrationReadScope,
@@ -382,6 +388,13 @@ const readsThread = (input: { readonly threadId: string }): PersonTargets => ({
 const operatesThread = (input: { readonly threadId: string }): PersonTargets => ({
   operates: [input.threadId],
 });
+// Deploying from a chat runs the project's workflow: the member's own thread, in its project's
+// own repository.
+const deploysFromThread = (input: ShipDeployInput): MemberTargets => ({
+  operates: input.threadId === undefined ? [] : [input.threadId],
+  projects: [input.projectId],
+  repositories: [input],
+});
 // A client may name a thread it is about to create, as a draft's terminal does.
 const startsThread = (input: { readonly threadId: string }): PersonTargets => ({
   creates: [input.threadId],
@@ -529,6 +542,11 @@ export const RPC_PERSON_ACCESS = {
   [WS_METHODS.helpSubscribe]: "filtered",
   // A member asks and writes notes on their own threads; the service checks the rest.
   [WS_METHODS.helpPost]: operatesThread,
+  // Events on threads in the member's projects only.
+  [WS_METHODS.shipSubscribe]: "filtered",
+  // Their own threads; the service checks the thread's creator too.
+  [WS_METHODS.shipRecordMerge]: operatesThread,
+  [WS_METHODS.shipDeploy]: deploysFromThread,
   [WS_METHODS.issueTrackersList]: "filtered",
   [WS_METHODS.issueTrackersConnect]: "owner",
   [WS_METHODS.issueTrackersBindProject]: "owner",
