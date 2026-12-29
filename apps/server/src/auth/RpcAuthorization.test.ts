@@ -951,6 +951,7 @@ describe("member access", () => {
     WS_METHODS.peopleMutate,
     WS_METHODS.pullRequestsRunAction,
     WS_METHODS.providerAuthLogout,
+    WS_METHODS.peopleOwnAgent,
     ORCHESTRATION_V2_WS_METHODS.dispatchCommand,
   ] as const;
   const group = WsRpcGroup.omit(
@@ -1014,6 +1015,16 @@ describe("member access", () => {
                 expiresAt: null,
                 message: null,
               };
+            }),
+          ),
+          group.toLayerHandler(WS_METHODS.peopleOwnAgent, (mutation) =>
+            Effect.sync(() => {
+              const instanceId =
+                mutation.operation === "add"
+                  ? ProviderInstanceId.make(`new-${mutation.driver}`)
+                  : mutation.instanceId;
+              handled.push(`${mutation.operation} ${instanceId}`);
+              return { instanceId };
             }),
           ),
           group.toLayerHandler(WS_METHODS.peopleMutate, () =>
@@ -1091,6 +1102,27 @@ describe("member access", () => {
       expect(
         yield* owner.client[WS_METHODS.providerAuthLogout]({ instanceId: own }).pipe(Effect.flip),
       ).toMatchObject({ _tag: "EnvironmentAuthorizationError" });
+    }),
+  );
+
+  it.effect("lets a member add their own agent and remove only their own", () =>
+    Effect.gen(function* () {
+      const own = ProviderInstanceId.make("codex-member");
+      const { client, handled } = yield* makeClient({
+        acting: { personId: PersonId.make("member"), gitHubToken: () => Effect.succeedNone },
+        allows: () => Effect.succeed(true),
+        ownsProviderInstance: (instanceId) => Effect.succeed(instanceId === own),
+      });
+      // No providers:manage: adding names no instance, and removing names their own.
+      yield* client[WS_METHODS.peopleOwnAgent]({ operation: "add", driver: "claudeAgent" });
+      yield* client[WS_METHODS.peopleOwnAgent]({ operation: "remove", instanceId: own });
+      expect(
+        yield* client[WS_METHODS.peopleOwnAgent]({
+          operation: "remove",
+          instanceId: ProviderInstanceId.make("codex"),
+        }).pipe(Effect.flip),
+      ).toMatchObject({ _tag: "EnvironmentAuthorizationError" });
+      expect(handled).toEqual(["add new-claudeAgent", "remove codex-member"]);
     }),
   );
 

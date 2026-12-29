@@ -1,4 +1,5 @@
 import {
+  type OwnAgentDriver,
   type PersonId,
   ProviderDriverKind,
   ProviderInstanceId,
@@ -10,7 +11,19 @@ import {
 const PERSON_DRIVERS = [
   { driver: "claudeAgent", prefix: "claude" },
   { driver: "codex", prefix: "codex" },
-] as const;
+] as const satisfies ReadonlyArray<{ readonly driver: OwnAgentDriver; readonly prefix: string }>;
+
+const baseInstanceId = (personId: PersonId, prefix: string) => `${prefix}-${personId.slice(0, 8)}`;
+
+const createMutation = (
+  instanceId: string,
+  driver: OwnAgentDriver,
+  personId: PersonId,
+): ProviderInstanceMutation => ({
+  operation: "create",
+  instanceId: ProviderInstanceId.make(instanceId),
+  instance: { driver: ProviderDriverKind.make(driver), personId },
+});
 
 /**
  * A new member's own Claude and ChatGPT (Codex) instances, so Welcome can sign them in as
@@ -22,14 +35,36 @@ export const personProviderInstances = (
   settings: Pick<ServerSettings, "providerInstances">,
 ): ReadonlyArray<ProviderInstanceMutation> =>
   PERSON_DRIVERS.flatMap(({ driver, prefix }) => {
-    const instanceId = ProviderInstanceId.make(`${prefix}-${personId.slice(0, 8)}`);
+    const instanceId = baseInstanceId(personId, prefix);
     return Object.hasOwn(settings.providerInstances, instanceId)
       ? []
-      : [
-          {
-            operation: "create" as const,
-            instanceId,
-            instance: { driver: ProviderDriverKind.make(driver), personId },
-          },
-        ];
+      : [createMutation(instanceId, driver, personId)];
   });
+
+/** Whether the member already has an instance of this driver bound to them. */
+export const hasOwnAgent = (
+  personId: PersonId,
+  driver: OwnAgentDriver,
+  settings: Pick<ServerSettings, "providerInstances">,
+): boolean =>
+  Object.values(settings.providerInstances).some(
+    (instance) => instance.personId === personId && instance.driver === driver,
+  );
+
+/**
+ * The instance a member adds for themselves: the id a new member would get, or the first free one
+ * after it when the owner kept that id for something else.
+ */
+export const ownAgentInstance = (
+  personId: PersonId,
+  driver: OwnAgentDriver,
+  settings: Pick<ServerSettings, "providerInstances">,
+): ProviderInstanceMutation => {
+  const prefix = PERSON_DRIVERS.find((entry) => entry.driver === driver)?.prefix ?? driver;
+  const base = baseInstanceId(personId, prefix);
+  let instanceId = base;
+  for (let n = 2; Object.hasOwn(settings.providerInstances, instanceId); n += 1) {
+    instanceId = `${base}-${n}`;
+  }
+  return createMutation(instanceId, driver, personId);
+};

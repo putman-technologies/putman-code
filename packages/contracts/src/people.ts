@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 
 import { NonNegativeInt, PersonId, ProjectId, TrimmedNonEmptyString } from "./baseSchemas.ts";
+import { ProviderInstanceId } from "./providerInstance.ts";
 
 /**
  * People an environment's owner added. The owner is nobody's row: a session, thread or message
@@ -88,3 +89,35 @@ export class PeopleError extends Schema.TaggedError<PeopleError>()("PeopleError"
  */
 export const isPersonBindableDriver = (driver: string): boolean =>
   driver === "claudeAgent" || driver === "codex";
+
+/**
+ * The agents a member may add for themselves. One of each: its sign-in lives in the member's own
+ * folder, beside the rules the owner wrote there, so a second one would share the first's sign-in.
+ */
+export const OwnAgentDriver = Schema.Literals(["claudeAgent", "codex"]);
+export type OwnAgentDriver = typeof OwnAgentDriver.Type;
+
+/** A member adds their own Claude or ChatGPT, or removes one that is theirs. */
+export const OwnAgentMutation = Schema.Union([
+  Schema.Struct({ operation: Schema.Literal("add"), driver: OwnAgentDriver }),
+  Schema.Struct({ operation: Schema.Literal("remove"), instanceId: ProviderInstanceId }),
+]);
+export type OwnAgentMutation = typeof OwnAgentMutation.Type;
+
+export const OwnAgentResult = Schema.Struct({ instanceId: ProviderInstanceId });
+export type OwnAgentResult = typeof OwnAgentResult.Type;
+
+export class OwnAgentError extends Schema.TaggedError<OwnAgentError>()("OwnAgentError", {
+  reason: Schema.Literals(["owner", "already_added", "unavailable"]),
+}) {
+  override get message(): string {
+    switch (this.reason) {
+      case "owner":
+        return "The owner adds agents in Settings → Providers.";
+      case "already_added":
+        return "You already have this agent here.";
+      case "unavailable":
+        return "Your agents could not be saved.";
+    }
+  }
+}

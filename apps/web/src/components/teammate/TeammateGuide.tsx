@@ -166,7 +166,7 @@ function teammateGuideSteps(gt: ReturnType<typeof useGT>, serverName: string): G
       description: gt`Your agents work under your own Claude or ChatGPT account and your own keys, never the owner's.`,
       points: [
         gt`You signed in to Claude and ChatGPT during setup. If you skipped it, open a terminal in one of your threads and run claude, then /login. For ChatGPT, run codex login --device-auth.`,
-        gt`If a new thread says no provider can run it, ask the owner to add Claude or Codex for you.`,
+        gt`If a new thread says no provider can run it, add your own Claude or ChatGPT in Settings → Providers, then sign in to it.`,
         gt`Your commits and pushes go out under your own name and GitHub account.`,
       ],
     },

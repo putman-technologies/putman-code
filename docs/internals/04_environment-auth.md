@@ -208,8 +208,11 @@ is a row in `people`, and sees a project when `project_shares` names them for it
   settings refuse binding another driver, and the registry leaves one bound by hand unavailable.
   Adding a person also adds their own Claude and Codex instances (`claude-<id>`, `codex-<id>`),
   and a member may run `provider.auth.*` for an instance bound to them without
-  `providers:manage`, so they sign in as themselves on Welcome. Adding, installing and turning
-  on instances stays with the owner.
+  `providers:manage`, so they sign in as themselves on Welcome. A member may also add their own
+  Claude or Codex, or remove one bound to them, with `people.ownAgent`: one of each, since a
+  second would share the first's folder (and the owner's rules in it), and the new instance
+  carries only its driver and the member, never a home, binary or environment. Installing,
+  turning on and every other driver stay with the owner.
 - **A member can ask the owner for help.** `help.post` appends to `help_entries`: a `request`
   only from the member who started the thread (or their agent, through the
   `ask_owner_for_help` tool, offered only in members' threads), then `note`s from that member or

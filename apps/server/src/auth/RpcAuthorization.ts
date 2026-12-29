@@ -2,6 +2,7 @@ import {
   CLIENT_GUARDED_RPC_SCOPES,
   type DeviceListInput,
   type IssueScopeRef,
+  type OwnAgentMutation,
   type ProjectId,
   type ProviderInstanceId,
   type ThreadId,
@@ -123,6 +124,8 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.providerAuthCancel]: AuthProvidersManageScope,
   [WS_METHODS.providerAuthRemoveMethod]: AuthProvidersManageScope,
   [WS_METHODS.providerAuthLogout]: AuthProvidersManageScope,
+  // A member adds or removes only their own (MEMBER_OWN_INSTANCE_METHODS, managesOwnAgent).
+  [WS_METHODS.peopleOwnAgent]: AuthProvidersManageScope,
   [WS_METHODS.providerAuthSubscribe]: AuthProvidersManageScope,
   [WS_METHODS.providerInstallStart]: AuthProvidersManageScope,
   [WS_METHODS.providerInstallCancel]: AuthProvidersManageScope,
@@ -354,6 +357,9 @@ export interface MemberTargets extends PersonTargets {
 const signsInOwnInstance = (input: { readonly instanceId: ProviderInstanceId }): MemberTargets => ({
   providerInstances: [input.instanceId],
 });
+// Adding names no instance yet: the handler binds the new one to the member who asked.
+const managesOwnAgent = (input: OwnAgentMutation): MemberTargets =>
+  input.operation === "add" ? {} : { providerInstances: [input.instanceId] };
 
 /**
  * Methods a member may call without `providers:manage`, because their rule above holds them to
@@ -367,6 +373,7 @@ const MEMBER_OWN_INSTANCE_METHODS: ReadonlySet<string> = new Set([
   WS_METHODS.providerAuthRemoveMethod,
   WS_METHODS.providerAuthLogout,
   WS_METHODS.providerAuthSubscribe,
+  WS_METHODS.peopleOwnAgent,
 ]);
 
 const readsThread = (input: { readonly threadId: string }): PersonTargets => ({
@@ -517,6 +524,7 @@ export const RPC_PERSON_ACCESS = {
   // The service answers each viewer with what it may see.
   [WS_METHODS.peopleSubscribe]: "any",
   [WS_METHODS.peopleMutate]: "owner",
+  [WS_METHODS.peopleOwnAgent]: managesOwnAgent,
   // Entries on threads in the member's projects only.
   [WS_METHODS.helpSubscribe]: "filtered",
   // A member asks and writes notes on their own threads; the service checks the rest.

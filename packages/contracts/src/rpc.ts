@@ -22,7 +22,15 @@ import {
   PlaybookWorkflowDetail,
   PlaybookWorkflowInput,
 } from "./playbook.ts";
-import { PeopleDirectory, PeopleError, PeopleMutation, PersonSummary } from "./people.ts";
+import {
+  OwnAgentError,
+  OwnAgentMutation,
+  OwnAgentResult,
+  PeopleDirectory,
+  PeopleError,
+  PeopleMutation,
+  PersonSummary,
+} from "./people.ts";
 import { HelpEntries, HelpEntry, HelpError, HelpPost } from "./help.ts";
 import { BrainPageInput, BrainPage, WorkspacePageError } from "./workspacePages.ts";
 import {
@@ -857,6 +865,7 @@ export const WS_METHODS = {
   playbookProposeChange: "playbook.proposeChange",
   peopleSubscribe: "people.subscribe",
   peopleMutate: "people.mutate",
+  peopleOwnAgent: "people.ownAgent",
   helpSubscribe: "help.subscribe",
   helpPost: "help.post",
   issueTrackersList: "issueTrackers.list",
@@ -1850,6 +1859,12 @@ const WsPeopleMutateRpc = Rpc.make(WS_METHODS.peopleMutate, {
   payload: PeopleMutation,
   success: PersonSummary,
   error: peopleErrors,
+});
+/** A member adds their own Claude or ChatGPT, or removes one of theirs, without the owner. */
+const WsPeopleOwnAgentRpc = Rpc.make(WS_METHODS.peopleOwnAgent, {
+  payload: OwnAgentMutation,
+  success: OwnAgentResult,
+  error: Schema.Union([OwnAgentError, EnvironmentAuthorizationError]),
 });
 const helpErrors = Schema.Union([HelpError, EnvironmentAuthorizationError]);
 /** Every help request and note the session may see, sent again on each change. */
@@ -3033,6 +3048,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsPlaybookWorkflowRpc,
   WsPeopleSubscribeRpc,
   WsPeopleMutateRpc,
+  WsPeopleOwnAgentRpc,
   WsHelpSubscribeRpc,
   WsHelpPostRpc,
   WsPlaybookSetFavoriteRpc,

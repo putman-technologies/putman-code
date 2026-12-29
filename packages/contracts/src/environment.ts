@@ -104,6 +104,8 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   people: Schema.optionalKey(Schema.Boolean),
   /** The server has help requests (`help.subscribe`, `help.post`) and the owner-name setting. */
   help: Schema.optionalKey(Schema.Boolean),
+  /** A member may add their own Claude and ChatGPT (people.ownAgent). */
+  ownAgents: Schema.optionalKey(Schema.Boolean),
   /** The server streams host CPU, memory, disk and network on `subscribeHostTelemetry`. */
   hostTelemetry: Schema.optionalKey(Schema.Boolean),
   /** A pairing code can be bound to the requesting session's DPoP key (`bindToSessionKey`). */

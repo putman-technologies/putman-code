@@ -102,6 +102,7 @@ import { useThreadRunningTerminalIds } from "../../state/terminalSessions";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { getProviderSummary } from "../settings/providerStatus";
 import { AddProviderInstanceDialog } from "../settings/AddProviderInstanceDialog";
+import { OwnAgentAddButtons } from "../settings/OwnAgents";
 import { useDesktopCliCommand } from "../settings/CliCommandSettingsRow";
 import { TerminalViewport } from "../ThreadTerminalDrawer";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
@@ -707,7 +708,7 @@ function AgentsSection({
       ? gt`This connection cannot control terminals.`
       : null,
     isTeammate
-      ? gt`Sign in with your own accounts. To add or install an agent, ask the owner of ${{ server: label }}.`
+      ? gt`Sign in with your own accounts. To install or add any other agent, ask the owner of ${{ server: label }}.`
       : null,
     !isTeammate &&
     !canManageProviders &&
@@ -784,6 +785,7 @@ function AgentsSection({
               {note}
             </p>
           ))}
+          {isTeammate ? <OwnAgentAddButtons environmentId={environmentId} /> : null}
           {isTeammate ? null : (
             <Collapsible open={showMore} onOpenChange={setMoreOpen}>
               <CollapsibleTrigger className="group flex min-h-10 w-full items-center gap-3 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">

@@ -13832,8 +13832,8 @@
   "d2c60c72dce56502": "Logga in",
   "c3d8d2c3bec5635f": "Konfigurera",
   "5efc72c86adec3f5": "Den här anslutningen kan inte styra terminaler.",
-  "8925998526d4e936": [
-    "Sign in with your own accounts. To add or install an agent, ask the owner of ",
+  "185a6e5e10ee327a": [
+    "Sign in with your own accounts. To install or add any other agent, ask the owner of ",
     ["server"],
     "."
   ],
@@ -19103,6 +19103,22 @@
   "c25215fb0fe7b236": "Meddelanden om öppen källkod är inte tillgängliga",
   "dfabc4c20ab78d41": "Inga licenser matchar sökningen.",
   "a6f0345697704afa": "Läser in meddelanden om öppen källkod…",
+  "1e182c013aed02e7": ["Could not add your ", ["agent"]],
+  "40325b869853730e": [
+    "Remove your ",
+    ["agent"],
+    " from this server? You can add it again later and sign in once more."
+  ],
+  "b4960c47870ae999": ["Could not remove your ", ["agent"]],
+  "3e5eea1ceafe29d6": "Your agents",
+  "8bc462329027a8fa": [
+    "Your agents run on your own accounts. Add your Claude or ChatGPT here, then sign in to it below. To add anything else, ask the owner of ",
+    ["server"],
+    "."
+  ],
+  "2d8c30b434229ffb": ["Remove ", ["agent"]],
+  "5fd4c30488070834": ["Add ", ["agent"]],
+  "119aa0453eb316dc": ["Add your ", ["agent"]],
   "b52370a0dcac31a2": "Spela upp förhandsvisningen av panelanimeringen igen",
   "1795c0420e5b7d5b": "Could not create an invite link",
   "9fe39a240a14d119": [
@@ -23663,7 +23679,7 @@
   "ce593ef05ed7c62a": "Your agents, your accounts",
   "1e72a1235f83a55b": "Your agents work under your own Claude or ChatGPT account and your own keys, never the owner's.",
   "e16c2e317b662bc0": "You signed in to Claude and ChatGPT during setup. If you skipped it, open a terminal in one of your threads and run claude, then /login. For ChatGPT, run codex login --device-auth.",
-  "16feed3bdd1666b7": "If a new thread says no provider can run it, ask the owner to add Claude or Codex for you.",
+  "61f2a9faa0818b30": "If a new thread says no provider can run it, add your own Claude or ChatGPT in Settings → Providers, then sign in to it.",
   "3bc3b7645a333cf1": "Your commits and pushes go out under your own name and GitHub account.",
   "e3da6a2d25623735": "Who sees what",
   "64666979b54d6d79": "Everything in a shared project is visible to everyone it's shared with, the owner included.",

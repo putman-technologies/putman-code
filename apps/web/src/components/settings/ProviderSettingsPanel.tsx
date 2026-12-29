@@ -99,6 +99,7 @@ import { ScrollArea } from "../ui/scroll-area";
 import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { AddProviderInstanceDialog } from "./AddProviderInstanceDialog";
+import { OwnAgentsGroup } from "./OwnAgents";
 import { useManagedPolicy } from "~/state/managedPolicy";
 import { ExpandableText } from "./ExpandableText";
 import { IntervalSecondsField } from "./IntervalSecondsField";
@@ -1110,6 +1111,7 @@ export function EnvironmentProviderSettings({
             />
           </SettingsGroup>
         ) : null}
+        <OwnAgentsGroup environmentId={environmentId} environmentLabel={environmentLabel} />
         <SettingsGroup
           divided={false}
           className={cn(

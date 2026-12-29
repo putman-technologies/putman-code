@@ -31,8 +31,17 @@ export function createPeopleEnvironmentAtoms<R, E>(
       label: "environment-data:people:mutate",
       tag: WS_METHODS.peopleMutate,
     }),
+    /** A member adds their own Claude or ChatGPT, or removes one of theirs. */
+    ownAgent: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:people:own-agent",
+      tag: WS_METHODS.peopleOwnAgent,
+    }),
   };
 }
+
+/** Older servers keep adding a member's agents to the owner. */
+export const offersOwnAgents = (config: Pick<ServerConfig, "environment"> | null | undefined) =>
+  config?.environment.capabilities.ownAgents === true;
 
 /** Older servers have no people RPCs, and would mint an owner's link for a member's invite. */
 export const offersPeople = (config: Pick<ServerConfig, "environment"> | null | undefined) =>

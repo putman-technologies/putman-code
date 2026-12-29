@@ -2,6 +2,7 @@ import {
   AgentToolsListError,
   GitCommandError,
   OrchestrationDispatchCommandError,
+  OwnAgentError,
   PeopleError,
   SecondBrainError,
   WorkspacePageError,
@@ -3307,6 +3308,37 @@ export const layerWsRpc = (
                 ),
             }),
           ),
+        // A member adds their own Claude or ChatGPT, bound to them, or removes one of theirs.
+        // The rule in RpcAuthorization already checked a removed instance is theirs.
+        [WS_METHODS.peopleOwnAgent]: Effect.fn("ws.people.ownAgent")(
+          function* (mutation) {
+            if (memberId === undefined) return yield* new OwnAgentError({ reason: "owner" });
+            if (mutation.operation === "remove") {
+              yield* serverSettings.updateProviderInstance({
+                operation: "remove",
+                instanceId: mutation.instanceId,
+              });
+              return { instanceId: mutation.instanceId };
+            }
+            const settings = yield* serverSettings.getSettings;
+            if (PersonProviderInstances.hasOwnAgent(memberId, mutation.driver, settings)) {
+              return yield* new OwnAgentError({ reason: "already_added" });
+            }
+            const created = PersonProviderInstances.ownAgentInstance(
+              memberId,
+              mutation.driver,
+              settings,
+            );
+            yield* serverSettings.updateProviderInstance(created);
+            return { instanceId: created.instanceId };
+          },
+          Effect.catchTags({
+            ServerSettingsError: (cause) =>
+              Effect.logWarning("Could not save a member's own agent", { cause }).pipe(
+                Effect.andThen(Effect.fail(new OwnAgentError({ reason: "unavailable" }))),
+              ),
+          }),
+        ),
         // A member sees the requests and notes on threads in projects shared with them.
         [WS_METHODS.helpSubscribe]: () =>
           memberId === undefined
