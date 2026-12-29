@@ -26,6 +26,7 @@ import { AddProjectToMachineDialogHost } from "../components/AddProjectToMachine
 import { ThreadHandoffDialogHost } from "../components/chat/ThreadHandoffDialog";
 import { ThreadGroupDialogHost } from "../components/ThreadGroupDialog";
 import { ThreadPopoutHost } from "../components/ThreadPopoutHost";
+import { TeammateGuideHost } from "../components/teammate/TeammateGuide";
 import { GuestShareDialogHost } from "../components/chat/GuestShareControls";
 import { ThreadWorkspaceDialogHost } from "../components/chat/ThreadWorkspaceDialog";
 import { ConfirmDialogHost } from "../components/ConfirmDialogHost";
@@ -258,6 +259,8 @@ function RootRouteBranch() {
           hostedStatic={authGateState.status === "hosted-static"}
         >
           {appHosts}
+          {/* Not on Welcome: a teammate meets the guide once they are in the app. */}
+          <TeammateGuideHost />
           {primaryEnvironmentAuthenticated ? (
             <EventRouter skipInitialBootstrapNavigation={returningFromWelcome} />
           ) : null}

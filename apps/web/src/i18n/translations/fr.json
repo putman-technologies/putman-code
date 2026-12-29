@@ -6977,6 +6977,7 @@
   "1884c580bf7dd3fe": "Exécuter un workflow du playbook...",
   "43bf8f748f083289": "Activer la zone de travail suivante",
   "b67bb846c01caafa": "Activer la zone de travail précédente",
+  "5f1135719123b681": "Teammate guide",
   "534ca1f3a56c84db": "Ouvrir les paramètres",
   "61baf378ec5ec79b": "Désépingler le projet",
   "518bcedca1107e81": "Épingler le projet",
@@ -23861,6 +23862,125 @@
   "76e2fbdd0af19a6b": [["free"], " free"],
   "6db3c5e7a9623a2c": "NET",
   "256148f1a73c1d67": "Thread status",
+  "a7dac2de3c748aab": ["Welcome to ", ["server"]],
+  "9d6f0c01ef59c259": "You're a teammate here. The owner shares projects with you, and you see only those: no other projects, no settings, and nobody else's keys.",
+  "ce593ef05ed7c62a": "Your agents, your accounts",
+  "1e72a1235f83a55b": "Your agents work under your own Claude or ChatGPT account and your own keys, never the owner's.",
+  "16feed3bdd1666b7": "If a new thread says no provider can run it, ask the owner to add Claude or Codex for you.",
+  "3bc3b7645a333cf1": "Your commits and pushes go out under your own name and GitHub account.",
+  "e3da6a2d25623735": "Who sees what",
+  "64666979b54d6d79": "Everything in a shared project is visible to everyone it's shared with, the owner included.",
+  "d68b9727046bca0e": "That covers your threads, your agents' replies, terminal output and the files they change.",
+  "0696fef792f29a0f": "Keep secrets out of chats",
+  "a3b13fa5c176741f": "Threads are shared, so treat every message as something the whole project can read.",
+  "0aa56353e1af36fc": "Never paste a password, API key or token into a message, and don't ask an agent to print one.",
+  "e9396efa2945d1c5": "When an agent needs a secret, it opens a private card. What you type there goes to the tool and never appears in the thread.",
+  "62c69f54b6eedcf6": "Your keys live in a private settings file on this server. To add or change one, ask the owner.",
+  "27cc4a62f4e8fbba": "Keep each project's code and data inside that project, out of other projects and personal accounts.",
+  "3d86a836326adaa3": "Share with the project",
+  "0b5c8f2b2306d255": "Your work in a shared project is already visible to the people on it. To hand something over:",
+  "b92d0dd7b95bc6c7": [
+    "Open this guide again from the command palette: ",
+    {
+      "t": "strong",
+      "i": 1,
+      "c": "Teammate guide"
+    },
+    "."
+  ],
+  "0f0c2ca02ce8b43d": [
+    "To start, press ",
+    {
+      "t": "strong",
+      "i": 1,
+      "c": "New thread"
+    },
+    ", then click the project name above the message box and pick one of your projects."
+  ],
+  "2f76e2485396400f": [
+    "Projects you're working in show under ",
+    {
+      "t": "strong",
+      "i": 1,
+      "c": "Active Projects"
+    },
+    ". The folder button there lists all of yours."
+  ],
+  "c60c38d908e27989": [
+    "Sign in once: open a terminal in one of your threads and run",
+    " ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "claude"
+    },
+    ", then type",
+    " ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "/login"
+    },
+    ". For ChatGPT, run",
+    " ",
+    {
+      "t": "code",
+      "i": 3,
+      "c": "codex login --device-auth"
+    },
+    "."
+  ],
+  "53b54b326869e89b": [
+    "Threads someone else started show their initials. You can read them, but you work only in your own. To build on one, use ",
+    {
+      "t": "strong",
+      "i": 1,
+      "c": "Fork from this response"
+    },
+    " or start a new thread."
+  ],
+  "6d3982c2c621fa70": [
+    "Pick ",
+    {
+      "t": "strong",
+      "i": 1,
+      "c": "Mine"
+    },
+    " at the top of Active Projects to see only your own threads."
+  ],
+  "b5e1d8a5d919b210": [
+    "Code: use ",
+    {
+      "t": "strong",
+      "i": 1,
+      "c": "Commit & push"
+    },
+    " at the top of the thread, then",
+    " ",
+    {
+      "t": "strong",
+      "i": 2,
+      "c": "Create PR"
+    },
+    " so it can be reviewed."
+  ],
+  "7dcdfb1de59d6b34": [
+    "A thread: right-click it in the sidebar, choose ",
+    {
+      "t": "strong",
+      "i": 1,
+      "c": "Copy link"
+    },
+    " and send it. Anyone on the project can open it."
+  ],
+  "554e486b3422606d": [
+    "Need another project, a tool or a key? Ask the owner of ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "."
+  ],
   "aed147971ae54e39": "Échec de la copie",
   "6f1987ad33d55517": ["Saturation et luminosité de ", ["label"]],
   "7370efcc114209eb": ["Saturation de ", ["label"]],

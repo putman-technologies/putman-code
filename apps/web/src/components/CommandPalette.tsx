@@ -88,6 +88,7 @@ import {
   SquarePenIcon,
   TextSearchIcon,
   UserPlusIcon,
+  UsersIcon,
   WorkflowIcon,
 } from "lucide-react";
 import { openThreadFind } from "./chat/threadFindStore";
@@ -315,6 +316,9 @@ import { IssueGlyph } from "~/components/issue/issuePresentation";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
 import { threadRecentUse } from "@t3tools/shared/paletteSearch";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
+import { openTeammateGuide } from "./teammate/TeammateGuide";
+import { teammateEnvironments } from "./teammate/teammateGuide.logic";
+import { peopleByEnvironmentAtom } from "../state/people";
 
 const EMPTY_BROWSE_ENTRIES: FilesystemBrowseResult["entries"] = [];
 const ADD_PROJECT_ENTRY_GROUP = "add-project";
@@ -571,6 +575,7 @@ function OpenCommandPaletteDialog(props: {
     useHandleNewThread();
   const paletteRouteTarget = useThreadRouteTarget();
   const projects = useProjects();
+  const peopleByEnvironment = useAtomValue(peopleByEnvironmentAtom);
   const issuesPanelEnvironmentId =
     environments.find((environment) => environment.serverConfig?.environment.capabilities.issues)
       ?.environmentId ?? null;
@@ -2156,6 +2161,24 @@ function OpenCommandPaletteDialog(props: {
       shortcutCommand: direction === 1 ? "workspace.focusNext" : "workspace.focusPrevious",
       run: async () => {
         queueWorkspaceFocusFromPalette(direction);
+      },
+    });
+  }
+
+  const teammates = teammateEnvironments(peopleByEnvironment);
+  // The server of the thread in front of the teammate, else the first one they work on.
+  const guideTeammate =
+    teammates.find((teammate) => teammate.environmentId === currentProjectEnvironmentId) ??
+    teammates[0];
+  if (guideTeammate !== undefined) {
+    actionItems.push({
+      kind: "action",
+      value: "action:teammate-guide",
+      searchTerms: ["teammate", "guide", "help", "walkthrough", "privacy", "secrets", "share"],
+      title: gt`Teammate guide`,
+      icon: <UsersIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        openTeammateGuide(guideTeammate.environmentId, guideTeammate.personId);
       },
     });
   }
