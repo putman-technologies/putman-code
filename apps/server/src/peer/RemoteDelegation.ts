@@ -320,6 +320,26 @@ const make = Effect.gen(function* () {
     });
   });
 
+  /**
+   * What the other side offers this caller. A teammate's call runs there as the person with
+   * their email, which lists only that person's providers; an environment that does not say so
+   * is older and would run the work as its owner, so the teammate's task does not go there.
+   */
+  const remoteCapabilities = Effect.fn("RemoteDelegation.remoteCapabilities")(function* (
+    scope: ThreadScope,
+    environmentId: EnvironmentId,
+  ) {
+    const capabilities = yield* forwarding.call(scope, RemoteCapabilitiesTool, environmentId, {});
+    if (scope.person !== undefined && capabilities.actingPerson === undefined) {
+      return yield* new OrchestratorMcpFailure({
+        code: "capability_denied",
+        message:
+          "The linked environment cannot run a teammate's work as them yet. Update it to run their tasks there.",
+      });
+    }
+    return capabilities;
+  });
+
   /** The instance there of the driver the caller named, preferring the one this thread runs on, as a task here does. */
   const resolveRemoteInstance = Effect.fn("RemoteDelegation.resolveRemoteInstance")(function* (
     scope: ThreadScope,
@@ -330,11 +350,18 @@ const make = Effect.gen(function* () {
       readonly inheritedInstanceId: ProviderInstanceId;
     },
   ) {
-    const { providers } = yield* forwarding.call(scope, RemoteCapabilitiesTool, environmentId, {});
+    const { providers } = yield* remoteCapabilities(scope, environmentId);
     if (requested.providerInstanceId !== undefined) {
       const named = providers.find(
         (provider) => provider.providerInstanceId === requested.providerInstanceId,
       );
+      // A teammate's own instances are the only ones there that can run their task.
+      if (scope.person !== undefined && named?.canRunChildTask !== true) {
+        return yield* new OrchestratorMcpFailure({
+          code: "provider_unavailable",
+          message: `Provider instance ${requested.providerInstanceId} there is not this teammate's.`,
+        });
+      }
       if (named !== undefined && named.driverKind !== requested.driverKind) {
         return yield* new OrchestratorMcpFailure({
           code: "invalid_request",
@@ -389,11 +416,25 @@ const make = Effect.gen(function* () {
       // The provider and model inherit as they do for a task here. Another
       // provider there has no model to inherit, so the caller names one.
       const inherited = parent.thread.modelSelection;
+      // A teammate's instance here means nothing there: theirs there is found by its driver.
+      const driverKind =
+        target.driverKind ??
+        (scope.person === undefined
+          ? undefined
+          : (yield* providerRegistry.getProviders).find(
+              (provider) => provider.instanceId === inherited.instanceId,
+            )?.driver);
+      if (scope.person !== undefined && driverKind === undefined) {
+        return yield* new OrchestratorMcpFailure({
+          code: "target_required",
+          message: "Pass target.driverKind and target.model for a teammate's task there.",
+        });
+      }
       const instanceId =
-        target.driverKind === undefined
+        driverKind === undefined
           ? (target.providerInstanceId ?? inherited.instanceId)
           : yield* resolveRemoteInstance(scope, target.environmentId, {
-              driverKind: target.driverKind,
+              driverKind,
               providerInstanceId: target.providerInstanceId,
               inheritedInstanceId: inherited.instanceId,
             });
@@ -444,7 +485,8 @@ const make = Effect.gen(function* () {
         target.environmentId,
         parent.thread.projectId,
         target.projectId,
-        delegateOptions?.provisionProject === true,
+        // A teammate works only in projects shared with them there, which they cannot make.
+        delegateOptions?.provisionProject === true && scope.person === undefined,
       );
       // One key for the launch there and the record here, so a retry finds both.
       // Both are scoped to the provider session, as every key a caller passes is:

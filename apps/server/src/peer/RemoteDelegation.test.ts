@@ -10,6 +10,8 @@ import {
   NodeId,
   type OrchestrationV2Run,
   type OrchestratorMcpThreadReadInput,
+  PersonId,
+  type PersonSummary,
   ProjectId,
   ProviderDriverKind,
   ProviderInstanceId,
@@ -66,6 +68,7 @@ import * as ServerSettings from "../serverSettings.ts";
 import * as CommandReceiptStore from "../orchestration-v2/CommandReceiptStore.ts";
 import * as SourceControlRepositoryService from "../sourceControl/SourceControlRepositoryService.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
+import * as People from "../people/People.ts";
 import * as PeerForwarding from "./PeerForwarding.ts";
 import * as PeerLinks from "./PeerLinks.ts";
 import { descriptorOf, layerLinkingEnvironment, linkTo, servePeer } from "./PeerLinks.testkit.ts";
@@ -89,7 +92,7 @@ const modelSelection = { instanceId, model: "gpt-5.4" };
 
 type LaunchedWith = Pick<
   ThreadLaunch.ThreadLaunchInput,
-  "modelSelection" | "runtimeMode" | "interactionMode"
+  "modelSelection" | "runtimeMode" | "interactionMode" | "personId"
 >;
 
 /** The thread the box launches for the task, which the test finishes. */
@@ -250,9 +253,34 @@ const boxProjects: ReadonlyArray<Project> = [
   },
 ];
 
-const serveBox = (thread: BoxThread) => {
-  return servePeer(box, boxToolkitLayer(thread));
+/** A box with people added there, and providers some of them own. */
+interface BoxTeam {
+  readonly people: Layer.Layer<People.People>;
+  readonly settings: Parameters<typeof ServerSettings.layerTest>[0];
+  readonly providers: ReadonlyArray<ServerProvider>;
+}
+
+const serveBox = (thread: BoxThread, team?: BoxTeam) => {
+  return servePeer(box, boxToolkitLayer(thread, team), Layer.empty, team?.people);
 };
+
+/** A directory of people, as each environment's owner added them. */
+const peopleLayer = (people: ReadonlyArray<PersonSummary>, shared: ReadonlyArray<ProjectId>) =>
+  Layer.mock(People.People)({
+    list: Effect.succeed(people),
+    active: (personId) =>
+      Effect.succeed(
+        Option.fromNullishOr(
+          people.find((person) => person.personId === personId && person.removedAt === undefined),
+        ),
+      ),
+    accessFor: (personId) =>
+      Effect.succeed(
+        personId === undefined
+          ? { kind: "owner" as const }
+          : { kind: "member" as const, personId, sharedProjectIds: new Set(shared) },
+      ),
+  });
 
 const boxRunId = RunId.make("run:box");
 const boxLaterRunId = RunId.make("run:box-later");
@@ -260,7 +288,7 @@ const boxQueuedRunId = RunId.make("run:box-queued");
 const boxWakeRunId = RunId.make("run:box-wake");
 const continuationOf = (runId: RunId) => RunId.make(`${runId}:restarted`);
 
-const boxToolkitLayer = (thread: BoxThread) => {
+const boxToolkitLayer = (thread: BoxThread, team?: BoxTeam) => {
   const runId = boxRunId;
   // Projects registered there during the test, as overflow work brings them.
   const createdProjects = new Map<ProjectId, Project>();
@@ -645,6 +673,7 @@ const boxToolkitLayer = (thread: BoxThread) => {
                 modelSelection: input.modelSelection,
                 runtimeMode: input.runtimeMode,
                 interactionMode: input.interactionMode,
+                personId: input.personId,
               }),
             ),
             Effect.andThen(Effect.flatten(Ref.get(thread.afterLaunch))),
@@ -717,12 +746,13 @@ const boxToolkitLayer = (thread: BoxThread) => {
     ),
     Layer.provide(
       Layer.mock(ProviderRegistry.ProviderRegistry)({
-        getProviders: Effect.succeed([boxClaude]),
+        getProviders: Effect.succeed(team?.providers ?? [boxClaude]),
       }),
     ),
     Layer.provide(
       Layer.mock(ProviderAdapterRegistry.ProviderAdapterRegistryV2)({
-        list: () => Effect.succeed([boxClaude.instanceId]),
+        list: () =>
+          Effect.succeed((team?.providers ?? [boxClaude]).map((provider) => provider.instanceId)),
       }),
     ),
     Layer.provide(
@@ -767,7 +797,7 @@ const boxToolkitLayer = (thread: BoxThread) => {
     ),
     Layer.provide(Layer.mock(ProjectCloneTracker.ProjectCloneTracker)({})),
     Layer.provide(Layer.mock(SecretRequests.SecretRequests)({})),
-    Layer.provide(ServerSettings.layerTest()),
+    Layer.provide(ServerSettings.layerTest(team?.settings)),
     Layer.provide(NodeServices.layer),
   );
 };
@@ -827,6 +857,8 @@ const makeLaptop = (
   beforeFollow: Effect.Effect<void, Orchestrator.OrchestratorV2Error> = Effect.void,
   /** The repository of the parent's project. */
   repository: RepositoryIdentity = { canonicalKey: "github.com/acme/app" } as RepositoryIdentity,
+  /** The people added here, whose tasks go there as them. */
+  people: Layer.Layer<People.People> = peopleLayer([], []),
 ) =>
   Effect.gen(function* () {
     const linking = kept ?? (yield* layerLinkingEnvironment(laptop).pipe(Layer.build));
@@ -871,7 +903,7 @@ const makeLaptop = (
               }),
             ),
           ),
-          Layer.provideMerge(PeerForwarding.layer),
+          Layer.provideMerge(PeerForwarding.layer.pipe(Layer.provide(people))),
           Layer.provide(
             Layer.mock(ProjectService.ProjectService)({
               // A cold enrichment cache: the project itself reports no identity yet.
@@ -1532,6 +1564,128 @@ it.effect("an overflow task brings its repository to a box without it, then runs
       const launchedIn = yield* Ref.get(thread.launchedIn);
       expect(launchedIn).not.toBeNull();
       expect(launchedIn).not.toBe(boxProject);
+    }),
+  ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+);
+
+it.effect("a teammate's task goes to a box only as them, on their own provider there", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const boxJoelene = PersonId.make("person:box-joelene");
+      const joelenesClaude: ServerProvider = {
+        ...boxClaude,
+        instanceId: ProviderInstanceId.make("claude-joelene"),
+      };
+      const thread = yield* makeBoxThread;
+      const b = yield* serveBox(thread, {
+        people: peopleLayer(
+          [{ personId: boxJoelene, name: "Joelene", email: "joelene@example.test" }],
+          [boxProject],
+        ),
+        settings: {
+          providerInstances: {
+            [joelenesClaude.instanceId]: { driver: "claudeAgent", personId: boxJoelene },
+          },
+        },
+        // The owner's Claude lists first, so only the person check keeps her task off it.
+        providers: [boxClaude, joelenesClaude],
+      });
+      const offers = yield* SubscriptionRef.make<
+        ReadonlyArray<ProviderContinuationRequests.ProviderContinuationRequest>
+      >([]);
+      const database = yield* SqlitePersistence.layerMemory.pipe(Layer.build);
+      const joelene = PersonId.make("person:laptop-joelene");
+      const kim = PersonId.make("person:laptop-kim");
+      const a = yield* makeLaptop(
+        database,
+        offers,
+        undefined,
+        Effect.void,
+        undefined,
+        peopleLayer(
+          [
+            { personId: joelene, name: "Joelene", email: "joelene@example.test" },
+            { personId: kim, name: "Kim", email: "kim@example.test" },
+          ],
+          [],
+        ),
+      );
+      yield* linkTo(a.links, b, "full-access");
+      yield* seedParent(a);
+      const delegate = (person: PersonId, key: string) =>
+        a.remote.delegate(
+          { ...parentScope, person } as McpInvocationContext.McpThreadInvocationScope,
+          {
+            task: "Run the suite on the box.",
+            target: {
+              environmentId: box.environmentId,
+              driverKind: ProviderDriverKind.make("claudeAgent"),
+              model: "claude-sonnet-4-6",
+            },
+            clientRequestId: key,
+          },
+          { provisionProject: true },
+        );
+
+      // Nobody there has Kim's email: refused before anything launches or is cloned there.
+      const refused = yield* Effect.flip(delegate(kim, "kim"));
+      expect(refused.code).toBe("capability_denied");
+      expect(yield* Ref.get(thread.launched)).toBeNull();
+
+      // Joelene's runs there as her, on her own Claude, in the project shared with her there.
+      yield* delegate(joelene, "joelene");
+      expect(yield* Ref.get(thread.launchedWith)).toMatchObject({
+        modelSelection: { instanceId: joelenesClaude.instanceId, model: "claude-sonnet-4-6" },
+        personId: boxJoelene,
+      });
+      expect(yield* Ref.get(thread.launchedIn)).toBe(boxProject);
+      expect(yield* Ref.get(thread.provisioned)).toEqual([]);
+    }),
+  ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+);
+
+it.effect("the owner's task never runs on a teammate's provider there", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const boxJoelene = PersonId.make("person:box-joelene");
+      const joelenesClaude: ServerProvider = {
+        ...boxClaude,
+        instanceId: ProviderInstanceId.make("claude-joelene"),
+      };
+      const thread = yield* makeBoxThread;
+      const b = yield* serveBox(thread, {
+        people: peopleLayer(
+          [{ personId: boxJoelene, name: "Joelene", email: "joelene@example.test" }],
+          [boxProject],
+        ),
+        settings: {
+          providerInstances: {
+            [joelenesClaude.instanceId]: { driver: "claudeAgent", personId: boxJoelene },
+          },
+        },
+        // Hers lists first: the owner's task still takes the owner's own.
+        providers: [joelenesClaude, boxClaude],
+      });
+      const offers = yield* SubscriptionRef.make<
+        ReadonlyArray<ProviderContinuationRequests.ProviderContinuationRequest>
+      >([]);
+      const database = yield* SqlitePersistence.layerMemory.pipe(Layer.build);
+      const a = yield* makeLaptop(database, offers);
+      yield* linkTo(a.links, b, "full-access");
+      yield* seedParent(a);
+
+      yield* a.remote.delegate(parentScope as McpInvocationContext.McpThreadInvocationScope, {
+        task: "Run the suite on the box.",
+        target: {
+          environmentId: box.environmentId,
+          driverKind: ProviderDriverKind.make("claudeAgent"),
+          model: "claude-sonnet-4-6",
+        },
+      });
+      expect(yield* Ref.get(thread.launchedWith)).toMatchObject({
+        modelSelection: { instanceId: boxClaude.instanceId },
+        personId: undefined,
+      });
     }),
   ).pipe(Effect.provide(NodeHttpServer.layerTest)),
 );

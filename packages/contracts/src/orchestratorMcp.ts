@@ -51,6 +51,7 @@ import {
   ProviderOptionSelectionValue,
 } from "./model.ts";
 import { ModelSelection } from "./modelSelection.ts";
+import { PersonName } from "./people.ts";
 import { ProviderDriverKind, ProviderInstanceId } from "./providerInstance.ts";
 
 const OrchestratorMcpPrompt = TrimmedNonEmptyString.check(Schema.isMaxLength(120_000));
@@ -908,6 +909,12 @@ export const OrchestratorMcpCapabilitiesResult = Schema.Struct({
     scheduledTasks: Schema.Boolean,
     maxBatchThreads: Schema.Number,
   }),
+  /**
+   * Set when a linked environment asked as one of this environment's people (`T3-Acting-Person`):
+   * the providers listed are that person's own. A linking side sends a teammate's work only to an
+   * environment that answers with this, since an older one would run it as its owner.
+   */
+  actingPerson: Schema.optionalKey(Schema.Struct({ name: PersonName })),
 });
 export type OrchestratorMcpCapabilitiesResult = typeof OrchestratorMcpCapabilitiesResult.Type;
 

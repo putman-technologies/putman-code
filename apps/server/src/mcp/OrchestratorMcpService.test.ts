@@ -2667,7 +2667,37 @@ describe("OrchestratorMcpService provider resolution", () => {
         assert.equal(lost.code, "orchestration_error");
         assert.lengthOf(commands, 3);
         assert.lengthOf(sentThere, 1);
-      }).pipe(Effect.provide(OrchestratorMcpService.layer.pipe(Layer.provide(dependencies))));
+
+        // A teammate's task goes there too; the linked machine runs it as them or refuses it.
+        there = "takes";
+        yield* service.delegateTask(
+          { ...scope, person: PersonId.make("person:joelene") },
+          { task: "Run the suite.", isolation: "worktree", mode: "async", clientRequestId: "hers" },
+        );
+        assert.lengthOf(sentThere, 2);
+        assert.lengthOf(commands, 3);
+      }).pipe(
+        Effect.provide(
+          OrchestratorMcpService.layer.pipe(
+            Layer.provide(dependencies),
+            // Merged: a member's checks read the directory when they run.
+            Layer.provideMerge(
+              Layer.mock(People.People)({
+                accessFor: (personId) =>
+                  Effect.succeed(
+                    personId === undefined
+                      ? { kind: "owner" as const }
+                      : {
+                          kind: "member" as const,
+                          personId,
+                          sharedProjectIds: new Set([projectId]),
+                        },
+                  ),
+              }),
+            ),
+          ),
+        ),
+      );
     }).pipe(
       Effect.provide(
         Layer.mergeAll(

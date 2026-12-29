@@ -50,6 +50,17 @@ side lists and revokes it in Sharing & access like any other session, and owns i
   The remote path may clone and register a missing project there. Any failure before the launch is
   sent falls back to a local task. After the launch is sent, the error is returned, so the task
   never runs twice.
+- **A teammate's overflow runs as them there, or stays here.** A link signs in as the receiving
+  side's owner, so a member's forwarded call carries `T3-Acting-Person` with the member's email
+  ([`PeerForwarding`](../../apps/server/src/peer/PeerForwarding.ts)); a member with no email is
+  refused before anything leaves. The receiving side runs the call as its one active person with
+  that email, case ignored, or answers 403 with `T3-Acting-Person-Refused`; it never runs it as its
+  owner. `orchestrator_capabilities` then echoes `actingPerson` and lists only that person's
+  providers (a call outside a thread without one gets only the owner's).
+  [`RemoteDelegation`](../../apps/server/src/peer/RemoteDelegation.ts) launches a member's task only
+  after that echo, which an older peer never sends, on the member's own instance there and in a
+  project already shared with them there, never one it provisions. Members still cannot name a
+  linked environment themselves; only overflow sends their work.
 - **Clients read linked threads as standard thread streams.**
   [`PeerThreadRelay`](../../apps/server/src/peer/PeerThreadRelay.ts) proxies the same stream format
   read-only so there is no second transcript schema to maintain.

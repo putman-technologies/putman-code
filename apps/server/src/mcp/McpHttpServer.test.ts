@@ -9,6 +9,7 @@ import {
   DeviceId,
   EnvironmentId,
   OrchestratorMcpFailure,
+  PersonId,
   PreviewTabId,
   ProjectId,
   ProviderInstanceId,
@@ -17,6 +18,7 @@ import {
   ThreadId,
 } from "@t3tools/contracts";
 import * as Context from "effect/Context";
+import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -2094,3 +2096,28 @@ it.effect("lists optional tools to a deferring client only after tool_search loa
     }),
   ).pipe(Effect.provide(NodeHttpServer.layerTest)),
 );
+
+it("names a linked environment's person by the one active person with that email", () => {
+  const joelene = PersonId.make("person:joelene");
+  const people = [
+    { personId: joelene, name: "Joelene", email: "joelene@example.test" },
+    {
+      personId: PersonId.make("person:kim-removed"),
+      name: "Kim",
+      email: "kim@example.test",
+      removedAt: DateTime.makeUnsafe("2026-12-01T00:00:00.000Z"),
+    },
+    { personId: PersonId.make("person:sam-1"), name: "Sam", email: "sam@example.test" },
+    { personId: PersonId.make("person:sam-2"), name: "Sam", email: "SAM@example.test" },
+    { personId: PersonId.make("person:no-email"), name: "Lee" },
+  ];
+  const match = (header: string) => McpHttpServer.matchActingPerson(people, header);
+
+  expect(match(encodeURIComponent(" Joelene@Example.TEST "))).toEqual({ personId: joelene });
+  // Removed people never match, and two matches refuse rather than guess.
+  expect(match("kim%40example.test")).toEqual({ refusal: "unknown" });
+  expect(match("sam%40example.test")).toEqual({ refusal: "ambiguous" });
+  expect(match("lee%40example.test")).toEqual({ refusal: "unknown" });
+  expect(match("not-an-email")).toEqual({ refusal: "malformed" });
+  expect(match("%E0%A4%A")).toEqual({ refusal: "malformed" });
+});

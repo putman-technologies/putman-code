@@ -165,6 +165,7 @@ import * as PeerForwarding from "../peer/PeerForwarding.ts";
 import * as OverflowRouting from "../peer/OverflowRouting.ts";
 import * as RemoteDelegation from "../peer/RemoteDelegation.ts";
 import { canSeeProject, memberAccess, memberRefused, projectNotShared } from "./memberAccess.ts";
+import * as People from "../people/People.ts";
 
 const DEFAULT_SECRET_REQUEST_TIMEOUT_MS = 10 * 60 * 1_000;
 const MAX_SECRET_REQUEST_TIMEOUT_MS = 60 * 60 * 1_000;
@@ -2620,8 +2621,9 @@ const make = Effect.gen(function* () {
     parent: Pick<OrchestrationV2ThreadProjection, "thread">,
     input: OrchestratorMcpDelegateTaskInput,
   ) {
-    // Linked machines sign in as this environment's owner.
-    if (Option.isNone(overflowRouting) || scope.person !== undefined) return undefined;
+    // A teammate's task goes there as them, to a machine that confirms it can run it so;
+    // anything else refuses before the launch, and the task runs here.
+    if (Option.isNone(overflowRouting)) return undefined;
     const requested = input.target;
     if (
       input.isolation !== "worktree" ||
@@ -3194,18 +3196,21 @@ const make = Effect.gen(function* () {
       const settings = yield* serverSettings.getSettings.pipe(
         Effect.mapError(() => failure("orchestration_error", "Unable to read server settings.")),
       );
+      // A caller outside a thread, such as a linked environment, can run only its own person's
+      // providers: the owner's, or the person's it asked as. Another's would be refused at launch.
       const enabledForCaller = (provider: ServerProvider) =>
-        parent === undefined ||
-        (resolveProjectProviderInstanceEnabled(
-          settings,
-          parent.thread.projectId,
-          provider.instanceId,
-        ) &&
-          providerInstanceUsableBy(
-            settings.providerInstances,
-            parent.thread.createdByPersonId,
-            provider.instanceId,
-          ));
+        parent === undefined
+          ? providerInstanceUsableBy(settings.providerInstances, scope.person, provider.instanceId)
+          : resolveProjectProviderInstanceEnabled(
+              settings,
+              parent.thread.projectId,
+              provider.instanceId,
+            ) &&
+            providerInstanceUsableBy(
+              settings.providerInstances,
+              parent.thread.createdByPersonId,
+              provider.instanceId,
+            );
       const providerInstances = yield* Effect.serviceOption(
         ProviderInstanceRegistry.ProviderInstanceRegistry,
       );
@@ -3298,7 +3303,15 @@ const make = Effect.gen(function* () {
       const inherited = parent?.thread.modelSelection;
       const searchTerms =
         input.search?.normalize("NFD").toLowerCase().split(/\s+/).filter(Boolean) ?? [];
+      // Says the call ran as that person, which a linking side checks before sending their work.
+      const actingPersonId = scope.client?.linked === true ? scope.person : undefined;
+      const people = yield* Effect.serviceOption(People.People);
+      const actingPerson =
+        actingPersonId === undefined || Option.isNone(people)
+          ? undefined
+          : Option.getOrUndefined(yield* people.value.active(actingPersonId));
       return {
+        ...(actingPerson === undefined ? {} : { actingPerson: { name: actingPerson.name } }),
         parentThreadId: parent?.thread.id ?? null,
         inheritedProviderInstanceId: inherited?.instanceId ?? null,
         inheritedModel: inherited?.model ?? null,

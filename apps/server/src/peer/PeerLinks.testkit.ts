@@ -32,6 +32,7 @@ import * as ServerHttp from "../http.ts";
 import * as McpHttpServer from "../mcp/McpHttpServer.ts";
 import * as McpSessionRegistry from "../mcp/McpSessionRegistry.ts";
 import * as Sqlite from "../persistence/Sqlite.ts";
+import type * as People from "../people/People.ts";
 import * as PeerHttp from "./http.ts";
 import * as PeerClientPairing from "./PeerClientPairing.ts";
 import * as PeerLinks from "./PeerLinks.ts";
@@ -85,6 +86,8 @@ export const servePeer = <E, R, E2 = never, R2 = never>(
   tools: Layer.Layer<never, E, R>,
   /** More of its HTTP routes, whose handlers get the same auth and settings. */
   routes: Layer.Layer<never, E2, R2> = Layer.empty,
+  /** The people added there, whom a link's call can name with `T3-Acting-Person`. */
+  people?: Layer.Layer<People.People>,
 ) =>
   Effect.gen(function* () {
     const descriptor = yield* Ref.make(initial);
@@ -98,6 +101,9 @@ export const servePeer = <E, R, E2 = never, R2 = never>(
       getDescriptor: Ref.get(descriptor),
     });
     const authContext = yield* Layer.build(layerEnvironmentAuth("t3-peer-link-peer-"));
+    // Requests run with what the server was built with, so these people replace its own.
+    const withPeople = <A, E, R>(layer: Layer.Layer<A, E, R>): Layer.Layer<A, E, R> =>
+      people === undefined ? layer : layer.pipe(Layer.provide(people));
     const layerRecordBearers = HttpRouter.middleware(
       (httpEffect) =>
         Effect.gen(function* () {
@@ -153,11 +159,13 @@ export const servePeer = <E, R, E2 = never, R2 = never>(
     ).pipe(
       Layer.provide(layerRecordBearers),
       Layer.provide(layerEnvironment),
+      withPeople,
       Layer.provide(Layer.succeedContext(authContext)),
     );
     // Fresh, so the peer never shares a toolkit or MCP server with the
     // environment that links to it in the same test.
     yield* HttpRouter.serve(layerRoutes, { disableListenLog: true, disableLogger: true }).pipe(
+      withPeople,
       Layer.provide(Layer.succeedContext(authContext)),
       Layer.fresh,
       Layer.build,

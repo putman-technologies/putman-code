@@ -7,7 +7,9 @@ import {
   managedPolicyDeniedMessage,
   type OrchestrationV2Run,
   type OrchestrationV2ThreadShell,
+  type PersonSummary,
   type SourceControlCloneRepositoryInput,
+  PersonId,
   ProjectId,
   ProviderInstanceId,
   RunId,
@@ -15,6 +17,7 @@ import {
 } from "@t3tools/contracts";
 import { expect, it } from "@effect/vitest";
 import * as Context from "effect/Context";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as HandoffTestkit from "./handoff/ThreadHandoff.testkit.ts";
@@ -42,6 +45,9 @@ import * as ServerSettings from "../serverSettings.ts";
 import * as RemoteDelegation from "./RemoteDelegation.ts";
 import * as McpHttpServer from "../mcp/McpHttpServer.ts";
 import * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
+import { OrchestratorToolkit } from "../mcp/toolkits/orchestrator/tools.ts";
+import { ProjectToolkit } from "../mcp/toolkits/project/tools.ts";
+import * as People from "../people/People.ts";
 import { liveThreadShell } from "../mcp/McpToolAccess.testkit.ts";
 import * as PeerForwarding from "./PeerForwarding.ts";
 import * as PeerLinks from "./PeerLinks.ts";
@@ -240,7 +246,11 @@ const boxProjects = (seen: Ref.Ref<Seen>) =>
  * OAuth. `linkSession` is filled in once A links, so B's fixture thread reads
  * as one that link started.
  */
-const serveBox = (seen: Ref.Ref<Seen>, linkSession: Ref.Ref<string>) =>
+const serveBox = (
+  seen: Ref.Ref<Seen>,
+  linkSession: Ref.Ref<string>,
+  people?: Layer.Layer<People.People>,
+) =>
   servePeer(
     box,
     Layer.mergeAll(
@@ -267,7 +277,11 @@ const serveBox = (seen: Ref.Ref<Seen>, linkSession: Ref.Ref<string>) =>
       Layer.provide(
         Layer.mock(ProviderRegistry.ProviderRegistry)({ getProviders: Effect.succeed([]) }),
       ),
-      Layer.provide(Layer.mock(ProviderAdapterRegistry.ProviderAdapterRegistryV2)({})),
+      Layer.provide(
+        Layer.mock(ProviderAdapterRegistry.ProviderAdapterRegistryV2)({
+          list: () => Effect.succeed([]),
+        }),
+      ),
       Layer.provide(Layer.mock(ScheduledTaskService.ScheduledTaskService)({})),
       Layer.provide(Layer.mock(ProjectCloneTracker.ProjectCloneTracker)({})),
       Layer.provide(Layer.mock(SecretRequests.SecretRequests)({})),
@@ -285,7 +299,40 @@ const serveBox = (seen: Ref.Ref<Seen>, linkSession: Ref.Ref<string>) =>
       ),
       Layer.provide(Layer.mock(PeerLinks.PeerLinks)({})),
     ),
+    Layer.empty,
+    people,
   );
+
+/** A directory of people, as each environment's owner added them. */
+const peopleLayer = (people: ReadonlyArray<PersonSummary>, shared: ReadonlyArray<ProjectId>) =>
+  Layer.mock(People.People)({
+    list: Effect.succeed(people),
+    active: (personId) =>
+      Effect.succeed(
+        Option.fromNullishOr(
+          people.find((person) => person.personId === personId && person.removedAt === undefined),
+        ),
+      ),
+    accessFor: (personId) =>
+      Effect.succeed(
+        personId === undefined
+          ? { kind: "owner" as const }
+          : { kind: "member" as const, personId, sharedProjectIds: new Set(shared) },
+      ),
+  });
+
+/** Joelene and a teammate with no email, on the laptop. */
+const laptopJoelene = PersonId.make("person:laptop-joelene");
+const laptopNoEmail = PersonId.make("person:laptop-no-email");
+const laptopStranger = PersonId.make("person:laptop-stranger");
+const laptopPeople = peopleLayer(
+  [
+    { personId: laptopJoelene, name: "Joelene", email: "Joelene@Example.test" },
+    { personId: laptopNoEmail, name: "Sam" },
+    { personId: laptopStranger, name: "Kim", email: "kim@example.test" },
+  ],
+  [],
+);
 
 const mcpClient = McpSchema.McpServerClient.of({
   clientId: 1,
@@ -326,7 +373,7 @@ const makeLaptop = Effect.gen(function* () {
       ),
     ),
     Layer.provide(NodeServices.layer),
-    Layer.provide(PeerForwarding.layer),
+    Layer.provideMerge(PeerForwarding.layer.pipe(Layer.provide(laptopPeople))),
     Layer.provide(Layer.succeedContext(linking)),
     Layer.provide(NodeCrypto.layer),
     Layer.provideMerge(
@@ -416,7 +463,13 @@ const makeLaptop = Effect.gen(function* () {
       }),
       Effect.provideService(McpSchema.McpServerClient, mcpClient),
     );
-  return { links: Context.get(linking, PeerLinks.PeerLinks), call, callAsClient };
+  return {
+    links: Context.get(linking, PeerLinks.PeerLinks),
+    forwarding: Context.get(here, PeerForwarding.PeerForwarding),
+    scopeOf,
+    call,
+    callAsClient,
+  };
 });
 
 const failureOf = (result: McpSchema.CallToolResult) => {
@@ -846,6 +899,81 @@ it.effect("refuses what a linked environment cannot take before anything leaves"
         expect(failureOf(relayed), name).toMatchObject({ code: "capability_denied" });
       }
       expect(yield* Ref.get(b.bearers)).toEqual([]);
+    }),
+  ).pipe(Effect.provide(NodeHttpServer.layerTest)),
+);
+
+it.effect("a teammate's call runs there as the person with their email, or not at all", () =>
+  Effect.scoped(
+    Effect.gen(function* () {
+      const seen = yield* Ref.make<Seen>(nothingSeen);
+      const linkSession = yield* Ref.make("");
+      const boxJoelene = PersonId.make("person:box-joelene");
+      const b = yield* serveBox(
+        seen,
+        linkSession,
+        peopleLayer(
+          [
+            { personId: boxJoelene, name: "Joelene", email: "joelene@example.test" },
+            // Removed people never match, even by the same email.
+            {
+              personId: PersonId.make("person:box-kim-removed"),
+              name: "Kim",
+              email: "kim@example.test",
+              removedAt: DateTime.makeUnsafe("2026-12-01T00:00:00.000Z"),
+            },
+          ],
+          [boxProject],
+        ),
+      );
+      const a = yield* makeLaptop;
+      yield* linkTo(a.links, b, "auto");
+      const as = (person: PersonId) => ({ ...a.scopeOf("thread:laptop-full"), person });
+      const launch = (person: PersonId) =>
+        a.forwarding.call(as(person), ProjectToolkit.tools.t3_thread_launch, box.environmentId, {
+          projectId: boxProject,
+          title: "Overflow",
+          modelSelection: { instanceId: ProviderInstanceId.make("claude-box"), model: "sonnet" },
+          message: "Run the suite.",
+        });
+
+      // There it is the person with the same email, whatever its case: theirs, not the owner's.
+      const capabilities = yield* a.forwarding.call(
+        as(laptopJoelene),
+        OrchestratorToolkit.tools.orchestrator_capabilities,
+        box.environmentId,
+        {},
+      );
+      expect(capabilities.actingPerson).toEqual({ name: "Joelene" });
+      yield* launch(laptopJoelene);
+      expect((yield* Ref.get(seen)).launches.map((launched) => launched.personId)).toEqual([
+        boxJoelene,
+      ]);
+
+      // The owner's own call names nobody and stays the owner's.
+      const owners = yield* a.forwarding.call(
+        a.scopeOf("thread:laptop-full"),
+        OrchestratorToolkit.tools.orchestrator_capabilities,
+        box.environmentId,
+        {},
+      );
+      expect(owners.actingPerson).toBeUndefined();
+
+      // Nobody there has this teammate's email: refused, never run as the owner, and the link
+      // itself keeps working.
+      const unknown = yield* Effect.flip(launch(laptopStranger));
+      expect(unknown.code).toBe("capability_denied");
+      expect(unknown.message).toContain("no person with this teammate's email");
+      expect((yield* Ref.get(seen)).launches).toHaveLength(1);
+      const link = yield* a.links.get(box.environmentId);
+      expect(Option.getOrUndefined(link)?.lastError).toBeNull();
+
+      // A teammate with no email here cannot say who the work is for, so nothing leaves.
+      const bearersBefore = (yield* Ref.get(b.bearers)).length;
+      const noEmail = yield* Effect.flip(launch(laptopNoEmail));
+      expect(noEmail.code).toBe("capability_denied");
+      expect(noEmail.message).toContain("no email here");
+      expect((yield* Ref.get(b.bearers)).length).toBe(bearersBefore);
     }),
   ).pipe(Effect.provide(NodeHttpServer.layerTest)),
 );

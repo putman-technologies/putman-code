@@ -88,6 +88,16 @@ export const SENDER_THREAD_HEADER = "t3-sender-thread";
  */
 export const LINK_LABEL_HEADER = "t3-link-label";
 
+/**
+ * `T3-Acting-Person: <URI-encoded email>`: a linked environment's call for one of its people. It
+ * runs here as the person with that email or is refused, never run as the owner. Naming a person
+ * only narrows a link, which acts as the owner. Read only from a linked client.
+ */
+export const ACTING_PERSON_HEADER = "t3-acting-person";
+
+/** Answered with a 403 that refused `T3-Acting-Person`, so the linking side can say why. */
+export const ACTING_PERSON_REFUSED_HEADER = "t3-acting-person-refused";
+
 export interface ClientModes {
   readonly runtimeMode: RuntimeMode;
   readonly interactionMode: ProviderInteractionMode;

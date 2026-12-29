@@ -51,6 +51,11 @@ export class PeerMcpClient extends Context.Service<
       readonly limits: PeerCallLimits;
       /** The thread here the call is made for, sent as `T3-Sender-Thread`. */
       readonly sender?: OrchestrationV2LinkedSender;
+      /**
+       * The email of the person here the call is made for, sent as `T3-Acting-Person`: the peer
+       * runs it as its person with that email, or refuses it.
+       */
+      readonly actingPerson?: string;
       readonly success: S;
     }) => Effect.Effect<S["Type"], OrchestratorMcpFailure>;
   }
@@ -168,6 +173,18 @@ const linkedEnvironmentsOffThere = new OrchestratorMcpFailure({
   message:
     "The linked environment has linked environments turned off, by its organization's policy or, on an older version, in its Settings → Labs.",
 });
+
+/** A peer that would not run a call as the person here it was made for. */
+const actingPersonRefusedThere = (reason: string) =>
+  new OrchestratorMcpFailure({
+    code: "capability_denied",
+    message:
+      reason === "ambiguous"
+        ? "The linked environment has more than one person with this teammate's email, so it will not run their work."
+        : reason === "malformed"
+          ? "The linked environment could not read this teammate's email."
+          : "The linked environment has no person with this teammate's email. Its owner adds them there in People with the same email.",
+  });
 
 /** The body of an MCP response: JSON, or a single server-sent event carrying JSON. */
 const responseJson = (contentType: string | undefined, text: string) =>
@@ -295,6 +312,14 @@ const make = Effect.gen(function* () {
                 .map((part) => encodeURIComponent(part.toWellFormed()))
                 .join("/"),
             };
+      const actingPersonHeader =
+        input.actingPerson === undefined
+          ? {}
+          : {
+              [McpInvocationContext.ACTING_PERSON_HEADER]: encodeURIComponent(
+                input.actingPerson.toWellFormed(),
+              ),
+            };
       // The peer keeps the name this environment paired with; this one follows a rename.
       const labelHeader = {
         [McpInvocationContext.LINK_LABEL_HEADER]: encodeURIComponent(
@@ -316,6 +341,7 @@ const make = Effect.gen(function* () {
             ...limitHeader,
             ...senderHeader,
             ...labelHeader,
+            ...actingPersonHeader,
             "mcp-session-id": sessionId,
             "mcp-protocol-version": PROTOCOL_VERSION,
           },
@@ -338,6 +364,11 @@ const make = Effect.gen(function* () {
           message:
             "The linked environment no longer accepts this link. It may have been revoked there; link it again.",
         });
+      }
+      const actingRefusal = response.headers[McpInvocationContext.ACTING_PERSON_REFUSED_HEADER];
+      // The link works; only this person's call is refused, so the link keeps no error for it.
+      if (response.status === 403 && actingRefusal !== undefined) {
+        return Result.fail(actingPersonRefusedThere(actingRefusal));
       }
       if (response.status === 403) return yield* linkedEnvironmentsOffThere;
       if (response.status >= 500) {

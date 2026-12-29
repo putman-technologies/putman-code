@@ -25,6 +25,8 @@ import {
   DeviceToolError,
   managedCapabilityDenial,
   OrchestratorMcpFailure,
+  type PersonId,
+  type PersonSummary,
   PreviewAutomationError,
   ProviderInteractionMode,
   type RunId,
@@ -45,6 +47,7 @@ import * as CloudComputer from "../computer/cloud/CloudComputer.ts";
 import * as DeviceService from "../device/DeviceService.ts";
 import * as HtmlRender from "../htmlRender/HtmlRender.ts";
 import * as MilestoneEvents from "../milestones/MilestoneEvents.ts";
+import * as People from "../people/People.ts";
 import * as ThreadCommandExecutor from "../orchestration-v2/ThreadCommandExecutor.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
@@ -326,6 +329,53 @@ const withLinkLabel = (
     : { ...invocation, client: { ...invocation.client, label } };
 };
 
+/** Why `T3-Acting-Person` was refused, as `T3-Acting-Person-Refused` names it. */
+export type ActingPersonRefusal = "malformed" | "unknown" | "ambiguous";
+
+/**
+ * The person a linked environment's `T3-Acting-Person` names here: the one active person with
+ * that email, compared without case. Removed people never match, and two matches refuse rather
+ * than guess, so a call never runs as someone it did not name.
+ */
+export const matchActingPerson = (
+  people: ReadonlyArray<PersonSummary>,
+  header: string,
+):
+  | { readonly personId: PersonId; readonly refusal?: undefined }
+  | { readonly refusal: ActingPersonRefusal } => {
+  let email: string;
+  try {
+    email = decodeURIComponent(header).trim().toLowerCase();
+  } catch {
+    return { refusal: "malformed" };
+  }
+  if (!/^[^\s@]+@[^\s@]+$/.test(email)) return { refusal: "malformed" };
+  const matches = people.filter(
+    (person) => person.removedAt === undefined && person.email?.trim().toLowerCase() === email,
+  );
+  if (matches.length === 0) return { refusal: "unknown" };
+  if (matches.length > 1) return { refusal: "ambiguous" };
+  return { personId: matches[0]!.personId };
+};
+
+const ACTING_PERSON_REFUSALS: Record<ActingPersonRefusal, string> = {
+  malformed: "T3-Acting-Person must be a URI-encoded email.",
+  unknown: "No one added here has the email the linked environment named.",
+  ambiguous: "More than one person added here has the email the linked environment named.",
+};
+
+const actingPersonRefused = (refusal: ActingPersonRefusal) =>
+  HttpServerResponse.jsonUnsafe(
+    { error: "acting_person_refused", reason: refusal, message: ACTING_PERSON_REFUSALS[refusal] },
+    {
+      status: 403,
+      headers: {
+        "cache-control": "no-store",
+        [McpInvocationContext.ACTING_PERSON_REFUSED_HEADER]: refusal,
+      },
+    },
+  );
+
 // Unanswered by then, the request goes on with forge tools listed, as when the lookup fails.
 const FORGE_LOOKUP_WAIT = Duration.seconds(1);
 
@@ -355,6 +405,7 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
   const pullRequests = yield* Effect.serviceOption(PullRequestService.PullRequestService);
   const projections = yield* Effect.serviceOption(ProjectionStore.ProjectionStoreV2);
   const sessions = yield* Effect.serviceOption(SessionStore.SessionStore);
+  const people = yield* Effect.serviceOption(People.People);
   // Auth runs once per request, so a response that streams on ends when the outside client's
   // session is revoked or expires. `events/stream` ends itself first with
   // `notifications/events/terminated`, which cutting the body here would lose.
@@ -427,7 +478,24 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
       request,
     );
     if (asked === undefined) return invalidModeLimit;
-    const limited = McpInvocationContext.withRuntimeModeCeiling(asked, runtimeModeCeiling);
+    // A linked environment's call for one of its people runs as the person here with that
+    // email. It narrows the link, so any doubt refuses the call instead of running it as the owner.
+    const actingHeader = request.headers[McpInvocationContext.ACTING_PERSON_HEADER];
+    let acting = asked;
+    if (actingHeader !== undefined && asked.client?.linked === true) {
+      const matched = matchActingPerson(
+        Option.isNone(people) ? [] : yield* people.value.list,
+        actingHeader,
+      );
+      if (matched.refusal !== undefined) {
+        yield* Effect.logWarning("refused a linked environment's call for one of its people", {
+          reason: matched.refusal,
+        });
+        return actingPersonRefused(matched.refusal);
+      }
+      acting = { ...asked, person: matched.personId };
+    }
+    const limited = McpInvocationContext.withRuntimeModeCeiling(acting, runtimeModeCeiling);
     const { agentFeedback, workflows, threadGroups } = yield* settingsFlags;
     if (limited.client?.linked === true && linksDisabled !== undefined) {
       return linkedEnvironmentsOff;

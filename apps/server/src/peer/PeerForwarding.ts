@@ -9,6 +9,7 @@ import {
   OrchestratorMcpThreadWaitInput,
   OrchestratorMcpThreadWaitResult,
   type PeerLinkError,
+  type PersonSummary,
   RuntimeMode,
 } from "@t3tools/contracts";
 import * as Context from "effect/Context";
@@ -32,6 +33,7 @@ import {
   validateThreadWaitTimeoutMs,
 } from "../mcp/threadAccess.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
+import * as People from "../people/People.ts";
 import * as PeerLinks from "./PeerLinks.ts";
 import * as PeerMcpClient from "./PeerMcpClient.ts";
 
@@ -88,6 +90,13 @@ export const linkedEnvironmentsOff = new OrchestratorMcpFailure({
     "Linked environments is turned off on this machine by its organization's policy, so no tool can act on another machine. Leave out environmentId to work here.",
 });
 
+/** A teammate's call that cannot say who it is for, so it would run there as the owner. */
+const teammateWithoutEmail = new OrchestratorMcpFailure({
+  code: "capability_denied",
+  message:
+    "This teammate has no email here, so a linked environment cannot tell who their work is for. The owner adds their email in People.",
+});
+
 const isRuntimeMode = Schema.is(RuntimeMode);
 
 const linkStorageFailure = (error: PeerLinkError) =>
@@ -117,6 +126,21 @@ const make = Effect.gen(function* () {
   const links = yield* PeerLinks.PeerLinks;
   const crypto = yield* Digest.Digest;
   const threads = yield* ThreadManagement.ThreadManagementService;
+  const people = yield* Effect.serviceOption(People.People);
+
+  /**
+   * The email a teammate's call names the person by there, where their id means nothing. The
+   * owner's calls name nobody; a teammate without an email is refused, never sent as the owner.
+   */
+  const actingPersonOf = Effect.fn("PeerForwarding.actingPersonOf")(function* (scope: Scope) {
+    if (scope.person === undefined) return undefined;
+    const active = Option.isNone(people)
+      ? Option.none<PersonSummary>()
+      : yield* people.value.active(scope.person);
+    const email = Option.flatMap(active, (person) => Option.fromNullishOr(person.email));
+    if (Option.isNone(email)) return yield* teammateWithoutEmail;
+    return email.value;
+  });
 
   /**
    * The caller's own limits and thread, which travel with every forwarded call: the peer sees only the
@@ -174,6 +198,7 @@ const make = Effect.gen(function* () {
     params: unknown,
   ) {
     const { caller, limits } = yield* forwardingCaller(scope);
+    const actingPerson = yield* actingPersonOf(scope);
     const encoded = (yield* Schema.encodeUnknownEffect(parameters as Schema.Encoder<unknown>)(
       params,
     ).pipe(Effect.mapError(unavailable))) as Record<string, unknown>;
@@ -204,6 +229,7 @@ const make = Effect.gen(function* () {
       arguments: args,
       limits,
       ...(sender === undefined ? {} : { sender }),
+      ...(actingPerson === undefined ? {} : { actingPerson }),
       success: success as Schema.Decoder<A>,
     });
   });
