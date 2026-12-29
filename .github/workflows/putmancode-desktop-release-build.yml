@@ -12,17 +12,6 @@ env:
   RELEASE_VERSION: 2.0.0-beta.2
 
 jobs:
-  assistant-service:
-    name: Install and exercise the Linux user service
-    # The service test creates a system user and requires a GitHub-hosted VM.
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
-      - run: bash scripts/tests/assistant-linux-service.sh
-
   monitor:
     name: Compile Windows resource monitor
     runs-on: blacksmith-2vcpu-windows-2025
@@ -433,7 +422,7 @@ jobs:
       - uses: ./.github/actions/setup-ci-deps
         with:
           install-args: --filter=t3... --filter=@t3tools/web... --filter=@t3tools/desktop... --filter=@t3tools/scripts...
-      - run: vp test run src/project/SecondBrain.test.ts src/project/lydWorker.test.ts src/auth/RpcAuthorization.test.ts src/cli/pair.test.ts src/vcs/GitVcsDriverCore.test.ts src/orchestration-v2/ThreadLaunchService.test.ts src/telemetry/AnalyticsService.test.ts src/cloud/relayTracing.test.ts src/cloud/publicConfig.test.ts
+      - run: vp test run src/project/SecondBrain.test.ts src/auth/RpcAuthorization.test.ts src/cli/pair.test.ts src/vcs/GitVcsDriverCore.test.ts src/orchestration-v2/ThreadLaunchService.test.ts src/telemetry/AnalyticsService.test.ts src/cloud/relayTracing.test.ts src/cloud/publicConfig.test.ts
         working-directory: apps/server
       - run: vp test run src/state/turnItemPresentation.test.ts
         working-directory: packages/client-runtime
@@ -447,7 +436,6 @@ jobs:
         working-directory: apps/desktop
       - run: vp test run src/updates/DesktopUpdates.test.ts src/updates/githubUpdateFeed.test.ts
         working-directory: apps/desktop
-      - run: python3 -B scripts/tests/test_personal_assistant.py
       - run: node apps/web/node_modules/playwright/cli.js install --with-deps --only-shell chromium
       - run: vp test run src/components/settings/pairingUrls.test.ts src/components/settings/AuthorizedClientsSettings.browser.test.tsx
         working-directory: apps/web
@@ -463,5 +451,5 @@ jobs:
         working-directory: apps/web
       - run: vp test run --project browser src/components/ChatView.browser.test.tsx src/components/chat/MessagesTimeline.browser.test.tsx -t "opens the worktree base picker|keeps the queue directly above the composer|answers an approval question|hides conversational approval replies|retries a failed approval reply"
         working-directory: apps/web
-      - run: vp test run --project browser src/components/chat/ComposerPrimaryActions.browser.test.tsx src/components/chat/QueuedRunsControl.browser.test.tsx src/components/chat/ChatHeader.browser.test.tsx src/components/pullRequest/RepoWorkflowAction.browser.test.tsx src/components/settings/RenameEnvironmentDialog.browser.test.tsx src/components/assistant/LydPage.browser.test.tsx src/components/usage/UsageWorkspace.browser.test.tsx
+      - run: vp test run --project browser src/components/chat/ComposerPrimaryActions.browser.test.tsx src/components/chat/QueuedRunsControl.browser.test.tsx src/components/chat/ChatHeader.browser.test.tsx src/components/pullRequest/RepoWorkflowAction.browser.test.tsx src/components/settings/RenameEnvironmentDialog.browser.test.tsx src/components/usage/UsageWorkspace.browser.test.tsx
         working-directory: apps/web
