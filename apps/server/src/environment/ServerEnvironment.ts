@@ -229,6 +229,7 @@ export const make = Effect.gen(function* () {
       accessTokenRenewal: true,
       engineeringPlaybook: true,
       people: true,
+      help: true,
       hostTelemetry: true,
       sessionKeyPairing: true,
       questionAttachments: true,

@@ -260,6 +260,19 @@ export const hiddenFromOutsideClients = (): boolean => {
   return scope === undefined || scope.thread !== undefined;
 };
 
+/**
+ * `hiddenFromOutsideClients`, and hidden from the owner's threads: for tools that act for the
+ * member who started the calling thread, such as asking the owner for help.
+ */
+export const onlyInMembersThreads = (): boolean => {
+  const fiber = Fiber.getCurrent();
+  const scope = fiber && Context.getOrUndefined(fiber.context, McpInvocationContext);
+  return (
+    scope === undefined ||
+    (scope.thread !== undefined && scope.person !== undefined && scope.person !== UNRESOLVED_PERSON)
+  );
+};
+
 /** `hiddenFromOutsideClients`, and hidden from a thread whose provider cannot hold for background work. */
 export const hiddenWithoutBackgroundWait = (): boolean => {
   const fiber = Fiber.getCurrent();

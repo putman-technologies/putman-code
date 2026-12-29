@@ -210,6 +210,11 @@ function teammateGuideSteps(gt: ReturnType<typeof useGT>, serverName: string): G
           A thread: right-click it in the sidebar, choose <strong>Copy link</strong> and send it.
           Anyone on the project can open it.
         </T>,
+        <T key="help">
+          Stuck? Press the <strong>Ask for help</strong> button with the hand at the top of your
+          thread. The owner gets an alert and answers with notes in the thread. Your agents can ask
+          them too.
+        </T>,
         <T key="ask">
           Need another project, a tool or a key? Ask the owner of <Var>{serverName}</Var>.
         </T>,

@@ -2,6 +2,7 @@ import {
   PUSH_ANDROID_CHANNEL_ID,
   PUSH_DATA_KIND_KEY,
   PUSH_KIND_AGENT_ALERT,
+  PUSH_KIND_HELP,
   PUSH_KIND_TEST,
 } from "@t3tools/contracts";
 import type { RelayAgentActivityState } from "@t3tools/contracts/relay";
@@ -95,6 +96,27 @@ export function agentAlert(state: RelayAgentActivityState): PhoneAlert {
       phase: state.phase,
     },
     tag: `agent-alert:${state.threadId}`,
+    ttlSeconds: ALERT_TTL_SECONDS,
+  };
+}
+
+/** A help request or note on a member's thread. Tapping it opens the thread, like an agent alert. */
+export function helpAlert(input: {
+  readonly environmentId: string;
+  readonly threadId: string;
+  readonly title: string;
+  readonly body: string;
+}): PhoneAlert {
+  return {
+    title: oneLine(input.title).slice(0, 120),
+    body: oneLine(input.body).slice(0, 240),
+    data: {
+      [PUSH_DATA_KIND_KEY]: PUSH_KIND_HELP,
+      deepLink: `/threads/${encodeURIComponent(input.environmentId)}/${encodeURIComponent(input.threadId)}`,
+      environmentId: input.environmentId,
+      threadId: input.threadId,
+    },
+    tag: `help:${input.threadId}`,
     ttlSeconds: ALERT_TTL_SECONDS,
   };
 }

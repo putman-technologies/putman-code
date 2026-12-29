@@ -13,6 +13,7 @@ import {
   type PersonId,
   type PersonSummary,
   type ProjectId,
+  OWNER_NAME_MAX_LENGTH,
 } from "@t3tools/contracts";
 import { msg, T, useGT, Var, plural, part } from "gt-react";
 import {
@@ -39,6 +40,8 @@ import { peopleEnvironment } from "~/state/people";
 import { useEnvironmentQuery } from "~/state/query";
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import { useAtomCommand } from "~/state/use-atom-command";
+import { useUpdateEnvironmentSettings } from "~/hooks/useSettings";
+import { useOwnerName } from "~/state/help";
 import { PersonInitials } from "../PersonInitials";
 import { Button } from "../ui/button";
 import {
@@ -332,6 +335,7 @@ export function PeopleSettings({
           </div>
         );
       })}
+      {canWrite && people.length > 0 ? <OwnerNameRow environmentId={environmentId} /> : null}
       <PersonDialogView
         dialog={dialog}
         onClose={() => setDialog(null)}
@@ -371,6 +375,68 @@ function PersonDetail({ label, value }: { readonly label: string; readonly value
       >
         {isCopied ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
       </Button>
+    </div>
+  );
+}
+
+/** What members call the owner, e.g. on "Ask Austin for help". Empty: "the owner". */
+function OwnerNameRow({ environmentId }: { readonly environmentId: EnvironmentId }) {
+  const gt = useGT();
+  const saved = useOwnerName(environmentId);
+  // Follows the saved name until edited, so a change from another device is not undone here.
+  const [draft, setDraft] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const updateSettings = useUpdateEnvironmentSettings(environmentId);
+  const name = draft ?? saved;
+  const trimmed = name.trim();
+  const canSave = !saving && trimmed !== saved && trimmed.length <= OWNER_NAME_MAX_LENGTH;
+  const save = async () => {
+    if (!canSave) return;
+    setSaving(true);
+    // A failure shows its own toast.
+    const ok = await new Promise<boolean>((resolve) =>
+      updateSettings(
+        { ownerName: trimmed },
+        { onSaved: () => resolve(true), onFailed: () => resolve(false) },
+      ),
+    );
+    setSaving(false);
+    if (ok) setDraft(null);
+  };
+  return (
+    <div className={ITEM_ROW_CLASSNAME}>
+      <div className={ITEM_ROW_INNER_CLASSNAME}>
+        <label className="min-w-0 flex-1 space-y-0.5" htmlFor="owner-name-for-teammates">
+          <span className="block text-sm font-medium text-foreground">
+            <T>Your name for teammates</T>
+          </span>
+          <span className="block text-xs text-muted-foreground">
+            <T>Shown when they ask you for help. Left empty, they see &quot;the owner&quot;.</T>
+          </span>
+        </label>
+        <form
+          className="flex w-full shrink-0 items-center gap-2 sm:w-auto"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void save();
+          }}
+        >
+          <Input
+            id="owner-name-for-teammates"
+            size="sm"
+            className="sm:w-44"
+            value={name}
+            onChange={(event) => setDraft(event.target.value)}
+            placeholder={gt`e.g. Austin`}
+            dir="auto"
+            maxLength={OWNER_NAME_MAX_LENGTH}
+            disabled={saving}
+          />
+          <Button size="xs" variant="outline" type="submit" disabled={!canSave}>
+            {saving ? gt`Saving…` : gt({ context: "verb, saves a setting" })`Save`}
+          </Button>
+        </form>
+      </div>
     </div>
   );
 }

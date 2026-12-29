@@ -161,5 +161,7 @@ export class PushDeviceError extends Schema.TaggedError<PushDeviceError>()("Push
 export const PUSH_DATA_KIND_KEY = "putman_kind";
 export const PUSH_KIND_AGENT_ALERT = "agent_alert";
 export const PUSH_KIND_TEST = "test";
+/** A help request or note on a member's thread; opens the thread like an agent alert. */
+export const PUSH_KIND_HELP = "help";
 /** The Android notification channel every alert is posted to. */
 export const PUSH_ANDROID_CHANNEL_ID = "agent-alerts";

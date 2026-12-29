@@ -374,6 +374,10 @@
       "types": "./src/state/people.ts",
       "default": "./src/state/people.ts"
     },
+    "./state/help": {
+      "types": "./src/state/help.ts",
+      "default": "./src/state/help.ts"
+    },
     "./state/environmentHttpAuth": {
       "types": "./src/state/environmentHttpAuth.ts",
       "default": "./src/state/environmentHttpAuth.ts"

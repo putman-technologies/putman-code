@@ -9,6 +9,7 @@ import {
 import * as SecondBrain from "./project/SecondBrain.ts";
 import * as Playbook from "./playbook/Playbook.ts";
 import * as People from "./people/People.ts";
+import * as HelpRequests from "./help/HelpRequests.ts";
 import * as ActingMember from "./people/ActingMember.ts";
 import {
   canSeeProject,
@@ -2188,6 +2189,7 @@ export const layerWsRpc = (
       const mcpSessions = yield* McpProviderSessions.McpProviderSessions;
       const canManageProviders = currentSession.scopes.includes(AuthProvidersManageScope);
       const people = yield* People.People;
+      const helpRequests = yield* HelpRequests.HelpRequests;
       const memberId = currentSession.personId;
       // Owner sessions take the first branch and never read People.
       const asMember = <A, E, R>(
@@ -3305,6 +3307,26 @@ export const layerWsRpc = (
                 ),
             }),
           ),
+        // A member sees the requests and notes on threads in projects shared with them.
+        [WS_METHODS.helpSubscribe]: () =>
+          memberId === undefined
+            ? helpRequests.stream
+            : Stream.unwrap(
+                Effect.map(followMemberView(memberId), (currentView) =>
+                  helpRequests.stream.pipe(
+                    Stream.mapEffect((help) =>
+                      Effect.map(currentView, (view) => ({
+                        ...help,
+                        entries: help.entries.filter((entry) =>
+                          canSeeProject(view, entry.projectId),
+                        ),
+                      })),
+                    ),
+                  ),
+                ),
+              ),
+        [WS_METHODS.helpPost]: (post) =>
+          helpRequests.post({ post, author: memberId, via: "person" }),
         [WS_METHODS.issueTrackersList]: () =>
           asMember(
             () => issueTrackers.list,

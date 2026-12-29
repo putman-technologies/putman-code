@@ -149,6 +149,7 @@ import {
   SidebarThreadHostPressureIcon,
   SidebarThreadHostPressureLine,
 } from "./SidebarThreadHostPressure";
+import { SidebarThreadHelpIcon } from "./SidebarThreadHelpIcon";
 import { MiddleTruncate } from "../ui/middle-truncate";
 import {
   resolveSidebarRowLines,
@@ -1452,7 +1453,10 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   ) : null;
 
   const hostPressureIcon = (
-    <SidebarThreadHostPressureIcon environmentId={thread.environmentId} threadId={thread.id} />
+    <>
+      <SidebarThreadHelpIcon environmentId={thread.environmentId} threadId={thread.id} />
+      <SidebarThreadHostPressureIcon environmentId={thread.environmentId} threadId={thread.id} />
+    </>
   );
 
   const environmentIcon = (

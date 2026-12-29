@@ -70,6 +70,8 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.playbookAdminOverview]: AuthOrchestrationReadScope,
   // Names only; the service adds email and shares for the owner's sessions.
   [WS_METHODS.peopleSubscribe]: AuthOrchestrationReadScope,
+  [WS_METHODS.helpSubscribe]: AuthOrchestrationReadScope,
+  [WS_METHODS.helpPost]: AuthOrchestrationOperateScope,
   [ORCHESTRATION_V2_WS_METHODS.dispatchCommand]: AuthOrchestrationOperateScope,
   [ORCHESTRATION_V2_WS_METHODS.getWorkflowScript]: AuthOrchestrationReadScope,
   [ORCHESTRATION_V2_WS_METHODS.getNativeChildWork]: AuthOrchestrationReadScope,
@@ -515,6 +517,10 @@ export const RPC_PERSON_ACCESS = {
   // The service answers each viewer with what it may see.
   [WS_METHODS.peopleSubscribe]: "any",
   [WS_METHODS.peopleMutate]: "owner",
+  // Entries on threads in the member's projects only.
+  [WS_METHODS.helpSubscribe]: "filtered",
+  // A member asks and writes notes on their own threads; the service checks the rest.
+  [WS_METHODS.helpPost]: operatesThread,
   [WS_METHODS.issueTrackersList]: "filtered",
   [WS_METHODS.issueTrackersConnect]: "owner",
   [WS_METHODS.issueTrackersBindProject]: "owner",

@@ -137,6 +137,14 @@ export class DirectPush extends Context.Service<
       readonly state: RelayAgentActivityState | null;
       readonly personId?: PersonId | undefined;
     }) => Effect.Effect<void>;
+    /**
+     * Sends one alert to `personId`'s phones now (absent: the owner's), even while they use a
+     * computer: help requests and notes are rare and meant to reach them.
+     */
+    readonly sendAlert: (input: {
+      readonly alert: PhoneAlert;
+      readonly personId?: PersonId | undefined;
+    }) => Effect.Effect<void>;
   }
 >()("t3/push/DirectPush") {}
 
@@ -1345,6 +1353,9 @@ export const makeWithLiveActivitySync = Effect.gen(function* () {
       reportLiveActivities,
       noteThreadVisit,
       publishThreadState,
+      sendAlert: Effect.fn("DirectPush.sendAlert")(function* (input) {
+        yield* sendToPhones(input.personId, input.alert, { tag: input.alert.tag });
+      }),
     }),
     syncLiveActivities: requestLiveActivitySync,
   };
@@ -1372,5 +1383,6 @@ export const layerDisabled = Layer.succeed(
     ),
     noteThreadVisit: Effect.fn("DirectPush.noteThreadVisit")(() => Effect.void),
     publishThreadState: Effect.fn("DirectPush.publishThreadState")(() => Effect.void),
+    sendAlert: Effect.fn("DirectPush.sendAlert")(() => Effect.void),
   }),
 );

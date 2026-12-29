@@ -69,6 +69,7 @@ import {
   type OrchestrationV2StoredEvent,
   type OrchestrationV2Subagent,
   type OrchestrationV2ThreadProjection,
+  type HelpEntry,
   type OrchestrationV2ThreadShell,
   type OrchestrationProjectShell,
   type ProviderOptionDescriptor,
@@ -194,6 +195,7 @@ import * as WorkflowRuntime from "./workflows/WorkflowRuntime.ts";
 import * as SecretRequests from "./secrets/SecretRequests.ts";
 import * as FeedbackStore from "./feedback/FeedbackStore.ts";
 import * as DirectPush from "./push/DirectPush.ts";
+import * as HelpRequests from "./help/HelpRequests.ts";
 import * as GuestShareService from "./guest/GuestShareService.ts";
 import * as ServerEnvironment from "./environment/ServerEnvironment.ts";
 import * as ServerLifecycleEvents from "./serverLifecycleEvents.ts";
@@ -1692,6 +1694,7 @@ const layerUnusedConfigRpcServices = Layer.mergeAll(
   Layer.mock(ScheduledTasks.ScheduledTaskService)({}),
   Layer.mock(Playbook.Playbook)({}),
   Layer.mock(People.People)({}),
+  Layer.mock(HelpRequests.HelpRequests)({}),
   Workflows.layerDisabled,
   Layer.mock(WorkflowRuntime.WorkflowDefinitions)({}),
   Layer.mock(SecretRequests.SecretRequests)({}),
@@ -7159,6 +7162,7 @@ const memberFilteredTags = [
   WS_METHODS.pullRequestsLinkedThreads,
   WS_METHODS.pullRequestsSubscribeRefreshes,
   WS_METHODS.subscribeProjectClones,
+  WS_METHODS.helpSubscribe,
   WS_METHODS.mcpGatewayServers,
   WS_METHODS.subscribeTerminalMetadata,
   WS_METHODS.subscribePreviewEvents,
@@ -7332,6 +7336,16 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
       ({ threadId, terminalId: "term", cwd: "/workspace" }) as never;
     const preview = (threadId: ThreadId) => ({ type: "closed", threadId }) as never;
     const clone = (projectId: ProjectId) => ({ projectId }) as never;
+    const helpRequest = (threadId: ThreadId, projectId: ProjectId): HelpEntry => ({
+      entryId: `help:${threadId}`,
+      threadId,
+      projectId,
+      kind: "request",
+      authorPersonId: f.sam,
+      via: "person",
+      body: "Stuck on the deploy",
+      createdAt: "2026-12-29T00:00:00.000Z",
+    });
     const snapshotWith = (
       threads: ReadonlyArray<OrchestrationV2ThreadShell>,
       archivedThreads: ReadonlyArray<OrchestrationV2ThreadShell>,
@@ -7447,6 +7461,12 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
       }),
       Layer.mock(ProjectCloneTracker.ProjectCloneTracker)({
         stream: Stream.make([clone(f.shared), clone(f.hidden)]),
+      }),
+      Layer.mock(HelpRequests.HelpRequests)({
+        stream: Stream.make({
+          revision: 1,
+          entries: [helpRequest(f.sharedThread, f.shared), helpRequest(f.hiddenThread, f.hidden)],
+        }),
       }),
       Layer.mock(McpSignIn.McpSignIn)({
         gatewayServers: Effect.succeed({ enabled: true, servers: [{ name: "owner" } as never] }),
@@ -7792,6 +7812,10 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
       client[WS_METHODS.subscribeProjectClones]({}).pipe(Stream.take(1), Stream.runCollect);
     expect((yield* firstClones(owner))[0]).toHaveLength(2);
     expect((yield* firstClones(member))[0]).toEqual([clone(f.shared)]);
+    const firstHelp = (client: typeof owner) =>
+      client[WS_METHODS.helpSubscribe]({}).pipe(Stream.take(1), Stream.runCollect);
+    expect((yield* firstHelp(owner))[0]?.entries).toHaveLength(2);
+    expect((yield* firstHelp(member))[0]?.entries).toEqual([helpRequest(f.sharedThread, f.shared)]);
     expect((yield* owner[WS_METHODS.mcpGatewayServers]({})).servers).toHaveLength(1);
     expect((yield* member[WS_METHODS.mcpGatewayServers]({})).servers).toEqual([]);
     const terminals = (client: typeof owner, count: number) =>

@@ -23,6 +23,7 @@ import {
   PlaybookWorkflowInput,
 } from "./playbook.ts";
 import { PeopleDirectory, PeopleError, PeopleMutation, PersonSummary } from "./people.ts";
+import { HelpEntries, HelpEntry, HelpError, HelpPost } from "./help.ts";
 import { BrainPageInput, BrainPage, WorkspacePageError } from "./workspacePages.ts";
 import {
   ProjectGitHubStatus,
@@ -856,6 +857,8 @@ export const WS_METHODS = {
   playbookProposeChange: "playbook.proposeChange",
   peopleSubscribe: "people.subscribe",
   peopleMutate: "people.mutate",
+  helpSubscribe: "help.subscribe",
+  helpPost: "help.post",
   issueTrackersList: "issueTrackers.list",
   issueTrackersConnect: "issueTrackers.connect",
   issueTrackersBindProject: "issueTrackers.bindProject",
@@ -1847,6 +1850,19 @@ const WsPeopleMutateRpc = Rpc.make(WS_METHODS.peopleMutate, {
   payload: PeopleMutation,
   success: PersonSummary,
   error: peopleErrors,
+});
+const helpErrors = Schema.Union([HelpError, EnvironmentAuthorizationError]);
+/** Every help request and note the session may see, sent again on each change. */
+const WsHelpSubscribeRpc = Rpc.make(WS_METHODS.helpSubscribe, {
+  payload: Schema.Struct({}),
+  success: HelpEntries,
+  error: helpErrors,
+  stream: true,
+});
+const WsHelpPostRpc = Rpc.make(WS_METHODS.helpPost, {
+  payload: HelpPost,
+  success: HelpEntry,
+  error: helpErrors,
 });
 const WsPlaybookLibraryRpc = Rpc.make(WS_METHODS.playbookLibrary, {
   payload: Schema.Struct({}),
@@ -3017,6 +3033,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsPlaybookWorkflowRpc,
   WsPeopleSubscribeRpc,
   WsPeopleMutateRpc,
+  WsHelpSubscribeRpc,
+  WsHelpPostRpc,
   WsPlaybookSetFavoriteRpc,
   WsPlaybookRecordInsertRpc,
   WsPlaybookHistoryRpc,

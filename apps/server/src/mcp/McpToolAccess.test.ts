@@ -664,3 +664,18 @@ it.effect("hides the owner's personal tools from a teammate's thread", () =>
     expect(yield* visibleTo(member)).toBe(false);
   }),
 );
+
+it.effect("offers asking the owner for help only in a teammate's thread", () =>
+  Effect.gen(function* () {
+    const visibleTo = (scope: McpInvocationContext.McpInvocationScope) =>
+      Effect.sync(McpInvocationContext.onlyInMembersThreads).pipe(
+        Effect.provideService(McpInvocationContext.McpInvocationContext, scope),
+      );
+    expect(yield* visibleTo(member)).toBe(true);
+    expect(yield* visibleTo(fullAccess)).toBe(false);
+    expect(yield* visibleTo({ ...member, thread: undefined })).toBe(false);
+    expect(yield* visibleTo({ ...member, person: McpInvocationContext.UNRESOLVED_PERSON })).toBe(
+      false,
+    );
+  }),
+);

@@ -210,6 +210,15 @@ is a row in `people`, and sees a project when `project_shares` names them for it
   and a member may run `provider.auth.*` for an instance bound to them without
   `providers:manage`, so they sign in as themselves on Welcome. Adding, installing and turning
   on instances stays with the owner.
+- **A member can ask the owner for help.** `help.post` appends to `help_entries`: a `request`
+  only from the member who started the thread (or their agent, through the
+  `ask_owner_for_help` tool, offered only in members' threads), then `note`s from that member or
+  the owner, until either posts `solved`. The notes are for people; no agent reads them. A
+  request alerts the owner's phones and a note or solve from the owner alerts the member's, at
+  once, even while they are at a computer. `help.subscribe` sends members only the entries on
+  threads in their projects. The owner sets the name members see (`ownerName`, Sharing &
+  access); unset, they see "the owner". See
+  [`HelpRequests.ts`](../../apps/server/src/help/HelpRequests.ts).
   The server reads `<stateDir>/people/<personId>/env` (dotenv, kept at 0600; People settings shows
   the path) into that member's agents and terminals. It unsets the owner's inherited credentials:
   `AWS_*`, `AZURE_*`, `ARM_*`, `CLOUDFLARE_*`, `CLOUDSDK_*`, `GOOGLE_*`, `INFISICAL_*`, `OP_*`,

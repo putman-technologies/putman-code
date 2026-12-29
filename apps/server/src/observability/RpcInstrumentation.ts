@@ -215,6 +215,8 @@ const RPC_AGGREGATES = {
   [WS_METHODS.playbookProposeChange]: "playbook",
   [WS_METHODS.peopleSubscribe]: "people",
   [WS_METHODS.peopleMutate]: "people",
+  [WS_METHODS.helpSubscribe]: "help",
+  [WS_METHODS.helpPost]: "help",
   [WS_METHODS.issuesUpdate]: "issues",
   [WS_METHODS.issuesSetState]: "issues",
   [WS_METHODS.issuesReact]: "issues",

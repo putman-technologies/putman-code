@@ -136,6 +136,8 @@ import {
 import * as HtmlHandlers from "./toolkits/html/handlers.ts";
 import { MessageToolkit } from "./toolkits/message/tools.ts";
 import * as MessageHandlers from "./toolkits/message/handlers.ts";
+import { HelpToolkit } from "./toolkits/help/tools.ts";
+import * as HelpHandlers from "./toolkits/help/handlers.ts";
 import { HtmlPreviewTool, HtmlPreviewToolkit, HtmlRenderToolkit } from "./toolkits/html/tools.ts";
 import { MCP_HTTP_PATH } from "../httpCors.ts";
 import { requestUrl } from "../requestUrl.ts";
@@ -1685,6 +1687,7 @@ export const layerThreadToolkit = toolkitRegistration(ThreadToolkit, ThreadHandl
 const layerWorkflowToolkit = toolkitRegistration(WorkflowToolkit, WorkflowHandlers.layer);
 
 export const layerMessageToolkit = toolkitRegistration(MessageToolkit, MessageHandlers.layer);
+const layerHelpToolkit = toolkitRegistration(HelpToolkit, HelpHandlers.layer);
 
 const layerWorktreeToolkitRegistration = toolkitRegistration(
   WorktreeToolkit,
@@ -1794,6 +1797,7 @@ export const layerTools = Layer.mergeAll(
   layerPasswordsToolkit,
   layerHtmlToolkit,
   layerMessageToolkit,
+  layerHelpToolkit,
 );
 
 const enabledWhenFallbackClient = {
