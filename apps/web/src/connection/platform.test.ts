@@ -296,7 +296,7 @@ describe("desktop SSH pairing", () => {
     }),
   );
 
-  it.effect("refreshes the SSH owner grant on a host with private Lyd support", () =>
+  it.effect("keeps the saved SSH grant on an older host that still offers Lyd", () =>
     Effect.gen(function* () {
       const calls: string[] = [];
       const prepared = yield* prepareDesktopSshEnvironment(
@@ -307,8 +307,9 @@ describe("desktop SSH pairing", () => {
           bearerToken: "saved-token",
         },
       );
-      expect(prepared.bearerToken).toBe("bearer-token");
-      expect(calls).toEqual(["ensure", "descriptor", "session", "ensure", "descriptor", "token"]);
+      // Lyd is gone, so its scope no longer makes the desktop pair again.
+      expect(prepared.bearerToken).toBe("saved-token");
+      expect(calls).toEqual(["ensure", "descriptor", "session"]);
     }),
   );
   it.effect("pairs again when the saved token predates a standard scope", () =>

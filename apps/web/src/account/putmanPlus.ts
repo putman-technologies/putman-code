@@ -266,16 +266,6 @@ export function putmanPlusServerSuggestions() {
   };
 }
 
-/** The assistant host saved on another device, as an address this device can reach. */
-export function suggestedAssistantHost() {
-  const saved = readSavedServers();
-  const host = saved.assistant?.kind === "assistant" ? saved.assistant.host : "";
-  const route = saved[`ssh:${host}`];
-  if (route?.kind === "ssh" && (route.port === null || route.port === 22))
-    return route.username ? `${route.username}@${route.hostname}` : route.hostname;
-  return host;
-}
-
 const projectsKey = "putmancode:putmanplus:projects";
 const SavedProjects = Schema.Record(Schema.String, PutmanPlusProject);
 const isProject = Schema.is(PutmanPlusProject);

@@ -227,7 +227,6 @@ export const make = Effect.gen(function* () {
       connectionProbe: true,
       attachmentUploads: true,
       accessTokenRenewal: true,
-      ...(hostPlatform === "linux" ? { personalAssistant: true } : {}),
       engineeringPlaybook: true,
       people: true,
       hostTelemetry: true,

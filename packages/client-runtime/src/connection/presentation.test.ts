@@ -169,7 +169,7 @@ describe("connection presentation", () => {
       serverConfig: serverVersion === null ? null : { environment: { serverVersion } },
     });
     expect(upstreamRuntimeWarning(environment("SshConnectionTarget", "0.1.10"))).toEqual({
-      title: "This server runs an older runtime without Lyd and Second Brain",
+      title: "This server runs an older runtime without Second Brain",
       reason:
         "Stoke publishes its own server only for glibc Linux, so SSH hosts on macOS or musl Linux run the upstream open-source server 0.1.10.",
     });

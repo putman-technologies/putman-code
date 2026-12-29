@@ -181,29 +181,20 @@ try {
     await thread.click();
     await page.getByText(THREAD_MESSAGE).waitFor({ timeout: STEP_TIMEOUT_MS });
     if (values["check-sidebar"]) {
-      step = "checking the packaged Linux worker";
-      // Packaged resources sit beside the executable, or in Contents/Resources on macOS.
-      const resources =
-        [
-          NodePath.resolve(NodePath.dirname(executable), "../Resources"),
-          NodePath.join(NodePath.dirname(executable), "resources"),
-        ].find((candidate) => NodeFS.existsSync(NodePath.join(candidate, "assistant"))) ??
-        NodePath.join(NodePath.dirname(executable), "resources");
-      const worker = NodePath.join(resources, "assistant", "worker.py");
-      if (!NodeFS.statSync(worker).isFile()) throw new Error("Assistant worker missing");
       // The sidebar has no Tasks, Second Brain or Server Status rows; the workspace card's menu
       // holds Server Status, and Linear links open Tasks. The pages stay, hidden.
       step = "checking the sidebar rows";
       const sidebarNav = page.getByRole("navigation", { name: "Workspace navigation" });
       await sidebarNav.getByRole("button", { name: "New thread", exact: true }).waitFor();
-      // Projects without active chats sit behind this row, above Lyd.
-      await sidebarNav.getByRole("button", { name: "Projects", exact: true }).waitFor();
+      // Projects live in the project list's own menu, and Lyd is gone.
       if (
         await sidebarNav
-          .getByRole("button", { name: /^(Tasks|Second Brain|Server Status)$/ })
+          .getByRole("button", { name: /^(Tasks|Second Brain|Server Status|Projects|Lyd)$/ })
           .count()
       ) {
-        throw new Error("The sidebar still shows Tasks, Second Brain or Server Status");
+        throw new Error(
+          "The sidebar still shows Tasks, Second Brain, Server Status, Projects or Lyd",
+        );
       }
       const openPage = (path: string) =>
         page.evaluate((hash) => {
@@ -241,10 +232,6 @@ try {
       await thread.click();
       await openPage("/tasks");
       await waitForBoardTitle("Task board");
-      step = "opening Lyd from the sidebar";
-      await page.getByRole("button", { name: "Lyd", exact: true }).click();
-      await page.getByRole("button", { name: "Connect and install worker" }).waitFor();
-      await page.getByRole("main", { name: "Lyd", exact: true }).waitFor();
       step = "opening the full Usage page beside search";
       await page.getByRole("button", { name: "Usage", exact: true }).click();
       await page

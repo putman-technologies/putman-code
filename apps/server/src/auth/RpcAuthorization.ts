@@ -475,7 +475,6 @@ export const RPC_PERSON_ACCESS = {
   [WS_METHODS.brainDeleteNote]: readsProject,
   [WS_METHODS.brainDeleteEntry]: readsProject,
   [WS_METHODS.brainClear]: readsProject,
-  [WS_METHODS.lydRequest]: "owner",
   // The playbook comes from the owner's private repository and runs on the owner's credential.
   [WS_METHODS.playbookLibrary]: "owner",
   [WS_METHODS.playbookWorkflow]: "owner",

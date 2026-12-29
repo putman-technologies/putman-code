@@ -1,5 +1,6 @@
 import type {
   EnvironmentId,
+  EnvironmentMachineKind,
   HostNetworkRate,
   HostPressure,
   HostResourcesSnapshot,
@@ -8,6 +9,29 @@ import type {
 import { summarizeHostStorage } from "../chat/ThreadDetailsMachineLoad.logic";
 
 export const SERVER_CARD_DOTS = 10;
+
+/** Computers people work at, which never take overflow work, so the card leaves them out. */
+const PERSONAL_MACHINES: ReadonlySet<EnvironmentMachineKind> = new Set(["laptop", "desktop"]);
+
+/**
+ * The machines the Server card switches between: the thread's own, then each linked server this
+ * app is connected to. Live numbers need that connection, and a linked laptop or desktop is left
+ * out because it is someone's computer, not a server work can move to.
+ */
+export function serverCardChoices(input: {
+  readonly home: EnvironmentId;
+  readonly linked: Iterable<EnvironmentId>;
+  readonly describe: (
+    environmentId: EnvironmentId,
+  ) => { readonly connected: boolean; readonly machine: EnvironmentMachineKind } | undefined;
+}): EnvironmentId[] {
+  const servers = [...input.linked].filter((environmentId) => {
+    if (environmentId === input.home) return false;
+    const machine = input.describe(environmentId);
+    return machine !== undefined && machine.connected && !PERSONAL_MACHINES.has(machine.machine);
+  });
+  return [input.home, ...servers];
+}
 
 const clampDots = (value: number) => Math.max(0, Math.min(SERVER_CARD_DOTS, Math.round(value)));
 

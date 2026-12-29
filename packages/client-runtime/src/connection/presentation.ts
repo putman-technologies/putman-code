@@ -167,7 +167,7 @@ export function upstreamRuntimeWarning(
   const version = environment.serverConfig?.environment.serverVersion;
   if (version === undefined || !version.startsWith("0.")) return null;
   return {
-    title: resolve(msg("This server runs an older runtime without Lyd and Second Brain")),
+    title: resolve(msg("This server runs an older runtime without Second Brain")),
     reason:
       environment.entry.target._tag === "SshConnectionTarget"
         ? resolve(

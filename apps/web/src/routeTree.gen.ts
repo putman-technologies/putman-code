@@ -28,7 +28,6 @@ import { Route as ChatPullRequestsRouteImport } from './routes/_chat.pull-reques
 import { Route as ChatPlaybookRouteImport } from './routes/_chat.playbook'
 import { Route as ChatOrchestratorRouteImport } from './routes/_chat.orchestrator'
 import { Route as ChatNewRouteImport } from './routes/_chat.new'
-import { Route as ChatLydRouteImport } from './routes/_chat.lyd'
 import { Route as ChatIssuesRouteImport } from './routes/_chat.issues'
 import { Route as ThreadsEnvironmentIdThreadIdRouteImport } from './routes/threads.$environmentId.$threadId'
 import { Route as ChatSettingsWorktreesRouteImport } from './routes/_chat.settings.worktrees'
@@ -157,11 +156,6 @@ const ChatOrchestratorRoute = ChatOrchestratorRouteImport.update({
 const ChatNewRoute = ChatNewRouteImport.update({
   id: '/new',
   path: '/new',
-  getParentRoute: () => ChatRoute,
-} as any)
-const ChatLydRoute = ChatLydRouteImport.update({
-  id: '/lyd',
-  path: '/lyd',
   getParentRoute: () => ChatRoute,
 } as any)
 const ChatIssuesRoute = ChatIssuesRouteImport.update({
@@ -359,7 +353,6 @@ export interface FileRoutesByFullPath {
   '/pair': typeof PairRoute
   '/welcome': typeof WelcomeRoute
   '/issues': typeof ChatIssuesRoute
-  '/lyd': typeof ChatLydRoute
   '/new': typeof ChatNewRoute
   '/orchestrator': typeof ChatOrchestratorRoute
   '/playbook': typeof ChatPlaybookRoute
@@ -414,7 +407,6 @@ export interface FileRoutesByTo {
   '/pair': typeof PairRoute
   '/welcome': typeof WelcomeRoute
   '/issues': typeof ChatIssuesRoute
-  '/lyd': typeof ChatLydRoute
   '/new': typeof ChatNewRoute
   '/orchestrator': typeof ChatOrchestratorRoute
   '/playbook': typeof ChatPlaybookRoute
@@ -472,7 +464,6 @@ export interface FileRoutesById {
   '/pair': typeof PairRoute
   '/welcome': typeof WelcomeRoute
   '/_chat/issues': typeof ChatIssuesRoute
-  '/_chat/lyd': typeof ChatLydRoute
   '/_chat/new': typeof ChatNewRoute
   '/_chat/orchestrator': typeof ChatOrchestratorRoute
   '/_chat/playbook': typeof ChatPlaybookRoute
@@ -531,7 +522,6 @@ export interface FileRouteTypes {
     | '/pair'
     | '/welcome'
     | '/issues'
-    | '/lyd'
     | '/new'
     | '/orchestrator'
     | '/playbook'
@@ -586,7 +576,6 @@ export interface FileRouteTypes {
     | '/pair'
     | '/welcome'
     | '/issues'
-    | '/lyd'
     | '/new'
     | '/orchestrator'
     | '/playbook'
@@ -643,7 +632,6 @@ export interface FileRouteTypes {
     | '/pair'
     | '/welcome'
     | '/_chat/issues'
-    | '/_chat/lyd'
     | '/_chat/new'
     | '/_chat/orchestrator'
     | '/_chat/playbook'
@@ -837,13 +825,6 @@ declare module '@tanstack/react-router' {
       path: '/new'
       fullPath: '/new'
       preLoaderRoute: typeof ChatNewRouteImport
-      parentRoute: typeof ChatRoute
-    }
-    '/_chat/lyd': {
-      id: '/_chat/lyd'
-      path: '/lyd'
-      fullPath: '/lyd'
-      preLoaderRoute: typeof ChatLydRouteImport
       parentRoute: typeof ChatRoute
     }
     '/_chat/issues': {
@@ -1164,7 +1145,6 @@ const ChatSettingsRouteWithChildren = ChatSettingsRoute._addFileChildren(
 
 interface ChatRouteChildren {
   ChatIssuesRoute: typeof ChatIssuesRoute
-  ChatLydRoute: typeof ChatLydRoute
   ChatNewRoute: typeof ChatNewRoute
   ChatOrchestratorRoute: typeof ChatOrchestratorRoute
   ChatPlaybookRoute: typeof ChatPlaybookRoute
@@ -1184,7 +1164,6 @@ interface ChatRouteChildren {
 
 const ChatRouteChildren: ChatRouteChildren = {
   ChatIssuesRoute: ChatIssuesRoute,
-  ChatLydRoute: ChatLydRoute,
   ChatNewRoute: ChatNewRoute,
   ChatOrchestratorRoute: ChatOrchestratorRoute,
   ChatPlaybookRoute: ChatPlaybookRoute,

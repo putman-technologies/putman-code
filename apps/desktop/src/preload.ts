@@ -208,7 +208,6 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     ),
   putmanPlusSession: (action) =>
     ipcRenderer.invoke(IpcChannels.PUTMAN_PLUS_SESSION_CHANNEL, action),
-  personalAssistant: (input) => ipcRenderer.invoke(IpcChannels.PERSONAL_ASSISTANT_CHANNEL, input),
   discoverSshHosts: () => ipcRenderer.invoke(IpcChannels.DISCOVER_SSH_HOSTS_CHANNEL),
   resolveSshHost: (alias) => ipcRenderer.invoke(IpcChannels.RESOLVE_SSH_HOST_CHANNEL, alias),
   ensureSshEnvironment: async (target, options) =>

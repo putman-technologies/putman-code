@@ -51,8 +51,8 @@ describe("RPC authorization scopes", () => {
     expect(new Set(Object.keys(RPC_REQUIRED_SCOPES))).toEqual(new Set(WsRpcGroup.requests.keys()));
   });
 
-  it("requires a separate personal grant for Lyd and orchestration read for saved history", () => {
-    expect(requiredScopeForRpcMethod(WS_METHODS.lydRequest)).toBe(AuthPersonalAssistantScope);
+  it("requires orchestration read for saved history", () => {
+    // The removed Lyd assistant's scope stays readable in saved grants but is never standard.
     expect(AuthStandardClientScopes).not.toContain(AuthPersonalAssistantScope);
     for (const method of [WS_METHODS.brainBrowse, WS_METHODS.brainGraph, WS_METHODS.brainSearch])
       expect(requiredScopeForRpcMethod(method)).toBe(AuthOrchestrationReadScope);

@@ -146,7 +146,6 @@ import { SettingsProjectOverviewRouteScreen } from "./features/settings/Settings
 import { UsageLimitAccountScreen } from "./features/usage/UsageLimitsPooled";
 import { ServerStatusScreen } from "./features/workspace-pages/ServerStatusScreen";
 import { BrainRouteScreen } from "./features/workspace-pages/BrainRouteScreen";
-import { LydRouteScreen } from "./features/workspace-pages/LydRouteScreen";
 import { PlaybookAssessmentRouteScreen } from "./features/playbook/PlaybookAssessmentRouteScreen";
 import { PlaybookRouteScreen } from "./features/playbook/PlaybookRouteScreen";
 import { PlaybookRunRouteScreen } from "./features/playbook/PlaybookRunRouteScreen";
@@ -222,7 +221,6 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   SettingsOpenSourceLicense: msg("License notice"),
   SettingsServerStatus: msg("Server Status"),
   SettingsSecondBrain: msg("Second Brain"),
-  SettingsLyd: msg("Lyd"),
   SettingsPlaybook: msg("Engineering Playbook"),
   SettingsPlaybookWorkflow: msg({ context: "playbook page title" })`Workflow`,
   SettingsPlaybookRun: msg("Playbook run"),
@@ -463,11 +461,6 @@ const SETTINGS_SCREENS = {
   SettingsSecondBrain: createNativeStackScreen({
     screen: BrainRouteScreen,
     linking: "settings/second-brain",
-    options: settingsPage(),
-  }),
-  SettingsLyd: createNativeStackScreen({
-    screen: LydRouteScreen,
-    linking: "settings/lyd",
     options: settingsPage(),
   }),
   SettingsPlaybook: createNativeStackScreen({

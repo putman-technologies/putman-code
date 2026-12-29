@@ -1,4 +1,3 @@
-import { AssistantAction, AssistantState } from "./personalAssistant.ts";
 import {
   PlaybookAdminOverview,
   PlaybookAssessmentDetail,
@@ -840,7 +839,6 @@ export const WS_METHODS = {
   brainDeleteNote: "secondBrain.deleteNote",
   brainDeleteEntry: "secondBrain.deleteEntry",
   brainClear: "secondBrain.clear",
-  lydRequest: "lyd.request",
   playbookLibrary: "playbook.library",
   playbookWorkflow: "playbook.workflow",
   playbookSetFavorite: "playbook.setFavorite",
@@ -1834,11 +1832,6 @@ const WsBrainClearRpc = Rpc.make(WS_METHODS.brainClear, {
   payload: SecondBrainClearInput,
   success: Schema.Void,
   error: secondBrainErrors,
-});
-const WsLydRequestRpc = Rpc.make(WS_METHODS.lydRequest, {
-  payload: Schema.Struct({ action: AssistantAction }),
-  success: AssistantState,
-  error: workspacePageErrors,
 });
 
 const playbookErrors = Schema.Union([PlaybookError, EnvironmentAuthorizationError]);
@@ -3020,7 +3013,6 @@ export const WsRpcGroup = RpcGroup.make(
   WsBrainDeleteNoteRpc,
   WsBrainDeleteEntryRpc,
   WsBrainClearRpc,
-  WsLydRequestRpc,
   WsPlaybookLibraryRpc,
   WsPlaybookWorkflowRpc,
   WsPeopleSubscribeRpc,

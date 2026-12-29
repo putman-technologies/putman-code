@@ -4,6 +4,7 @@ import {
   type EnvironmentId,
   type HostResourcesSnapshot,
   type HostTelemetrySample,
+  resolveEnvironmentMachineKind,
   worstHostPressureLevel,
 } from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
@@ -29,6 +30,7 @@ import {
   readServerCard,
   resolveOverflowStatus,
   SERVER_CARD_DOTS,
+  serverCardChoices,
 } from "./serverCard.logic";
 import { StatusPanelParts } from "./StatusPanelParts";
 
@@ -57,15 +59,19 @@ export function StatusServerCard(props: { readonly environmentId: EnvironmentId 
   const gt = useGT();
   const presentationById = useAtomValue(environmentPresentations.presentationsAtom);
   const linkedNames = useLinkedEnvironments(props.environmentId);
-  // Live numbers need this app's own connection; linked machines it has no connection to are left out.
-  const choices = [
-    props.environmentId,
-    ...[...linkedNames.keys()].filter(
-      (environmentId) =>
-        environmentId !== props.environmentId &&
-        presentationById.get(environmentId)?.connection.phase === "connected",
-    ),
-  ];
+  const choices = serverCardChoices({
+    home: props.environmentId,
+    linked: linkedNames.keys(),
+    describe: (environmentId) => {
+      const presentation = presentationById.get(environmentId);
+      return presentation === undefined
+        ? undefined
+        : {
+            connected: presentation.connection.phase === "connected",
+            machine: resolveEnvironmentMachineKind(presentation.serverConfig),
+          };
+    },
+  });
   const [chosen, setChosen] = useState<EnvironmentId>(props.environmentId);
   const shownId = choices.includes(chosen) ? chosen : props.environmentId;
   const nameOf = (environmentId: EnvironmentId) => {

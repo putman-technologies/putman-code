@@ -22,8 +22,6 @@ import {
   visibleEntries,
   visibleThreads,
 } from "./people/visibility.ts";
-import { requestLyd } from "./project/lydWorker.ts";
-import * as LydProcessRunner from "./processRunner.ts";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- A synchronous digest inside the pure provider mapping.
 import * as NodeCrypto from "node:crypto";
 import * as FeatureFlags from "@t3tools/shared/FeatureFlags";
@@ -3245,8 +3243,6 @@ export const layerWsRpc = (
         [WS_METHODS.brainDeleteNote]: (input) => brainRpc(secondBrain.deleteNote(input)),
         [WS_METHODS.brainDeleteEntry]: (input) => brainRpc(secondBrain.deleteEntry(input)),
         [WS_METHODS.brainClear]: ({ projectId }) => brainRpc(secondBrain.clear(projectId)),
-        [WS_METHODS.lydRequest]: ({ action }) =>
-          requestLyd(action).pipe(Effect.provide(LydProcessRunner.layer)),
         [WS_METHODS.playbookLibrary]: () => playbook.library(playbookCaller),
         [WS_METHODS.playbookWorkflow]: (input) => playbook.workflow(playbookCaller, input),
         [WS_METHODS.playbookSetFavorite]: (input) => playbook.setFavorite(playbookCaller, input),

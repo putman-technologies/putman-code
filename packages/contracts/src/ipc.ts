@@ -1,5 +1,4 @@
 import type { PutmanPlusSessionAction, PutmanPlusSessionResult } from "./putmanPlus.ts";
-import type { AssistantAction, AssistantState } from "./personalAssistant.ts";
 import * as Schema from "effect/Schema";
 import type { DatabaseMigrationProgress } from "./server.ts";
 import type { PreviewCaptureFailureEncoded } from "./previewCapture.ts";
@@ -1199,10 +1198,6 @@ export interface DesktopBridge {
   getConnectionCatalog: () => Promise<string | null>;
   setConnectionCatalog: (catalog: string, sshTunnelClaim?: string) => Promise<boolean>;
   putmanPlusSession?: (action: PutmanPlusSessionAction) => Promise<PutmanPlusSessionResult>;
-  personalAssistant?: (input: {
-    readonly host: string;
-    readonly action: AssistantAction;
-  }) => Promise<AssistantState>;
   discoverSshHosts: () => Promise<readonly DesktopDiscoveredSshHost[]>;
   resolveSshHost: (alias: string) => Promise<DesktopSshEnvironmentTarget>;
   requestSnapShotPermissions: (includeAccessibility: boolean) => Promise<void>;

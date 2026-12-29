@@ -4133,7 +4133,10 @@ export default function ChatView(props: ChatViewProps) {
                 className="pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] h-[var(--workspace-topbar-height)] w-28 [-webkit-app-region:no-drag]"
               />
             ) : null}
-            {!rightPanelControlsAtRoot && !rightPanelControlsInPanel ? panelLayoutControls : null}
+            {/* While the status panel shows, its header carries the toggles (see below). */}
+            {!rightPanelControlsAtRoot && !rightPanelControlsInPanel && !statusPanel.visible
+              ? panelLayoutControls
+              : null}
             {inlineRightPanelOwnsTitleBar ? threadPanelHeaderControl : null}
             <ChatHeader
               activeThreadEnvironmentId={activeThread.environmentId}
@@ -4862,10 +4865,18 @@ export default function ChatView(props: ChatViewProps) {
           showLinks={!poppedOut}
           header={
             // Level with the chat's title bar; the window's panel toggles float over its right end.
-            <div
-              aria-hidden
-              className={cn("h-(--workspace-topbar-height) shrink-0", isElectron && "drag-region")}
-            />
+            // They come after the band in the page: Electron adds drag and no-drag areas in
+            // document order, so a band after them would make the toggles drag the window instead.
+            <>
+              <div
+                aria-hidden
+                className={cn(
+                  "h-(--workspace-topbar-height) shrink-0",
+                  isElectron && "drag-region",
+                )}
+              />
+              {panelLayoutControls}
+            </>
           }
         />
       ) : null}

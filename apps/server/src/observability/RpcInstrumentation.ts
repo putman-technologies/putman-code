@@ -198,7 +198,6 @@ const RPC_AGGREGATES = {
   [WS_METHODS.brainDeleteNote]: "secondBrain",
   [WS_METHODS.brainDeleteEntry]: "secondBrain",
   [WS_METHODS.brainClear]: "secondBrain",
-  [WS_METHODS.lydRequest]: "lyd",
   [WS_METHODS.playbookLibrary]: "playbook",
   [WS_METHODS.playbookWorkflow]: "playbook",
   [WS_METHODS.playbookSetFavorite]: "playbook",

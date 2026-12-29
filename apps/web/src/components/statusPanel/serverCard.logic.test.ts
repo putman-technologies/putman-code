@@ -10,6 +10,7 @@ import {
   pressureTone,
   readServerCard,
   resolveOverflowStatus,
+  serverCardChoices,
 } from "./serverCard.logic";
 
 const GB = 1024 ** 3;
@@ -143,5 +144,37 @@ describe("resolveOverflowStatus", () => {
         pressure: { ...calm, memory: "severe" },
       }),
     ).toEqual({ kind: "sending", target: "server1" });
+  });
+});
+
+describe("serverCardChoices", () => {
+  const home = EnvironmentId.make("putman-01");
+  const overflow = EnvironmentId.make("putman-02");
+  const laptop = EnvironmentId.make("macbook");
+  const offline = EnvironmentId.make("putman-03");
+
+  it("lists the thread's machine, then connected linked servers, and no laptops", () => {
+    const machines = new Map([
+      [overflow, { connected: true, machine: "server" as const }],
+      [laptop, { connected: true, machine: "laptop" as const }],
+      [offline, { connected: false, machine: "server" as const }],
+    ]);
+    expect(
+      serverCardChoices({
+        home,
+        linked: [laptop, overflow, offline, home],
+        describe: (environmentId) => machines.get(environmentId),
+      }),
+    ).toEqual([home, overflow]);
+  });
+
+  it("keeps the thread's own machine even when it is a laptop", () => {
+    expect(
+      serverCardChoices({
+        home: laptop,
+        linked: [home],
+        describe: () => ({ connected: true, machine: "server" }),
+      }),
+    ).toEqual([laptop, home]);
   });
 });

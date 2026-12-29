@@ -1,7 +1,6 @@
 import * as Schema from "effect/Schema";
 import { GitPreparePullRequestThreadInput, GitRunStackedActionInput } from "./git.ts";
 import {
-  AuthPersonalAssistantScope,
   AuthAccessWriteScope,
   AuthEnvironmentMaintainScope,
   AuthOrchestrationOperateScope,
@@ -20,7 +19,6 @@ import { WS_METHODS } from "./rpc.ts";
 
 /** Incremental client enforcement; the server still authorizes every request. */
 export const CLIENT_GUARDED_RPC_SCOPES = {
-  [WS_METHODS.lydRequest]: AuthPersonalAssistantScope,
   // Editing or clearing saved project memory changes what agents recall, like operating a thread.
   [WS_METHODS.brainSaveNote]: AuthOrchestrationOperateScope,
   [WS_METHODS.brainDeleteNote]: AuthOrchestrationOperateScope,

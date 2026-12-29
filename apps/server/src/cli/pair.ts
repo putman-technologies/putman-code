@@ -46,7 +46,7 @@ import {
   renderTerminalQrCode,
   resolveHeadlessConnectionString,
 } from "../startupAccess.ts";
-import { authScopesFlag, pairingScopes, withLydFlag } from "./authScopes.ts";
+import { authScopesFlag } from "./authScopes.ts";
 import { baseDirFlag, DurationFromString } from "./config.ts";
 import { hostShellWord, resolveHostCliCommand } from "./invocation.ts";
 
@@ -533,7 +533,6 @@ const tailscaleServePortFlag = Flag.Int("tailscale-serve-port").pipe(
 export const pairCommand = Command.make("pair", {
   baseDir: baseDirFlag,
   scopes: authScopesFlag(AuthStandardClientScopes),
-  withLyd: withLydFlag,
   ttl: ttlFlag,
   label: labelFlag,
   tailscale: tailscaleFlag,
@@ -604,7 +603,7 @@ export const pairCommand = Command.make("pair", {
       const config = yield* makePairServerConfig({ target, logLevel });
       const issued = yield* mintPairingLink({
         config,
-        scopes: pairingScopes(flags.scopes, flags.withLyd),
+        scopes: flags.scopes,
         ttl: flags.ttl,
         label: flags.label,
       });

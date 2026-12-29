@@ -6,6 +6,7 @@ import {
   PersonId,
 } from "@t3tools/contracts";
 import { expect, it } from "@effect/vitest";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as TestClock from "effect/testing/TestClock";
@@ -54,6 +55,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
         const sam = yield* people.add({ name: "Sam" });
 
         // The owner's request for more is ignored: a member invite carries member scopes.
+        const issuedAt = yield* DateTime.now;
         const invite = yield* auth.issueMemberPairingCredential({
           personId: sam.personId,
           scopes: AuthAdministrativeClientScopes,
@@ -61,6 +63,10 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
         expect(invite.label).toBe("Sam");
         const link = (yield* auth.listPairingLinks()).find((entry) => entry.id === invite.id);
         expect(link).toMatchObject({ personId: sam.personId, permissions: AuthMemberClientScopes });
+        // Sent by message, so it outlives the five minutes an owner's own code gets.
+        expect(DateTime.toEpochMillis(invite.expiresAt) - DateTime.toEpochMillis(issuedAt)).toBe(
+          24 * 60 * 60 * 1000,
+        );
 
         const key = makeDpopKey();
         const paired = yield* auth.exchangeBootstrapCredentialForAccessToken(

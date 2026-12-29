@@ -274,7 +274,7 @@ function useSettingsIndexSections(): (
 
 type MoreDestination = SettingsListRow & { readonly detail: string };
 
-/** Pages More opens: the tabs the bar leaves out, then Lyd, the playbook and Server Status. */
+/** Pages More opens: the tabs the bar leaves out, then the playbook and Server Status. */
 function useMoreDestinations(): MoreDestination[] {
   const gt = useGT();
   const m = useMessages();
@@ -301,13 +301,6 @@ function useMoreDestinations(): MoreDestination[] {
       detail: tabDetails[tab as keyof typeof tabDetails] ?? "",
       onPress: () => selectTab(tab),
     })),
-    {
-      id: "SettingsLyd",
-      icon: "ellipsis.bubble",
-      label: gt`Lyd`,
-      detail: gt`Personal assistant`,
-      onPress: () => openSettings(navigation, "SettingsLyd"),
-    },
     // Only once a server says it serves the playbook; older servers would just refuse it.
     ...(offersPlaybook
       ? [

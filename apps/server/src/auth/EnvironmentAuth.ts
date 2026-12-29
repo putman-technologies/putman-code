@@ -98,6 +98,11 @@ const PEER_LINK_RENEWAL_STEP = Duration.days(1);
 // A device pairing with its DPoP key renews the session itself, so the token can be short and
 // the device stays signed in while used. One idle for the whole window pairs again.
 const RENEWABLE_ACCESS_TOKEN_TTL = Duration.hours(1);
+/**
+ * A teammate's invite is sent by message and opened later, so it lasts a day rather than the
+ * five minutes a code the owner types on their own device gets. It still works only once.
+ */
+const MEMBER_INVITE_TTL = Duration.hours(24);
 const RENEWABLE_SESSION_WINDOW = Duration.days(30);
 const PAIRING_LINK_SUBJECT = "one-time-token";
 
@@ -1578,6 +1583,7 @@ export const make = Effect.gen(function* () {
           subject: PAIRING_LINK_SUBJECT,
           label: input.label ?? person.value.name,
           personId: input.personId,
+          ttl: MEMBER_INVITE_TTL,
           ...(proofKeyThumbprint ? { proofKeyThumbprint } : {}),
         });
         // A removal that ran between the check above and the insert could not revoke this link.

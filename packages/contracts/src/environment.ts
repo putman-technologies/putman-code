@@ -96,7 +96,7 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   connectionProbe: Schema.optionalKey(Schema.Boolean),
   /** A DPoP session from a pairing link renews at /oauth/token; pair with a bearer where absent. */
   accessTokenRenewal: Schema.optionalKey(Schema.Boolean),
-  /** The host offers private Lyd RPC and can delegate the assistant scope. */
+  /** Sent by servers before 2.0.0-beta.2, which offered the Lyd assistant. Nothing reads it now. */
   personalAssistant: Schema.optionalKey(Schema.Boolean),
   /** The server has the Engineering Playbook RPCs. Says nothing about whether a library is set up. */
   engineeringPlaybook: Schema.optionalKey(Schema.Boolean),

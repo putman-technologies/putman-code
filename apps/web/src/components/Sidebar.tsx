@@ -115,7 +115,6 @@ import { readLocalApi } from "../localApi";
 import { configuredHostedAppUrl } from "../hostedPairing";
 import { useSidebarPendingFileDropStore } from "../sidebarPendingFileDropStore";
 import { SidebarNavRows } from "./sidebar/SidebarNavRows";
-import { SidebarProjectsMenu } from "./sidebar/SidebarProjectsMenu";
 import { SidebarProjectsHeading } from "./sidebar/SidebarProjectsHeading";
 import { SidebarFolderDrop } from "./sidebar/SidebarFolderDrop";
 import {
@@ -3796,19 +3795,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       ? shortcutLabelForCommand(keybindings, "chat.newLocal")
       : undefined);
   const newThreadInProjectShortcutLabel = shortcutLabelForCommand(keybindings, "chat.newLocal");
-  // PutmanCode: projects without active chats leave the tree for the Projects row above Lyd.
-  const listedProjectKeys =
-    projectFolders === null
-      ? null
-      : new Set(projectFolders.map((folder) => folder.group.projectKey));
-  const projectsRow =
-    listedProjectKeys === null || projectGroups.length === 0 ? null : (
-      <SidebarProjectsMenu
-        projects={scopeGroups.filter((group) => !listedProjectKeys.has(group.projectKey))}
-        onStartThread={startThreadInProjectFolder}
-        onAddProject={openAddProjectCommandPalette}
-      />
-    );
   const projectScopeMenu = (
     <SidebarProjectScopeMenu
       scopeGroups={scopeGroups}
@@ -3885,7 +3871,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         ? gt`New thread in current project: Shift+click (${{ shortcut: newThreadInProjectShortcutLabel }})`
                         : gt`New thread in current project: Shift+click`
                   }
-                  projectsRow={projectsRow}
                 />
               }
               searchInputRef={threadSearchInputRef}

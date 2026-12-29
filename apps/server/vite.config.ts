@@ -1,8 +1,6 @@
 import "vite-plus/test/config";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- tsdown needs the asset path when it reads this config.
 import * as NodePath from "node:path";
-// oxlint-disable-next-line effecttsgo/node-builtin-import -- Build-time embedding of the standalone VPS worker.
-import * as NodeFS from "node:fs";
 import { defineConfig, mergeConfig } from "vite-plus";
 
 import baseConfig from "../../vite.config.ts";
@@ -151,12 +149,6 @@ export default mergeConfig(
         js: "#!/usr/bin/env node\n",
       },
       define: {
-        __PUTMANCODE_LYD_WORKER__: JSON.stringify(
-          NodeFS.readFileSync(
-            new URL("../desktop/resources/assistant/worker.py", import.meta.url),
-            "utf8",
-          ),
-        ),
         __T3CODE_BUILD_CHANNEL__: JSON.stringify(cliBuildChannel),
         __T3CODE_TELEMETRY_CHANNEL__: JSON.stringify(telemetryChannel),
         __T3CODE_BUILD_RELAY_URL__: JSON.stringify(repoEnv.T3CODE_RELAY_URL?.trim() ?? ""),
