@@ -950,6 +950,7 @@ describe("member access", () => {
     WS_METHODS.serverProbe,
     WS_METHODS.peopleMutate,
     WS_METHODS.pullRequestsRunAction,
+    WS_METHODS.providerAuthLogout,
     ORCHESTRATION_V2_WS_METHODS.dispatchCommand,
   ] as const;
   const group = WsRpcGroup.omit(
@@ -1002,6 +1003,19 @@ describe("member access", () => {
       Effect.provide(
         Layer.mergeAll(
           group.toLayerHandler(WS_METHODS.serverProbe, () => Effect.succeed({})),
+          group.toLayerHandler(WS_METHODS.providerAuthLogout, ({ instanceId }) =>
+            Effect.sync(() => {
+              handled.push(`logout ${instanceId}`);
+              return {
+                instanceId,
+                phase: "idle" as const,
+                flowId: null,
+                authorizationUrl: null,
+                expiresAt: null,
+                message: null,
+              };
+            }),
+          ),
           group.toLayerHandler(WS_METHODS.peopleMutate, () =>
             Effect.sync(() => handled.push("people")).pipe(Effect.andThen(Effect.never)),
           ),
@@ -1050,6 +1064,33 @@ describe("member access", () => {
       yield* client[ORCHESTRATION_V2_WS_METHODS.dispatchCommand](create);
       yield* client[ORCHESTRATION_V2_WS_METHODS.dispatchCommand](send(ThreadId.make("anyone")));
       expect(handled).toEqual(["thread.create", "message.dispatch"]);
+    }),
+  );
+
+  it.effect("lets a member sign in and out of their own instance, and no one else's", () =>
+    Effect.gen(function* () {
+      const own = ProviderInstanceId.make("claude-member");
+      const { client, handled } = yield* makeClient({
+        acting: { personId: PersonId.make("member"), gitHubToken: () => Effect.succeedNone },
+        allows: () => Effect.succeed(true),
+        ownsProviderInstance: (instanceId) => Effect.succeed(instanceId === own),
+      });
+      // The member's scopes have no providers:manage; their own instance needs none.
+      yield* client[WS_METHODS.providerAuthLogout]({ instanceId: own });
+      expect(
+        yield* client[WS_METHODS.providerAuthLogout]({
+          instanceId: ProviderInstanceId.make("claudeAgent"),
+        }).pipe(Effect.flip),
+      ).toMatchObject({
+        _tag: "EnvironmentAuthorizationError",
+        message: "This is not shared with you, or it does not exist.",
+      });
+      expect(handled).toEqual(["logout claude-member"]);
+      // Without providers:manage, the owner's session still cannot.
+      const owner = yield* makeClient();
+      expect(
+        yield* owner.client[WS_METHODS.providerAuthLogout]({ instanceId: own }).pipe(Effect.flip),
+      ).toMatchObject({ _tag: "EnvironmentAuthorizationError" });
     }),
   );
 

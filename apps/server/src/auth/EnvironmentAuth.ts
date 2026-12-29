@@ -99,10 +99,10 @@ const PEER_LINK_RENEWAL_STEP = Duration.days(1);
 // the device stays signed in while used. One idle for the whole window pairs again.
 const RENEWABLE_ACCESS_TOKEN_TTL = Duration.hours(1);
 /**
- * A teammate's invite is sent by message and opened later, so it lasts a day rather than the
+ * A teammate's invite is sent by message and opened later, so it lasts three days rather than the
  * five minutes a code the owner types on their own device gets. It still works only once.
  */
-const MEMBER_INVITE_TTL = Duration.hours(24);
+const MEMBER_INVITE_TTL = Duration.hours(72);
 const RENEWABLE_SESSION_WINDOW = Duration.days(30);
 const PAIRING_LINK_SUBJECT = "one-time-token";
 

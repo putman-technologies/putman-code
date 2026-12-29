@@ -65,7 +65,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
         expect(link).toMatchObject({ personId: sam.personId, permissions: AuthMemberClientScopes });
         // Sent by message, so it outlives the five minutes an owner's own code gets.
         expect(DateTime.toEpochMillis(invite.expiresAt) - DateTime.toEpochMillis(issuedAt)).toBe(
-          24 * 60 * 60 * 1000,
+          72 * 60 * 60 * 1000,
         );
 
         const key = makeDpopKey();

@@ -405,6 +405,48 @@ it("can skip setup without a server, and keeps the guide open if saving fails", 
   expect(state.importThreads).not.toHaveBeenCalled();
 });
 
+it("asks first whether to join with an invite link or start fresh", async () => {
+  using _now = setup();
+  await using _screen = await render(
+    <RegistryContext.Provider value={appAtomRegistry}>
+      <WelcomeStart
+        environments={[]}
+        catalogReady={true}
+        primaryId={null}
+        selectedId={null}
+        onSelect={vi.fn()}
+        onContinue={state.onDone}
+        onSkip={vi.fn()}
+      />
+    </RegistryContext.Provider>,
+  );
+  expect(pageText()).not.toContain("Work environment");
+  expect(pageText()).not.toContain("Paste your invite link");
+
+  const path = (title: string) =>
+    [...document.querySelectorAll("button")].find((element) =>
+      element.textContent?.startsWith(title),
+    )!;
+  await act(async () => path("Join with an invite link").click());
+  expect(path("Join with an invite link").getAttribute("aria-pressed")).toBe("true");
+  expect(pageText()).toContain("Paste your invite link");
+  expect(() => button("Continue")).toThrow();
+  const field = document.querySelector<HTMLInputElement>('input[aria-label="Invite link"]')!;
+  await act(async () => {
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    setValue.call(field, "hello");
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await click("Join");
+  await vi.waitFor(() => expect(pageText()).toContain("That isn't an invite link."));
+  expect(state.onDone).not.toHaveBeenCalled();
+
+  await act(async () => path("Start fresh").click());
+  expect(pageText()).toContain("Work environment");
+  expect(pageText()).not.toContain("Paste your invite link");
+  expect(button("Continue").disabled).toBe(true);
+});
+
 it("reads no agent history until Find my projects is pressed, which can also allow usage stats", async () => {
   using _now = setup();
   appAtomRegistry.set(state.config as Atom.Writable<unknown>, {

@@ -122,6 +122,7 @@ import { SidebarInset } from "../ui/sidebar";
 import { toastManager } from "../ui/toast";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { cn } from "../../lib/utils";
+import { useEnvironmentPeople } from "../../state/people";
 import { formatRelativeTime } from "../../timestampFormat";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
@@ -155,8 +156,10 @@ export function WelcomePage({
     gt`this computer`;
   const { readyCount } = useWelcomeAgents(environmentId);
   const agentReady = readyCount > 0;
+  // A teammate signs in to their own agents here; their projects are the ones shared with them.
+  const isTeammate = useEnvironmentPeople(environmentId)?.selfPersonId !== undefined;
   // Projects and the phone wait for an agent, unless Settings opened the page to import projects.
-  const projectsOpen = agentReady || reviewProjects;
+  const projectsOpen = !isTeammate && (agentReady || reviewProjects);
   // The phone and `t3` on PATH belong to the primary computer, so only it offers them.
   const isPrimary = usePrimaryEnvironmentId() === environmentId;
   // The same access Settings → Sharing & access checks.
@@ -318,6 +321,7 @@ export function WelcomePage({
               environmentId={environmentId}
               label={label}
               isPrimary={isPrimary}
+              isTeammate={isTeammate}
               setupInstanceId={setupInstanceId}
               onImportSourceEnabled={() => scans[0]?.refresh()}
             />
@@ -346,7 +350,9 @@ export function WelcomePage({
                 <span />
               ) : (
                 <span className="text-sm text-muted-foreground/60">
-                  {gt`Projects · after your first agent is ready`}
+                  {isTeammate
+                    ? gt`Projects · the ones shared with you`
+                    : gt`Projects · after your first agent is ready`}
                 </span>
               )}
               <div className="flex items-center gap-3">
@@ -487,12 +493,15 @@ function AgentsSection({
   environmentId,
   label,
   isPrimary,
+  isTeammate,
   setupInstanceId,
   onImportSourceEnabled,
 }: {
   readonly environmentId: EnvironmentId;
   readonly label: string;
   readonly isPrimary: boolean;
+  /** Sees only their own agents, and may sign in to them but not add, install or turn on any. */
+  readonly isTeammate: boolean;
   readonly setupInstanceId: ProviderInstanceId | undefined;
   // The project scan only reads agents that are on, so turning one on can find more history.
   readonly onImportSourceEnabled: () => void;
@@ -615,7 +624,8 @@ function AgentsSection({
       ),
     onCancel: closeTerminalFor,
   });
-  const canSetUp = canManageProviders && serverConfig !== null;
+  // A teammate's own agents sign in under their folder, which the server lets them do.
+  const canSetUp = (canManageProviders || isTeammate) && serverConfig !== null;
   const toSetUp = firstClass.filter((provider) => stepOf(provider) !== "done");
   const needsWork = (instanceId: ProviderInstanceId) =>
     toSetUp.some((provider) => provider.instanceId === instanceId);
@@ -696,6 +706,10 @@ function AgentsSection({
     !canOperateTerminal && everyAgent.some((provider) => terminalStepOf(provider) !== null)
       ? gt`This connection cannot control terminals.`
       : null,
+    isTeammate
+      ? gt`Sign in with your own accounts. To add or install an agent, ask the owner of ${{ server: label }}.`
+      : null,
+    !isTeammate &&
     !canManageProviders &&
     (acpAllowed ||
       toSetUp.length > 0 ||
@@ -770,54 +784,56 @@ function AgentsSection({
               {note}
             </p>
           ))}
-          <Collapsible open={showMore} onOpenChange={setMoreOpen}>
-            <CollapsibleTrigger className="group flex min-h-10 w-full items-center gap-3 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
-              <RowIcon>
-                <PlusIcon className="size-4" />
-              </RowIcon>
-              <span
-                className={cn(
-                  "text-sm group-hover:text-foreground",
-                  listsAgents ? "text-muted-foreground" : "text-foreground",
-                )}
-              >
-                {listsAgents ? gt`Add more agents` : gt`Set up an agent`}
-              </span>
-              {showMore ? null : <AgentLogoStack providers={available} acp={acpAllowed} />}
-              <ChevronDownIcon className="ml-auto size-4 text-muted-foreground group-data-panel-open:rotate-180" />
-            </CollapsibleTrigger>
-            <CollapsiblePanel>
-              <div className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
-                {available.map((provider) => (
-                  <AgentRow
-                    key={provider.instanceId}
-                    provider={provider}
-                    state={stateOf(provider)}
-                    compact
-                    action={actionFor(provider)}
-                  />
-                ))}
-              </div>
-              {acpAllowed ? (
-                <div className="flex min-h-9 items-center gap-3">
-                  <RowIcon>
-                    <ACPRegistryIcon className="size-4" />
-                  </RowIcon>
-                  <span className="min-w-0 flex-1 text-sm text-muted-foreground">
-                    <T>More agents in the ACP Registry</T>
-                  </span>
-                  <Button
-                    size="xs"
-                    variant="outline"
-                    disabled={!canManageProviders}
-                    onClick={() => setAddingProvider(true)}
-                  >
-                    <T>Browse</T>
-                  </Button>
+          {isTeammate ? null : (
+            <Collapsible open={showMore} onOpenChange={setMoreOpen}>
+              <CollapsibleTrigger className="group flex min-h-10 w-full items-center gap-3 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
+                <RowIcon>
+                  <PlusIcon className="size-4" />
+                </RowIcon>
+                <span
+                  className={cn(
+                    "text-sm group-hover:text-foreground",
+                    listsAgents ? "text-muted-foreground" : "text-foreground",
+                  )}
+                >
+                  {listsAgents ? gt`Add more agents` : gt`Set up an agent`}
+                </span>
+                {showMore ? null : <AgentLogoStack providers={available} acp={acpAllowed} />}
+                <ChevronDownIcon className="ml-auto size-4 text-muted-foreground group-data-panel-open:rotate-180" />
+              </CollapsibleTrigger>
+              <CollapsiblePanel>
+                <div className="grid grid-cols-1 gap-x-8 sm:grid-cols-2">
+                  {available.map((provider) => (
+                    <AgentRow
+                      key={provider.instanceId}
+                      provider={provider}
+                      state={stateOf(provider)}
+                      compact
+                      action={actionFor(provider)}
+                    />
+                  ))}
                 </div>
-              ) : null}
-            </CollapsiblePanel>
-          </Collapsible>
+                {acpAllowed ? (
+                  <div className="flex min-h-9 items-center gap-3">
+                    <RowIcon>
+                      <ACPRegistryIcon className="size-4" />
+                    </RowIcon>
+                    <span className="min-w-0 flex-1 text-sm text-muted-foreground">
+                      <T>More agents in the ACP Registry</T>
+                    </span>
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      disabled={!canManageProviders}
+                      onClick={() => setAddingProvider(true)}
+                    >
+                      <T>Browse</T>
+                    </Button>
+                  </div>
+                ) : null}
+              </CollapsiblePanel>
+            </Collapsible>
+          )}
           {isPrimary ? <CliPathSetup /> : null}
           {terminalSession !== null ? (
             <AgentInstallTerminal

@@ -3,6 +3,7 @@ import {
   type DeviceListInput,
   type IssueScopeRef,
   type ProjectId,
+  type ProviderInstanceId,
   type ThreadId,
   clientRpcRequiredScopes,
   containsSecretReference,
@@ -344,7 +345,27 @@ export interface MemberTargets extends PersonTargets {
   readonly threadRepositories?: ReadonlyArray<ThreadRepositoryTarget>;
   /** Each must be its project's checkout, a folder in it, or one of its worktrees. */
   readonly folders?: ReadonlyArray<FolderTarget>;
+  /** Each must be bound to the member, so a sign-in lands in their own folder. */
+  readonly providerInstances?: ReadonlyArray<ProviderInstanceId>;
 }
+
+const signsInOwnInstance = (input: { readonly instanceId: ProviderInstanceId }): MemberTargets => ({
+  providerInstances: [input.instanceId],
+});
+
+/**
+ * Methods a member may call without `providers:manage`, because their rule above holds them to
+ * the member's own instances.
+ */
+const MEMBER_OWN_INSTANCE_METHODS: ReadonlySet<string> = new Set([
+  WS_METHODS.providerAuthStart,
+  WS_METHODS.providerAuthComplete,
+  WS_METHODS.providerAuthRespond,
+  WS_METHODS.providerAuthCancel,
+  WS_METHODS.providerAuthRemoveMethod,
+  WS_METHODS.providerAuthLogout,
+  WS_METHODS.providerAuthSubscribe,
+]);
 
 const readsThread = (input: { readonly threadId: string }): PersonTargets => ({
   threads: [input.threadId],
@@ -510,16 +531,17 @@ export const RPC_PERSON_ACCESS = {
   [WS_METHODS.toolsAgentMcpServers]: "owner",
   [WS_METHODS.serverUpdateProvider]: "owner",
   [WS_METHODS.providerConsumeResetCredit]: "owner",
-  [WS_METHODS.providerAuthStart]: "owner",
-  [WS_METHODS.providerAuthComplete]: "owner",
+  // A member signs in to their own instances: the sign-in lands in their folder (withPersonHomes).
+  [WS_METHODS.providerAuthStart]: signsInOwnInstance,
+  [WS_METHODS.providerAuthComplete]: signsInOwnInstance,
   [WS_METHODS.chatGptReconnectProfile]: "owner",
   [WS_METHODS.chatGptImportProfile]: "owner",
   [WS_METHODS.chatGptHandoffSubscribe]: "owner",
-  [WS_METHODS.providerAuthRespond]: "owner",
-  [WS_METHODS.providerAuthCancel]: "owner",
-  [WS_METHODS.providerAuthRemoveMethod]: "owner",
-  [WS_METHODS.providerAuthLogout]: "owner",
-  [WS_METHODS.providerAuthSubscribe]: "owner",
+  [WS_METHODS.providerAuthRespond]: signsInOwnInstance,
+  [WS_METHODS.providerAuthCancel]: signsInOwnInstance,
+  [WS_METHODS.providerAuthRemoveMethod]: signsInOwnInstance,
+  [WS_METHODS.providerAuthLogout]: signsInOwnInstance,
+  [WS_METHODS.providerAuthSubscribe]: signsInOwnInstance,
   [WS_METHODS.providerInstallStart]: "owner",
   [WS_METHODS.providerInstallCancel]: "owner",
   [WS_METHODS.providerInstallSubscribe]: "any",
@@ -836,6 +858,8 @@ export interface MemberAccess {
   readonly servesThreadRepository?: (target: ThreadRepositoryTarget) => Effect.Effect<boolean>;
   /** Absent refuses every call that names a folder for a thread. */
   readonly servesFolder?: (target: FolderTarget) => Effect.Effect<boolean>;
+  /** Absent refuses every call that names a provider instance. */
+  readonly ownsProviderInstance?: (instanceId: ProviderInstanceId) => Effect.Effect<boolean>;
 }
 
 const memberOwnerOnlyError = () =>
@@ -883,7 +907,8 @@ const authorizeMember = Effect.fnUntraced(function* (
     !(yield* all(targets.repositories, member.servesRepository)) ||
     !(yield* all(targets.issueScopes, member.servesIssueScope)) ||
     !(yield* all(targets.threadRepositories, member.servesThreadRepository)) ||
-    !(yield* all(targets.folders, member.servesFolder))
+    !(yield* all(targets.folders, member.servesFolder)) ||
+    !(yield* all(targets.providerInstances, member.ownsProviderInstance))
   ) {
     return yield* memberNotSharedError();
   }
@@ -1011,7 +1036,11 @@ export const layer = (
 ) =>
   Layer.succeed(RpcScopeAuthorization)((effect, { rpc, payload }) => {
     const requiredScopes = requiredScopesForRpcCall(rpc._tag, payload);
-    const requiredScope = requiredScopes.find((scope) => !scopes.includes(scope));
+    const memberOwnInstance = member !== undefined && MEMBER_OWN_INSTANCE_METHODS.has(rpc._tag);
+    const requiredScope = requiredScopes.find(
+      (scope) =>
+        !scopes.includes(scope) && !(memberOwnInstance && scope === AuthProvidersManageScope),
+    );
     if (requiredScope !== undefined) return Effect.fail(rpcAuthorizationError(requiredScope));
     const authorized =
       onAuthorized === undefined

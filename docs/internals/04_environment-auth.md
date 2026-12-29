@@ -206,6 +206,10 @@ is a row in `people`, and sees a project when `project_shares` names them for it
   without one. Only Claude and Codex can belong to a person, since only they sign in under
   `<stateDir>/people/<personId>/claude` and `codex` (unless the owner chose another home):
   settings refuse binding another driver, and the registry leaves one bound by hand unavailable.
+  Adding a person also adds their own Claude and Codex instances (`claude-<id>`, `codex-<id>`),
+  and a member may run `provider.auth.*` for an instance bound to them without
+  `providers:manage`, so they sign in as themselves on Welcome. Adding, installing and turning
+  on instances stays with the owner.
   The server reads `<stateDir>/people/<personId>/env` (dotenv, kept at 0600; People settings shows
   the path) into that member's agents and terminals. It unsets the owner's inherited credentials:
   `AWS_*`, `AZURE_*`, `ARM_*`, `CLOUDFLARE_*`, `CLOUDSDK_*`, `GOOGLE_*`, `INFISICAL_*`, `OP_*`,

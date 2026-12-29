@@ -13925,6 +13925,14 @@
   "be77eeb30301c795": "Code kopieren",
   "334f545e31230af8": "Andere Anmeldewege",
   "082d6b5048cbd8b4": "Terminal verwenden",
+  "53191866fc22ae6d": "That isn't an invite link. Paste the whole link from your invite.",
+  "34688906f2aec31c": "Could not join.",
+  "608c5b07aed04cbe": "Could not join. The link may have expired or been used already. Ask for a new one.",
+  "caea48c32df57ad0": "Paste your invite link",
+  "f5e80001cf2f9c5f": "The server's owner sent it to you. It looks like https://…/pair#token=…, and it works once.",
+  "bbb57d41a79888e0": "Invite link",
+  "907323dee2b35458": "Joining…",
+  "7ed257a17b4f0f13": "Join",
   "d3552539c76d387a": "Suchlimit erreicht. Einige Projekte oder Unterhaltungen fehlen möglicherweise.",
   "27e2c59b9e59f246": "Diese Verbindung kann keine Projekte oder Thread-Verläufe importieren.",
   "6ac430698dc9d51d": "Einrichtung wird abgeschlossen",
@@ -13942,6 +13950,7 @@
   ],
   "b56e9401514cd4dd": "Einrichtung konnte nicht abgeschlossen werden",
   "33d42c9d59f5feb3": "Deine Einstellungen konnten nicht gespeichert werden. Versuche es erneut.",
+  "bce6ec4dab2432bb": "Projects · the ones shared with you",
   "6736fa884520a914": "Projekte · nach deinem ersten bereiten Agenten",
   "20ef7845b99603bb": "Wird importiert…",
   "e15b25bd53fb80a4": [
@@ -13976,6 +13985,11 @@
   "d2c60c72dce56502": "Anmelden",
   "c3d8d2c3bec5635f": "Einrichten",
   "5efc72c86adec3f5": "Diese Verbindung kann keine Terminals steuern.",
+  "8925998526d4e936": [
+    "Sign in with your own accounts. To add or install an agent, ask the owner of ",
+    ["server"],
+    "."
+  ],
   "441292fac46ad155": "Diese Verbindung kann keine Agenten verwalten.",
   "179565d65b7426ab": "Weitere Agenten hinzufügen",
   "df94c015517e1027": "Einen Agenten einrichten",
@@ -14164,7 +14178,12 @@
   ],
   "f5d986fad54b4670": "Zu PATH hinzufügen",
   "2d00ccadc1254577": ["Willkommen bei ", ["app"]],
-  "cd6930748247a157": "Wähle den Computer, auf dem dein Programmieragent laufen soll. Verbinde danach einen Agenten und wähle deine Projekte aus.",
+  "68d5db53a1af8702": "Did someone send you an invite link? Join their server. Otherwise, start fresh.",
+  "bfacb039dd556bff": "How to start",
+  "6c3dbb5845abfcb5": "Join with an invite link",
+  "5ceeb3254cd4d5f9": "Work in the projects a teammate shared with you, on their server.",
+  "f414a262d92484df": "Start fresh",
+  "c46c280a577c1c23": "Run agents on this computer, or connect a server of your own.",
   "6b40bcf27f7dcca5": "Arbeitsumgebung",
   "027db3dd654d89a5": "Füge eine Umgebung hinzu, um deinen ersten Computer zu verbinden.",
   "ce57aeb632059290": "Einrichtung überspringen",
@@ -19261,7 +19280,6 @@
     ]
   ],
   "78822fd449ffd6ce": ["Projects shared with ", ["name"]],
-  "bbb57d41a79888e0": "Invite link",
   "9f06f839d33cb550": ["Weitere Aktionen für ", ["name"]],
   "c8019acf909f8456": "ID",
   "6c3cd7e54a013930": "Env file",
@@ -23818,6 +23836,7 @@
   "9d6f0c01ef59c259": "You're a teammate here. The owner shares projects with you, and you see only those: no other projects, no settings, and nobody else's keys.",
   "ce593ef05ed7c62a": "Your agents, your accounts",
   "1e72a1235f83a55b": "Your agents work under your own Claude or ChatGPT account and your own keys, never the owner's.",
+  "e16c2e317b662bc0": "You signed in to Claude and ChatGPT during setup. If you skipped it, open a terminal in one of your threads and run claude, then /login. For ChatGPT, run codex login --device-auth.",
   "16feed3bdd1666b7": "If a new thread says no provider can run it, ask the owner to add Claude or Codex for you.",
   "3bc3b7645a333cf1": "Your commits and pushes go out under your own name and GitHub account.",
   "e3da6a2d25623735": "Who sees what",
@@ -23857,30 +23876,6 @@
       "c": "Active Projects"
     },
     ". The folder button there lists all of yours."
-  ],
-  "c60c38d908e27989": [
-    "Sign in once: open a terminal in one of your threads and run",
-    " ",
-    {
-      "t": "code",
-      "i": 1,
-      "c": "claude"
-    },
-    ", then type",
-    " ",
-    {
-      "t": "code",
-      "i": 2,
-      "c": "/login"
-    },
-    ". For ChatGPT, run",
-    " ",
-    {
-      "t": "code",
-      "i": 3,
-      "c": "codex login --device-auth"
-    },
-    "."
   ],
   "53b54b326869e89b": [
     "Threads someone else started show their initials. You can read them, but you work only in your own. To build on one, use ",

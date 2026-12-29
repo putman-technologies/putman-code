@@ -271,6 +271,7 @@ import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderS
 import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
 import * as ManagedProviders from "./policy/managedProviders.ts";
 import * as ServerSettings from "./serverSettings.ts";
+import * as PersonProviderInstances from "./people/PersonProviderInstances.ts";
 import { invalidateSettingsSecrets } from "./sourceControl/sourceControlHostSecrets.ts";
 import { sourceControlDefinitions } from "./sourceControl/sourceControlDefinitions.ts";
 import * as DatabaseStorage from "./persistence/DatabaseStorage.ts";
@@ -3274,6 +3275,26 @@ export const layerWsRpc = (
             ),
         [WS_METHODS.peopleMutate]: (mutation) =>
           people.mutate(mutation).pipe(
+            // A new member gets their own Claude and ChatGPT to sign in to on Welcome. The person
+            // stays added if settings cannot be saved; the owner can add them in Settings.
+            Effect.tap((person) =>
+              mutation.operation !== "add"
+                ? Effect.void
+                : serverSettings.getSettings.pipe(
+                    Effect.flatMap((settings) =>
+                      Effect.forEach(
+                        PersonProviderInstances.personProviderInstances(person.personId, settings),
+                        (instance) => serverSettings.updateProviderInstance(instance),
+                        { discard: true },
+                      ),
+                    ),
+                    Effect.catch((cause) =>
+                      Effect.logWarning("Could not add a new member's Claude and ChatGPT", {
+                        cause,
+                      }),
+                    ),
+                  ),
+            ),
             Effect.catchTags({
               PersonNotFoundError: () => Effect.fail(new PeopleError({ reason: "unknown_person" })),
               ShareProjectNotFoundError: () =>
@@ -5533,6 +5554,7 @@ export const layer = Layer.unwrap(
     const peerClientPairing = yield* PeerClientPairing.PeerClientPairing;
     const threadHandoff = yield* ThreadHandoff.ThreadHandoff;
     const sql = yield* SqlClient.SqlClient;
+    const serverSettings = yield* ServerSettings.ServerSettingsService;
     return HttpRouter.add(
       "GET",
       "/ws",
@@ -5617,6 +5639,15 @@ export const layer = Layer.unwrap(
                 servesFolder: (target) =>
                   memberServesFolder(target).pipe(
                     Effect.provideContext(folderServices),
+                    Effect.orElseSucceed(() => false),
+                  ),
+                ownsProviderInstance: (instanceId) =>
+                  serverSettings.getSettings.pipe(
+                    Effect.map(
+                      (settings) =>
+                        Object.hasOwn(settings.providerInstances, instanceId) &&
+                        settings.providerInstances[instanceId]?.personId === memberId,
+                    ),
                     Effect.orElseSucceed(() => false),
                   ),
               };
