@@ -91,6 +91,10 @@ Build and run the local iOS dev client:
 vp run ios:dev
 ```
 
+iPhone Live Activities (the lock screen agent card) are left out of builds since Stoke 2.0 Beta 5:
+there's no widget extension, the Settings switch is hidden, and the app tells servers it shows no
+cards. Set `T3CODE_IOS_LIVE_ACTIVITIES=1` when building to put them back.
+
 After changing a native dependency patch, rerun CocoaPods before rebuilding an existing iOS
 project. pnpm gives each patch hash a new package path; Pods can otherwise keep compiling the
 previous directory.

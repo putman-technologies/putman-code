@@ -37,13 +37,13 @@ import { isUnknownMethodFailure } from "./pushRegistrationModel";
 import { runPushRpc } from "./pushRpc";
 
 /**
- * iPhone builds with the widget extension. Personal Team builds leave it out: they cannot sign
- * App Groups or extension targets.
+ * iPhone builds with the widget extension, which app.config.ts adds only when Live Activities are
+ * built in (off by default since Stoke 2.0 Beta 5, and never in Personal Team builds).
  */
 export const liveActivitiesSupported =
   Platform.OS === "ios" &&
   nativeLiveActivities.available &&
-  Constants.expoConfig?.extra?.iosPersonalTeamBuild !== true;
+  Constants.expoConfig?.extra?.liveActivities === true;
 
 // A card the phone starts expires on its own if its server never takes it over.
 const LOCAL_CARD_STALE_AFTER_MS = 10 * 60_000;

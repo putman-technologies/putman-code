@@ -16,6 +16,10 @@ process.env.EXPO_NO_TYPESCRIPT_SETUP = "1";
 
 const APP_VARIANT = resolveAppVariant(repoEnv.APP_VARIANT);
 const isIosPersonalTeamBuild = repoEnv.T3CODE_IOS_PERSONAL_TEAM === "1";
+// iPhone Live Activities are off since Stoke 2.0 Beta 5: no widget extension, so the app starts no
+// cards and tells servers it has none. T3CODE_IOS_LIVE_ACTIVITIES=1 builds them back in. Personal
+// Teams cannot sign the extension either way.
+const iosLiveActivities = !isIosPersonalTeamBuild && process.env.T3CODE_IOS_LIVE_ACTIVITIES === "1";
 const runtimeVersionPolicy =
   process.env.MOBILE_VERSION_POLICY ??
   (APP_VARIANT === "development" ? "appVersion" : "fingerprint");
@@ -395,8 +399,8 @@ const config: ExpoConfig = {
     // Compile out the unused pedometer to avoid an iOS motion purpose string.
     ["expo-sensors", { motionPermission: false }],
     // Mods run in reverse order; expo-widgets must create and wipe the target before assets are added.
-    // Personal Teams cannot sign App Groups or extension targets; keep local builds usable.
-    ...(!isIosPersonalTeamBuild ? ["./plugins/withWidgetLogoAsset.cjs", widgetsPlugin] : []),
+    // Only builds with Live Activities carry the extension (see iosLiveActivities).
+    ...(iosLiveActivities ? ["./plugins/withWidgetLogoAsset.cjs", widgetsPlugin] : []),
     ["./plugins/withAndroidAppLabel.cjs", { label: variant.displayName }],
     "./plugins/withAndroidNetworkSecurityConfig.cjs",
     "./plugins/withAndroidGradleHeap.cjs",
@@ -413,6 +417,7 @@ const config: ExpoConfig = {
   extra: {
     appVariant: APP_VARIANT,
     iosPersonalTeamBuild: isIosPersonalTeamBuild,
+    liveActivities: iosLiveActivities,
     relay: {
       url: repoEnv.T3CODE_RELAY_URL ?? null,
     },

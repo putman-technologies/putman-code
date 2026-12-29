@@ -78,11 +78,20 @@ it("opens putmancode:// links and still accepts the old t3code:// links", async 
   expect((await loadConfig("development")).scheme).toEqual(["putmancode-dev", "t3code-dev"]);
 });
 
-it("builds the Live Activity extension but no home-screen widgets, share extension or app shortcuts", async () => {
+it("leaves Live Activities, home-screen widgets, the share extension and app shortcuts out", async () => {
   const config = await loadConfig("production");
   const plugins = config.plugins?.map((entry) => (Array.isArray(entry) ? entry[0] : entry));
   expect(plugins).not.toContain("expo-sharing");
   expect(plugins).not.toContain("expo-quick-actions");
+  expect(plugins).not.toContain("expo-widgets");
+  expect(plugins).not.toContain("./plugins/withWidgetLogoAsset.cjs");
+  expect(config.extra?.liveActivities).toBe(false);
+});
+
+it("builds the Live Activity extension back in with T3CODE_IOS_LIVE_ACTIVITIES=1", async () => {
+  vi.stubEnv("T3CODE_IOS_LIVE_ACTIVITIES", "1");
+  const config = await loadConfig("production");
+  expect(config.extra?.liveActivities).toBe(true);
   const widgets = config.plugins?.find(
     (entry) => Array.isArray(entry) && entry[0] === "expo-widgets",
   );
