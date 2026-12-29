@@ -85,3 +85,34 @@ it.each(["blur", "Enter"] as const)(
     expect(persisted.title).toBe("My edited title");
   },
 );
+
+it.each([
+  { toggles: 160, padding: "168px" },
+  { toggles: 60, padding: "96px" },
+])(
+  "keeps the header's controls clear of $toggles px of titlebar toggles",
+  async ({ toggles, padding }) => {
+    await using screen = await render(
+      <div style={{ position: "relative", width: 600 }}>
+        <ChatHeader
+          activeThreadEnvironmentId={EnvironmentId.make("environment")}
+          activeThreadId={ThreadId.make("thread")}
+          activeThreadTitle="Fix login redirect"
+          isServerThread
+          activeProject={null}
+          parentThreadLink={null}
+          onOpenThread={() => {}}
+          rightPanelOpen={false}
+        />
+        <div
+          data-workspace-titlebar-controls
+          style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: toggles }}
+        />
+      </div>,
+    );
+    const container = screen
+      .getByRole("navigation", { name: "Thread breadcrumb" })
+      .element().parentElement!;
+    await expect.poll(() => getComputedStyle(container).paddingRight).toBe(padding);
+  },
+);

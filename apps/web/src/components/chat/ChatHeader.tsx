@@ -48,13 +48,15 @@ import {
   WorkspaceBreadcrumbText,
 } from "../WorkspaceBreadcrumb";
 import { observeResize } from "~/lib/observeResize";
-import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { useClientSettings } from "../../hooks/useSettings";
 import { GuestShareIndicator } from "./GuestShareControls";
 import { ThreadHelpHeaderControl } from "../help/ThreadHelp";
 import { ThreadShipControls } from "../ship/ShipControls";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+
+/** Space between the header's own controls and the floating titlebar toggles. */
+const TITLEBAR_CONTROLS_GAP_PX = 8;
 
 interface ChatHeaderProps {
   activeThreadEnvironmentId: EnvironmentId;
@@ -108,6 +110,7 @@ export const ChatHeader = memo(function ChatHeader({
   const interfaceFont = useClientSettings((settings) => settings.fontFamilySans);
   const breadcrumbContainerRef = useRef<HTMLDivElement>(null);
   const [collapseParentTitle, setCollapseParentTitle] = useState(false);
+  const [titlebarControlsInset, setTitlebarControlsInset] = useState(0);
   const activeThreadRef = scopeThreadRef(activeThreadEnvironmentId, activeThreadId);
   const canOperateThread = useEnvironmentScope(
     activeThreadEnvironmentId,
@@ -178,6 +181,39 @@ export const ChatHeader = memo(function ChatHeader({
     interfaceFont,
     isRenamingTitle,
   ]);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the floating titlebar toggles over the header's right end via ResizeObserver, so Merge and Deploy stop short of them however many toggles show
+  useEffect(() => {
+    const container = breadcrumbContainerRef.current;
+    if (!container) return;
+    const controls = Array.from(
+      container.ownerDocument.querySelectorAll("[data-workspace-titlebar-controls]"),
+    );
+    const measure = () => {
+      const box = container.getBoundingClientRect();
+      let inset = 0;
+      for (const element of controls) {
+        const rect = element.getBoundingClientRect();
+        const overlaps =
+          rect.width > 0 &&
+          rect.top < box.bottom &&
+          rect.bottom > box.top &&
+          rect.left < box.right &&
+          rect.right > box.left;
+        if (overlaps) {
+          inset = Math.max(inset, Math.ceil(box.right - rect.left) + TITLEBAR_CONTROLS_GAP_PX);
+        }
+      }
+      setTitlebarControlsInset(inset);
+    };
+    measure();
+    const frame = requestAnimationFrame(measure);
+    const stopObserving = observeResize([container, ...controls], measure);
+    return () => {
+      cancelAnimationFrame(frame);
+      stopObserving();
+    };
+    // The toggles change place and number when the right panel opens or closes.
+  }, [rightPanelOpen]);
   const renameCommittedRef = useRef(false);
   const titleButtonRef = useRef<HTMLButtonElement>(null);
   const startRename = () => {
@@ -290,10 +326,11 @@ export const ChatHeader = memo(function ChatHeader({
   return (
     <div
       ref={breadcrumbContainerRef}
-      className={cn(
-        "flex min-w-0 flex-1 items-center gap-2 sm:gap-3",
-        rightPanelOpen ? "pr-10" : "pr-24",
-      )}
+      className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3"
+      // At least the old fixed room, more when the toggles over this end are wider.
+      style={{
+        paddingRight: `max(${rightPanelOpen ? "2.5rem" : "6rem"}, ${titlebarControlsInset}px)`,
+      }}
       onContextMenu={handleHeaderContextMenu}
     >
       <WorkspaceBreadcrumb
