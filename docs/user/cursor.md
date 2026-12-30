@@ -1,3 +1,3 @@
 # Grok Build
 
-Cursor’s T3 Code integration is now [Grok Build](./providers-grok.md).
+Stoke's Cursor integration is now [Grok Build](./providers-grok.md).

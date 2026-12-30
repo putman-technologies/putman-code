@@ -1,5 +1,8 @@
 # Relay observability
 
+> [!NOTE]
+> No relay is deployed for Stoke, and Stoke release builds set no relay URL (see [Managed tunnel setup](./02_connect-setup.md)). This runbook applies only to a relay you deploy yourself.
+
 The relay Alchemy stack (`infra/relay`) provisions stage-scoped Axiom datasets (`t3-code-relay-traces-<stage>`, `t3-code-mobile-logs-<stage>`, `t3-code-mobile-metrics-<stage>`), scoped write-only ingest tokens, the `t3-code-mobile-sourcemaps-<stage>` R2 bucket, and health dashboards (`t3-code-relay-health`, `t3-code-mobile-health`).
 
 Prefer Axiom dashboards and APL queries over tailing the Cloudflare Worker. Scripted queries use account-level `AXIOM_TOKEN` + `AXIOM_ORG_ID` (runtime ingest tokens are write-only). Effect HTTP attributes live under `attributes.http.*`, and relay custom annotations live under `attributes.custom`.
@@ -11,7 +14,7 @@ Threshold monitors in [`infra/relay/src/monitoring.ts`](../../infra/relay/src/mo
 - **Links / tunnel recovery failing / Cloudflare 429s:** Check "Link failures by reason" and Cloudflare API status on `t3-code-relay-health`. Sustained 429s indicate Cloudflare API rate limiting or a recovery loop; slow Postgres points at DB/Hyperdrive.
 - **Environments unreachable:** Check Cloudflare Tunnel status and recent relay deploys before blaming hosts.
 - **Push delivery failing:** Inspect `relay.apns_deliveries.process_signed_job` or `relay.fcm.process` errors—an expired APNs key or FCM service account fails every job.
-- **Traffic dropped:** Check `https://relay.t3.codes/health` first.
+- **Traffic dropped:** Check `https://<relay domain>/health` first.
 - **Tunnel cleanup stopped / deletions failing:** Check `relay.managed_endpoint_reaper.sweep` spans and Cloudflare API errors. To pause cleanup during an incident, set `RELAY_TUNNEL_CLEANUP_MODE=off` and redeploy the relay (see [Managed tunnel cleanup rollout](./03_release.md#managed-tunnel-cleanup-rollout)).
 - **Database queries waiting / CPU high / Hyperdrive clients waiting:** The 5-minute cron records primary CPU (from PlanetScale's metrics endpoint) and Hyperdrive pool peaks (from Cloudflare GraphQL Analytics) on `relay.database_health.sample`. Brief bursts of waiting clients are normal, so the Hyperdrive alert pages only when every reading in 15 min shows queueing. Sustained waiting clients with CPU well below 100% means Hyperdrive's origin connection limit in [`db.ts`](../../infra/relay/src/db.ts) is too low. CPU pinned near 100% means the queries are the problem: raising the limit only adds load. Hyperdrive goes directly to Postgres; PlanetScale advises against putting a PgBouncer behind it.
 - **Database metrics missing:** The PlanetScale service token in `PLANETSCALE_METRICS_TOKEN_ID` / `PLANETSCALE_METRICS_TOKEN` (org permission `read_metrics_endpoints`) expires after 90 days. Create a new one, update both secrets in Infisical (see [Secrets and API keys](../../AGENTS.md#secrets-and-api-keys-infisical)), and redeploy. `relay.database_health.planetscale_failed` and `hyperdrive_failed` on the sample span, with a matching warning log, show which source broke.
@@ -30,11 +33,11 @@ The mobile app sends `expo-observe` telemetry to the relay (`/v1/mobile/observe`
   | summarize count() by ['attributes.exception.type'], ['attributes.exception.message']
   ```
 
-- **Symbolicating iOS native crashes:** Download the build's dSYM archive from R2 at `ios/dsym/<easBuildId>.zip` and resolve offsets (`T3Code + <offset>`):
+- **Symbolicating iOS native crashes:** Download the build's dSYM archive from R2 at `ios/dsym/<easBuildId>.zip` and resolve offsets (`PutmanCode + <offset>`; the iOS build product keeps its 1.x name):
 
   ```sh
   unzip <easBuildId>.zip
-  atos -arch arm64 -o T3Code.app.dSYM/Contents/Resources/DWARF/T3Code -l 0x100000000 \
+  atos -arch arm64 -o PutmanCode.app.dSYM/Contents/Resources/DWARF/PutmanCode -l 0x100000000 \
     $(printf '0x%x' $((0x100000000 + <offset>)))
   ```
 

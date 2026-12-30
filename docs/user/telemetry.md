@@ -8,7 +8,7 @@ Official desktop builds can send error reports to Putman Technologies' own error
 
 ## Relay connection diagnostics
 
-The browser, desktop, mobile, and SSH clients never send relay spans to T3 or Axiom. A relay trace URL or token in an old build configuration cannot enable that exporter. The browser sends local diagnostic spans to the Stoke environment you connected to. That environment controls any explicitly configured OpenTelemetry export.
+The browser, desktop, mobile, and SSH clients never send relay spans to a hosted trace service. A relay trace URL or token in an old build configuration cannot enable that exporter. The browser sends local diagnostic spans to the Stoke environment you connected to. That environment controls any explicitly configured OpenTelemetry export.
 
 ## Mobile app diagnostics
 
@@ -16,10 +16,9 @@ The mobile build includes no crash-report or relay-trace destination. Startup cr
 
 ## Agent activity for mobile notifications
 
-When **Publish agent activity** is enabled on a host, it sends project and thread titles, model
-names, activity status, and environment and thread identifiers to the T3 Connect relay for
-[mobile notifications and live activities](./mobile-notifications.md). This is separate from
-product events and relay diagnostics. The sharing setting controls it.
+Your own Stoke server sends [mobile notifications](./mobile-notifications.md) straight to the
+phone's push service. Stoke builds have no hosted relay, so the **Publish agent activity** setting,
+which shares titles and activity status through one, does not appear.
 
 ## Export diagnostics to your own OpenTelemetry receiver
 
