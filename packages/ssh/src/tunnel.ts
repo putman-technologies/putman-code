@@ -1274,11 +1274,14 @@ export function buildRemoteT3RunnerScript(input?: RemoteT3RunnerOptions): string
   if (linux && !EXACT_ARCHIVE_VERSION.test(linux.version)) {
     throw new SshInvalidArchiveVersionError({ archiveVersion: linux.version });
   }
+  // The script appends `/v<version>/<file>`, so drop trailing slashes from every base URL.
+  const normalizeBaseUrl = (baseUrl: string) =>
+    cliReleaseDownloadBaseUrl("", baseUrl).replace(/\/v$/u, "");
   // Hosts the fork has no companion for keep upstream's unless a mirror is configured.
-  const releaseBaseUrl = cliReleaseDownloadBaseUrl(
-    "",
+  const releaseBaseUrl = normalizeBaseUrl(
     input?.releaseBaseUrl?.trim() || UPSTREAM_CLI_RELEASE_BASE_URL,
-  ).replace(/\/v$/u, "");
+  );
+  const linuxReleaseBaseUrl = linux ? normalizeBaseUrl(linux.releaseBaseUrl) : "";
   return stripTrailingNewlines(
     applyScriptPlaceholders(REMOTE_RUNNER_SCRIPT, {
       T3_NODE_SCRIPT_PATH: shellSingleQuote(nodeScriptPath),
@@ -1289,8 +1292,8 @@ export function buildRemoteT3RunnerScript(input?: RemoteT3RunnerOptions): string
   "Linux x86_64"|"Linux amd64"|"Linux arm64"|"Linux aarch64")
     if getconf GNU_LIBC_VERSION >/dev/null 2>&1; then
       T3_ARCHIVE_VERSION=${shellSingleQuote(linux.version)}
-      T3_RELEASE_BASE_URL=${shellSingleQuote(linux.releaseBaseUrl)}
-      T3_RELEASE_BASE_URL_SHOWN=${shellSingleQuote(redactConfiguredUrl(linux.releaseBaseUrl))}
+      T3_RELEASE_BASE_URL=${shellSingleQuote(linuxReleaseBaseUrl)}
+      T3_RELEASE_BASE_URL_SHOWN=${shellSingleQuote(redactConfiguredUrl(linuxReleaseBaseUrl))}
     fi ;;
 esac`
         : "",
