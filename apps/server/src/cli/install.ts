@@ -60,7 +60,7 @@ export const installCli = Effect.fn("cli.install.install")(function* () {
   if (Option.isNone(runtime)) {
     return yield* new CliInstallError({
       reason:
-        "Only the standalone t3 can install itself. Install the t3 command from Settings in the Stoke desktop app, or download Stoke from https://putmantech.com/stoke.",
+        "Only the standalone t3 can install itself. On a Linux server, install t3 with the steps at https://github.com/putman-technologies/putman-code/blob/main/docs/user/install.md#on-a-linux-server. The Stoke desktop app installs its own `putmancode` command from Settings.",
     });
   }
   const { executable, versionsDir, runtimeDir } = runtime.value;

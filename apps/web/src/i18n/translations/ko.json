@@ -7134,15 +7134,31 @@
   "c65de112b48a66ed": "페어링 링크 추가",
   "bc8ab792af1d656f": "컴퓨터에서 실행:",
   "c83852c95cb47750": "Download the desktop app",
-  "b7ac71a2851cf999": [
-    "This needs the ",
+  "144c79686c6aa18a": [
+    "On a computer with the Stoke desktop app, type",
+    " ",
     {
       "t": "code",
       "i": 1,
+      "c": "putmancode"
+    },
+    " in place of",
+    " ",
+    {
+      "t": "code",
+      "i": 2,
       "c": "t3"
     },
-    " command, which comes with the Stoke desktop app."
+    ". On a Linux server, install",
+    " ",
+    {
+      "t": "code",
+      "i": 3,
+      "c": "t3"
+    },
+    " first."
   ],
+  "fb6a7519c251e408": "Linux server install steps",
   "ba27e7c4e7a7e907": "단축키 파일을 열 수 없습니다",
   "36c667ef3056f8c7": "파일을 여는 중 알 수 없는 오류가 발생했습니다.",
   "72a2da9567734e5e": [
@@ -17909,7 +17925,11 @@
   "1c3c445a55fbf524": [
     "브라우저에서 실시간으로 지켜보고 승인한 메시지를 보낼 수 있는 게스트와 스레드를 공유합니다. Stoke Connect가 필요합니다. 로그인한 뒤",
     " ",
-    { "c": "공유 및 액세스", "i": 1, "t": "Link" },
+    {
+      "c": "공유 및 액세스",
+      "i": 1,
+      "t": "Link"
+    },
     "에서 이 머신을 연결하세요. 끄면 모든 게스트 링크가 중지됩니다."
   ],
   "d2ce74d69c1d6055": "Guest links need Stoke Connect, which this build does not include. Turning it off stops every guest link.",

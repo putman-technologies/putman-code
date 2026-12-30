@@ -7666,15 +7666,31 @@
   "c65de112b48a66ed": "Kopplungslink hinzufügen",
   "bc8ab792af1d656f": "Auf deinem Computer ausführen:",
   "c83852c95cb47750": "Download the desktop app",
-  "b7ac71a2851cf999": [
-    "This needs the ",
+  "144c79686c6aa18a": [
+    "On a computer with the Stoke desktop app, type",
+    " ",
     {
       "t": "code",
       "i": 1,
+      "c": "putmancode"
+    },
+    " in place of",
+    " ",
+    {
+      "t": "code",
+      "i": 2,
       "c": "t3"
     },
-    " command, which comes with the Stoke desktop app."
+    ". On a Linux server, install",
+    " ",
+    {
+      "t": "code",
+      "i": 3,
+      "c": "t3"
+    },
+    " first."
   ],
+  "fb6a7519c251e408": "Linux server install steps",
   "ba27e7c4e7a7e907": "Tastenkürzel-Datei kann nicht geöffnet werden",
   "36c667ef3056f8c7": "Unbekannter Fehler beim Öffnen der Datei.",
   "72a2da9567734e5e": [
@@ -18969,7 +18985,11 @@
   "1c3c445a55fbf524": [
     "Teile einen Thread mit einem Gast, der ihn live im Browser verfolgt und Nachrichten sendet, die du genehmigst. Erfordert Stoke Connect: Melde dich an und verknüpfe diesen Rechner unter",
     " ",
-    { "c": "Freigabe & Zugriff", "i": 1, "t": "Link" },
+    {
+      "c": "Freigabe & Zugriff",
+      "i": 1,
+      "t": "Link"
+    },
     ". Beim Ausschalten werden alle Gastlinks beendet."
   ],
   "d2ce74d69c1d6055": "Guest links need Stoke Connect, which this build does not include. Turning it off stops every guest link.",

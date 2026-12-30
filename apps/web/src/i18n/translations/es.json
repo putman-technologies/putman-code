@@ -7612,15 +7612,31 @@
   "c65de112b48a66ed": "Añadir enlace de emparejamiento",
   "bc8ab792af1d656f": "Ejecuta en tu equipo:",
   "c83852c95cb47750": "Download the desktop app",
-  "b7ac71a2851cf999": [
-    "This needs the ",
+  "144c79686c6aa18a": [
+    "On a computer with the Stoke desktop app, type",
+    " ",
     {
       "t": "code",
       "i": 1,
+      "c": "putmancode"
+    },
+    " in place of",
+    " ",
+    {
+      "t": "code",
+      "i": 2,
       "c": "t3"
     },
-    " command, which comes with the Stoke desktop app."
+    ". On a Linux server, install",
+    " ",
+    {
+      "t": "code",
+      "i": 3,
+      "c": "t3"
+    },
+    " first."
   ],
+  "fb6a7519c251e408": "Linux server install steps",
   "ba27e7c4e7a7e907": "No se puede abrir el archivo de atajos de teclado",
   "36c667ef3056f8c7": "Error desconocido al abrir el archivo.",
   "72a2da9567734e5e": [
@@ -18908,7 +18924,11 @@
   "1c3c445a55fbf524": [
     "Comparte un hilo con un invitado que lo ve en directo en un navegador y envía mensajes que tú apruebas. Requiere Stoke Connect: inicia sesión y vincula esta máquina en",
     " ",
-    { "c": "Compartir y acceso", "i": 1, "t": "Link" },
+    {
+      "c": "Compartir y acceso",
+      "i": 1,
+      "t": "Link"
+    },
     ". Al desactivarlo se detienen todos los enlaces de invitado."
   ],
   "d2ce74d69c1d6055": "Guest links need Stoke Connect, which this build does not include. Turning it off stops every guest link.",

@@ -6962,15 +6962,31 @@
   "c65de112b48a66ed": "添加配对链接",
   "bc8ab792af1d656f": "在你的电脑上运行：",
   "c83852c95cb47750": "Download the desktop app",
-  "b7ac71a2851cf999": [
-    "This needs the ",
+  "144c79686c6aa18a": [
+    "On a computer with the Stoke desktop app, type",
+    " ",
     {
       "t": "code",
       "i": 1,
+      "c": "putmancode"
+    },
+    " in place of",
+    " ",
+    {
+      "t": "code",
+      "i": 2,
       "c": "t3"
     },
-    " command, which comes with the Stoke desktop app."
+    ". On a Linux server, install",
+    " ",
+    {
+      "t": "code",
+      "i": 3,
+      "c": "t3"
+    },
+    " first."
   ],
+  "fb6a7519c251e408": "Linux server install steps",
   "ba27e7c4e7a7e907": "无法打开快捷键文件",
   "36c667ef3056f8c7": "打开文件时发生未知错误。",
   "72a2da9567734e5e": [
@@ -17612,7 +17628,11 @@
   "1c3c445a55fbf524": [
     "与访客共享会话，访客可在浏览器中实时观看并发送需经你批准的消息。需要 Stoke Connect：请登录并在",
     " ",
-    { "c": "共享与访问", "i": 1, "t": "Link" },
+    {
+      "c": "共享与访问",
+      "i": 1,
+      "t": "Link"
+    },
     "中关联此机器。关闭后会停止所有访客链接。"
   ],
   "d2ce74d69c1d6055": "Guest links need Stoke Connect, which this build does not include. Turning it off stops every guest link.",

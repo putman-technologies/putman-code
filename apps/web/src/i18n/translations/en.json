@@ -7472,15 +7472,31 @@
   "c65de112b48a66ed": "Add pairing link",
   "bc8ab792af1d656f": "Run on your computer:",
   "c83852c95cb47750": "Download the desktop app",
-  "b7ac71a2851cf999": [
-    "This needs the ",
+  "144c79686c6aa18a": [
+    "On a computer with the Stoke desktop app, type",
+    " ",
     {
       "t": "code",
       "i": 1,
+      "c": "putmancode"
+    },
+    " in place of",
+    " ",
+    {
+      "t": "code",
+      "i": 2,
       "c": "t3"
     },
-    " command, which comes with the Stoke desktop app."
+    ". On a Linux server, install",
+    " ",
+    {
+      "t": "code",
+      "i": 3,
+      "c": "t3"
+    },
+    " first."
   ],
+  "fb6a7519c251e408": "Linux server install steps",
   "ba27e7c4e7a7e907": "Unable to open keybindings file",
   "36c667ef3056f8c7": "Unknown error opening file.",
   "72a2da9567734e5e": [
