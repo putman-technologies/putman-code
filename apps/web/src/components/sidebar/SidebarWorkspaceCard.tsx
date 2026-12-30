@@ -1,14 +1,17 @@
+import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentConnectionPhase } from "@t3tools/client-runtime/connection";
 import { useNavigate } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 import { ActivityIcon, ChevronDownIcon, Settings2Icon } from "lucide-react";
 
 import { cn } from "~/lib/utils";
+import { isClientHostEnvironment } from "~/state/clientHostEnvironment";
 import {
   useEnvironmentMachines,
   useEnvironments,
   usePrimaryEnvironmentId,
 } from "~/state/environments";
+import { hostEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import { connectionPhaseDotClassName } from "../ConnectionStatusDot";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { serverStatusSettingsLink } from "../ServerStatusPage.logic";
@@ -55,7 +58,8 @@ const MAX_SERVER_CHIPS = 3;
 /**
  * PutmanCode: a slim row at the top of the sidebar naming the servers this app shows chats from:
  * "All servers" with a chip per server when there are several, else the one machine and its
- * status. Its menu lists every machine.
+ * status. This computer's own server is left out of the row while there are others. Its menu
+ * lists every machine.
  */
 export function SidebarWorkspaceCard() {
   const gt = useGT();
@@ -63,10 +67,22 @@ export function SidebarWorkspaceCard() {
   const { isMobile, setOpenMobile } = useSidebarMobile();
   const { environments } = useEnvironments();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
+  const hostEnvironmentId = useAtomValue(hostEnvironmentIdAtom);
   const machineById = useEnvironmentMachines();
+  const isDesktopRenderer = window.desktopBridge !== undefined;
+  const otherEnvironments = environments.filter(
+    (environment) =>
+      !isClientHostEnvironment(
+        environment.environmentId,
+        hostEnvironmentId,
+        environment.entry.target,
+        isDesktopRenderer,
+      ),
+  );
+  const rowEnvironments = otherEnvironments.length > 0 ? otherEnvironments : environments;
   const current =
-    environments.find((environment) => environment.environmentId === primaryEnvironmentId) ??
-    environments[0];
+    rowEnvironments.find((environment) => environment.environmentId === primaryEnvironmentId) ??
+    rowEnvironments[0];
   if (!current) return null;
 
   const closeOnMobile = () => {
@@ -74,14 +90,14 @@ export function SidebarWorkspaceCard() {
   };
   const currentPhase = current.connection.phase;
   const currentMachine = machineById.get(current.environmentId) ?? "server";
-  const many = environments.length > 1;
+  const many = rowEnvironments.length > 1;
   const isConnected = (environment: (typeof environments)[number]) =>
     environment.entry.enabled && environment.connection.phase === "connected";
-  const connectedCount = environments.filter(isConnected).length;
+  const connectedCount = rowEnvironments.filter(isConnected).length;
   // The primary machine first, so its chip leads the stack.
   const chipEnvironments = [
     current,
-    ...environments.filter((environment) => environment !== current),
+    ...rowEnvironments.filter((environment) => environment !== current),
   ].slice(0, MAX_SERVER_CHIPS);
 
   return (
@@ -124,9 +140,9 @@ export function SidebarWorkspaceCard() {
           {many ? gt`All servers` : current.label}
         </span>
         {many ? (
-          connectedCount < environments.length ? (
+          connectedCount < rowEnvironments.length ? (
             <span className="shrink-0 text-xs text-sidebar-muted-foreground tabular-nums">
-              {gt`${{ connected: connectedCount }} of ${{ total: environments.length }} on`}
+              {gt`${{ connected: connectedCount }} of ${{ total: rowEnvironments.length }} on`}
             </span>
           ) : null
         ) : (
