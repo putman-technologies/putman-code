@@ -1,6 +1,6 @@
-# Updating T3 Code
+# Updating Stoke
 
-T3 Code clients and servers can run on different machines and must share a compatible orchestration protocol. When a server or provider is behind, the sidebar update button and **Settings → Environments** handle updates.
+Stoke clients and servers can run on different machines and must share a compatible orchestration protocol. When a server or provider is behind, the sidebar update button and **Settings → Environments** handle updates.
 
 ## Update everything at once
 
@@ -12,11 +12,11 @@ Click the **Update** button at the bottom of the sidebar (web or desktop) to upd
 
 ## Continue threads after restarts
 
-**Settings → Maintenance → Continue threads after restarts** is enabled by default. After an update, crash, or reboot (once T3 Code starts again), supported active threads automatically resume—and threads waiting on subagents or monitors are woken and notified that background work stopped.
+**Settings → Maintenance → Continue threads after restarts** is enabled by default. After an update, crash, or reboot (once Stoke starts again), supported active threads automatically resume—and threads waiting on subagents or monitors are woken and notified that background work stopped.
 
 - Threads waiting for your approval/answer/secret—or archived, snoozed, or settled—are not auto-resumed.
 - After 3 consecutive crash recoveries of an unfinished turn, the thread waits for your next message.
-- Updating from V1? Read [Threads from older T3 Code versions](./thread-migration.md).
+- Updating from V1? Read [Threads from older versions](./thread-migration.md).
 
 ## Update a connected server manually
 
@@ -24,10 +24,6 @@ Click the **Update** button at the bottom of the sidebar (web or desktop) to upd
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | Background service / desktop server | Click **Update server** in **Settings → Environments** (desktop hosts relaunch automatically).        |
 | Installed `t3` CLI                  | Run `t3 update <version>` on the host (then `t3 service restart` if you declined the restart prompt). |
-| `npx` server                        | Stop the server and relaunch with `npx t3@<version>` and your usual flags.                            |
-| Package manager (Nix, AUR)          | Update via your package manager.                                                                      |
-
-Each server checks npm/Homebrew/pnpm using its own local registry and proxy settings.
 
 `t3 update` and **Update server** download from [Stoke's releases](https://github.com/putman-technologies/putman-code/releases), which build servers for Linux (x64 and arm64). Set `T3CODE_RELEASE_BASE_URL` to use a mirror instead.
 
@@ -38,12 +34,11 @@ Open **Settings → Providers** and click **Update now** on individual providers
 ## Mobile updates
 
 - Update connected environments and providers from **Settings → Environments** on mobile.
-- Update the mobile app via the App Store or Google Play (background over-the-air updates apply on next app switch and preserve drafts/queued messages).
+- Update the iPhone app from the App Store (background over-the-air updates apply on next app switch and preserve drafts/queued messages).
 
 ## Troubleshooting
 
 - **Version mismatch**: Update whichever side (app or server) the connection notice names.
-- **Failed update**: Retry once; confirm you updated the host machine (not just the client) and that only one server owns the T3 home directory.
+- **Failed update**: Retry once; confirm you updated the host machine (not just the client) and that only one server owns the Stoke data folder (`~/.putman-code` by default).
 - **Desktop update cannot install itself**: macOS refuses a build signed differently from the installed app (as when you switch between beta and stable builds), a release can lack its update files, or the same version can fail to install twice. The sidebar then says why and offers **Download installer**, which opens that release on GitHub; **Settings → About** offers the same button. Run the installer to update.
-- **macOS Alpha → Beta**: Open `/Applications/T3 Code (Beta).app` manually and re-pin it to the Dock.
 - **Desktop won't start?** If the recovery window reports an incompatible migration history, use the build that last wrote to the database or install a compatible update. Select **Update** if available or **Copy details** for a bug report.

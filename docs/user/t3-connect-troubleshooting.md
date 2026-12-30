@@ -1,85 +1,78 @@
-# T3 Connect troubleshooting
+# Connection troubleshooting
 
-A T3 Connect connection passes through four stages:
+Stoke connects each device straight to the host: over your local network, over Tailscale, or over SSH from the desktop app. Stoke builds include no hosted relay or tunnel service. If a device can't reach the host on one of these routes, it can't connect. See [Remote access](./remote-access.md) to set up a route.
 
-1. **This device** reaches T3 Connect over the internet.
-2. **T3 Connect** verifies your sign-in and host link.
-3. **The host's tunnel** (`cloudflared`) forwards the request to the host.
-4. **T3 Code on the host** answers.
+## Find the failed step
 
-When a connection fails, open **Settings → Environments**, select the environment, and choose **Details**—the first failed stage identifies the cause below. On the host itself, run `t3 connect status` or check **Settings → Sharing & access**.
+On the device that can't connect, open **Settings → Environments**, find the environment, and choose **Details** under its error. Stoke shows each step of the connection, what to try, and the facts it collected. **Retry now** tries again at once. **Copy diagnostics** copies everything for a bug report.
 
-## The host's tunnel is offline
+On the host, run `t3 status` to see whether the background service is installed and whether local network access is on.
 
-T3 Connect could not reach the host's tunnel (host is asleep/offline, T3 Code isn't running, or outbound port 7844 is blocked).
+## The host is asleep, offline, or not running Stoke
 
-1. Confirm the host is awake and running T3 Code.
-2. Run `t3 connect status` on the host.
-3. If the host was offline for 7+ days on an older version, start and update T3 Code on the host to recreate its tunnel.
+1. Make sure the host is awake and online.
+2. Open or restart Stoke on the host. For a background service, run `t3 service restart`.
+3. If Stoke stops when your SSH session ends, set up the [background service](./background-service.md).
 
-## Port 7844 is blocked on the host
+## The host doesn't accept connections from other devices
 
-`cloudflared` connects outbound to Cloudflare on **TCP and UDP port 7844** (normal web traffic still works when 7844 is blocked).
+By default Stoke listens only on the host itself.
 
-- **Tailscale exit node**: Run `tailscale set --exit-node=` on the host or allow outbound 7844 on the exit node.
-- **Work VPN / firewall**: Allow outbound TCP/UDP 7844, or bypass T3 Connect by adding a direct Tailscale route ([Reach one machine several ways](./remote-access.md#reach-one-machine-several-ways)).
+- **Desktop host**: Turn on **Settings → Sharing & access → Network access**. The desktop app restarts.
+- **CLI host**: Run `t3 up --lan` for the background service or `t3 serve --lan` in the foreground. `T3CODE_HOST` in `service.env` overrides this setting.
+- Check the host's firewall. It must allow incoming connections to Stoke's port from your network.
+- A [managed policy](./managed-policy.md#clients-and-remote-access) can turn off connections from other devices.
 
-## The tunnel works, but T3 Code does not answer
+## The device can't reach the host
 
-The tunnel is up, but T3 Code didn't respond on `127.0.0.1` (crashed, starting up, port changed, or `T3CODE_HOST` bound only a non-loopback IP).
+The problem is on the network between the two devices.
 
-Restart T3 Code on the host (`t3 service restart` for a background service) and run `t3 connect status`.
+1. Check that both devices are on the same network or tailnet.
+2. Check for captive portals or dead Wi-Fi.
+3. Temporarily turn off VPNs, firewalls, ad blockers, or DNS filters on the device (on iPhone, test turning off Wi-Fi **Connectivity Assist**).
+4. Try another network, or add a direct route such as a Tailscale address ([Reach one machine several ways](./remote-access.md#reach-one-machine-several-ways)).
 
-## The T3 Connect address does not resolve or answer
+## Tailscale HTTPS doesn't work
 
-The host's T3 Connect address failed DNS, TLS, connection, or timed out.
+- Enable [MagicDNS and HTTPS certificates](https://tailscale.com/docs/how-to/set-up-https-certificates) for your tailnet.
+- On Linux, grant your user [operator permission](https://tailscale.com/docs/reference/troubleshooting/linux/linux-operator-permission).
+- If port 443 is taken on the host, pass `--tailscale-serve-port` to `t3 serve` or `t3 pair`.
+- Check that both devices are signed in to the same tailnet.
 
-1. Confirm the host is online and run `t3 connect status`.
-2. If only the host fails, check DNS/VPN/proxy (stale DNS caches clear in ~30 minutes).
-3. If the address no longer points to this host, re-link it: toggle **T3 Connect** off and on in **Settings → Sharing & access**, or run `t3 connect link` and restart the server.
+## SSH environments don't start
 
-## This device can't reach T3 Connect
+- Check that you can sign in from a terminal: `ssh user@example.com`.
+- Provider CLIs must be on a non-interactive login shell's `PATH`. Check with `ssh user@example.com 'sh -lc "command -v claude codex"'`.
+- For 2FA or Duo hosts on macOS and Linux, enable SSH `ControlMaster` in `~/.ssh/config` and open a terminal SSH session first.
+- The host needs `tar`, `gzip`, and `curl` or `wget` to download Stoke's server. It also needs to reach GitHub releases.
 
-The issue is on the client device's network:
+See [Desktop-managed SSH](./remote-access.md#desktop-managed-ssh) for more.
 
-1. Check for captive portals or dead Wi-Fi.
-2. Temporarily disable VPNs, firewalls, ad blockers, or DNS filters (on iPhone, test turning off Wi-Fi **Connectivity Assist**).
-3. Try another network or add a direct Tailscale route ([Reach one machine several ways](./remote-access.md#reach-one-machine-several-ways)).
+## Pairing, session, or access problems
 
-## Sign-in, account, or link problems
-
-- **Different account**: Sign in to the same T3 Connect account on both sides (on host: `t3 connect logout && t3 connect`).
-- **T3 Connect disabled on host**: Turn on **Settings → Sharing & access → T3 Connect** or run `t3 connect`.
-- **Link not yet applied**: Restart T3 Code on the host (`t3 service restart` or restart desktop app).
-- **Expired session**: Sign out of T3 Connect and sign back in.
-- **Waiting for device approval**: Approve the displayed code from an existing device or run `t3 auth connect-device approve <code>` on the host ([Approve new devices](./remote-access.md#approve-new-devices)).
-- **Machine limit reached**: Deregister an unused host or [link a paid T3 Chat account](./remote-access.md#more-machines-with-t3-chat), then restart the host.
+- **Session expired**: Sessions unused for 30 days end. Pair the device again with a new pairing link from the host.
+- **Access revoked**: Someone removed this device under **Settings → Sharing & access** on the host. Pair it again with a new pairing link.
+- **Missing permissions**: The device's pairing link did not grant the access it needs. Pair it again with a link that grants it.
+- **Sign-in not received**: A reverse proxy in front of the host may strip the `Authorization` header. Fix the proxy or pair the device again.
+- **Waiting for approval**: A phone signed in to [Stoke+](./putmanplus.md) waits until you allow it on the computer. See [Phones signed in to Stoke+](./remote-access.md#phones-signed-in-to-stoke).
 
 ## The clock is off
 
-T3 Connect uses short-lived signed proofs. Enable automatic date and time on both the host and client device, then retry.
+Sign-ins use short-lived proofs. Turn on automatic date and time on both the host and the device, then retry.
 
-## The host runs an older T3 Code
+## The host runs an older Stoke
 
-Update T3 Code on the host machine ([Updating T3 Code](./updating.md)).
+Update Stoke on the host ([Updating Stoke](./updating.md)).
 
-## T3 Connect returned an error
+## Temporary errors
 
-| Error                                            | Fix                                                                                                                           |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `environment_link_limit_exceeded` / tunnel limit | Deregister an unused host or link a paid T3 Chat account, then restart the host.                                              |
-| `auth_invalid` / `invalid_bearer`                | Run `t3 connect login` (or `t3 connect logout && t3 connect`), then restart the server.                                       |
-| Expired or invalid link proof                    | Sync system clock, update T3 Code, and restart.                                                                               |
-| HTTP 403 (unrecognized)                          | If device approval is on, update the client and approve it; otherwise check proxies/firewalls and save any Cloudflare Ray ID. |
-| HTTP 408, 429, or 5xx                            | Temporary—wait a few minutes for automatic retry.                                                                             |
-
-After fixing a permanent error, restart the host (`t3 service restart` or restart `t3 serve`). If T3 Code stops when SSH disconnects, see [background-service troubleshooting](./background-service.md#troubleshooting).
+HTTP 408, 429, and 5xx errors are usually temporary. Wait a few minutes. Stoke retries on its own.
 
 ## Report a problem
 
-Open an issue on [GitHub](https://github.com/pingdotgg/t3code/issues) with:
+Open an issue on [GitHub](https://github.com/putman-technologies/putman-code/issues) or email support@putmantech.com. More help is at [putmantech.com/stoke/support](https://putmantech.com/stoke/support). Include:
 
 - **Copy diagnostics** from the environment's **Details**
-- Output of `t3 connect status` on the host
-- Trace ID (if shown)
-- `~/.t3/userdata/logs/relay-client.ndjson` (tunnel tokens are already stripped)
+- Output of `t3 status` on the host
+- The trace ID, if shown
+- Recent server logs from `~/.putman-code/userdata/logs` on the host (remove pairing links and codes first)
