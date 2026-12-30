@@ -52,6 +52,10 @@ describe("resolveDesktopSshCliRunner", () => {
       assert.deepStrictEqual(runner, {
         archiveVersion: "0.1.10",
         releaseBaseUrl: "https://mirror.example.com/t3code",
+        linuxArchive: {
+          version: serverPackageJson.version,
+          releaseBaseUrl: "https://mirror.example.com/t3code",
+        },
       });
     }),
   );
