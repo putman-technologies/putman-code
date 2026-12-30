@@ -1,22 +1,25 @@
-# T3 Connect Relay
+# Managed tunnel relay
 
 > [!NOTE]
-> Sign in to T3 Connect from the app under Settings > Sharing & access.
+> Stoke does not deploy this relay. Stoke release builds set no relay URL, so the managed tunnel
+> and its account sign-in are off, and the app hides them. Stoke users connect with network
+> access and a pairing link, Tailscale, or SSH environments instead. This directory is kept from
+> the upstream project so the shared client and server code still builds and tests.
 
-The relay is the hosted control plane for T3 Connect. It helps clients discover and connect to
-remote environments, manages the cloud-side records needed for those connections, and delivers
-optional mobile notifications and Live Activities.
+The relay is the hosted control plane for the managed tunnel (cloud link). It helps clients
+discover and connect to remote environments, manages the cloud-side records needed for those
+connections, and delivers optional mobile notifications and Live Activities.
 
-The relay is intentionally not in the hot path for normal T3 Code traffic. After a client connects,
+The relay is intentionally not in the hot path for normal app traffic. After a client connects,
 regular API and WebSocket traffic goes directly between that client and the selected environment.
-See the [T3 Connect architecture note](../../docs/internals/06_t3-connect.md) for the larger system
-design.
+See the [managed tunnel architecture note](../../docs/internals/06_t3-connect.md) for the larger
+system design.
 
 ## Responsibilities
 
 The relay currently owns:
 
-- Linking T3 Code environments to a cloud account.
+- Linking environments to a cloud account.
 - Provisioning and tracking managed environment endpoints.
 - Issuing short-lived credentials used to connect clients to linked environments.
 - Listing linked environments and registered mobile devices for an account.
@@ -101,8 +104,8 @@ vp run --filter t3code-relay deploy -- --env-file .env.local
 
 Alchemy defaults personal deployments to the `dev_$USER` stage. Relay custom domains apply the same
 DNS-safe sanitization as Alchemy physical resource names, so `prod` uses
-`relay.<RELAY_API_ZONE_NAME>` and `dev_julius` uses
-`relay-dev-julius.<RELAY_API_ZONE_NAME>`. Managed environment endpoints are provisioned below
+`relay.<RELAY_API_ZONE_NAME>` and `dev_alice` uses
+`relay-dev-alice.<RELAY_API_ZONE_NAME>`. Managed environment endpoints are provisioned below
 `RELAY_TUNNEL_ZONE_NAME`, which may be a different Cloudflare zone. Production tunnel hostnames use
 `prod-<digest>.<RELAY_TUNNEL_ZONE_NAME>`; personal stages use
 `<stage>-<digest>.<RELAY_TUNNEL_ZONE_NAME>`. `RELAY_DOMAIN` remains available as an explicit API
@@ -114,6 +117,10 @@ builds point at the relay that was just deployed without copying values manually
 one of those outputs changed, and `T3CODE_RELAY_CLIENT_CONFIG_ENV` redirects it to another file.
 
 ### Deployment CI
+
+These workflows do not deploy anything for Stoke. `deploy-relay.yml` runs only when the repository
+is the upstream one, and this repository has no `relay-preview` environment or `relay:preview`
+label. The rest of this section describes how the workflows are built.
 
 The relay is versioned separately from client releases. `.github/workflows/deploy-relay.yml` deploys
 the shared Alchemy `prod` stage on every push to `main`. Stable and nightly release builds both
@@ -160,9 +167,9 @@ The `production` GitHub environment must define these Actions secrets:
 - `CLERK_SECRET_KEY`
 - `APNS_PRIVATE_KEY`
 - `FCM_SERVICE_ACCOUNT` when Android push is enabled
-- `T3CHAT_LINK_SECRET`, optional, shared with T3 Chat's `T3CODE_LINK_SECRET`. Without it the
-  T3 Chat account link is off. Local and preview stages can set `T3CHAT_URL` to point
-  at another T3 Chat deployment; production uses `https://t3.chat`.
+- `T3CHAT_LINK_SECRET`, optional, the shared secret for an upstream chat-service account link.
+  Without it the account link is off. `T3CHAT_URL` points a stage at that service. Stoke does not
+  use this link.
 
 The account-scoped repository credentials are consumed by Alchemy while provisioning relay stages; they
 are not bound into the relay Worker. The production deployment uses an Axiom personal access token,
@@ -172,6 +179,6 @@ and hosted web builds.
 
 See:
 
-- [T3 Connect setup](../../docs/operations/02_connect-setup.md) for Clerk keys, JWT templates, and sign-up restrictions.
+- [Managed tunnel setup](../../docs/operations/02_connect-setup.md) for Clerk keys, JWT templates, and sign-up restrictions.
 - [Relay Observability](../../docs/operations/05_relay-observability.md) for deployment tracing and diagnostics.
-- [T3 Connect architecture](../../docs/internals/06_t3-connect.md) for environment linking and trust boundaries.
+- [Managed tunnel architecture](../../docs/internals/06_t3-connect.md) for environment linking and trust boundaries.

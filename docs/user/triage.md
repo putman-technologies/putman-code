@@ -1,6 +1,6 @@
 # Triage an issue
 
-Let your own coding agent investigate a T3 Code problem—reading local logs/state, inspecting the source for your installed version, checking known issues, and helping draft a GitHub issue. The agent always asks before applying fixes or posting anything.
+Let your own coding agent investigate a Stoke problem—reading local logs/state, inspecting the source for your installed version, checking known issues, and helping draft a GitHub issue. The agent always asks before applying fixes or posting anything.
 
 ## In the app
 
@@ -8,13 +8,13 @@ Open the command palette (`Cmd/Ctrl+K`) and run **Triage an issue**. A no-projec
 
 ## In a terminal
 
-If the app won't start or in-app triage fails, run:
+If the app won't start or in-app triage fails, run this on the machine with the problem. On a desktop install, use `putmancode` instead of `t3` (install it from **Settings → About → putmancode command**).
 
 ```sh
-npx t3 triage
+t3 triage
 # Or choose a specific CLI agent and model:
-npx t3 triage --agent codex --model <model-id>
-npx t3 triage --agent antigravity
+t3 triage --agent codex --model <model-id>
+t3 triage --agent antigravity
 ```
 
-Supports Claude Code, Codex, and standalone Antigravity (`agy` on `PATH` with its own sign-in; T3's managed ACP runtime does not include the standalone terminal CLI).
+Supports Claude Code, Codex, and standalone Antigravity (`agy` on `PATH` with its own sign-in; Stoke's managed ACP runtime does not include the standalone terminal CLI).

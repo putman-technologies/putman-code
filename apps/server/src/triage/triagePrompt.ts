@@ -28,8 +28,9 @@ the database.
 
 Its triage CLI version (called "Installed version" in older context files) is only
 the version of the \`t3\` that ran \`t3 triage\`. It is often not the build the bug
-happened on: \`npx t3 triage\` runs whatever \`t3\` npm resolves, while the user may
-run the desktop app, the background service, or a nightly. The server process line
+happened on: \`t3 triage\` runs whichever \`t3\` is on the PATH, while the user may
+run the desktop app, the background service, or a beta. (\`npx t3\` fetches the
+upstream npm package, not Stoke.) The server process line
 gives the local server's version when the server recorded one.
 
 ## 3. Check for a newer playbook
@@ -69,9 +70,9 @@ Diagnosis grounded in source beats guessing.
 First establish the shape of the install, because the same symptom points at
 different code depending on it:
 
-- How is Stoke running on this machine: \`npx t3 serve\` in a terminal, the
+- How is Stoke running on this machine: \`t3 serve\` in a terminal, the
   background service, or the desktop app?
-- Which surface is the user connecting from: the website (app.t3.codes), the
+- Which surface is the user connecting from: a browser on the server's own address, the
   desktop app against a local server, the desktop app against a remote server,
   or the mobile app?
 

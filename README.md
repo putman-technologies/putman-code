@@ -6,6 +6,8 @@ Stoke is a desktop workspace for coding agents. Organize work into projects and 
 
 It works with Claude Code, Codex, OpenCode, Grok Build, Antigravity, Kiro, Pi, Muse Code, fx, and any [ACP](./docs/user/providers-acp.md) agent. If an agent is set up on your computer, Stoke can control it.
 
+Downloads, support, and the privacy policy are on the [Stoke website](https://putmantech.com/stoke).
+
 ## On a Mac
 
 Open **Stoke** from Applications. The default workspace has a light editor and a navy project sidebar. Choose **Dark** or **System** in **Settings → Appearance** to change the appearance.
@@ -48,6 +50,6 @@ Use `vp run build:desktop:bundle` to compile the desktop client and bundled serv
 
 [All docs](./docs/README.md) has the full list.
 
-## Origins and license
+## License
 
-Stoke is a fork of [T3 Code](https://github.com/pingdotgg/t3code) and is distributed under the [MIT license](./LICENSE). It is an unofficial project and is not affiliated with or endorsed by T3 Tools, Inc. See [TRADEMARK.md](./TRADEMARK.md) for the upstream trademark policy.
+Stoke is made by Putman Technologies and is distributed under the [MIT license](./LICENSE).
