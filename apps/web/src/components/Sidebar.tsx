@@ -1148,6 +1148,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const [searchHighlightKey, setSearchHighlightKey] = useState<string | null>(null);
   const [scrollActiveSearchResult, setScrollActiveSearchResult] = useState(true);
   const connectedEnvironmentIds = useConnectedEnvironmentIds();
+  // Line rows name their server only when there is more than one to tell apart.
+  const showServerChips = connectedEnvironmentIds.length > 1;
   const queuePendingFileDrop = useSidebarPendingFileDropStore((s) => s.queuePendingFileDrop);
   const clearPendingFileDrop = useSidebarPendingFileDropStore((s) => s.clearPendingFileDrop);
   const [renamingThreadRef, setRenamingThreadRef] = useState<ScopedThreadRef | null>(null);
@@ -3856,22 +3858,36 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 projectGroups.length > 0 && !boringSidebarEnabled ? projectScopeMenu : null
               }
               navigation={
-                <SidebarNavRows
-                  onNewThread={handleNewThreadClick}
-                  newThreadDisabled={projects.length === 0}
-                  newThreadShortcutLabel={newThreadShortcutLabel}
-                  newThreadTooltip={
-                    shouldCreateNewThreadInCurrentProject(
-                      false,
-                      scopeGroups.length,
-                      projectGroups.length,
-                    )
-                      ? null
-                      : newThreadInProjectShortcutLabel
-                        ? gt`New thread in current project: Shift+click (${{ shortcut: newThreadInProjectShortcutLabel }})`
-                        : gt`New thread in current project: Shift+click`
-                  }
-                />
+                <>
+                  {/* The project tree lists every project, so it needs no workspace tiles. */}
+                  {boringSidebarEnabled ? null : (
+                    <SidebarProjectList
+                      projects={scopeGroups}
+                      onContextMenu={handleProjectFolderContextMenu}
+                      selectedKeys={projectScopeKeys}
+                      onSelect={setProjectScopeKeys}
+                      onToggle={toggleProjectScopeKey}
+                      onMove={moveProjectGroup}
+                      onOpenAddProject={openAddProjectCommandPalette}
+                    />
+                  )}
+                  <SidebarNavRows
+                    onNewThread={handleNewThreadClick}
+                    newThreadDisabled={projects.length === 0}
+                    newThreadShortcutLabel={newThreadShortcutLabel}
+                    newThreadTooltip={
+                      shouldCreateNewThreadInCurrentProject(
+                        false,
+                        scopeGroups.length,
+                        projectGroups.length,
+                      )
+                        ? null
+                        : newThreadInProjectShortcutLabel
+                          ? gt`New chat in current project: Shift+click (${{ shortcut: newThreadInProjectShortcutLabel }})`
+                          : gt`New chat in current project: Shift+click`
+                    }
+                  />
+                </>
               }
               searchInputRef={threadSearchInputRef}
               searchQuery={threadSearchQuery}
@@ -3886,21 +3902,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               activeSearchResultIndex={activeSearchResultIndex}
               onClearSearch={clearThreadSearch}
             />
-            {/* PutmanCode: the project tree lists every project, so it needs no project list. */}
-            {boringSidebarEnabled ? null : (
-              <SidebarProjectList
-                projects={scopeGroups}
-                onContextMenu={handleProjectFolderContextMenu}
-                selectedKeys={projectScopeKeys}
-                onSelect={setProjectScopeKeys}
-                onToggle={toggleProjectScopeKey}
-                onNewThread={startThreadInProjectFolder}
-                onMove={moveProjectGroup}
-                showEnvironments={showProjectEnvironments}
-                primaryEnvironmentId={primaryEnvironmentId}
-                machineByEnvironmentId={environmentMachineById}
-              />
-            )}
           </SidebarGroup>
         }
       >
@@ -4162,15 +4163,18 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       const isCard =
                         section === "active" || section === "pinned" || section === "working";
                       const outline = outlines.get(threadKey);
+                      // The flat list shows one line per thread; the project tree keeps its cards.
                       const rowVariant = outline
                         ? "outline"
                         : folderRow
                           ? folderRowsMultiline
                             ? "folder-multiline"
                             : "folder"
-                          : isCard
-                            ? "card"
-                            : "slim";
+                          : !boringSidebarEnabled
+                            ? "line"
+                            : isCard
+                              ? "card"
+                              : "slim";
                       return (
                         <MemoSortableThreadRow
                           key={threadKey}
@@ -4247,6 +4251,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           readOpensPullRequestsInRightPanel={readOpensPullRequestsInRightPanel}
                           jumpLabel={showJumpHints ? (jumpLabelByKey.get(threadKey) ?? null) : null}
                           environmentLabel={environmentLabelById.get(thread.environmentId) ?? null}
+                          showServerChip={showServerChips}
                           environmentMachine={
                             environmentMachineById.get(thread.environmentId) ?? "server"
                           }
@@ -4305,11 +4310,19 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       />,
                     ];
                     // PutmanCode labels the Pinned and Chats lists.
-                    const heading = (key: string, label: string) => (
-                      <li key={key} className="list-none px-2.5 pt-3 pb-1">
-                        <h3 className="text-xs font-semibold text-sidebar-muted-foreground">
+                    const heading = (key: string, label: string, count?: number) => (
+                      <li
+                        key={key}
+                        className="flex list-none items-baseline justify-between px-2.5 pt-3.5 pb-1"
+                      >
+                        <h3 className="text-2xs font-semibold tracking-wider text-sidebar-muted-foreground uppercase">
                           {label}
                         </h3>
+                        {count === undefined ? null : (
+                          <span className="text-2xs text-sidebar-muted-foreground tabular-nums">
+                            {count}
+                          </span>
+                        )}
                       </li>
                     );
                     for (const item of sidebarListItems) {
@@ -4475,7 +4488,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           break;
                         case "pinned-divider":
                           if (activeThreads.length > 0 && projectFolders === null)
-                            items.push(heading("chats-heading", gt`Chats`));
+                            items.push(heading("chats-heading", gt`Chats`, activeThreads.length));
                           if (projectFolders !== null)
                             items.push(
                               <li key="projects-heading" className="list-none">

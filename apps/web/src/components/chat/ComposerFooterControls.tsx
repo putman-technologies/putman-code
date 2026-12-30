@@ -60,6 +60,7 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
                   ref={permissionsChipRef}
                   data-composer-shortcut="composer.mode"
                   size={size}
+                  tone={props.runtimeMode === "full-access" ? "warning" : "default"}
                   // Mirrors the model trigger's trailing pe-1 so the gaps on both sides of the chip match.
                   className="ps-1.5"
                   aria-label={gt`Permissions: ${{ mode: runtimeModeOption.label }}`}

@@ -54,6 +54,9 @@ import { GuestShareIndicator } from "./GuestShareControls";
 import { ThreadHelpHeaderControl } from "../help/ThreadHelp";
 import { ThreadShipControls } from "../ship/ShipControls";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { ChatHeaderEnvironmentLabel } from "./ChatHeaderEnvironmentLabel";
+import { ChatHeaderApprovals } from "./ChatHeaderApprovals";
+import { ChatHeaderUsagePill } from "./ChatHeaderUsagePill";
 
 /** Space between the header's own controls and the floating titlebar toggles. */
 const TITLEBAR_CONTROLS_GAP_PX = 8;
@@ -151,9 +154,14 @@ export const ChatHeader = memo(function ChatHeader({
         (total, item) => {
           const label = item.querySelector('[data-slot="workspace-breadcrumb-text"]');
           const ellipsis = item.querySelector("[data-parent-breadcrumb-ellipsis]");
+          const environment = item.querySelector("[data-breadcrumb-environment]");
           return (
             total +
             (item.firstElementChild?.getBoundingClientRect().width ?? 0) +
+            (environment
+              ? environment.getBoundingClientRect().width +
+                (Number.parseFloat(getComputedStyle(environment).marginInlineStart) || 0)
+              : 0) +
             (label && getComputedStyle(label).maxWidth === "none"
               ? label.scrollWidth - label.clientWidth
               : 0) -
@@ -326,7 +334,7 @@ export const ChatHeader = memo(function ChatHeader({
   return (
     <div
       ref={breadcrumbContainerRef}
-      className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3"
+      className="@container/chat-header flex min-w-0 flex-1 items-center gap-2 sm:gap-3"
       // At least the old fixed room, more when the toggles over this end are wider.
       style={{
         paddingRight: `max(${rightPanelOpen ? "2.5rem" : "6rem"}, ${titlebarControlsInset}px)`,
@@ -468,6 +476,9 @@ export const ChatHeader = memo(function ChatHeader({
               <WorkspaceBreadcrumbText>{activeThreadTitle}</WorkspaceBreadcrumbText>
             </SharedTooltipTrigger>
           )}
+          {renamingTitle === null ? (
+            <ChatHeaderEnvironmentLabel environmentId={activeThreadEnvironmentId} />
+          ) : null}
           {renamingTitle === null && activeThreadLinkOrigin ? (
             <SharedTooltipTrigger
               render={<Badge variant="info" size="sm" />}
@@ -487,6 +498,8 @@ export const ChatHeader = memo(function ChatHeader({
           ) : null}
         </WorkspaceBreadcrumbItem>
       </WorkspaceBreadcrumb>
+      <ChatHeaderUsagePill threadRef={isServerThread ? activeThreadRef : null} />
+      <ChatHeaderApprovals />
       {isServerThread ? <GuestShareIndicator threadRef={activeThreadRef} /> : null}
       {isServerThread ? (
         <ThreadShipControls

@@ -7913,6 +7913,7 @@
   "9a471246c0b75e69": "Subagenter",
   "87c43dba480dd8e0": "Följ och öppna subagenter som körs för den här tråden.",
   "e00d3a5841d2ccdc": "Ställ en sidofråga medan tråden fortsätter arbeta.",
+  "2ae162803828606a": "Status",
   "39727ba5f67a4a40": ["Tråd på ", ["label"]],
   "f95dc5670367329e": "behöver godkännande",
   "89d8a5ccb300286d": "behöver input",
@@ -8129,8 +8130,8 @@
   "5e26a7ec14a66804": ["Ta bort tråden ”", ["title"], "”?"],
   "58be89b53188dea6": "Det här rensar konversationshistoriken för den här tråden permanent.",
   "2713f967f437f01d": "Det gick inte att ta bort tråden",
-  "dc86c8aff6df73a3": ["Ny tråd i aktuellt projekt: Shift+klick (", ["shortcut"], ")"],
-  "632c589328065f7f": "Ny tråd i aktuellt projekt: Shift+klick",
+  "e5795969e208bed5": ["New chat in current project: Shift+click (", ["shortcut"], ")"],
+  "f72320687449eb49": "New chat in current project: Shift+click",
   "67869bdb794465ef": "Sökresultat för trådar",
   "234faf7d865dd9e7": "Kunde inte söka i trådmeddelanden",
   "783b07af89f80cc1": "Inga trådar hittades",
@@ -10006,6 +10007,19 @@
     },
     " via en länkad miljö."
   ],
+  "df5fdc7a4d8c2be3": [
+    "på ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "0f8e72ac826c2013": ["Usage: ", ["provider"], ", ", ["percent"], "% left. Show usage"],
+  "dade81ca2d43da6a": [["provider"], " · ", ["percent"], "% left"],
+  "dc2dba10a4ff852d": [["percent"], " % kvar"],
+  "3a269e8718ab037e": "Usage left",
+  "23b35eb0385d1a15": [["provider"], " · ", ["window"]],
+  "e29b41fe94de8c8c": "Open Usage",
   "01b498bc46bc79d1": ["Förhandsvisa ", ["name"]],
   "8efcc803cb1c777c": "Förhandsvisa bild",
   "83d23a73a0803165": "Ljudet är inte tillgängligt",
@@ -10152,13 +10166,12 @@
   "6c11f1262e9345cf": "Visa frågan och dess alternativ",
   "8d81f55316b149aa": "Dölj frågan och dess alternativ",
   "4664bc74668eba7f": "Fråga",
-  "495fcf43280549d1": [["provider"], " behöver ett svar"],
-  "f2491d1cd8ba6272": "Agenten behöver ett svar",
   "2b5e43938bc6c7cf": "Stäng frågan utan att svara",
+  "b81daff902d87761": "Föregående fråga",
+  "5df4ae7aee07f400": "Nästa fråga",
   "22fd06b218d9da8a": "Skickar...",
   "90fb00d7799dd2a1": "Skicka",
   "41f80cd5e5ee9ff2": "Nästa",
-  "5df4ae7aee07f400": "Nästa fråga",
   "3e6dabf84db3ba18": "Skicka svar",
   "2e34de0062311a6e": "Skicka svar",
   "3f3fb47cac945d51": "Stoppar",
@@ -10166,7 +10179,6 @@
   "5274e0fdc6fa45c5": "Stoppar…",
   "00965e5fc25107db": ["Avbryt (", ["shortcut"], ")"],
   "54ecd49e45235577": "Avbryt",
-  "b81daff902d87761": "Föregående fråga",
   "786e36352b17e2bf": "Föregående",
   "1c536540feb64924": "Uppdatera köat meddelande",
   "1649ccefd902d891": "Komprimera och skicka",
@@ -10520,13 +10532,6 @@
     "…"
   ],
   "c3e8cd9bf44e2f43": "Visar det som lästes tidigare.",
-  "df5fdc7a4d8c2be3": [
-    "på ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
   "40feda290b02e463": ["Språk: ", ["language"]],
   "851e344cd1d660bb": "Inaktivera radbrytning",
   "7680872380257a67": "Bryt rader",
@@ -10760,7 +10765,6 @@
   "767a05d136c8f38e": ["Växla terminallådan (", ["shortcut"], ")"],
   "9d058a18b3bf4322": "Växla terminallådan",
   "69605e01d600b453": "Terminallådan är inte tillgänglig",
-  "e8326766ff182101": "Widen the window to show thread status",
   "e27be5615534d503": "Hide thread status",
   "c6a664086b4d1c6f": "Show thread status",
   "e3ed3be9d2a0a233": "Toggle thread status",
@@ -10934,6 +10938,22 @@
   "3156457de567e2e3": "Uppläsningshastighet",
   "88e63f144acff25e": "Sluta läsa upp",
   "912fdb97fe4427d7": "Avbryt talgenereringen",
+  "a86da6f7fa1b42b8": [
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " ",
+    "of ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
   "6f0e108a57a89d78": "Pull requests är inte tillgängliga",
   "76fdaf6fb8476e64": "Uppdatera den här miljöns Stoke-server för att bläddra bland pull requests.",
   "9d4dd7d1d3c2c1bf": "Ärenden är inte tillgängliga",
@@ -11521,6 +11541,7 @@
   "77dfbefcf82a7a2e": "Behörighetsbegäran",
   "d59f43c16eeb635a": "Godkännande av appåtkomst",
   "bc19acf16bc1916c": "Begäran om appåtkomst",
+  "e4dff398a29e3e89": "Approval",
   "b7419ed1c775db7e": "Leverantörsprocessen finns inte längre. Avbryt eller starta om körningen för att svara.",
   "88cfbc015b5fd1d2": "Preview closed",
   "c4257b3f0ca27e64": "Failed to load",
@@ -14372,7 +14393,6 @@
   "508bf6373108bff0": "Allas",
   "bad8bbecdafdfe0a": "Kategori",
   "20f25c9cee503e5c": "Alla kategorier",
-  "2ae162803828606a": "Status",
   "d28da66de0307ff9": "Välj minst två arbetsflöden för att köra dem som en bedömning.",
   "185607ba3c11ca15": "En bedömning kör högst 25 arbetsflöden.",
   "ac435da5878a3596": "Inget har använts nyligen",
@@ -23072,6 +23092,18 @@
   "a35ed3a8f81d2d76": "Rebase",
   "f21adafe634a68ee": "Merge commit",
   "f5dbc51b82261f9a": "Fast-forward",
+  "688fefe633059e3b": "Approvals",
+  "03106e57c356a34f": ["Approvals, ", ["count"], " waiting on you"],
+  "745ba1fcf8bc6c0b": "Approvals, nothing waiting",
+  "f116fee6b3b12ec4": "Approval",
+  "816281eba9761e34": "Question",
+  "b36c796cd4d16822": "Guest message",
+  "fb66de8552489e47": "Help request",
+  "3f3d43d4d8f7c4c6": "Nothing is waiting on you",
+  "d2d099789c082e83": "Approvals, questions and help requests from your chats show up here.",
+  "26ea1bc60a71e117": "Waiting on you",
+  "f1ecc3d1d66621ec": ["Account: ", ["detail"]],
+  "99eeac8e6532bc3c": ["Account: ", ["name"], ", ", ["detail"]],
   "2fbd421139ce3c29": "Gå tillbaka",
   "c4828c33d09ed09c": "Gå framåt",
   "77549e51133376ec": "Stoke start",
@@ -23128,16 +23160,21 @@
   "4845d80ee1fe19a3": "Tills det släpper",
   "8ecce321b138f497": "I 1 timme",
   "ade891d044b9530c": "Till i morgon",
+  "a959d634705a5dc5": "New chat",
   "04d2c341dbf608ed": "Navigering i arbetsytan",
   "7737f15cc36390b8": ", behöver dig",
   "47b0ec14afc8d78e": ", misslyckades",
   "d65c42826207b5ea": ", klar",
   "ed6d7d499e49f776": ", arbetar",
+  "816d45dc9eb5390b": "All",
+  "263443c5bc5016bf": "Add a project or folder",
+  "1529355f175c5313": "New",
+  "d9a65df12368f472": [["name"], ", ", ["count"], " need you"],
+  "fd3cae74f96bbb15": "Move right",
+  "14860e8cd952d1ca": "Move left",
   "50feb45961cf155f": "Byt namn på mappen",
   "84fcf963ae9e83d0": "Ta bort mappen",
-  "f6adaec4b6323326": ["Fäll ut ", ["folder"]],
-  "56caf5260e95b4bb": ["Fäll ihop ", ["folder"]],
-  "15deacf25a2e5c00": "Dra projekt hit",
+  "639073652445b98c": [["folder"], ": drag projects here"],
   "d5c8fa1b5d3127db": "Mappnamn",
   "b5a67aeb53493fb1": "Dölj snoozade chattar",
   "ffda05cb06acf288": "Dölj avslutade chattar",
@@ -23343,10 +23380,7 @@
       "v": "v"
     }
   ],
-  "dc2dba10a4ff852d": [["percent"], " % kvar"],
-  "8ef21414c058d229": [["provider"], " · ", ["window"], " · ", ["percent"], " % kvar"],
-  "eda2d01d58e7a5b4": ["Användningsdata för ", ["provider"], " saknas"],
-  "8d56e4a2f3948d36": ["Öppna Användning. ", ["details"]],
+  "11a36ecc9209ee06": [["connected"], " of ", ["total"], " on"],
   "bd552766bcbbe3b3": "Skrivbordsapp",
   "d34613bf880c6c24": "Inget att uppdatera",
   "9f1635a2f4fa4dad": [
@@ -23780,23 +23814,24 @@
     },
     "."
   ],
-  "0f0c2ca02ce8b43d": [
+  "c553dccca2cb04cc": [
     "To start, press ",
     {
       "t": "strong",
       "i": 1,
-      "c": "New thread"
+      "c": "New chat"
     },
     ", then click the project name above the message box and pick one of your projects."
   ],
-  "2f76e2485396400f": [
-    "Projects you're working in show under ",
+  "2aa97f2a93eedd54": [
+    "Your projects show as tiles at the top of the sidebar. Click one to see only its chats, or",
+    " ",
     {
       "t": "strong",
       "i": 1,
-      "c": "Active Projects"
+      "c": "All"
     },
-    ". The folder button there lists all of yours."
+    " to see every chat again."
   ],
   "53b54b326869e89b": [
     "Threads someone else started show their initials. You can read them, but you work only in your own. To build on one, use ",

@@ -22,6 +22,7 @@ import type { ThreadPanelPresentation } from "./rightPanelLayout";
 import type { ChatFileAttachment } from "./types";
 
 const RIGHT_PANEL_KINDS = [
+  "status",
   "diff",
   "files",
   "file",
@@ -50,6 +51,8 @@ export interface DeviceTabTarget {
 }
 
 export type RightPanelSurface =
+  /** A server thread's status, pinned as the first tab. Drafts and shared page panels have none. */
+  | { id: "status"; kind: "status" }
   | { id: `browser:${string}`; kind: "preview"; resourceId: string }
   | { id: "browser:new"; kind: "preview"; resourceId: null }
   | { id: "device" | `device:${string}`; kind: "device"; target?: DeviceTabTarget; title?: string }
@@ -145,7 +148,8 @@ export function decodeThreadSurface(surface: object): ThreadSurface | null {
 }
 
 const RIGHT_PANEL_STORAGE_KEY = "t3code:right-panel-state:v2";
-const RIGHT_PANEL_STORAGE_VERSION = 17;
+// 18 added the status surface; the bump makes an older build's migration drop it.
+const RIGHT_PANEL_STORAGE_VERSION = 18;
 
 export const PULL_REQUESTS_PANEL_REF = scopeThreadRef(
   EnvironmentId.make("pull-requests-panel"),
@@ -210,9 +214,23 @@ interface RightPanelStoreState {
     ref: ScopedThreadRef,
     kind: Exclude<
       RightPanelKind,
-      "file" | "terminal" | "pull-request" | "issue" | "thread" | "linked-thread" | "workflow-run"
+      | "status"
+      | "file"
+      | "terminal"
+      | "pull-request"
+      | "issue"
+      | "thread"
+      | "linked-thread"
+      | "workflow-run"
     >,
   ) => void;
+  /**
+   * Gives a server thread's panel its pinned Status tab. A panel that never had it opens on it
+   * when `openByDefault`, where the status column used to show beside a closed panel.
+   */
+  ensureStatusSurface: (ref: ScopedThreadRef, openByDefault: boolean) => void;
+  /** Opens the panel on the Status tab. */
+  openStatus: (ref: ScopedThreadRef) => void;
   /** Opens a side chat or subagent of `ref`'s environment as a tab; `ref` itself has no tab. */
   openThread: (ref: ScopedThreadRef, threadId: ThreadId) => void;
   openLinkedThread: (ref: ScopedThreadRef, target: LinkedThreadTarget) => void;
@@ -332,6 +350,7 @@ const DEFAULT_THREAD_PANEL_VISIBILITY: ThreadPanelVisibility = {
 const singletonSurface = (
   kind: Exclude<
     RightPanelKind,
+    | "status"
     | "file"
     | "preview"
     | "terminal"
@@ -355,6 +374,57 @@ const singletonSurface = (
       return { id: "device", kind };
   }
 };
+
+const STATUS_SURFACE_ID = "status";
+const STATUS_SURFACE: RightPanelSurface = { id: STATUS_SURFACE_ID, kind: "status" };
+
+/** The Status tab stays first: closing and moving tabs leave it where it is. */
+const isPinnedSurface = (surface: RightPanelSurface) => surface.kind === "status";
+
+const withStatusSurfaceUncached = (
+  state: ThreadRightPanelState,
+  openByDefault: boolean,
+): ThreadRightPanelState => {
+  const surfaces = [
+    STATUS_SURFACE,
+    ...state.surfaces.filter((surface) => !isPinnedSurface(surface)),
+  ];
+  if (state.isOpen) {
+    return { ...state, surfaces, activeSurfaceId: state.activeSurfaceId ?? STATUS_SURFACE_ID };
+  }
+  return { ...state, isOpen: openByDefault, surfaces, activeSurfaceId: STATUS_SURFACE_ID };
+};
+
+const statusSurfaceStates = new WeakMap<
+  ThreadRightPanelState,
+  { openByDefault: boolean; state: ThreadRightPanelState }
+>();
+
+/**
+ * `state` as `ensureStatusSurface` leaves it, so a thread shows its Status tab from its first
+ * render. The same input gives the same object, which panel presence compares by identity.
+ */
+export function withStatusSurface(
+  state: ThreadRightPanelState,
+  openByDefault: boolean,
+): ThreadRightPanelState {
+  if (state.surfaces[0]?.kind === "status") return state;
+  const cached = statusSurfaceStates.get(state);
+  if (cached?.openByDefault === openByDefault) return cached.state;
+  const next = withStatusSurfaceUncached(state, openByDefault);
+  statusSurfaceStates.set(state, { openByDefault, state: next });
+  return next;
+}
+
+/** A panel holding only its Status tab, as `ensureStatusSurface` makes again on the next visit. */
+const isBareStatusPanel = (state: ThreadRightPanelState) =>
+  state.surfaces.length === 1 &&
+  state.surfaces[0]?.kind === "status" &&
+  state.maximized === undefined &&
+  !state.dismissedDeviceSurfaceIds?.length &&
+  state.proactiveDiffTurnId === undefined &&
+  state.proactiveSubagentsKey === undefined &&
+  state.proactivePullRequestsKey === undefined;
 
 const browserSurface = (tabId: string | null): RightPanelSurface =>
   tabId
@@ -717,6 +787,9 @@ const withoutTerminal = (
   };
 };
 
+const pinnedSurfacesOf = (current: ThreadRightPanelState) =>
+  current.surfaces.filter(isPinnedSurface);
+
 const activated = (current: ThreadRightPanelState, surfaceId: string): ThreadRightPanelState =>
   current.surfaces.some((surface) => surface.id === surfaceId)
     ? { ...current, isOpen: true, activeSurfaceId: surfaceId }
@@ -762,6 +835,7 @@ export function migratePersistedRightPanelState(persistedState: unknown): {
                     }
                     // Also drops kinds this build does not know, such as one a newer build saved.
                     if (!(RIGHT_PANEL_KINDS as ReadonlyArray<unknown>).includes(kind)) return [];
+                    if (kind === "status") return [STATUS_SURFACE];
                     if (surface.kind === "linked-thread") {
                       const decoded = decodeLinkedThreadSurface(surface);
                       return decoded === null ? [] : [decoded];
@@ -1086,6 +1160,25 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             }
             return upsertSurface(current, singletonSurface(kind));
           }),
+        ),
+      ensureStatusSurface: (ref, openByDefault) =>
+        set((state) => {
+          const threadKey = scopedThreadKey(ref);
+          if (state.byThreadKey[threadKey]?.surfaces[0]?.kind === "status") return state;
+          return automaticUpdate(state, threadKey, (current) =>
+            withStatusSurfaceUncached(current, openByDefault),
+          );
+        }),
+      openStatus: (ref) =>
+        set((state) =>
+          userAction(state, scopedThreadKey(ref), (current) =>
+            activated(
+              current.surfaces[0]?.kind === "status"
+                ? current
+                : withStatusSurfaceUncached(current, true),
+              STATUS_SURFACE_ID,
+            ),
+          ),
         ),
       openDevice: (ref, target, automatic = false) =>
         set((state) =>
@@ -1419,6 +1512,7 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
       closeSurface: (ref, surfaceId) => get().closeSurfaces(ref, [surfaceId]),
       closeSurfaces: (ref, surfaceIds) => {
         const closing = new Set(surfaceIds);
+        closing.delete(STATUS_SURFACE_ID);
         set((state) =>
           closeAction(state, scopedThreadKey(ref), (current) => {
             const surfaces = current.surfaces.filter((surface) => !closing.has(surface.id));
@@ -1446,11 +1540,16 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
         set((state) =>
           closeAction(state, scopedThreadKey(ref), (current) => {
             const surface = current.surfaces.find((entry) => entry.id === surfaceId);
-            if (!surface || current.surfaces.length === 1) return current;
+            if (!surface) return current;
+            const surfaces = [
+              ...pinnedSurfacesOf(current),
+              ...(isPinnedSurface(surface) ? [] : [surface]),
+            ];
+            if (surfaces.length === current.surfaces.length) return current;
             return {
               ...current,
               isOpen: true,
-              surfaces: [surface],
+              surfaces,
               activeSurfaceId: surface.id,
             };
           }),
@@ -1473,19 +1572,27 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
         ),
       closeAllSurfaces: (ref) =>
         set((state) =>
-          closeAction(state, scopedThreadKey(ref), (current) =>
-            current.surfaces.length === 0
-              ? current
-              : { ...current, isOpen: false, surfaces: [], activeSurfaceId: null },
-          ),
+          closeAction(state, scopedThreadKey(ref), (current) => {
+            const pinned = pinnedSurfacesOf(current);
+            if (current.surfaces.length === pinned.length) return current;
+            return {
+              ...current,
+              isOpen: pinned.length > 0 && current.isOpen,
+              surfaces: pinned,
+              activeSurfaceId: pinned[0]?.id ?? null,
+            };
+          }),
         ),
       moveSurface: (ref, surfaceId, toIndex) =>
         set((state) =>
           updateThread(state, scopedThreadKey(ref), (current) => {
             const fromIndex = current.surfaces.findIndex((surface) => surface.id === surfaceId);
-            if (fromIndex < 0 || fromIndex === toIndex) return current;
+            const index = Math.max(toIndex, pinnedSurfacesOf(current).length);
+            if (fromIndex < 0 || fromIndex === index || surfaceId === STATUS_SURFACE_ID) {
+              return current;
+            }
             const surfaces = [...current.surfaces];
-            surfaces.splice(toIndex, 0, ...surfaces.splice(fromIndex, 1));
+            surfaces.splice(index, 0, ...surfaces.splice(fromIndex, 1));
             return { ...current, surfaces };
           }),
         ),
@@ -1493,7 +1600,13 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
         set((state) =>
           updateThread(state, scopedThreadKey(ref), (current) => {
             const movingIds = new Set(surfaceIds);
-            if (movingIds.has(targetId)) return current;
+            if (
+              movingIds.has(targetId) ||
+              movingIds.has(STATUS_SURFACE_ID) ||
+              targetId === STATUS_SURFACE_ID
+            ) {
+              return current;
+            }
             const firstIndex = current.surfaces.findIndex((surface) => movingIds.has(surface.id));
             const targetIndex = current.surfaces.findIndex((surface) => surface.id === targetId);
             if (firstIndex < 0 || targetIndex < 0) return current;
@@ -1722,7 +1835,9 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
       partialize: (state) => ({
         byThreadKey: Object.fromEntries(
           Object.entries(state.byThreadKey).flatMap(([threadKey, threadState]) =>
-            isPullRequestsPanelKey(threadKey)
+            // A bare Status panel is made again when its thread shows; saving one for every thread
+            // ever viewed would only grow the store.
+            isPullRequestsPanelKey(threadKey) || isBareStatusPanel(threadState)
               ? []
               : [
                   [

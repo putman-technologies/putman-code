@@ -151,12 +151,12 @@ function teammateGuideSteps(gt: ReturnType<typeof useGT>, serverName: string): G
       description: gt`You're a teammate here. The owner shares projects with you, and you see only those: no other projects, no settings, and nobody else's keys.`,
       points: [
         <T key="start">
-          To start, press <strong>New thread</strong>, then click the project name above the message
+          To start, press <strong>New chat</strong>, then click the project name above the message
           box and pick one of your projects.
         </T>,
         <T key="active">
-          Projects you're working in show under <strong>Active Projects</strong>. The folder button
-          there lists all of yours.
+          Your projects show as tiles at the top of the sidebar. Click one to see only its chats, or{" "}
+          <strong>All</strong> to see every chat again.
         </T>,
       ],
     },

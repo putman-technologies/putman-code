@@ -51,7 +51,7 @@ export function SidebarThreadHeader({
   return (
     <div className="isolate flex flex-col gap-1">
       <div className="flex items-center gap-1">
-        <div className="flex h-8 min-w-0 flex-1 items-center gap-(--sidebar-control-gap) rounded-(--control-radius) px-(--sidebar-row-content-inset) py-1.5 text-sm font-medium text-sidebar-muted-foreground/80 hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-within:bg-sidebar-row-hover focus-within:text-sidebar-foreground focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring/70">
+        <div className="flex h-8 min-w-0 flex-1 items-center gap-(--sidebar-control-gap) rounded-(--control-radius) px-(--sidebar-row-content-inset) py-1.5 bg-sidebar-control-surface text-sm font-medium text-sidebar-muted-foreground/80 hover:text-sidebar-foreground focus-within:text-sidebar-foreground focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring/70">
           <SearchIcon strokeWidth={1.7} className="size-4 shrink-0 text-(--sidebar-icon-color)" />
           <SidebarInput
             ref={searchInputRef}

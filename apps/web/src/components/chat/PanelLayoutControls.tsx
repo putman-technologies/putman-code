@@ -39,7 +39,7 @@ export interface PanelLayoutControlsProps {
   rightPanelOpen: boolean;
   rightPanelShortcutLabel: string | null;
   rightPanelUnavailableLabel?: string;
-  /** The thread status panel's toggle; left out where the panel does not apply. */
+  /** The right panel's Status tab toggle; left out where the thread has no Status tab. */
   statusPanelState?: StatusPanelToggleState | undefined;
   onToggleStatusPanel?: (() => void) | undefined;
   onToggleTerminal: () => void;
@@ -137,13 +137,7 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
       {statusPanelState !== undefined && onToggleStatusPanel ? (
         <SharedTooltipTrigger
           render={<span className="flex shrink-0" />}
-          label={
-            statusPanelState === "narrow"
-              ? gt`Widen the window to show thread status`
-              : statusPanelState === "visible"
-                ? gt`Hide thread status`
-                : gt`Show thread status`
-          }
+          label={statusPanelState === "visible" ? gt`Hide thread status` : gt`Show thread status`}
           side="bottom"
         >
           <Toggle
@@ -154,7 +148,6 @@ export const PanelLayoutControls = memo(function PanelLayoutControls({
             data-status-panel-toggle
             variant="ghost"
             size="sm"
-            disabled={statusPanelState === "narrow"}
           >
             <GaugeIcon className="size-4" />
           </Toggle>
@@ -246,7 +239,7 @@ export function ThreadPanelHeaderControl(props: PanelLayoutControlsProps) {
   return (
     <div
       className={cn(
-        "absolute top-[var(--workspace-controls-top)] right-[calc(env(safe-area-inset-right)+0.75rem)] z-50 flex h-[var(--workspace-topbar-height)] items-center [-webkit-app-region:no-drag]",
+        "absolute top-[calc(var(--workspace-controls-top)-var(--workspace-frame-top))] right-[calc(env(safe-area-inset-right)+0.75rem)] z-50 flex h-[var(--workspace-topbar-height)] items-center [-webkit-app-region:no-drag]",
         mobileSidebarSheetMounted && "hidden",
       )}
       data-workspace-titlebar-controls

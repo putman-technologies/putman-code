@@ -1,22 +1,31 @@
+import { useAtomValue } from "@effect/atom-react";
+import { initialsOf } from "@t3tools/client-runtime/account-initials";
+import { activePeople, offersPeople } from "@t3tools/client-runtime/state/people";
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import { BookOpenIcon, ChartColumnIcon, SquarePenIcon, type LucideIcon } from "lucide-react";
+import { PlusIcon, UsersRoundIcon, type LucideIcon } from "lucide-react";
 import { useGT } from "gt-react";
 import type { ComponentProps, MouseEvent as ReactMouseEvent, ReactNode } from "react";
-import { usePrimaryPlaybookOffered } from "../../state/playbook";
+import { peopleByEnvironmentAtom } from "../../state/people";
+import { environmentPresentations } from "../../state/presentation";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "../ui/sidebar";
+import { ApprovalsInboxButton } from "./ApprovalsInbox";
+
+const MAX_TEAMMATE_INITIALS = 3;
 
 function NavRow({
   icon: Icon,
   label,
   active = false,
   hint,
+  trailing,
   ...rest
 }: {
   icon: LucideIcon;
   label: string;
   active?: boolean;
   hint?: string | null | undefined;
+  trailing?: ReactNode;
 } & Omit<ComponentProps<typeof SidebarMenuButton>, "children" | "isActive">) {
   return (
     <SidebarMenuButton {...rest} aria-current={active ? "page" : undefined} isActive={active}>
@@ -31,13 +40,40 @@ function NavRow({
           {hint}
         </span>
       ) : null}
+      {trailing}
     </SidebarMenuButton>
   );
 }
 
 /**
- * Stoke's labeled sidebar navigation: new thread, Usage and the Engineering Playbook. Server
- * Status lives in the workspace card's menu at the top.
+ * What the People row needs: whether the viewer is a teammate on every server that lists people
+ * (a teammate cannot manage people), and up to three teammates' initials, one per name.
+ */
+function usePeopleRow(): {
+  readonly teammateEverywhere: boolean;
+  readonly initials: ReadonlyArray<{ readonly name: string; readonly initials: string }>;
+} {
+  const peopleByEnvironment = useAtomValue(peopleByEnvironmentAtom);
+  const names = new Set<string>();
+  let teammateEverywhere = peopleByEnvironment.size > 0;
+  for (const people of peopleByEnvironment.values()) {
+    if (people.selfPersonId === undefined) teammateEverywhere = false;
+    for (const person of activePeople(people)) {
+      if (person.personId !== people.selfPersonId) names.add(person.name);
+    }
+  }
+  return {
+    teammateEverywhere,
+    initials: [...names]
+      .slice(0, MAX_TEAMMATE_INITIALS)
+      .map((name) => ({ name, initials: initialsOf(name, "") })),
+  };
+}
+
+/**
+ * Stoke's labeled sidebar navigation: a new chat, what waits on the user, and the people they
+ * share with. Usage and the Engineering Playbook sit in the footer; Server Status lives in the
+ * workspace card's menu at the top.
  */
 export function SidebarNavRows({
   onNewThread,
@@ -54,31 +90,20 @@ export function SidebarNavRows({
   const navigate = useNavigate();
   const { isMobile, setOpenMobile } = useSidebar();
   const path = useLocation({ select: (loc) => loc.pathname });
-  // Shown only where the primary environment offers this device a playbook, or while it is open.
-  const playbookOffered = usePrimaryPlaybookOffered() || path === "/playbook";
-  function follow(action: () => void) {
-    if (isMobile) setOpenMobile(false);
-    action();
-  }
-  const pageRow = (page: {
-    label: string;
-    icon: LucideIcon;
-    active: boolean;
-    to: "/usage" | "/playbook";
-  }) => (
-    <SidebarMenuItem key={page.to}>
-      <NavRow
-        icon={page.icon}
-        label={page.label}
-        active={page.active}
-        onClick={() => follow(() => void navigate({ to: page.to }))}
-      />
-    </SidebarMenuItem>
+  // Older servers have no people; the row shows once any connected environment does.
+  const peopleOffered = useAtomValue(environmentPresentations.serverConfigsAtom, (configs) =>
+    [...configs.values()].some((config) => offersPeople(config)),
   );
+  const peopleRow = usePeopleRow();
+  const teammateInitials = peopleRow.initials;
+  const closeOnMobile = () => {
+    if (isMobile) setOpenMobile(false);
+  };
   const newThreadRow = (
     <NavRow
-      icon={SquarePenIcon}
-      label={gt`New thread`}
+      icon={PlusIcon}
+      variant="outline"
+      label={gt`New chat`}
       hint={newThreadShortcutLabel}
       disabled={newThreadDisabled}
       onClick={onNewThread}
@@ -94,20 +119,36 @@ export function SidebarNavRows({
             newThreadRow
           )}
         </SidebarMenuItem>
-        {pageRow({
-          label: gt`Usage`,
-          icon: ChartColumnIcon,
-          active: path === "/usage",
-          to: "/usage",
-        })}
-        {playbookOffered
-          ? pageRow({
-              label: gt`Engineering Playbook`,
-              icon: BookOpenIcon,
-              active: path === "/playbook",
-              to: "/playbook",
-            })
-          : null}
+        <SidebarMenuItem>
+          <ApprovalsInboxButton variant="row" onNavigate={closeOnMobile} />
+        </SidebarMenuItem>
+        {peopleOffered && !peopleRow.teammateEverywhere ? (
+          <SidebarMenuItem>
+            <NavRow
+              icon={UsersRoundIcon}
+              label={gt`People`}
+              active={path === "/settings/access"}
+              onClick={() => {
+                closeOnMobile();
+                void navigate({ to: "/settings/access", hash: "people" });
+              }}
+              trailing={
+                teammateInitials.length > 0 ? (
+                  <span aria-hidden className="flex shrink-0 -space-x-1">
+                    {teammateInitials.map((teammate) => (
+                      <span
+                        key={teammate.name}
+                        className="inline-flex size-4 items-center justify-center rounded-full bg-muted text-4xs leading-none font-medium text-muted-foreground ring-2 ring-sidebar"
+                      >
+                        {teammate.initials}
+                      </span>
+                    ))}
+                  </span>
+                ) : null
+              }
+            />
+          </SidebarMenuItem>
+        ) : null}
       </SidebarMenu>
     </nav>
   );

@@ -820,6 +820,36 @@ describe("rightPanelStore", () => {
     );
   });
 
+  it("keeps the Status tab first through closes and moves, and opens closed panels on it", () => {
+    const store = useRightPanelStore.getState();
+    const panel = (ref: typeof refA) =>
+      selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, ref);
+    const surfaceIds = () => panel(refA).surfaces.map((surface) => surface.id);
+
+    // Saved before Status existed: an open panel keeps its tab, a closed one opens on Status.
+    store.open(refA, "diff");
+    store.ensureStatusSurface(refA, false);
+    expect(panel(refA)).toMatchObject({ isOpen: true, activeSurfaceId: "diff" });
+    store.open(refB, "diff");
+    store.close(refB);
+    store.ensureStatusSurface(refB, true);
+    expect(panel(refB)).toMatchObject({ isOpen: true, activeSurfaceId: "status" });
+
+    store.openTerminal(refA, "term-1");
+    store.moveSurface(refA, "terminal:term-1", 0);
+    store.moveSurfaces(refA, ["diff"], "status");
+    store.closeSurface(refA, "status");
+    expect(surfaceIds()).toEqual(["status", "terminal:term-1", "diff"]);
+    store.closeOtherSurfaces(refA, "diff");
+    expect(surfaceIds()).toEqual(["status", "diff"]);
+    store.closeSurface(refA, "diff");
+    expect(panel(refA)).toMatchObject({ isOpen: true, activeSurfaceId: "status" });
+    store.openTerminal(refA, "term-1");
+    store.closeAllSurfaces(refA);
+    expect(panel(refA)).toMatchObject({ isOpen: true, activeSurfaceId: "status" });
+    expect(surfaceIds()).toEqual(["status"]);
+  });
+
   it("hides the panel when browser reconciliation removes its last session tab", () => {
     const store = useRightPanelStore.getState();
     store.openBrowser(refA, "tab-a");

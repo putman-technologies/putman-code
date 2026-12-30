@@ -135,6 +135,10 @@ export function ComposerControlsBar(props: {
     getModelDisabledReason,
   } = props;
   const accessMatchesDefault = compatibleRuntimeMode === defaultRuntimeMode;
+  // Full access stays in view as a warning chip even when it is the default.
+  const accessChipHidden =
+    (accessMatchesDefault && compatibleRuntimeMode !== "full-access") ||
+    props.permissionsShownInStrip;
   const {
     accessDisplay,
     showModeBlock,
@@ -143,7 +147,7 @@ export function ComposerControlsBar(props: {
     overflowShowsPermissions,
     pickerOwnsModeShortcut,
   } = resolveComposerControlsOwnership({
-    matchesDefault: accessMatchesDefault || props.permissionsShownInStrip,
+    matchesDefault: accessChipHidden,
     collapsed: composerControlsCollapsed,
     measuredHiddenBlockCount,
   });

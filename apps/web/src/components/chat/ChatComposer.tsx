@@ -4526,39 +4526,37 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         // Zero height, so the composer and its banners keep their place under the floating meter.
         <div className="relative">{dictationPill}</div>
       )}
+      {/* An open question is its own raised card, apart from the composer and its notices. */}
+      {showComposerTopDrawer ? (
+        <ComposerBanner.Root data-chat-composer-top-drawer="true" detached className="mb-2.5">
+          <ComposerPendingUserInputPanel
+            pendingUserInputs={pendingUserInputs}
+            cwd={gitCwd ?? undefined}
+            threadRef={routeThreadRef}
+            disabled={!canOperateThread}
+            respondingRequestIds={
+              activePendingIsResponding && activePendingUserInput
+                ? [...respondingRequestIds, activePendingUserInput.requestId]
+                : respondingRequestIds
+            }
+            answers={activePendingDraftAnswers}
+            questionIndex={activePendingQuestionIndex}
+            onToggleOption={onSelectActivePendingUserInputOption}
+            onAdvance={onAdvanceActivePendingUserInput}
+            onPrevious={onPreviousActivePendingUserInputQuestion}
+            onDismiss={onDismissActivePendingUserInput}
+            providerLabel={
+              questionProvider && questionProvider !== "acpRegistry"
+                ? (PROVIDER_DISPLAY_NAMES[questionProvider] ?? null)
+                : null
+            }
+          />
+        </ComposerBanner.Root>
+      ) : null}
       <ComposerBanner.Dock>
         <ComposerBanner.Column>
           <ComposerBannerStack items={shelfItems} />
           <ReadAloudBar />
-          {showComposerTopDrawer ? (
-            <ComposerBanner.Attachment>
-              <ComposerBanner.Root data-chat-composer-top-drawer="true" variant="info">
-                {pendingUserInputs.length > 0 ? (
-                  <ComposerPendingUserInputPanel
-                    pendingUserInputs={pendingUserInputs}
-                    cwd={gitCwd ?? undefined}
-                    threadRef={routeThreadRef}
-                    disabled={!canOperateThread}
-                    respondingRequestIds={
-                      activePendingIsResponding && activePendingUserInput
-                        ? [...respondingRequestIds, activePendingUserInput.requestId]
-                        : respondingRequestIds
-                    }
-                    answers={activePendingDraftAnswers}
-                    questionIndex={activePendingQuestionIndex}
-                    onToggleOption={onSelectActivePendingUserInputOption}
-                    onAdvance={onAdvanceActivePendingUserInput}
-                    onDismiss={onDismissActivePendingUserInput}
-                    providerLabel={
-                      questionProvider && questionProvider !== "acpRegistry"
-                        ? (PROVIDER_DISPLAY_NAMES[questionProvider] ?? null)
-                        : null
-                    }
-                  />
-                ) : null}
-              </ComposerBanner.Root>
-            </ComposerBanner.Attachment>
-          ) : null}
         </ComposerBanner.Column>
         <ComposerStashBadge
           count={stashQueue.length}

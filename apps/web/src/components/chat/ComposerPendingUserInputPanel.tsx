@@ -19,11 +19,13 @@ import { derivePendingUserInputProgress } from "../../pendingUserInput";
 import { CheckboxMark } from "../ui/checkbox";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
 import { Kbd } from "../ui/kbd";
+import { RelativeTime } from "../RelativeTime";
 import { cn, isMacPlatform } from "~/lib/utils";
 import { isEditableFocused } from "~/lib/editableFocus";
 import { useOwnerWindow } from "~/lib/ownerWindow";
 import { isInSideChatPane } from "~/lib/sideChatPane";
 import { ComposerBanner } from "./ComposerBanner";
+import { RequestCard } from "./RequestCard";
 import ChatMarkdown from "../ChatMarkdown";
 
 interface PendingUserInputPanelProps {
@@ -37,6 +39,8 @@ interface PendingUserInputPanelProps {
   /** False when the option could not be taken; the panel then neither selects nor advances. */
   onToggleOption: (questionId: string, optionValue: string) => boolean;
   onAdvance: () => void;
+  /** Back to the previous question of the same request. */
+  onPrevious: () => void;
   onDismiss: (requestId: RuntimeRequestId) => void;
   /** The provider asking, such as "Codex", for the card's heading. */
   providerLabel?: string | null;
@@ -52,6 +56,7 @@ export const ComposerPendingUserInputPanel = memo(function ComposerPendingUserIn
   questionIndex,
   onToggleOption,
   onAdvance,
+  onPrevious,
   onDismiss,
   providerLabel = null,
 }: PendingUserInputPanelProps) {
@@ -71,6 +76,7 @@ export const ComposerPendingUserInputPanel = memo(function ComposerPendingUserIn
       questionIndex={questionIndex}
       onToggleOption={onToggleOption}
       onAdvance={onAdvance}
+      onPrevious={onPrevious}
       onDismiss={onDismiss}
       providerLabel={providerLabel}
     />
@@ -87,6 +93,7 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
   questionIndex,
   onToggleOption,
   onAdvance,
+  onPrevious,
   onDismiss,
   providerLabel,
 }: {
@@ -99,6 +106,7 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
   questionIndex: number;
   onToggleOption: (questionId: string, optionValue: string) => boolean;
   onAdvance: () => void;
+  onPrevious: () => void;
   onDismiss: (requestId: RuntimeRequestId) => void;
   providerLabel: string | null;
 }) {
@@ -236,6 +244,7 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
   const questionTextAlign = promptDirection === "rtl" ? "text-right" : "text-left";
   const topic = questionTopic(activeQuestion.header);
 
+  const questionCount = prompt.questions.length;
   return (
     <Collapsible
       dir={promptDirection}
@@ -245,161 +254,158 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
         setCollapsedQuestionId(open ? null : activeQuestion.id);
       }}
     >
-      <CollapsibleTrigger
-        render={<ComposerBanner.Row render={<button type="button" />} />}
-        title={
-          isCollapsed
-            ? gt`Show the question and its options`
-            : gt`Hide the question and its options`
-        }
-        data-pending-user-input-toggle={isCollapsed ? "collapsed" : "expanded"}
-        className="px-4 py-1.5"
-      >
-        {/* The heading names what this is and who asks; folded, it carries the question instead. */}
-        <ComposerBanner.Content className="gap-1.5">
-          <MessageCircleQuestionIcon
-            aria-hidden
-            className="size-3.5 shrink-0 text-muted-foreground"
-          />
-          <span className="shrink-0 font-medium text-foreground/85">
-            {gt({ context: "heading of a question the agent asks" })`Question`}
-          </span>
-          {isCollapsed ? (
-            <span
-              className={cn("min-w-0 flex-1 truncate text-muted-foreground", questionTextAlign)}
-              dir={markdownProseDirection(activeQuestion.question)}
-            >
-              {activeQuestion.question}
+      <div className="flex min-w-0 flex-col gap-1 px-2.5 pt-1 pb-2">
+        <RequestCard.Header>
+          <CollapsibleTrigger
+            render={<RequestCard.Header render={<button type="button" />} />}
+            title={
+              isCollapsed
+                ? gt`Show the question and its options`
+                : gt`Hide the question and its options`
+            }
+            data-pending-user-input-toggle={isCollapsed ? "collapsed" : "expanded"}
+            className="flex-1"
+          >
+            <RequestCard.Kind>
+              <MessageCircleQuestionIcon aria-hidden />
+              {gt({ context: "heading of a question the agent asks" })`Question`}
+            </RequestCard.Kind>
+            {topic ? <RequestCard.Meta dir={textDirection(topic)}>{topic}</RequestCard.Meta> : null}
+            {providerLabel ? (
+              <RequestCard.Meta className="shrink-0">{providerLabel}</RequestCard.Meta>
+            ) : null}
+            <RequestCard.Meta className="shrink-0 tabular-nums">
+              <RelativeTime timestamp={prompt.createdAt} />
+            </RequestCard.Meta>
+            <span className="ms-auto flex shrink-0 items-center">
+              <ComposerBanner.ToggleIcon expanded={!isCollapsed} />
             </span>
-          ) : (
-            <span
-              className="min-w-0 flex-1 truncate text-muted-foreground"
-              dir={textDirection(topic)}
-            >
-              {topic ||
-                (providerLabel
-                  ? gt`${{ provider: providerLabel }} needs an answer`
-                  : gt`The agent needs an answer`)}
-            </span>
-          )}
-        </ComposerBanner.Content>
-        <ComposerBanner.Actions className="gap-0">
-          {prompt.questions.length > 1 ? (
-            <ComposerBanner.Count>
-              {questionIndex + 1}/{prompt.questions.length}
-            </ComposerBanner.Count>
-          ) : null}
-          <ComposerBanner.ToggleIcon expanded={!isCollapsed} />
+          </CollapsibleTrigger>
           {prompt.dismissible ? (
             <ComposerBanner.Dismiss
-              render={<span role="button" tabIndex={0} />}
               aria-label={gt`Dismiss question without answering`}
               title={gt`Dismiss question without answering`}
               disabled={isResponding}
               data-pending-user-input-dismiss
-              onClick={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                onDismiss(prompt.requestId);
-              }}
-              onKeyDown={(event) => {
-                if (event.key !== "Enter" && event.key !== " ") return;
-                event.preventDefault();
-                event.stopPropagation();
-                onDismiss(prompt.requestId);
-              }}
+              onClick={() => onDismiss(prompt.requestId)}
             />
           ) : null}
-        </ComposerBanner.Actions>
-      </CollapsibleTrigger>
-      <CollapsiblePanel>
-        <ComposerBanner.Scroll>
-          <ComposerBanner.Body className="ps-11 pe-4 pb-2 wrap-anywhere sm:ps-10.5">
-            <ChatMarkdown
-              text={activeQuestion.question}
-              cwd={cwd}
-              threadRef={threadRef}
-              lineBreaks
-              className={cn("pt-0.5 text-foreground/85", questionTextAlign)}
-            />
-            {/* The options sit in one box, each a row led by its number key. */}
-            <div className="mt-1.5 flex min-w-0 flex-col rounded-lg border border-border bg-background p-1 empty:hidden">
-              {activeQuestion.options.map((option, index) => {
-                const optionValue = option.value ?? option.label;
-                const isOptimisticallySelected =
-                  optimisticSingleSelect?.questionId === activeQuestion.id &&
-                  optimisticSingleSelect.optionValue === optionValue;
-                const isSelected =
-                  isOptimisticallySelected || draftSelectedOptions?.[index] === true;
-                const className = cn(
-                  questionTextAlign,
-                  "group flex w-full items-start gap-2.5 rounded-md px-2.5 py-2 outline-none transition-colors duration-150 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary/25",
-                  isSelected
-                    ? "bg-foreground/5 text-foreground"
-                    : "text-foreground/85 hover:bg-muted/30",
-                  (disabled || isResponding) && "opacity-50 cursor-not-allowed",
-                  !disabled && !isResponding && "cursor-pointer",
-                );
-                // The h-5 slots match the label's line box, so the key and the mark stay on its first line.
-                const content = (
-                  <>
-                    {index < 9 ? (
-                      <span className="flex h-5 min-w-5 shrink-0 items-center justify-center">
-                        <Kbd>{`${shortcutBadgePrefix}${index + 1}`}</Kbd>
-                      </span>
-                    ) : null}
-                    <div className="min-w-0 flex-1 flex flex-col gap-0.5">
-                      <span className="text-sm font-medium" dir={textDirection(option.label)}>
-                        {option.label}
-                      </span>
-                      {option.description && option.description !== option.label ? (
-                        <span
-                          className="text-secondary-label text-2xs"
-                          dir={textDirection(option.description)}
-                        >
-                          {option.description}
+        </RequestCard.Header>
+        {/* Folded, the card keeps the question itself, held to two lines. */}
+        {isCollapsed ? (
+          <RequestCard.Title
+            className={cn("line-clamp-2", questionTextAlign)}
+            dir={markdownProseDirection(activeQuestion.question)}
+          >
+            {activeQuestion.question}
+          </RequestCard.Title>
+        ) : null}
+        <CollapsiblePanel>
+          <ComposerBanner.Scroll>
+            <div className="min-w-0 wrap-anywhere">
+              <RequestCard.Title>
+                <ChatMarkdown
+                  text={activeQuestion.question}
+                  cwd={cwd}
+                  threadRef={threadRef}
+                  lineBreaks
+                  className={questionTextAlign}
+                />
+              </RequestCard.Title>
+              {/* The options sit in one box, each a row led by its number key. */}
+              <div className="mt-2 flex min-w-0 flex-col rounded-lg border border-border bg-background p-1 empty:hidden">
+                {activeQuestion.options.map((option, index) => {
+                  const optionValue = option.value ?? option.label;
+                  const isOptimisticallySelected =
+                    optimisticSingleSelect?.questionId === activeQuestion.id &&
+                    optimisticSingleSelect.optionValue === optionValue;
+                  const isSelected =
+                    isOptimisticallySelected || draftSelectedOptions?.[index] === true;
+                  const className = cn(
+                    questionTextAlign,
+                    "group flex w-full items-start gap-2.5 rounded-md px-2.5 py-2 outline-none transition-colors duration-150 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary/25",
+                    isSelected
+                      ? "bg-foreground/5 text-foreground"
+                      : "text-foreground/85 hover:bg-muted/30",
+                    (disabled || isResponding) && "opacity-50 cursor-not-allowed",
+                    !disabled && !isResponding && "cursor-pointer",
+                  );
+                  // The h-5 slots match the label's line box, so the key and the mark stay on its first line.
+                  const content = (
+                    <>
+                      {index < 9 ? (
+                        <span className="flex h-5 min-w-5 shrink-0 items-center justify-center">
+                          <Kbd>{`${shortcutBadgePrefix}${index + 1}`}</Kbd>
                         </span>
                       ) : null}
-                    </div>
-                    <span className="pointer-events-none flex h-5 shrink-0 items-center">
-                      {activeQuestion.multiSelect ? (
-                        <CheckboxMark checked={isSelected} variant="contrast" />
-                      ) : isSelected ? (
-                        <CheckIcon aria-hidden className="size-3.5" />
+                      <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+                        <span className="text-sm font-medium" dir={textDirection(option.label)}>
+                          {option.label}
+                        </span>
+                        {option.description && option.description !== option.label ? (
+                          <span
+                            className="text-secondary-label text-2xs"
+                            dir={textDirection(option.description)}
+                          >
+                            {option.description}
+                          </span>
+                        ) : null}
+                      </div>
+                      <span className="pointer-events-none flex h-5 shrink-0 items-center">
+                        {activeQuestion.multiSelect ? (
+                          <CheckboxMark checked={isSelected} variant="contrast" />
+                        ) : isSelected ? (
+                          <CheckIcon aria-hidden className="size-3.5" />
+                        ) : null}
+                      </span>
+                    </>
+                  );
+                  // The preview sits outside the button: it can hold links, and a click on a single-select option advances.
+                  return (
+                    <div key={`${activeQuestion.id}:${optionValue}`}>
+                      <button
+                        type="button"
+                        aria-pressed={isSelected}
+                        disabled={disabled || isResponding}
+                        onClick={() => {
+                          handleOptionSelection(activeQuestion.id, optionValue);
+                        }}
+                        className={className}
+                      >
+                        {content}
+                      </button>
+                      {option.preview ? (
+                        <ChatMarkdown
+                          text={option.preview}
+                          cwd={cwd}
+                          threadRef={threadRef}
+                          lineBreaks
+                          className="ps-10 pe-2 pb-1.5 text-xs text-foreground/70"
+                        />
                       ) : null}
-                    </span>
-                  </>
-                );
-                // The preview sits outside the button: it can hold links, and a click on a single-select option advances.
-                return (
-                  <div key={`${activeQuestion.id}:${optionValue}`}>
-                    <button
-                      type="button"
-                      aria-pressed={isSelected}
-                      disabled={disabled || isResponding}
-                      onClick={() => {
-                        handleOptionSelection(activeQuestion.id, optionValue);
-                      }}
-                      className={className}
-                    >
-                      {content}
-                    </button>
-                    {option.preview ? (
-                      <ChatMarkdown
-                        text={option.preview}
-                        cwd={cwd}
-                        threadRef={threadRef}
-                        lineBreaks
-                        className="ps-10 pe-2 pb-1.5 text-xs text-foreground/70"
-                      />
-                    ) : null}
-                  </div>
-                );
-              })}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          </ComposerBanner.Body>
-        </ComposerBanner.Scroll>
-      </CollapsiblePanel>
+          </ComposerBanner.Scroll>
+          {questionCount > 1 ? (
+            <RequestCard.Footer>
+              <RequestCard.Pager
+                index={progress.questionIndex}
+                count={questionCount}
+                previousLabel={gt`Previous question`}
+                nextLabel={gt`Next question`}
+                canGoPrevious={progress.questionIndex > 0 && !isResponding}
+                // Forward only past an answered question, and never from the last: advancing there submits.
+                canGoNext={!progress.isLastQuestion && progress.canAdvance && !responseDisabled}
+                onPrevious={onPrevious}
+                onNext={advance}
+              />
+            </RequestCard.Footer>
+          ) : null}
+        </CollapsiblePanel>
+      </div>
     </Collapsible>
   );
 });

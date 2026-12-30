@@ -4,15 +4,17 @@ import {
   PUSH_HOOKS_APPROVAL_LABEL,
   PUSH_HOOKS_APPROVAL_QUESTION,
 } from "@t3tools/client-runtime/state/thread-requests";
-import { msg, T, useMessages, type Msg } from "gt-react";
+import { msg, T, useGT, useMessages, type Msg } from "gt-react";
 import { ShieldIcon } from "lucide-react";
 import { memo, use } from "react";
 import { type PendingApproval } from "../../session-logic";
+import { RelativeTime } from "../RelativeTime";
 import { InlineButton } from "../ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { ApprovalText } from "./ApprovalText";
 import { ComposerPendingApprovalActions } from "./ComposerPendingApprovalActions";
 import { PushHooksApprovalDetails } from "./PushHooksApprovalDetails";
+import { RequestCard } from "./RequestCard";
 import { TimelineRowCtx } from "./timelineRowContext";
 
 const APPROVAL_PRESENTATION = {
@@ -26,13 +28,14 @@ const APPROVAL_PRESENTATION = {
   "mcp-elicitation": { label: msg("App access approval"), detailLabel: msg("App access request") },
 } satisfies Record<PendingApproval["requestKind"], { label: string; detailLabel: string | Msg }>;
 
-/** A pending approval as one card: what is asked, the request itself, then the answers. */
+/** A pending approval as one raised card: what is asked, the request itself, then the answers. */
 export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalRow({
   approval,
 }: {
   approval: PendingApproval;
 }) {
   const { respondingRequestIds, canOperateThread, onRespondToApproval } = use(TimelineRowCtx);
+  const gt = useGT();
   const m = useMessages();
   const presentation = APPROVAL_PRESENTATION[approval.requestKind];
   // T3 Code's own question reads as the app asking: a plain sentence, then what it names.
@@ -40,24 +43,21 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
   const label = pushHooks ? PUSH_HOOKS_APPROVAL_LABEL : presentation.label;
   const canRespond = approval.responseCapability === "live";
   return (
-    <div
+    <RequestCard.Root
       role="group"
       aria-label={m(label)}
       data-v2-item-type="approval_request"
-      className="my-1.5 flex min-w-0 flex-col gap-2.5 rounded-xl border border-border/60 bg-card p-3 text-xs"
+      className="my-1.5 gap-1.5"
     >
-      <div className="flex min-w-0 flex-wrap items-start gap-x-2 gap-y-1">
-        <div className="flex min-w-0 flex-1 items-start gap-2">
-          <ShieldIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
-          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-            <span className="min-w-0 text-sm font-medium text-foreground wrap-anywhere">
-              {m(label)}
-            </span>
-            {approval.appName ? (
-              <span className="min-w-0 truncate text-muted-foreground">{approval.appName}</span>
-            ) : null}
-          </div>
-        </div>
+      <RequestCard.Header>
+        <RequestCard.Kind>
+          <ShieldIcon aria-hidden />
+          {gt({ context: "noun, heading of a request the user must approve" })`Approval`}
+        </RequestCard.Kind>
+        {approval.appName ? <RequestCard.Meta>{approval.appName}</RequestCard.Meta> : null}
+        <RequestCard.Meta className="shrink-0 tabular-nums">
+          <RelativeTime timestamp={approval.createdAt} />
+        </RequestCard.Meta>
         {approval.fullAccessOverride ? (
           <span className="ms-auto">
             <Popover>
@@ -75,15 +75,14 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
             </Popover>
           </span>
         ) : null}
-      </div>
+      </RequestCard.Header>
+      <RequestCard.Title className="select-text!">
+        {pushHooks ? m(PUSH_HOOKS_APPROVAL_QUESTION) : m(label)}
+      </RequestCard.Title>
+      {approval.reason ? <RequestCard.Body>{approval.reason}</RequestCard.Body> : null}
       <div className="flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-background px-2.5 py-2">
         {pushHooks ? (
-          <>
-            <span className="block min-w-0 text-foreground select-text! wrap-anywhere">
-              {m(PUSH_HOOKS_APPROVAL_QUESTION)}
-            </span>
-            <PushHooksApprovalDetails pushHooks={pushHooks} />
-          </>
+          <PushHooksApprovalDetails pushHooks={pushHooks} />
         ) : (
           <ApprovalText
             text={approval.detail || m(presentation.label)}
@@ -94,12 +93,9 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
           />
         )}
       </div>
-      {approval.reason ? (
-        <p className="text-muted-foreground select-text wrap-anywhere">{approval.reason}</p>
-      ) : null}
       {canRespond ? (
         onRespondToApproval ? (
-          <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+          <RequestCard.Footer>
             <ComposerPendingApprovalActions
               requestId={approval.requestId}
               disabled={!canOperateThread}
@@ -108,13 +104,15 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
               options={approval.options}
               onRespondToApproval={onRespondToApproval}
             />
-          </div>
+          </RequestCard.Footer>
         ) : null
       ) : (
-        <p className="text-warning">
-          <T>Provider process is gone. Interrupt or restart the run to respond.</T>
-        </p>
+        <RequestCard.Footer className="justify-start">
+          <span className="text-warning-foreground">
+            <T>Provider process is gone. Interrupt or restart the run to respond.</T>
+          </span>
+        </RequestCard.Footer>
       )}
-    </div>
+    </RequestCard.Root>
   );
 });

@@ -226,6 +226,7 @@ import {
   selectThreadPanelOpen,
   selectThreadRightPanelState,
   withoutConversationSurfaces,
+  withStatusSurface,
   useRightPanelStore,
 } from "../rightPanelStore";
 import { isPreviewSupportedInRuntime, useThreadPreviewState } from "../previewStateStore";
@@ -1361,9 +1362,20 @@ export default function ChatView(props: ChatViewProps) {
   if (anchorRunSettled) {
     setTimelineAnchor({ threadKey: activeThreadKey, messageId: null });
   }
-  const storedRightPanelState = useRightPanelStore((state) =>
+  // A server thread's panel has a pinned Status tab; a side chat leaves its panel to its parent.
+  const statusThreadRef = !embedded && isServerThread ? activeThreadRef : null;
+  const statusPanel = useThreadStatusPanel({
+    threadRef: statusThreadRef,
+    poppedOutThreadKey: poppedOut ? activeThreadKey : null,
+  });
+  const savedRightPanelState = useRightPanelStore((state) =>
     selectThreadRightPanelState(state.byThreadKey, activeThreadRef),
   );
+  // The Status tab shows from the thread's first render; `useThreadStatusPanel` then stores it.
+  const storedRightPanelState =
+    statusThreadRef === null
+      ? savedRightPanelState
+      : withStatusSurface(savedRightPanelState, statusPanel.openByDefault);
   const rightPanelState = poppedOut
     ? withoutConversationSurfaces(storedRightPanelState)
     : storedRightPanelState;
@@ -2946,13 +2958,20 @@ export default function ChatView(props: ChatViewProps) {
     activeProjectCwd,
     onDiffPanelOpen,
   });
-  // The status panel and the workspace panel share the right edge; the open workspace panel wins.
-  const statusPanel = useThreadStatusPanel({
-    enabled: !embedded && isServerThread && activeThreadRef !== null,
-    poppedOutThreadKey: poppedOut ? activeThreadKey : null,
-    workspacePanelOpen: rightPanelOpen || rightPanelPresent,
-    closeWorkspacePanel: toggleRightPanelStable,
-  });
+  const statusPanelVisible = rightPanelOpen && activeRightPanelSurface?.kind === "status";
+  // Shows the Status tab, or closes the panel that shows it; either is the window's new default.
+  const toggleStatusPanel = () => {
+    if (statusThreadRef === null) return;
+    statusPanel.rememberPanelChoice(!statusPanelVisible);
+    if (statusPanelVisible) closePreviewPanelStable();
+    else useRightPanelStore.getState().openStatus(statusThreadRef);
+  };
+  const toggleStatusPanelStable = useStableCallback(toggleStatusPanel);
+  const toggleWorkspacePanel = () => {
+    statusPanel.rememberPanelChoice(!rightPanelOpen);
+    toggleRightPanelStable();
+  };
+  const toggleWorkspacePanelStable = useStableCallback(toggleWorkspacePanel);
   const pullRequestSurfaceAvailable = supportsPullRequests && pullRequestPanelTarget !== null;
   const {
     acknowledgeActiveThreadWoke,
@@ -3324,7 +3343,9 @@ export default function ChatView(props: ChatViewProps) {
   const rightPanelTabsRef = useRef<RightPanelTabsHandle>(null);
   const closeActiveRightPanelSurfaceStable = useStableCallback(() => {
     if (rightPanelTabsRef.current?.closeSelectedTabs()) return;
-    if (activeRightPanelSurface) closeRightPanelSurface(activeRightPanelSurface);
+    // The pinned Status tab has no close; closing it hides the panel, as its toggle does.
+    if (activeRightPanelSurface?.kind === "status") toggleStatusPanel();
+    else if (activeRightPanelSurface) closeRightPanelSurface(activeRightPanelSurface);
   });
 
   useChatShortcuts({
@@ -3345,6 +3366,7 @@ export default function ChatView(props: ChatViewProps) {
       ...terminalShortcuts,
       ...rightPanelShortcuts,
       ...threadLifecycleShortcuts,
+      "rightPanel.toggle": () => toggleWorkspacePanel(),
       "rightPanel.close": ({ event }) => {
         if (!activeRightPanelSurface) return false;
         if (!event.repeat) closeActiveRightPanelSurfaceStable();
@@ -3413,7 +3435,7 @@ export default function ChatView(props: ChatViewProps) {
   useEffect(() => {
     if (embedded || backgroundThread || poppedOut) return;
     return window.desktopBridge?.onMenuAction((action) => {
-      if (action === "rightPanel.toggle") toggleRightPanelStable();
+      if (action === "rightPanel.toggle") toggleWorkspacePanelStable();
       else if (action === "rightPanel.toggleMaximized") toggleRightPanelMaximizedStable();
       else if (action === "rightPanel.close") closeActiveRightPanelSurfaceStable();
       else if (action === "thread.copyReference" && !isCommandPaletteOpen()) {
@@ -3424,7 +3446,7 @@ export default function ChatView(props: ChatViewProps) {
     embedded,
     backgroundThread,
     poppedOut,
-    toggleRightPanelStable,
+    toggleWorkspacePanelStable,
     toggleRightPanelMaximizedStable,
     closeActiveRightPanelSurfaceStable,
     copyActiveThreadReferenceStable,
@@ -3994,64 +4016,95 @@ export default function ChatView(props: ChatViewProps) {
     return embedded ? null : <NoActiveThreadState />;
   }
 
-  const rightPanelContent = activeThreadRef ? (
-    <RightPanelSurfaceContent
-      surface={renderedRightPanelSurface}
-      activeSurfaceId={activeRightPanelSurface?.id ?? null}
-      threadRef={activeThreadRef}
-      serverThreadRef={routeKind === "server" ? routeThreadRef : null}
-      environmentId={activeThread.environmentId}
-      visible={rightPanelOpen}
-      composerDraftTarget={composerDraftTarget}
-      keybindings={keybindings}
-      previewScripts={activeProject ? activeProjectScripts : undefined}
-      workspaceMutationId={workspaceMutationId}
-      workspaceRevision={workspaceRevision.revision}
-      getShortcutContext={getShortcutContextStable}
-      onSendAnnotation={sendPreviewAnnotationStable}
-      onCloseSurface={closeRightPanelSurface}
-      sideChatParentPanel={sideChatParentPanel}
-      onBackToSubagents={subagentsSurfaceAvailable ? addSubagentsSurfaceStable : undefined}
-      onOpenInMainView={openSurfaceInMainView}
-      terminal={{
-        launchContext: activeTerminalLaunchContext ?? null,
-        keybindings,
-        onAddTerminalContext: addTerminalContextToDraftStable,
-        onSplitTerminal: splitPanelTerminalStable,
-        onSplitTerminalVertical: splitPanelTerminalVerticalStable,
-        onNewTerminal: addTerminalSurfaceStable,
-        onActiveTerminalChange: activatePanelTerminalStable,
-        onCloseTerminal: closePanelTerminalStable,
-        splitShortcutLabel: splitTerminalShortcutLabel ?? undefined,
-        splitVerticalShortcutLabel: splitTerminalVerticalShortcutLabel ?? undefined,
-        newShortcutLabel: newTerminalShortcutLabel ?? undefined,
-        closeShortcutLabel: closeTerminalShortcutLabel ?? undefined,
-      }}
-      pullRequest={{
-        capabilityKnown: pullRequestsCapabilityKnown,
-        supported: supportsPullRequests,
-        projectId: activeThread.projectId,
-        pullRequests: visiblePullRequests,
-        linkedPullRequest: linkedThreadPullRequest,
-        branchPullRequest: activeThreadShell?.branchPullRequest ?? activeThread.branchPullRequest,
-        onBack:
-          pullRequestsSurfaceAvailable && visiblePullRequestCount > 1
-            ? addPullRequestsSurfaceStable
-            : undefined,
-      }}
-      issuesSupported={serverConfig?.environment.capabilities.issues === true}
-      files={{
-        projectId: activeProject?.id,
-        projectName: activeProject?.title ?? null,
-        workspaceRoot: activeWorkspaceRoot,
-        availableEditors,
-        pendingSurfaceIds: pendingFileSurfaceIds,
-        onOpenFile: openFileSurfaceStable,
-        onAttachFile: canAttachPreviewFile ? onAttachPreviewFile : undefined,
-        onPendingChange: handleFilePendingChangeStable,
-      }}
-    />
-  ) : null;
+  const rightPanelContent =
+    activeThreadRef === null ? null : renderedRightPanelSurface?.kind === "status" ? (
+      <ThreadStatusPanel
+        environmentId={activeThreadRef.environmentId}
+        threadRef={activeThreadRef}
+        projectId={activeThread.projectId ?? null}
+        coordinator={{
+          provider: selectedProviderEntry ?? null,
+          modelLabel: providerSubagentModelLabel,
+          effortLabel: providerSubagentEffortLabel,
+          working: isWorking,
+        }}
+        parentWorktreePath={activeThread.worktreePath ?? null}
+        onOpenSubagents={subagentsSurfaceAvailable ? addSubagentsSurfaceStable : null}
+        access={{
+          runtimeMode,
+          // The same inputs as the composer's permissions control, so both offer the same modes.
+          supportedRuntimeModes: draftSupportedRuntimeModes(
+            activeProviderStatus?.supportedRuntimeModes,
+            multipleModelSelections,
+            providerStatuses,
+          ),
+          instanceId: draftRuntimeModeLimitsInstance(
+            activeProviderStatus?.instanceId,
+            multipleModelSelections,
+          ),
+          cwd: gitCwd,
+          onRuntimeModeChange: handleRuntimeModeChangeStable,
+        }}
+        showLinks={!poppedOut}
+      />
+    ) : (
+      <RightPanelSurfaceContent
+        surface={renderedRightPanelSurface}
+        activeSurfaceId={activeRightPanelSurface?.id ?? null}
+        threadRef={activeThreadRef}
+        serverThreadRef={routeKind === "server" ? routeThreadRef : null}
+        environmentId={activeThread.environmentId}
+        visible={rightPanelOpen}
+        composerDraftTarget={composerDraftTarget}
+        keybindings={keybindings}
+        previewScripts={activeProject ? activeProjectScripts : undefined}
+        workspaceMutationId={workspaceMutationId}
+        workspaceRevision={workspaceRevision.revision}
+        getShortcutContext={getShortcutContextStable}
+        onSendAnnotation={sendPreviewAnnotationStable}
+        onCloseSurface={closeRightPanelSurface}
+        sideChatParentPanel={sideChatParentPanel}
+        onBackToSubagents={subagentsSurfaceAvailable ? addSubagentsSurfaceStable : undefined}
+        onOpenInMainView={openSurfaceInMainView}
+        terminal={{
+          launchContext: activeTerminalLaunchContext ?? null,
+          keybindings,
+          onAddTerminalContext: addTerminalContextToDraftStable,
+          onSplitTerminal: splitPanelTerminalStable,
+          onSplitTerminalVertical: splitPanelTerminalVerticalStable,
+          onNewTerminal: addTerminalSurfaceStable,
+          onActiveTerminalChange: activatePanelTerminalStable,
+          onCloseTerminal: closePanelTerminalStable,
+          splitShortcutLabel: splitTerminalShortcutLabel ?? undefined,
+          splitVerticalShortcutLabel: splitTerminalVerticalShortcutLabel ?? undefined,
+          newShortcutLabel: newTerminalShortcutLabel ?? undefined,
+          closeShortcutLabel: closeTerminalShortcutLabel ?? undefined,
+        }}
+        pullRequest={{
+          capabilityKnown: pullRequestsCapabilityKnown,
+          supported: supportsPullRequests,
+          projectId: activeThread.projectId,
+          pullRequests: visiblePullRequests,
+          linkedPullRequest: linkedThreadPullRequest,
+          branchPullRequest: activeThreadShell?.branchPullRequest ?? activeThread.branchPullRequest,
+          onBack:
+            pullRequestsSurfaceAvailable && visiblePullRequestCount > 1
+              ? addPullRequestsSurfaceStable
+              : undefined,
+        }}
+        issuesSupported={serverConfig?.environment.capabilities.issues === true}
+        files={{
+          projectId: activeProject?.id,
+          projectName: activeProject?.title ?? null,
+          workspaceRoot: activeWorkspaceRoot,
+          availableEditors,
+          pendingSurfaceIds: pendingFileSurfaceIds,
+          onOpenFile: openFileSurfaceStable,
+          onAttachFile: canAttachPreviewFile ? onAttachPreviewFile : undefined,
+          onPendingChange: handleFilePendingChangeStable,
+        }}
+      />
+    );
   const panelToggleControlProps = {
     terminalAvailable: activeProject !== null,
     terminalOpen: terminalUiState.terminalOpen,
@@ -4063,11 +4116,12 @@ export default function ChatView(props: ChatViewProps) {
     rightPanelAvailable: activeProject !== null,
     rightPanelOpen,
     rightPanelShortcutLabel: shortcutLabelForCommand(keybindings, "rightPanel.toggle"),
-    statusPanelState: statusPanel.toggleState,
-    onToggleStatusPanel: statusPanel.toggle,
+    statusPanelState:
+      statusThreadRef === null ? undefined : statusPanelVisible ? "visible" : "hidden",
+    onToggleStatusPanel: toggleStatusPanelStable,
     onToggleTerminal: toggleTerminalVisibilityStable,
     onToggleThreadPanel: toggleThreadPanelStable,
-    onToggleRightPanel: toggleRightPanelStable,
+    onToggleRightPanel: toggleWorkspacePanelStable,
   } satisfies PanelLayoutControlsProps;
   const rightPanelMaximizeShortcutLabel = shortcutLabelForCommand(
     keybindings,
@@ -4079,7 +4133,14 @@ export default function ChatView(props: ChatViewProps) {
       showThreadPanelControl={!inlineRightPanelOwnsTitleBar}
     />
   );
-  const threadPanelHeaderControl = <ThreadPanelHeaderControl {...panelToggleControlProps} />;
+  // The status toggle stays with the panel's own controls, beside the panel it opens.
+  const threadPanelHeaderControl = (
+    <ThreadPanelHeaderControl
+      {...panelToggleControlProps}
+      statusPanelState={undefined}
+      onToggleStatusPanel={undefined}
+    />
+  );
   const panelLayoutControls = (
     <WorkspaceTitlebarControls
       showMaximizeControl={!shouldUsePlanSidebarSheet}
@@ -4142,8 +4203,6 @@ export default function ChatView(props: ChatViewProps) {
                     "drag-region flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center px-3 sm:px-5",
                     reserveTitleBarControlInset &&
                       !inlineRightPanelOwnsTitleBar &&
-                      // The status panel's band sits under the native window controls instead.
-                      !statusPanel.visible &&
                       "wco:pr-(--workspace-native-controls-inset)",
                   )
                 : "flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center pl-(--workspace-gutter-start) pr-(--workspace-gutter-end)",
@@ -4156,10 +4215,7 @@ export default function ChatView(props: ChatViewProps) {
                 className="pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] h-[var(--workspace-topbar-height)] w-28 [-webkit-app-region:no-drag]"
               />
             ) : null}
-            {/* While the status panel shows, its header carries the toggles (see below). */}
-            {!rightPanelControlsAtRoot && !rightPanelControlsInPanel && !statusPanel.visible
-              ? panelLayoutControls
-              : null}
+            {!rightPanelControlsAtRoot && !rightPanelControlsInPanel ? panelLayoutControls : null}
             {inlineRightPanelOwnsTitleBar ? threadPanelHeaderControl : null}
             <ChatHeader
               activeThreadEnvironmentId={activeThread.environmentId}
@@ -4857,52 +4913,6 @@ export default function ChatView(props: ChatViewProps) {
         ) : null}
       </div>
 
-      {statusPanel.visible && activeThreadRef ? (
-        <ThreadStatusPanel
-          environmentId={activeThreadRef.environmentId}
-          threadRef={activeThreadRef}
-          projectId={activeThread.projectId ?? null}
-          coordinator={{
-            provider: selectedProviderEntry ?? null,
-            modelLabel: providerSubagentModelLabel,
-            effortLabel: providerSubagentEffortLabel,
-            working: isWorking,
-          }}
-          parentWorktreePath={activeThread.worktreePath ?? null}
-          onOpenSubagents={subagentsSurfaceAvailable ? addSubagentsSurfaceStable : null}
-          access={{
-            runtimeMode,
-            // The same inputs as the composer's permissions control, so both offer the same modes.
-            supportedRuntimeModes: draftSupportedRuntimeModes(
-              activeProviderStatus?.supportedRuntimeModes,
-              multipleModelSelections,
-              providerStatuses,
-            ),
-            instanceId: draftRuntimeModeLimitsInstance(
-              activeProviderStatus?.instanceId,
-              multipleModelSelections,
-            ),
-            cwd: gitCwd,
-            onRuntimeModeChange: handleRuntimeModeChangeStable,
-          }}
-          showLinks={!poppedOut}
-          header={
-            // Level with the chat's title bar; the window's panel toggles float over its right end.
-            // They come after the band in the page: Electron adds drag and no-drag areas in
-            // document order, so a band after them would make the toggles drag the window instead.
-            <>
-              <div
-                aria-hidden
-                className={cn(
-                  "h-(--workspace-topbar-height) shrink-0",
-                  isElectron && "drag-region",
-                )}
-              />
-              {panelLayoutControls}
-            </>
-          }
-        />
-      ) : null}
       {rightPanelPresent && activeThreadRef && !embedded ? (
         <ChatRightPanel
           ref={rightPanelTabsRef}

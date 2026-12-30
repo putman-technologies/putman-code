@@ -150,7 +150,7 @@ describe("sidebar header new thread", () => {
       </SidebarProvider>,
     );
 
-    await userEvent.click(screen.getByRole("button", { name: "New thread", exact: true }), {
+    await userEvent.click(screen.getByRole("button", { name: "New chat", exact: true }), {
       modifiers: scenario.shift ? ["Shift"] : [],
     });
 
@@ -298,49 +298,50 @@ describe("sidebar project folders", () => {
     const nova = nav.getByRole("button", { name: "NovaTrack", exact: true });
     await expect.element(nova).toBeVisible();
 
-    await userEvent.click(nav.getByRole("button", { name: "New folder", exact: true }));
+    // The last tile adds a project or a folder; a new folder starts out being named.
+    await userEvent.click(nav.getByRole("button", { name: "Add a project or folder" }));
+    await userEvent.click(page.getByRole("menuitem", { name: "New folder" }));
     const nameInput = nav.getByRole("textbox", { name: "Folder name" });
     await expect.element(nameInput).toHaveFocus();
     await expect.element(nameInput).toHaveValue("New folder");
     await userEvent.keyboard("Clients{Enter}");
     const folder = nav.getByRole("button", { name: "Clients", exact: true });
     await expect.element(folder).toBeVisible();
-    await expect.element(nav.getByText("Drag projects here")).toBeVisible();
+    await expect.element(nameInput).not.toBeInTheDocument();
 
     choose = (items) =>
       items
         .find((item) => item.label === "Move to folder")
         ?.children?.find((item) => item.label === "Clients")?.id ?? null;
     await userEvent.click(nova, { button: "right" });
-    await expect.element(nav.getByText("Drag projects here")).not.toBeInTheDocument();
+    // A project in a folder is reached through the folder's tile, not its own.
+    await expect.element(nova).not.toBeInTheDocument();
     const [folderId] = useUiStateStore.getState().projectListFolders.map((entry) => entry.id);
     expect(useUiStateStore.getState().projectListFolderByOrderKey).toEqual({
       "local:/projects/NovaTrack": folderId,
     });
-    // The folder lists first, with its project under it.
-    const rowNames = () =>
-      [
-        ...(nav.getByRole("list").element() as HTMLElement).querySelectorAll(
-          "li > div > button > span.truncate",
-        ),
-      ].map((name) => name.textContent);
-    expect(rowNames()).toEqual(["Clients", "NovaTrack", "CensusNorth", "PutmanOS"]);
+    // All leads, then the folders, then the projects outside them, then the add tile.
+    const tileNames = () =>
+      [...(nav.element() as HTMLElement).querySelectorAll("li > button")].map((tile) =>
+        tile.getAttribute("aria-label"),
+      );
+    expect(tileNames()).toEqual([
+      "All projects",
+      "Clients",
+      "CensusNorth",
+      "PutmanOS",
+      "Add a project or folder",
+    ]);
 
     await userEvent.click(folder);
     await expect.element(folder).toHaveAttribute("aria-pressed", "true");
     expect(useUiStateStore.getState().sidebarProjectScopeKeys).toHaveLength(1);
 
-    await userEvent.click(nav.getByRole("button", { name: "Collapse Clients" }));
-    await expect.element(nova).not.toBeInTheDocument();
-    await expect.element(folder).toHaveTextContent("Clients1");
-    await userEvent.click(nav.getByRole("button", { name: "Expand Clients" }));
-    await expect.element(nova).toBeVisible();
-
-    // Dragging a project onto the folder row files it there.
+    // Dragging a project onto the folder's tile files it there.
     const census = nav.getByRole("button", { name: "CensusNorth", exact: true });
     const from = (census.element() as HTMLElement).getBoundingClientRect();
     const to = (folder.element() as HTMLElement).getBoundingClientRect();
-    const pointer = (type: string, y: number, buttons: number) =>
+    const pointer = (type: string, x: number, buttons: number) =>
       new PointerEvent(type, {
         bubbles: true,
         cancelable: true,
@@ -348,27 +349,42 @@ describe("sidebar project folders", () => {
         pointerId: 1,
         button: 0,
         buttons,
-        clientX: from.x + 20,
-        clientY: y,
+        clientX: x,
+        clientY: from.y + 16,
       });
-    await act(() => census.element().dispatchEvent(pointer("pointerdown", from.y + 8, 1)));
+    const startX = from.x + from.width / 2;
+    const endX = to.x + to.width / 2;
+    await act(() => census.element().dispatchEvent(pointer("pointerdown", startX, 1)));
     for (const step of [0.25, 0.5, 0.75, 1]) {
-      const y = from.y + 8 + (to.y + to.height / 2 - from.y - 8) * step;
-      await act(() => document.dispatchEvent(pointer("pointermove", y, 1)));
+      await act(() =>
+        document.dispatchEvent(pointer("pointermove", startX + (endX - startX) * step, 1)),
+      );
     }
     // dnd-kit measures the drop targets after the drag starts; the folder lights up once it has.
     await expect
       .element(page.elementLocator((folder.element() as HTMLElement).closest("li")!))
       .toHaveAttribute("data-drop-target", "true");
-    await act(() => document.dispatchEvent(pointer("pointerup", to.y + to.height / 2, 0)));
+    await act(() => document.dispatchEvent(pointer("pointerup", endX, 0)));
     await vi.waitFor(() =>
       expect(useUiStateStore.getState().projectListFolderByOrderKey).toEqual({
         "local:/projects/NovaTrack": folderId,
         "local:/projects/CensusNorth": folderId,
       }),
     );
+    await expect.element(census).not.toBeInTheDocument();
 
-    // A right-click is no click, so dnd-kit's guard against a click after a drop lets it through.
+    // The folder's menu takes a project back out. A right-click is no click, so dnd-kit's guard
+    // against a click after a drop lets it through.
+    choose = (items) =>
+      items
+        .find((item) => item.label === "Remove from folder")
+        ?.children?.find((item) => item.label === "CensusNorth")?.id ?? null;
+    await userEvent.click(folder, { button: "right" });
+    await expect.element(census).toBeVisible();
+    expect(useUiStateStore.getState().projectListFolderByOrderKey).toEqual({
+      "local:/projects/NovaTrack": folderId,
+    });
+
     choose = () => "delete";
     await userEvent.click(folder, { button: "right" });
     await expect.element(folder).not.toBeInTheDocument();
@@ -540,9 +556,9 @@ describe("sidebar render isolation", () => {
       routeDraftId: null,
       routeThreadRef,
     });
-    // This measures the Projects menu. PutmanCode's always-on project list also renders every
-    // project's name and icon; its icon loading has its own test below.
-    vi.mocked(SidebarProjectList).mockImplementation(() => null);
+    // This measures the Projects menu. The workspace tiles also render every project's name and
+    // icon; their icon loading has its own test below.
+    vi.mocked(SidebarProjectList).mockImplementation(() => <></>);
     vi.mocked(projectFaviconUrlAtom).mockClear();
     stack.defer(() => {
       vi.mocked(useNowMinute).mockReset();
@@ -667,9 +683,9 @@ describe("sidebar render isolation", () => {
     await expect.element(reopenedSearch).toBeVisible();
   });
 
-  it("loads icons only for projects on screen in the PutmanCode project list", async () => {
+  it("loads icons only for projects on screen in the workspace tiles", async () => {
     using stack = new DisposableStack();
-    // The list scrolls within its own max height.
+    // The tile row scrolls sideways within the sidebar's width.
     const style = document.createElement("style");
     style.textContent = appCss;
     document.head.append(style);
@@ -700,7 +716,7 @@ describe("sidebar render isolation", () => {
 
     const listElement = list.element() as HTMLElement;
     await act(() => {
-      listElement.scrollTop = listElement.scrollHeight;
+      listElement.scrollLeft = listElement.scrollWidth;
     });
     await vi.waitFor(() => expect(requestedCwds().has("/projects/project-119")).toBe(true));
     expect(requestedCwds().size).toBeLessThan(60);
@@ -1405,7 +1421,14 @@ describe("sidebar thread card layout", () => {
     stack.defer(() => style.remove());
     const previousSettings = getClientSettings();
     stack.defer(() => __setClientSettingsForTests(previousSettings));
-    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, sidebarRowLayout: layout });
+    // The flat list shows one line per thread; cards and their layout belong to the project
+    // tree, where pinned threads list as cards above the projects.
+    __setClientSettingsForTests({
+      ...DEFAULT_CLIENT_SETTINGS,
+      boringSidebarEnabled: true,
+      sidebarWorkingShelfEnabled: false,
+      sidebarRowLayout: layout,
+    });
     const shortProject = project("web");
     const longName = "a-project-name-long-enough-to-crowd-any-line-it-is-placed-on";
     const remoteId = EnvironmentId.make("remote");
@@ -1436,7 +1459,7 @@ describe("sidebar thread card layout", () => {
             : state === "plain"
               ? null
               : "fix/login",
-        pinnedAt: state === "pinned" ? "2026-01-01T00:00:00.000Z" : null,
+        pinnedAt: "2026-01-01T00:00:00.000Z",
         ...(state === "working" && {
           runtime: {
             status: "running" as const,
@@ -1512,8 +1535,6 @@ describe("sidebar thread card layout", () => {
         </div>
       </SidebarProvider>,
     );
-    const working = screen.getByRole("button", { name: "Working 1" });
-    if (working.element().getAttribute("aria-expanded") !== "true") await userEvent.click(working);
     for (const state of states) {
       await expect.element(screen.getByText(thread(state).title).first()).toBeVisible();
     }

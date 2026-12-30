@@ -8,7 +8,6 @@ import type {
 import { Link } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 import { ActivityIcon, ChevronRightIcon, FlameIcon, type LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
 
 import { StatusAccessCard } from "./StatusAccessCard";
 import { StatusCrewCard, type StatusCrewCoordinator } from "./StatusCrewCard";
@@ -24,8 +23,8 @@ export interface ThreadStatusPanelAccess {
 }
 
 /**
- * The thread's status at a glance, beside the chat: who works on it, how freely, on which
- * machine and with whom. `header` fills the band level with the chat's title bar.
+ * The thread's status at a glance, in the right panel's pinned Status tab: who works on it, how
+ * freely, on which machine and with whom. Two columns once the panel is wide enough.
  */
 export function ThreadStatusPanel(props: {
   readonly environmentId: EnvironmentId;
@@ -37,17 +36,16 @@ export function ThreadStatusPanel(props: {
   readonly access: ThreadStatusPanelAccess;
   /** Links to other screens; a popped-out window has only its thread, so it leaves them out. */
   readonly showLinks: boolean;
-  readonly header: ReactNode;
 }) {
   const gt = useGT();
   return (
-    <aside
+    <div
       aria-label={gt`Thread status`}
+      role="region"
       data-thread-status-panel
-      className="flex w-72 shrink-0 flex-col border-l border-border bg-background"
+      className="@container/status min-h-0 flex-1 overflow-y-auto"
     >
-      {props.header}
-      <div className="flex min-h-0 flex-1 flex-col gap-4.5 overflow-y-auto px-4 pt-1 pb-5">
+      <div className="grid grid-cols-1 gap-x-6 gap-y-5 px-4 pt-3 pb-5 @xl/status:grid-cols-2 @xl/status:px-5">
         <StatusCrewCard
           threadRef={props.threadRef}
           coordinator={props.coordinator}
@@ -67,13 +65,13 @@ export function ThreadStatusPanel(props: {
           <StatusPeopleCard environmentId={props.environmentId} projectId={props.projectId} />
         ) : null}
         {props.showLinks ? (
-          <nav aria-label={gt`More`} className="flex flex-col">
+          <nav aria-label={gt`More`} className="flex flex-col @xl/status:col-span-2">
             <StatusLink to="/usage" icon={FlameIcon} label={gt`Usage`} />
             <StatusLink to="/server-status" icon={ActivityIcon} label={gt`Activity`} />
           </nav>
         ) : null}
       </div>
-    </aside>
+    </div>
   );
 }
 

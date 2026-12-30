@@ -4,13 +4,17 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import { resolveStorage } from "../../lib/storage";
 
 /** The main window's key; a thread pop-out uses `statusPanelWindowKey(threadKey)`. */
-export const MAIN_WINDOW_STATUS_PANEL_KEY = "main";
+const MAIN_WINDOW_STATUS_PANEL_KEY = "main";
 
 export const statusPanelWindowKey = (poppedOutThreadKey: string | null) =>
   poppedOutThreadKey === null ? MAIN_WINDOW_STATUS_PANEL_KEY : `popout:${poppedOutThreadKey}`;
 
 interface StatusPanelStoreState {
-  /** Windows whose status panel the user hid. A window not listed shows it. */
+  /**
+   * Windows where the user last closed the right panel, so threads there start with it closed. A
+   * window not listed opens a thread's panel on its Status tab. Saved under the key of the old
+   * status column, whose hidden state means the same thing.
+   */
   collapsedByWindow: Record<string, true>;
   setCollapsed: (windowKey: string, collapsed: boolean) => void;
 }

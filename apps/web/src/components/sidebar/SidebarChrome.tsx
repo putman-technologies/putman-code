@@ -1,6 +1,13 @@
-import { ArrowLeftIcon, ArrowRightIcon, SettingsIcon } from "lucide-react";
-import { T, useGT } from "gt-react";
-import { memo } from "react";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  BookOpenIcon,
+  ChartColumnIcon,
+  SettingsIcon,
+  type LucideIcon,
+} from "lucide-react";
+import { useGT } from "gt-react";
+import { memo, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 
 import { useAtomValue } from "@effect/atom-react";
@@ -11,6 +18,7 @@ import {
   useCanNavigateHistory,
   type HistoryDirection,
 } from "../../navigationHistory";
+import { usePrimaryPlaybookOffered } from "../../state/playbook";
 import { hasMcpFailuresAtom } from "../../state/presentation";
 import { primaryServerKeybindingsAtom } from "../../state/server";
 import { cn } from "../../lib/utils";
@@ -32,8 +40,7 @@ import {
   useSidebarMobile,
 } from "../ui/sidebar";
 import { isSidebarUtilityPage, useNavigateToMainApp } from "./mainAppLocation";
-import { SidebarUsageBar } from "./SidebarUsageBar";
-import { SidebarAccountCard } from "./SidebarAccountCard";
+import { SidebarAccountButton } from "./SidebarAccountCard";
 import { SidebarThreadUndoNotice } from "./SidebarThreadUndoNotice";
 import { SidebarHostPressureWarning } from "./SidebarHostPressureWarning";
 import { SidebarProviderUpdatePill } from "./SidebarProviderUpdatePill";
@@ -206,61 +213,109 @@ function SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {
   );
 }
 
+/** A footer page button: an icon with a tooltip, marked current while its page is open. */
+function SidebarFooterIconButton({
+  icon: Icon,
+  label,
+  active,
+  onClick,
+  children,
+}: {
+  icon: LucideIcon;
+  label: string;
+  active: boolean;
+  onClick: () => void;
+  children?: ReactNode;
+}) {
+  return (
+    <SidebarMenuItem className="shrink-0">
+      <SharedTooltipTrigger
+        side="top"
+        label={label}
+        render={
+          <SidebarMenuButton
+            size="icon"
+            className="relative"
+            aria-label={label}
+            aria-current={active ? "page" : undefined}
+            isActive={active}
+            onClick={onClick}
+          />
+        }
+      >
+        <Icon strokeWidth={1.7} />
+        {children}
+      </SharedTooltipTrigger>
+    </SidebarMenuItem>
+  );
+}
+
 const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   const navigate = useNavigate();
   const navigateToMainApp = useNavigateToMainApp();
   const gt = useGT();
   const { isMobile, setOpenMobile } = useSidebarMobile();
-  const isOnUtilityPage = useLocation({
-    select: (location) => isSidebarUtilityPage(location.pathname),
-  });
+  const path = useLocation({ select: (location) => location.pathname });
+  const isOnUtilityPage = isSidebarUtilityPage(path);
   const hasMcpFailures = useAtomValue(hasMcpFailuresAtom);
-  const closeMobileSidebar = () => {
-    if (isMobile) {
-      setOpenMobile(false);
-    }
-  };
-  const handleSettingsClick = () => {
-    closeMobileSidebar();
-    void navigate({ to: "/settings" });
-  };
-
-  const handleBackClick = () => {
-    closeMobileSidebar();
-    void navigateToMainApp();
+  // Shown only where the primary environment offers this device a playbook, or while it is open.
+  const playbookOffered = usePrimaryPlaybookOffered() || path === "/playbook";
+  const follow = (action: () => void) => {
+    if (isMobile) setOpenMobile(false);
+    action();
   };
 
   return (
+    // PutmanCode: the account on the left, the pages on the right; undo and updates take the room
+    // between them. Two lists, so the pages hold the right edge whatever shows in between.
     // Keep room for undo and updates at the minimum sidebar width.
-    <SidebarMenu className="flex-row items-center @max-[14.5rem]:has-[[data-host-pressure]]:[&_[data-size=icon]]:max-w-6">
-      {isOnUtilityPage ? (
-        <SidebarMenuItem className="min-w-0 flex-1">
-          <SidebarMenuButton onClick={handleBackClick}>
-            <ArrowLeftIcon />
-            <span>
-              <T>Back</T>
-            </span>
-          </SidebarMenuButton>
+    <div className="flex min-w-0 items-center gap-1 @max-[14.5rem]:has-[[data-host-pressure]]:[&_[data-size=icon]]:max-w-6">
+      <SidebarMenu className="min-w-0 flex-1 flex-row items-center">
+        <SidebarMenuItem className="shrink-0">
+          <SidebarAccountButton />
         </SidebarMenuItem>
-      ) : (
-        // PutmanCode: a labeled row, like the navigation at the top.
-        <SidebarMenuItem className="min-w-0 flex-1">
-          <SidebarMenuButton onClick={handleSettingsClick} className="relative">
-            <SettingsIcon strokeWidth={1.7} />
-            {hasMcpFailures ? (
-              <span
-                aria-hidden
-                className="absolute start-5 top-1.5 size-2 rounded-full bg-warning ring-2 ring-sidebar"
-              />
-            ) : null}
-            <span>{gt`Settings`}</span>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-      )}
-      <SidebarThreadUndoNotice />
-      <SidebarUpdatePill />
-      <SidebarHostPressureWarning />
-    </SidebarMenu>
+        <SidebarThreadUndoNotice />
+        <SidebarUpdatePill />
+        <SidebarHostPressureWarning />
+      </SidebarMenu>
+      <SidebarMenu className="w-auto shrink-0 flex-row items-center">
+        {isOnUtilityPage ? (
+          <SidebarFooterIconButton
+            icon={ArrowLeftIcon}
+            label={gt`Back`}
+            active={false}
+            onClick={() => follow(() => void navigateToMainApp())}
+          />
+        ) : null}
+        <SidebarFooterIconButton
+          icon={ChartColumnIcon}
+          label={gt`Usage`}
+          active={path === "/usage"}
+          onClick={() => follow(() => void navigate({ to: "/usage" }))}
+        />
+        {playbookOffered ? (
+          <SidebarFooterIconButton
+            icon={BookOpenIcon}
+            label={gt`Engineering Playbook`}
+            active={path === "/playbook"}
+            onClick={() => follow(() => void navigate({ to: "/playbook" }))}
+          />
+        ) : null}
+        <SidebarFooterIconButton
+          icon={SettingsIcon}
+          label={gt`Settings`}
+          active={false}
+          onClick={() => follow(() => void navigate({ to: "/settings" }))}
+        >
+          {hasMcpFailures ? (
+            <span
+              aria-hidden
+              className="absolute end-1.5 top-1.5 size-2 rounded-full bg-warning ring-2 ring-sidebar"
+            />
+          ) : null}
+        </SidebarFooterIconButton>
+      </SidebarMenu>
+    </div>
   );
 });
 
@@ -276,12 +331,10 @@ export const SidebarChromeFooter = memo(function SidebarChromeFooter({
         <SidebarUpdateArchitectureWarning />
         <SidebarUpdateManualInstallNotice />
       </div>
-      {/* PutmanCode: usage, then Settings, then the account, as in the Ember mockups. */}
-      <SidebarUsageBar />
+      {/* PutmanCode: one compact row. Usage meters live on the Usage page and in the chat header. */}
       <div className={cn(isElectron && "drag-region")}>
         <SidebarUtilityMenu />
       </div>
-      <SidebarAccountCard />
     </SidebarFooter>
   );
 });

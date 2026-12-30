@@ -1,7 +1,7 @@
 import type { EnvironmentConnectionPhase } from "@t3tools/client-runtime/connection";
 import { useNavigate } from "@tanstack/react-router";
 import { useGT } from "gt-react";
-import { ActivityIcon, ChevronsUpDownIcon, Settings2Icon } from "lucide-react";
+import { ActivityIcon, ChevronDownIcon, Settings2Icon } from "lucide-react";
 
 import { cn } from "~/lib/utils";
 import {
@@ -24,6 +24,7 @@ import {
   MenuTrigger,
 } from "../ui/menu";
 import { useSidebarMobile } from "../ui/sidebar";
+import { shortEnvironmentLabel } from "./approvalsInbox.logic";
 
 type GT = ReturnType<typeof useGT>;
 
@@ -49,9 +50,12 @@ function connectionStatusText(phase: EnvironmentConnectionPhase, enabled: boolea
   }
 }
 
+const MAX_SERVER_CHIPS = 3;
+
 /**
- * PutmanCode: the machine this app runs on, at the top of the sidebar, with every other
- * machine one click away.
+ * PutmanCode: a slim row at the top of the sidebar naming the servers this app shows chats from:
+ * "All servers" with a chip per server when there are several, else the one machine and its
+ * status. Its menu lists every machine.
  */
 export function SidebarWorkspaceCard() {
   const gt = useGT();
@@ -70,6 +74,15 @@ export function SidebarWorkspaceCard() {
   };
   const currentPhase = current.connection.phase;
   const currentMachine = machineById.get(current.environmentId) ?? "server";
+  const many = environments.length > 1;
+  const isConnected = (environment: (typeof environments)[number]) =>
+    environment.entry.enabled && environment.connection.phase === "connected";
+  const connectedCount = environments.filter(isConnected).length;
+  // The primary machine first, so its chip leads the stack.
+  const chipEnvironments = [
+    current,
+    ...environments.filter((environment) => environment !== current),
+  ].slice(0, MAX_SERVER_CHIPS);
 
   return (
     <Menu>
@@ -77,37 +90,57 @@ export function SidebarWorkspaceCard() {
         render={
           <button
             type="button"
-            className="group/workspace mb-1 flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-(--control-radius) px-1.5 py-1.5 text-start outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-popup-open:bg-sidebar-row-hover group-data-[collapsible=icon]:hidden"
+            className="group/workspace mb-1 flex h-8 w-full min-w-0 cursor-pointer items-center gap-2 rounded-(--control-radius) px-1.5 text-start outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-popup-open:bg-sidebar-row-hover group-data-[collapsible=icon]:hidden"
           />
         }
         aria-label={gt`Environments`}
       >
-        <span
-          aria-hidden
-          className="relative flex size-8 shrink-0 items-center justify-center rounded-lg bg-linear-to-br from-primary to-primary/60 text-primary-foreground shadow-xs ring-1 ring-inset ring-black/10"
-        >
-          <EnvironmentMachineIcon kind={currentMachine} className="size-4" strokeWidth={1.8} />
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-sm font-medium text-sidebar-foreground">
-            {current.label}
+        {many ? (
+          <span aria-hidden className="flex shrink-0 -space-x-1">
+            {chipEnvironments.map((environment, index) => (
+              <span
+                key={environment.environmentId}
+                className={cn(
+                  "inline-flex h-5 min-w-5 items-center justify-center rounded-md px-1 text-3xs leading-none font-semibold ring-2 ring-sidebar",
+                  index === 0
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-sidebar-foreground/14 text-sidebar-foreground",
+                  !isConnected(environment) && "opacity-50",
+                )}
+              >
+                {shortEnvironmentLabel(environment.label)}
+              </span>
+            ))}
           </span>
-          <span className="flex min-w-0 items-center gap-1.5 text-xs text-sidebar-muted-foreground">
-            <span
-              aria-hidden
-              className={cn(
-                "size-1.5 shrink-0 rounded-full",
-                connectionPhaseDotClassName(current.entry.enabled ? currentPhase : "offline"),
-              )}
-            />
-            <span className="truncate">
-              {connectionStatusText(currentPhase, current.entry.enabled, gt)}
+        ) : (
+          <span
+            aria-hidden
+            className="flex size-5 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground"
+          >
+            <EnvironmentMachineIcon kind={currentMachine} className="size-3" strokeWidth={2} />
+          </span>
+        )}
+        <span className="min-w-0 truncate text-sm font-medium text-sidebar-foreground">
+          {many ? gt`All servers` : current.label}
+        </span>
+        {many ? (
+          connectedCount < environments.length ? (
+            <span className="shrink-0 text-xs text-sidebar-muted-foreground tabular-nums">
+              {gt`${{ connected: connectedCount }} of ${{ total: environments.length }} on`}
             </span>
-          </span>
-        </span>
-        <ChevronsUpDownIcon
+          ) : null
+        ) : (
+          <span
+            aria-hidden
+            className={cn(
+              "size-1.5 shrink-0 rounded-full",
+              connectionPhaseDotClassName(current.entry.enabled ? currentPhase : "offline"),
+            )}
+          />
+        )}
+        <ChevronDownIcon
           aria-hidden
-          className="size-4 shrink-0 text-sidebar-muted-foreground group-hover/workspace:text-sidebar-foreground"
+          className="ms-auto size-3.5 shrink-0 text-sidebar-muted-foreground group-hover/workspace:text-sidebar-foreground"
         />
       </MenuTrigger>
       <MenuPopup align="start" side="bottom" className="min-w-64">

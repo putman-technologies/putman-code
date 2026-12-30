@@ -7492,6 +7492,7 @@
   "9a471246c0b75e69": "서브에이전트",
   "87c43dba480dd8e0": "이 스레드에서 실행 중인 서브에이전트를 확인하고 엽니다.",
   "e00d3a5841d2ccdc": "이 스레드가 계속 작업하는 동안 곁가지 질문을 하세요.",
+  "2ae162803828606a": "상태",
   "39727ba5f67a4a40": [["label"], "의 스레드"],
   "f95dc5670367329e": "승인 필요",
   "89d8a5ccb300286d": "입력 필요",
@@ -7702,8 +7703,8 @@
   "5e26a7ec14a66804": ["스레드 \"", ["title"], "\"을(를) 삭제할까요?"],
   "58be89b53188dea6": "이 스레드의 대화 기록이 영구적으로 삭제됩니다.",
   "2713f967f437f01d": "스레드를 삭제하지 못했습니다",
-  "dc86c8aff6df73a3": ["현재 프로젝트에서 새 스레드: Shift+클릭(", ["shortcut"], ")"],
-  "632c589328065f7f": "현재 프로젝트에서 새 스레드: Shift+클릭",
+  "e5795969e208bed5": ["New chat in current project: Shift+click (", ["shortcut"], ")"],
+  "f72320687449eb49": "New chat in current project: Shift+click",
   "67869bdb794465ef": "스레드 검색 결과",
   "234faf7d865dd9e7": "스레드 메시지를 검색할 수 없습니다",
   "783b07af89f80cc1": "스레드를 찾을 수 없음",
@@ -9439,6 +9440,19 @@
     },
     "의 에이전트가 시작했습니다."
   ],
+  "df5fdc7a4d8c2be3": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "에서"
+  ],
+  "0f8e72ac826c2013": ["Usage: ", ["provider"], ", ", ["percent"], "% left. Show usage"],
+  "dade81ca2d43da6a": [["provider"], " · ", ["percent"], "% left"],
+  "dc2dba10a4ff852d": [["percent"], "% 남음"],
+  "3a269e8718ab037e": "Usage left",
+  "23b35eb0385d1a15": [["provider"], " · ", ["window"]],
+  "e29b41fe94de8c8c": "Open Usage",
   "01b498bc46bc79d1": [["name"], " 미리 보기"],
   "8efcc803cb1c777c": "이미지 미리 보기",
   "83d23a73a0803165": "오디오를 사용할 수 없음",
@@ -9582,13 +9596,12 @@
   "6c11f1262e9345cf": "질문과 옵션 표시",
   "8d81f55316b149aa": "질문과 옵션 숨기기",
   "4664bc74668eba7f": "질문",
-  "495fcf43280549d1": [["provider"], "에 답변이 필요합니다"],
-  "f2491d1cd8ba6272": "에이전트에 답변이 필요합니다",
   "2b5e43938bc6c7cf": "답하지 않고 질문 닫기",
+  "b81daff902d87761": "이전 질문",
+  "5df4ae7aee07f400": "다음 질문",
   "22fd06b218d9da8a": "제출하는 중...",
   "90fb00d7799dd2a1": "제출",
   "41f80cd5e5ee9ff2": "다음",
-  "5df4ae7aee07f400": "다음 질문",
   "3e6dabf84db3ba18": "답변 제출",
   "2e34de0062311a6e": "답변 제출",
   "3f3fb47cac945d51": "중지하는 중",
@@ -9596,7 +9609,6 @@
   "5274e0fdc6fa45c5": "중지하는 중…",
   "00965e5fc25107db": ["중단 (", ["shortcut"], ")"],
   "54ecd49e45235577": "중단",
-  "b81daff902d87761": "이전 질문",
   "786e36352b17e2bf": "이전",
   "1c536540feb64924": "대기열 메시지 업데이트",
   "1649ccefd902d891": "압축하고 보내기",
@@ -9936,13 +9948,6 @@
     "…"
   ],
   "c3e8cd9bf44e2f43": "이전에 읽은 내용을 표시하고 있습니다.",
-  "df5fdc7a4d8c2be3": [
-    {
-      "i": 1,
-      "v": "v"
-    },
-    "에서"
-  ],
   "40feda290b02e463": ["언어: ", ["language"]],
   "851e344cd1d660bb": "줄 바꿈 끄기",
   "7680872380257a67": "줄 바꿈",
@@ -10170,7 +10175,6 @@
   "767a05d136c8f38e": ["터미널 서랍 전환(", ["shortcut"], ")"],
   "9d058a18b3bf4322": "터미널 서랍 전환",
   "69605e01d600b453": "터미널 서랍을 사용할 수 없습니다",
-  "e8326766ff182101": "Widen the window to show thread status",
   "e27be5615534d503": "Hide thread status",
   "c6a664086b4d1c6f": "Show thread status",
   "e3ed3be9d2a0a233": "Toggle thread status",
@@ -10329,6 +10333,22 @@
   "3156457de567e2e3": "소리 내어 읽기 속도",
   "88e63f144acff25e": "읽기 중지",
   "912fdb97fe4427d7": "음성 생성 취소",
+  "a86da6f7fa1b42b8": [
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " ",
+    "of ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
   "6f0e108a57a89d78": "풀 리퀘스트를 사용할 수 없음",
   "76fdaf6fb8476e64": "풀 리퀘스트를 탐색하려면 이 환경의 Stoke 서버를 업데이트하세요.",
   "9d4dd7d1d3c2c1bf": "이슈를 사용할 수 없음",
@@ -10887,6 +10907,7 @@
   "77dfbefcf82a7a2e": "권한 요청",
   "d59f43c16eeb635a": "앱 액세스 승인",
   "bc19acf16bc1916c": "앱 액세스 요청",
+  "e4dff398a29e3e89": "Approval",
   "b7419ed1c775db7e": "제공자 프로세스가 종료되었습니다. 응답하려면 실행을 중단하거나 다시 시작하세요.",
   "88cfbc015b5fd1d2": "Preview closed",
   "c4257b3f0ca27e64": "Failed to load",
@@ -13666,7 +13687,6 @@
   "508bf6373108bff0": "모든 사람",
   "bad8bbecdafdfe0a": "범주",
   "20f25c9cee503e5c": "모든 범주",
-  "2ae162803828606a": "상태",
   "d28da66de0307ff9": "평가로 실행하려면 워크플로를 두 개 이상 선택하세요.",
   "185607ba3c11ca15": "평가 하나에서 실행할 수 있는 워크플로는 최대 25개입니다.",
   "ac435da5878a3596": "최근 사용한 항목이 없습니다",
@@ -22080,6 +22100,18 @@
   "a35ed3a8f81d2d76": "Rebase",
   "f21adafe634a68ee": "Merge commit",
   "f5dbc51b82261f9a": "Fast-forward",
+  "688fefe633059e3b": "Approvals",
+  "03106e57c356a34f": ["Approvals, ", ["count"], " waiting on you"],
+  "745ba1fcf8bc6c0b": "Approvals, nothing waiting",
+  "f116fee6b3b12ec4": "Approval",
+  "816281eba9761e34": "Question",
+  "b36c796cd4d16822": "Guest message",
+  "fb66de8552489e47": "Help request",
+  "3f3d43d4d8f7c4c6": "Nothing is waiting on you",
+  "d2d099789c082e83": "Approvals, questions and help requests from your chats show up here.",
+  "26ea1bc60a71e117": "Waiting on you",
+  "f1ecc3d1d66621ec": ["Account: ", ["detail"]],
+  "99eeac8e6532bc3c": ["Account: ", ["name"], ", ", ["detail"]],
   "2fbd421139ce3c29": "뒤로",
   "c4828c33d09ed09c": "앞으로",
   "77549e51133376ec": "Stoke 홈",
@@ -22127,16 +22159,21 @@
   "4845d80ee1fe19a3": "해소될 때까지",
   "8ecce321b138f497": "1시간 동안",
   "ade891d044b9530c": "내일까지",
+  "a959d634705a5dc5": "New chat",
   "04d2c341dbf608ed": "작업 영역 탐색",
   "7737f15cc36390b8": ", 응답 필요",
   "47b0ec14afc8d78e": ", 실패",
   "d65c42826207b5ea": ", 완료",
   "ed6d7d499e49f776": ", 작업 중",
+  "816d45dc9eb5390b": "All",
+  "263443c5bc5016bf": "Add a project or folder",
+  "1529355f175c5313": "New",
+  "d9a65df12368f472": [["name"], ", ", ["count"], " need you"],
+  "fd3cae74f96bbb15": "Move right",
+  "14860e8cd952d1ca": "Move left",
   "50feb45961cf155f": "폴더 이름 바꾸기",
   "84fcf963ae9e83d0": "폴더 삭제",
-  "f6adaec4b6323326": [["folder"], " 펼치기"],
-  "56caf5260e95b4bb": [["folder"], " 접기"],
-  "15deacf25a2e5c00": "여기로 프로젝트를 끌어 오세요",
+  "639073652445b98c": [["folder"], ": drag projects here"],
   "d5c8fa1b5d3127db": "폴더 이름",
   "b5a67aeb53493fb1": "다시 알림 설정된 채팅 숨기기",
   "ffda05cb06acf288": "완료된 채팅 숨기기",
@@ -22337,10 +22374,7 @@
     },
     "의 변경 사항"
   ],
-  "dc2dba10a4ff852d": [["percent"], "% 남음"],
-  "8ef21414c058d229": [["provider"], " · ", ["window"], " · ", ["percent"], "% 남음"],
-  "eda2d01d58e7a5b4": [["provider"], " 사용량을 확인할 수 없음"],
-  "8d56e4a2f3948d36": ["사용량 열기. ", ["details"]],
+  "11a36ecc9209ee06": [["connected"], " of ", ["total"], " on"],
   "bd552766bcbbe3b3": "데스크톱 앱",
   "d34613bf880c6c24": "업데이트할 항목 없음",
   "9f1635a2f4fa4dad": [
@@ -22756,23 +22790,24 @@
     },
     "."
   ],
-  "0f0c2ca02ce8b43d": [
+  "c553dccca2cb04cc": [
     "To start, press ",
     {
       "t": "strong",
       "i": 1,
-      "c": "New thread"
+      "c": "New chat"
     },
     ", then click the project name above the message box and pick one of your projects."
   ],
-  "2f76e2485396400f": [
-    "Projects you're working in show under ",
+  "2aa97f2a93eedd54": [
+    "Your projects show as tiles at the top of the sidebar. Click one to see only its chats, or",
+    " ",
     {
       "t": "strong",
       "i": 1,
-      "c": "Active Projects"
+      "c": "All"
     },
-    ". The folder button there lists all of yours."
+    " to see every chat again."
   ],
   "53b54b326869e89b": [
     "Threads someone else started show their initials. You can read them, but you work only in your own. To build on one, use ",

@@ -130,6 +130,8 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --desktop-window-right-resize-inset: 0px;
   --workspace-topbar-height: 52px;
   --workspace-controls-top: 0px;
+  /* How far the framed workspace panel sits below the window top; see the framed layout below. */
+  --workspace-frame-top: 0px;
   --workspace-titlebar-control-size: 2rem;
   --workspace-titlebar-control-gap: 0.75rem;
   /* Center the 1rem trigger glyph on the sidebar's 1.5rem icon column (Search and footer). */
@@ -1504,6 +1506,7 @@ html[data-theme-id]:not([data-theme-id=""]) {
    zinc, and one ember accent. Built-in and custom palettes set data-theme-id and keep their
    own colors. The phone mirrors these in apps/mobile/src/lib/mobileTheme.ts. */
 html:not([data-theme-id]) {
+  --app-chrome-background: #e9e2d6;
   --background: #f6f1e9;
   --foreground: #1d1a16;
   --card: #fdfaf5;
@@ -1529,30 +1532,34 @@ html:not([data-theme-id]) {
   --draft-halftone-opacity: 0.5;
   --draft-halftone-visibility: visible;
 
+  /* Slate: blue-gray panels on a lighter slate frame, ember for anything that wants action. */
   @variant dark {
-    --background: #0a0a0a;
-    --foreground: #f1eee9;
-    --card: #111110;
-    --card-foreground: #f1eee9;
-    --popover: #141312;
-    --popover-foreground: #f1eee9;
-    --surface-raised: #111110;
-    --primary: #ff5b23;
-    --primary-foreground: #160700;
-    --secondary: rgb(255 244 230 / 4%);
-    --secondary-foreground: #f1eee9;
-    --muted: rgb(255 244 230 / 3%);
-    --muted-foreground: #938d85;
-    --accent: rgb(255 244 230 / 5%);
-    --accent-foreground: #f1eee9;
-    --border: rgb(255 244 230 / 8%);
-    --input: rgb(255 244 230 / 12%);
-    --message-surface: #1a1917;
-    --update-foreground: #ff9a72;
-    --terminal-cursor: #ff9a72;
+    --app-chrome-background: #232b3a;
+    --background: #121826;
+    --foreground: #e7eaf0;
+    --card: #171e2b;
+    --card-foreground: #e7eaf0;
+    --popover: #1d2533;
+    --popover-foreground: #e7eaf0;
+    --surface-raised: #1b2230;
+    --primary: #ff6a2b;
+    --primary-foreground: #1a0a02;
+    --secondary: rgb(200 215 240 / 5%);
+    --secondary-foreground: #e7eaf0;
+    --muted: rgb(200 215 240 / 4%);
+    --muted-foreground: #8d95a5;
+    --accent: rgb(200 215 240 / 7%);
+    --accent-foreground: #e7eaf0;
+    --border: rgb(200 215 240 / 10%);
+    --input: rgb(200 215 240 / 15%);
+    --message-surface: #1f2735;
+    --secondary-label: #8d95a5;
+    --update-foreground: #ff9b6e;
+    --terminal-background: #121826;
+    --terminal-cursor: #ff9b6e;
     --terminal-selection-background: rgb(255 120 70 / 24%);
     --draft-halftone: #c4401b;
-    --draft-halftone-opacity: 0.85;
+    --draft-halftone-opacity: 0.55;
   }
 }
 
@@ -1578,18 +1585,49 @@ html:not([data-theme-id]) [data-app-sidebar] {
   --input: #d6ccbe;
 
   @variant dark {
-    --sidebar: #0c0c0b;
-    --sidebar-foreground: #f1eee9;
-    --sidebar-muted-foreground: #a29b92;
-    --sidebar-control-surface: #141312;
-    --sidebar-row-hover: #151413;
-    --sidebar-row-active: #1c1a18;
-    --sidebar-row-selected: #171615;
-    --sidebar-border: #1a1816;
+    --sidebar: #222a38;
+    --sidebar-foreground: #e7eaf0;
+    --sidebar-muted-foreground: #8d95a5;
+    --sidebar-control-surface: #2a3343;
+    --sidebar-row-hover: #2b3444;
+    --sidebar-row-active: #353e4f;
+    --sidebar-row-selected: #313a4a;
+    --sidebar-border: #2c3444;
     --card: var(--sidebar);
-    --muted: #121110;
-    --input: rgb(255 244 230 / 16%);
-    --secondary-label: #948e86;
+    --muted: #283040;
+    --input: rgb(200 215 240 / 16%);
+    --secondary-label: #8d95a5;
+  }
+}
+
+/* Stoke's framed layout: the sidebar and the workspace are rounded panels on the chrome color.
+   Native window controls stay at the window's edge, so on a Mac the traffic lights move down
+   with the panels (DesktopWindow trafficLightPosition). */
+@media (min-width: 48rem) {
+  :root {
+    --workspace-frame-top: 0.5rem;
+  }
+
+  :root:not(.wco) {
+    --workspace-controls-top: var(--workspace-frame-top);
+  }
+
+  .wco {
+    --workspace-controls-top: calc(env(titlebar-area-y, 0px) + var(--workspace-frame-top));
+  }
+
+  [data-slot="sidebar"][data-variant="inset"] [data-slot="sidebar-inner"] {
+    overflow: hidden;
+    border: 1px solid var(--sidebar-border);
+    border-radius: 0.875rem;
+  }
+
+  [data-slot="sidebar"][data-variant="inset"] ~ [data-slot="sidebar-inset"] {
+    height: calc(100dvh - 1rem);
+    min-height: 0;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 0.875rem;
   }
 }
 

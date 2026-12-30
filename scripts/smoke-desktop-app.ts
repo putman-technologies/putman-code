@@ -185,8 +185,10 @@ try {
       // holds Server Status, and Linear links open Tasks. The pages stay, hidden.
       step = "checking the sidebar rows";
       const sidebarNav = page.getByRole("navigation", { name: "Workspace navigation" });
-      await sidebarNav.getByRole("button", { name: "New thread", exact: true }).waitFor();
-      // Projects live in the project list's own menu, and Lyd is gone.
+      await sidebarNav.getByRole("button", { name: "New chat", exact: true }).waitFor();
+      // Approvals opens a list of what waits on the user, named by how many there are.
+      await sidebarNav.getByRole("button", { name: /^Approvals, / }).waitFor();
+      // Projects live in the workspace tiles and their menu, and Lyd is gone.
       if (
         await sidebarNav
           .getByRole("button", { name: /^(Tasks|Second Brain|Server Status|Projects|Lyd)$/ })
@@ -232,29 +234,31 @@ try {
       await thread.click();
       await openPage("/tasks");
       await waitForBoardTitle("Task board");
-      step = "opening the full Usage page beside search";
-      await page.getByRole("button", { name: "Usage", exact: true }).click();
+      step = "opening the full Usage page from the sidebar footer";
+      const footer = page.locator('[data-sidebar="footer"]:visible');
+      await footer.getByRole("button", { name: "Usage", exact: true }).click();
       await page
         .getByRole("main", { name: "Usage", exact: true })
         .getByRole("heading", { name: "Usage", exact: true })
         .waitFor();
       await thread.click();
       await page.getByText(THREAD_MESSAGE).waitFor({ timeout: STEP_TIMEOUT_MS });
-      step = "checking the usage bar and sidebar controls";
-      const footer = page.locator('[data-sidebar="footer"]:visible');
+      step = "checking the sidebar footer and workspace tiles";
+      // The footer is one row: the account, then Usage and Settings as icon buttons.
       await footer.getByRole("button", { name: "Settings", exact: true }).waitFor();
-      // A clean install has no provider set up, so the usage bar stays hidden.
+      await footer.getByRole("button", { name: /^Account: / }).waitFor();
+      // Usage meters left the sidebar for the Usage page.
       if (await footer.getByRole("link", { name: /^Open Usage\./ }).count()) {
-        throw new Error("The usage bar shows meters for providers that are not set up");
+        throw new Error("The sidebar footer still shows the usage bar");
       }
-      if (await footer.getByRole("button", { name: /^(Issues|Pull requests|Usage)$/ }).count()) {
+      if (await footer.getByRole("button", { name: /^(Issues|Pull requests)$/ }).count()) {
         throw new Error("The old sidebar shortcuts are still present");
       }
-      // PutmanCode's Ember layout lists projects as a tree of folders, with no separate project list.
-      const projectFolders = page.getByTestId("sidebar-project-folder");
-      await projectFolders.first().waitFor();
-      if (await projectFolders.getByRole("link", { name: /GitHub/ }).count()) {
-        throw new Error("The project row still shows a GitHub badge");
+      // The flat list picks projects with a row of workspace tiles, starting with All.
+      const workspaceTiles = page.getByRole("navigation", { name: "Projects", exact: true });
+      await workspaceTiles.getByRole("button", { name: /^All projects/ }).waitFor();
+      if (await workspaceTiles.getByRole("link", { name: /GitHub/ }).count()) {
+        throw new Error("A workspace tile still shows a GitHub badge");
       }
       step = "opening and hiding settled chats through the filter";
       // The projects menu (a combobox named "Projects", or "Projects: <name>" when scoped) holds the toggle.

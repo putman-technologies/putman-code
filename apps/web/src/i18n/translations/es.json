@@ -7987,6 +7987,7 @@
   "9a471246c0b75e69": "Subagentes",
   "87c43dba480dd8e0": "Sigue y abre los subagentes en ejecución de este hilo.",
   "e00d3a5841d2ccdc": "Haz una pregunta aparte mientras este hilo sigue trabajando.",
+  "2ae162803828606a": "Estado",
   "39727ba5f67a4a40": ["Hilo en ", ["label"]],
   "f95dc5670367329e": "necesita aprobación",
   "89d8a5ccb300286d": "necesita respuesta",
@@ -8203,8 +8204,8 @@
   "5e26a7ec14a66804": ["¿Eliminar el hilo \"", ["title"], "\"?"],
   "58be89b53188dea6": "Esto borra de forma permanente el historial de conversación de este hilo.",
   "2713f967f437f01d": "No se pudo eliminar el hilo",
-  "dc86c8aff6df73a3": ["Nuevo hilo en el proyecto actual: Shift+clic (", ["shortcut"], ")"],
-  "632c589328065f7f": "Nuevo hilo en el proyecto actual: Shift+clic",
+  "e5795969e208bed5": ["New chat in current project: Shift+click (", ["shortcut"], ")"],
+  "f72320687449eb49": "New chat in current project: Shift+click",
   "67869bdb794465ef": "Resultados de búsqueda de hilos",
   "234faf7d865dd9e7": "No se pudo buscar en los mensajes de los hilos",
   "783b07af89f80cc1": "No se encontraron hilos",
@@ -10062,6 +10063,19 @@
     },
     " a través de un entorno vinculado."
   ],
+  "df5fdc7a4d8c2be3": [
+    "en ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "0f8e72ac826c2013": ["Usage: ", ["provider"], ", ", ["percent"], "% left. Show usage"],
+  "dade81ca2d43da6a": [["provider"], " · ", ["percent"], "% left"],
+  "dc2dba10a4ff852d": [["percent"], "% restante"],
+  "3a269e8718ab037e": "Usage left",
+  "23b35eb0385d1a15": [["provider"], " · ", ["window"]],
+  "e29b41fe94de8c8c": "Open Usage",
   "01b498bc46bc79d1": ["Vista previa de ", ["name"]],
   "8efcc803cb1c777c": "Vista previa de la imagen",
   "83d23a73a0803165": "Audio no disponible",
@@ -10208,13 +10222,12 @@
   "6c11f1262e9345cf": "Mostrar la pregunta y sus opciones",
   "8d81f55316b149aa": "Ocultar la pregunta y sus opciones",
   "4664bc74668eba7f": "Pregunta",
-  "495fcf43280549d1": [["provider"], " necesita una respuesta"],
-  "f2491d1cd8ba6272": "El agente necesita una respuesta",
   "2b5e43938bc6c7cf": "Descartar la pregunta sin responder",
+  "b81daff902d87761": "Pregunta anterior",
+  "5df4ae7aee07f400": "Siguiente pregunta",
   "22fd06b218d9da8a": "Enviando...",
   "90fb00d7799dd2a1": "Enviar",
   "41f80cd5e5ee9ff2": "Siguiente",
-  "5df4ae7aee07f400": "Siguiente pregunta",
   "3e6dabf84db3ba18": "Enviar respuestas",
   "2e34de0062311a6e": "Enviar respuesta",
   "3f3fb47cac945d51": "Deteniendo",
@@ -10222,7 +10235,6 @@
   "5274e0fdc6fa45c5": "Deteniendo…",
   "00965e5fc25107db": ["Interrumpir (", ["shortcut"], ")"],
   "54ecd49e45235577": "Interrumpir",
-  "b81daff902d87761": "Pregunta anterior",
   "786e36352b17e2bf": "Anterior",
   "1c536540feb64924": "Actualizar mensaje en cola",
   "1649ccefd902d891": "Compactar y enviar",
@@ -10572,13 +10584,6 @@
     "…"
   ],
   "c3e8cd9bf44e2f43": "Se muestra lo que se leyó antes.",
-  "df5fdc7a4d8c2be3": [
-    "en ",
-    {
-      "i": 1,
-      "v": "v"
-    }
-  ],
   "40feda290b02e463": ["Lenguaje: ", ["language"]],
   "851e344cd1d660bb": "Desactivar ajuste de línea",
   "7680872380257a67": "Ajustar líneas",
@@ -10811,7 +10816,6 @@
   "767a05d136c8f38e": ["Mostrar u ocultar el panel de terminal (", ["shortcut"], ")"],
   "9d058a18b3bf4322": "Mostrar u ocultar el panel de terminal",
   "69605e01d600b453": "El panel de terminal no está disponible",
-  "e8326766ff182101": "Widen the window to show thread status",
   "e27be5615534d503": "Hide thread status",
   "c6a664086b4d1c6f": "Show thread status",
   "e3ed3be9d2a0a233": "Toggle thread status",
@@ -10981,6 +10985,22 @@
   "3156457de567e2e3": "Velocidad de lectura en voz alta",
   "88e63f144acff25e": "Dejar de leer",
   "912fdb97fe4427d7": "Cancelar la generación de voz",
+  "a86da6f7fa1b42b8": [
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    },
+    " ",
+    "of ",
+    {
+      "i": 3,
+      "v": "v"
+    }
+  ],
   "6f0e108a57a89d78": "Pull requests no disponibles",
   "76fdaf6fb8476e64": "Actualiza el servidor de Stoke de este entorno para explorar pull requests.",
   "9d4dd7d1d3c2c1bf": "Issues no disponibles",
@@ -11564,6 +11584,7 @@
   "77dfbefcf82a7a2e": "Solicitud de permiso",
   "d59f43c16eeb635a": "Aprobación de acceso de app",
   "bc19acf16bc1916c": "Solicitud de acceso de app",
+  "e4dff398a29e3e89": "Approval",
   "b7419ed1c775db7e": "El proceso del proveedor ya no existe. Interrumpe o reinicia la ejecución para responder.",
   "88cfbc015b5fd1d2": "Preview closed",
   "c4257b3f0ca27e64": "Failed to load",
@@ -14459,7 +14480,6 @@
   "508bf6373108bff0": "De todos",
   "bad8bbecdafdfe0a": "Categoría",
   "20f25c9cee503e5c": "Todas las categorías",
-  "2ae162803828606a": "Estado",
   "d28da66de0307ff9": "Selecciona al menos dos flujos de trabajo para ejecutarlos como una evaluación.",
   "185607ba3c11ca15": "Una evaluación ejecuta como máximo 25 flujos de trabajo.",
   "ac435da5878a3596": "Nada usado recientemente",
@@ -23201,6 +23221,18 @@
   "a35ed3a8f81d2d76": "Rebase",
   "f21adafe634a68ee": "Merge commit",
   "f5dbc51b82261f9a": "Fast-forward",
+  "688fefe633059e3b": "Approvals",
+  "03106e57c356a34f": ["Approvals, ", ["count"], " waiting on you"],
+  "745ba1fcf8bc6c0b": "Approvals, nothing waiting",
+  "f116fee6b3b12ec4": "Approval",
+  "816281eba9761e34": "Question",
+  "b36c796cd4d16822": "Guest message",
+  "fb66de8552489e47": "Help request",
+  "3f3d43d4d8f7c4c6": "Nothing is waiting on you",
+  "d2d099789c082e83": "Approvals, questions and help requests from your chats show up here.",
+  "26ea1bc60a71e117": "Waiting on you",
+  "f1ecc3d1d66621ec": ["Account: ", ["detail"]],
+  "99eeac8e6532bc3c": ["Account: ", ["name"], ", ", ["detail"]],
   "2fbd421139ce3c29": "Atrás",
   "c4828c33d09ed09c": "Adelante",
   "77549e51133376ec": "Inicio de Stoke",
@@ -23258,16 +23290,21 @@
   "4845d80ee1fe19a3": "Hasta que se resuelva",
   "8ecce321b138f497": "Durante 1 hora",
   "ade891d044b9530c": "Hasta mañana",
+  "a959d634705a5dc5": "New chat",
   "04d2c341dbf608ed": "Navegación del espacio de trabajo",
   "7737f15cc36390b8": ", te necesita",
   "47b0ec14afc8d78e": ", con errores",
   "d65c42826207b5ea": ", terminado",
   "ed6d7d499e49f776": ", en curso",
+  "816d45dc9eb5390b": "All",
+  "263443c5bc5016bf": "Add a project or folder",
+  "1529355f175c5313": "New",
+  "d9a65df12368f472": [["name"], ", ", ["count"], " need you"],
+  "fd3cae74f96bbb15": "Move right",
+  "14860e8cd952d1ca": "Move left",
   "50feb45961cf155f": "Cambiar nombre de la carpeta",
   "84fcf963ae9e83d0": "Eliminar carpeta",
-  "f6adaec4b6323326": ["Expandir ", ["folder"]],
-  "56caf5260e95b4bb": ["Contraer ", ["folder"]],
-  "15deacf25a2e5c00": "Arrastra proyectos aquí",
+  "639073652445b98c": [["folder"], ": drag projects here"],
   "d5c8fa1b5d3127db": "Nombre de la carpeta",
   "b5a67aeb53493fb1": "Ocultar chats pospuestos",
   "ffda05cb06acf288": "Ocultar chats finalizados",
@@ -23473,10 +23510,7 @@
       "v": "v"
     }
   ],
-  "dc2dba10a4ff852d": [["percent"], "% restante"],
-  "8ef21414c058d229": [["provider"], " · ", ["window"], " · ", ["percent"], "% restante"],
-  "eda2d01d58e7a5b4": ["Uso de ", ["provider"], " no disponible"],
-  "8d56e4a2f3948d36": ["Abrir Uso. ", ["details"]],
+  "11a36ecc9209ee06": [["connected"], " of ", ["total"], " on"],
   "bd552766bcbbe3b3": "App de escritorio",
   "d34613bf880c6c24": "Nada que actualizar",
   "9f1635a2f4fa4dad": [
@@ -23915,23 +23949,24 @@
     },
     "."
   ],
-  "0f0c2ca02ce8b43d": [
+  "c553dccca2cb04cc": [
     "To start, press ",
     {
       "t": "strong",
       "i": 1,
-      "c": "New thread"
+      "c": "New chat"
     },
     ", then click the project name above the message box and pick one of your projects."
   ],
-  "2f76e2485396400f": [
-    "Projects you're working in show under ",
+  "2aa97f2a93eedd54": [
+    "Your projects show as tiles at the top of the sidebar. Click one to see only its chats, or",
+    " ",
     {
       "t": "strong",
       "i": 1,
-      "c": "Active Projects"
+      "c": "All"
     },
-    ". The folder button there lists all of yours."
+    " to see every chat again."
   ],
   "53b54b326869e89b": [
     "Threads someone else started show their initials. You can read them, but you work only in your own. To build on one, use ",

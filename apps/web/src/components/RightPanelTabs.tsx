@@ -50,6 +50,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
+  ActivityIcon,
   Bot,
   CircleDotIcon,
   Smartphone,
@@ -667,6 +668,8 @@ function surfaceTitle(
   resolve: MessageResolver = m,
 ): string {
   switch (surface.kind) {
+    case "status":
+      return resolve(msg("Status"));
     case "diff":
       return resolve(msg("Diff"));
     case "files":
@@ -761,6 +764,8 @@ function SurfaceIcon({
   subagentsStatus?: "approval" | "user_input" | "running" | null | undefined;
 }) {
   switch (surface.kind) {
+    case "status":
+      return <ActivityIcon className="size-3 shrink-0" />;
     case "preview":
       return <PreviewFavicon capturedUrl={previewCapturedUrl} url={previewUrl} />;
     case "diff":
@@ -1297,10 +1302,47 @@ function RightPanelTab(
   );
 }
 
+/** The thread's Status tab: an icon, first and always present, with nothing to close or drag. */
+function PinnedStatusTab(props: {
+  active: boolean;
+  ownsDesktopTitleBar: boolean;
+  onActivate: () => void;
+}) {
+  const gt = useGT();
+  return (
+    <SharedTooltipTrigger
+      render={
+        <button
+          type="button"
+          aria-label={gt`Status`}
+          aria-pressed={props.active}
+          data-active-tab={props.active}
+          data-status-tab
+          className={cn(
+            "flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+            props.ownsDesktopTitleBar && "[-webkit-app-region:no-drag]",
+            props.active
+              ? "bg-accent text-foreground"
+              : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+          )}
+          onClick={props.onActivate}
+        >
+          <ActivityIcon aria-hidden className="size-3.5" />
+        </button>
+      }
+      label={gt`Status`}
+      side="bottom"
+    />
+  );
+}
+
 export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
   const gt = useGT();
   const messages = useMessages();
   const focusedSurface = props.surfaces.find((surface) => surface.id === props.activeSurfaceId);
+  const statusSurface = props.surfaces.find((surface) => surface.kind === "status");
+  // The tabs a user can select, close and drag; the pinned Status tab is drawn on its own.
+  const tabs = props.surfaces.filter((surface) => surface.kind !== "status");
   const ownsDesktopTitleBar = isElectron && props.mode === "inline";
   const browserProfiles = useBrowserDefaults().profiles;
   const { resolvedTheme } = useTheme();
@@ -1319,11 +1361,9 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
     canScrollRight: false,
   });
   const anchorIndex = selection
-    ? props.surfaces.findIndex((surface) => surface.id === selection.anchorId)
+    ? tabs.findIndex((surface) => surface.id === selection.anchorId)
     : -1;
-  const endIndex = selection
-    ? props.surfaces.findIndex((surface) => surface.id === selection.endId)
-    : -1;
+  const endIndex = selection ? tabs.findIndex((surface) => surface.id === selection.endId) : -1;
   const hasSelection =
     selection !== null &&
     props.open !== false &&
@@ -1333,9 +1373,9 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
     endIndex >= 0;
   if (selection !== null && !hasSelection) setSelection(null);
   const selectedSurfaces = hasSelection
-    ? props.surfaces.slice(Math.min(anchorIndex, endIndex), Math.max(anchorIndex, endIndex) + 1)
+    ? tabs.slice(Math.min(anchorIndex, endIndex), Math.max(anchorIndex, endIndex) + 1)
     : [];
-  const selectedIds = selectedSurfaces.map((surface) => surface.id);
+  const selectedIds: readonly string[] = selectedSurfaces.map((surface) => surface.id);
   const clearSelection = useStableCallback(() => setSelection(null));
   useImperativeHandle(ref, () => ({
     closeSelectedTabs: () => {
@@ -1523,7 +1563,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
     const api = readLocalApi();
     if (!api) return;
 
-    const surfaceIndex = props.surfaces.findIndex((entry) => entry.id === surface.id);
+    const surfaceIndex = tabs.findIndex((entry) => entry.id === surface.id);
     if (surfaceIndex < 0) return;
 
     const items: ContextMenuItem<TabContextMenuAction>[] = [];
@@ -1565,17 +1605,17 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
       {
         id: "close-others",
         label: gt`Close others`,
-        disabled: props.surfaces.length <= 1,
+        disabled: tabs.length <= 1,
       },
       {
         id: "close-to-right",
         label: gt`Close to the right`,
-        disabled: surfaceIndex >= props.surfaces.length - 1,
+        disabled: surfaceIndex >= tabs.length - 1,
       },
       {
         id: "close-all",
         label: gt`Close all`,
-        disabled: props.surfaces.length === 0,
+        disabled: tabs.length === 0,
       },
     );
 
@@ -1643,7 +1683,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
   };
   const onActivateTab = useStableCallback(
     (surface: RightPanelSurface, extendSelection: boolean) => {
-      if (extendSelection && focusedSurface) {
+      if (extendSelection && focusedSurface && focusedSurface.kind !== "status") {
         setSelection(
           surface.id === focusedSurface.id
             ? null
@@ -1763,6 +1803,13 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
         )}
         data-right-panel-tabbar
       >
+        {statusSurface ? (
+          <PinnedStatusTab
+            active={statusSurface.id === props.activeSurfaceId}
+            ownsDesktopTitleBar={ownsDesktopTitleBar}
+            onActivate={() => onActivateTab(statusSurface, false)}
+          />
+        ) : null}
         <div ref={attachTabStrip} className="flex h-full min-w-0 flex-1 items-center gap-1">
           <ScrollArea
             radius="none"
@@ -1783,12 +1830,12 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             <div className="flex h-full w-max min-w-full items-center gap-1 in-data-dragging-selection:overflow-x-clip">
               <SortableTabList
                 key={props.selectionScope}
-                surfaces={props.surfaces}
+                surfaces={tabs}
                 selectedIds={selectedIds}
                 onClearSelection={clearSelection}
                 onMove={props.onMoveSurfaces}
               >
-                {props.surfaces.map((surface) => {
+                {tabs.map((surface) => {
                   const previewTabId = previewTabIdOf(surface, props.previewSessions);
                   const favicon = previewFaviconOf(
                     surface,
