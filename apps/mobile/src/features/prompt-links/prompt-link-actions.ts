@@ -52,8 +52,16 @@ export async function applyLinkedPromptToThreadDraft(
   ]);
 }
 
+/**
+ * The hosted web app a prompt link opens on, or null. Stoke ships none, so its builds offer no
+ * prompt links rather than links to another product's site.
+ */
+export const PROMPT_LINK_HOSTED_APP_URL = process.env.EXPO_PUBLIC_HOSTED_APP_URL?.trim() || null;
+
 export async function copyPromptLink(prompt: string): Promise<void> {
-  if (!(await tryCopyTextWithHaptic(buildNewThreadLink({ prompt }), { target: "prompt link" }))) {
+  if (PROMPT_LINK_HOSTED_APP_URL === null) return;
+  const link = buildNewThreadLink({ prompt, origin: PROMPT_LINK_HOSTED_APP_URL });
+  if (!(await tryCopyTextWithHaptic(link, { target: "prompt link" }))) {
     Dialog.alert(m(msg("Could not copy")), m(msg("Try again.")));
   }
 }

@@ -115,6 +115,11 @@ export const hostedAppUrlConfig = makePublicValueConfig(
   DEFAULT_HOSTED_APP_URL,
 ).pipe(Config.mapEffect(validateHostedAppUrl));
 
+/** The hosted app only when one is set: Stoke ships none, so outside MCP clients get `t3-thread://` links. */
+export const explicitHostedAppUrlConfig = Config.option(
+  makePublicValueConfig("T3CODE_HOSTED_APP_URL", "").pipe(Config.mapEffect(validateHostedAppUrl)),
+);
+
 const NIGHTLY_HOSTED_APP_URL = "https://nightly.app.t3.codes";
 
 /**

@@ -191,6 +191,49 @@ describe("ssh tunnel scripts", () => {
     },
   );
 
+  it("drops a trailing slash from the Linux release URL", () => {
+    const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-ssh-runner-"));
+    try {
+      const bin = NodePath.join(root, "bin");
+      NodeFS.mkdirSync(bin);
+      NodeFS.mkdirSync(NodePath.join(root, "home"));
+      NodeFS.writeFileSync(
+        NodePath.join(bin, "uname"),
+        `#!/bin/sh\ncase "$1" in -s) echo Linux ;; -m) echo x86_64 ;; esac\n`,
+        { mode: 0o755 },
+      );
+      NodeFS.writeFileSync(
+        NodePath.join(bin, "curl"),
+        '#!/bin/sh\nfor a; do case "$a" in http*) echo "fetch $a" >&2 ;; esac; done\nexit 22\n',
+        { mode: 0o755 },
+      );
+      NodeFS.writeFileSync(NodePath.join(bin, "getconf"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+      const runner = NodePath.join(root, "run-t3.sh");
+      NodeFS.writeFileSync(
+        runner,
+        SshTunnel.buildRemoteT3RunnerScript({
+          ...ARCHIVE,
+          linuxArchive: {
+            version: "1.0.0-beta.9",
+            releaseBaseUrl: "https://mirror.example.test/t3code/",
+          },
+        }),
+      );
+      const result = NodeChildProcess.spawnSync("sh", [runner, "--version"], {
+        encoding: "utf8",
+        env: { HOME: NodePath.join(root, "home"), PATH: `${bin}:${process.env.PATH ?? ""}` },
+      });
+      assert.notEqual(result.status, 0);
+      assert.include(
+        result.stderr,
+        "fetch https://mirror.example.test/t3code/v1.0.0-beta.9/SHA256SUMS",
+      );
+      assert.notInclude(result.stderr, "t3code//v");
+    } finally {
+      NodeFS.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("names a mirror without its credentials when its download fails", () => {
     const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-ssh-runner-"));
     try {
@@ -1620,7 +1663,7 @@ describe("SSH launch during desktop update", () => {
         assert.equal(result.status, 1);
         assert.equal(result.now, expectedNow);
         assert.isTrue(result.breakLockExists);
-        assert.include(result.stderr, "A T3 server launch stopped while recovering");
+        assert.include(result.stderr, "A Stoke server launch stopped while recovering");
         assert.include(result.stderr, ".launch.lock.break");
       }),
   );
