@@ -358,14 +358,15 @@ describe("ssh tunnel scripts", () => {
         );
         NodeFS.writeFileSync(
           NodePath.join(home, ".putman-code", "bin", "putmancode"),
-          `#!/bin/sh\ncase "$1" in --version) echo "t3 v${installed}" ;; *) echo "stoke app $*" ;; esac\n`,
+          // The real CLI colors its version when FORCE_COLOR is set and NO_COLOR is not.
+          `#!/bin/sh\ncase "$1" in --version) if [ -n "\${NO_COLOR:-}" ]; then echo "t3 v${installed}"; else printf '\\033[1mt3\\033[0m v${installed}\\n'; fi ;; *) echo "stoke app $*" ;; esac\n`,
           { mode: 0o755 },
         );
         const runner = NodePath.join(root, "run-t3.sh");
         NodeFS.writeFileSync(runner, SshTunnel.buildRemoteT3RunnerScript(ARCHIVE));
         const result = NodeChildProcess.spawnSync("sh", [runner, "serve"], {
           encoding: "utf8",
-          env: { HOME: home, PATH: `${bin}:${process.env.PATH ?? ""}` },
+          env: { HOME: home, PATH: `${bin}:${process.env.PATH ?? ""}`, FORCE_COLOR: "1" },
         });
         if (reuses) {
           assert.equal(result.status, 0);

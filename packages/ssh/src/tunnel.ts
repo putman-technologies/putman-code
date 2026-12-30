@@ -502,11 +502,12 @@ if [ -z "$T3_ARCHIVE_VERSION" ]; then
   exit 1
 fi
 # A host command at exactly this version also serves hosts Stoke publishes no archive for,
-# such as a t3 built for musl Linux.
+# such as a t3 built for musl Linux. NO_COLOR stops FORCE_COLOR from a login profile wrapping
+# the version in ANSI codes.
 t3_exec_host_command() {
   T3_SYSTEM_EXECUTABLE="$1"
   shift
-  if [ -n "$T3_SYSTEM_EXECUTABLE" ] && [ -x "$T3_SYSTEM_EXECUTABLE" ] && T3_SYSTEM_VERSION="$("$T3_SYSTEM_EXECUTABLE" --version 2>/dev/null)" && [ "$T3_SYSTEM_VERSION" = "t3 v$T3_ARCHIVE_VERSION" ]; then
+  if [ -n "$T3_SYSTEM_EXECUTABLE" ] && [ -x "$T3_SYSTEM_EXECUTABLE" ] && T3_SYSTEM_VERSION="$(NO_COLOR=1 "$T3_SYSTEM_EXECUTABLE" --version 2>/dev/null)" && [ "$T3_SYSTEM_VERSION" = "t3 v$T3_ARCHIVE_VERSION" ]; then
     exec "$T3_SYSTEM_EXECUTABLE" "$@"
   fi
 }
