@@ -2637,10 +2637,10 @@
   "d6cc08524015978e": "승인 대기 중",
   "1519e7e4a83d00bb": "연결하지 못했습니다. 다시 연결하는 중...",
   "0dfe3798c62728f1": "This server runs an older runtime without Second Brain",
-  "a206d29e368d3b7a": [
-    "Stoke는 glibc 기반 Linux용으로만 자체 서버를 배포하므로, macOS 또는 musl 기반 Linux의 SSH 호스트에서는 업스트림 오픈 소스 서버 ",
+  "884eb058180441ea": [
+    "An older Stoke desktop app started the upstream open-source server ",
     ["version"],
-    " 버전이 실행됩니다."
+    " on this host. Stoke now runs only its own server: update the desktop app, then connect again."
   ],
   "7e0309f3eea56e01": [
     "Stoke 서버 대신 업스트림 오픈 소스 서버 ",

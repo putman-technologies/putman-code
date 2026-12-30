@@ -95,17 +95,12 @@ export const resolveDesktopSshCliRunner = (
     };
   }
   const releaseBaseUrl = env[CLI_RELEASE_BASE_URL_ENV]?.trim() || undefined;
+  // Every host runs this desktop's own server version: glibc Linux downloads it from Stoke's
+  // releases, or from the mirror that stands in for them as it does for `t3 update`. Other hosts
+  // need a matching Stoke command already installed.
   return {
-    // Darwin and musl hosts keep the existing companion, from the mirror when one is set.
-    archiveVersion: "0.1.10",
+    archiveVersion: serverPackageJson.version,
     ...(releaseBaseUrl ? { releaseBaseUrl } : {}),
-    // A mirror stands in for Stoke's releases, as it does for `t3 update`, so glibc Linux hosts
-    // still get this desktop's own server version from it.
-    linuxArchive: {
-      version: serverPackageJson.version,
-      releaseBaseUrl:
-        releaseBaseUrl ?? "https://github.com/putman-technologies/stoke/releases/download",
-    },
   };
 };
 

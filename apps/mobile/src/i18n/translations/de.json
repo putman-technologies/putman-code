@@ -7806,10 +7806,10 @@
   "d6cc08524015978e": "Wartet auf Genehmigung",
   "1519e7e4a83d00bb": "Verbindung fehlgeschlagen. Verbinde neu...",
   "0dfe3798c62728f1": "This server runs an older runtime without Second Brain",
-  "a206d29e368d3b7a": [
-    "Stoke veröffentlicht einen eigenen Server nur für Linux mit glibc, daher führen SSH-Hosts unter macOS oder Linux mit musl den Open-Source-Upstream-Server ",
+  "884eb058180441ea": [
+    "An older Stoke desktop app started the upstream open-source server ",
     ["version"],
-    " aus."
+    " on this host. Stoke now runs only its own server: update the desktop app, then connect again."
   ],
   "7e0309f3eea56e01": [
     "Er führt den Open-Source-Upstream-Server ",

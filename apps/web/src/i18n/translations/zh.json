@@ -2582,10 +2582,10 @@
   "d6cc08524015978e": "等待批准",
   "1519e7e4a83d00bb": "连接失败，正在重新连接…",
   "0dfe3798c62728f1": "This server runs an older runtime without Second Brain",
-  "a206d29e368d3b7a": [
-    "Stoke 只为 glibc Linux 发布自己的服务器，因此 macOS 或 musl Linux 上的 SSH 主机运行的是上游开源服务器 ",
+  "884eb058180441ea": [
+    "An older Stoke desktop app started the upstream open-source server ",
     ["version"],
-    "。"
+    " on this host. Stoke now runs only its own server: update the desktop app, then connect again."
   ],
   "7e0309f3eea56e01": ["它运行的是上游开源服务器 ", ["version"], "，而不是 Stoke 服务器。"],
   "279a88b41264b2ee": "此客户端无法使用 pull request 路由偏好设置。",

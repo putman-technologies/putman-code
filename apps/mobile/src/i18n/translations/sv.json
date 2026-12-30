@@ -7761,10 +7761,10 @@
   "d6cc08524015978e": "Väntar på godkännande",
   "1519e7e4a83d00bb": "Det gick inte att ansluta. Återansluter...",
   "0dfe3798c62728f1": "This server runs an older runtime without Second Brain",
-  "a206d29e368d3b7a": [
-    "Stoke publicerar sin egen server bara för Linux med glibc, så SSH-värdar med macOS eller Linux med musl kör upstream-servern med öppen källkod ",
+  "884eb058180441ea": [
+    "An older Stoke desktop app started the upstream open-source server ",
     ["version"],
-    "."
+    " on this host. Stoke now runs only its own server: update the desktop app, then connect again."
   ],
   "7e0309f3eea56e01": [
     "Den kör upstream-servern med öppen källkod ",

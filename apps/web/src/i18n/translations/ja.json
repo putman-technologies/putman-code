@@ -2686,10 +2686,10 @@
   "d6cc08524015978e": "承認を待っています",
   "1519e7e4a83d00bb": "接続に失敗しました。再接続しています...",
   "0dfe3798c62728f1": "This server runs an older runtime without Second Brain",
-  "a206d29e368d3b7a": [
-    "Stoke は独自のサーバーを glibc の Linux 向けにしか公開していないため、macOS または musl の Linux の SSH ホストでは、アップストリームのオープンソースサーバー ",
+  "884eb058180441ea": [
+    "An older Stoke desktop app started the upstream open-source server ",
     ["version"],
-    " が動作します。"
+    " on this host. Stoke now runs only its own server: update the desktop app, then connect again."
   ],
   "7e0309f3eea56e01": [
     "Stoke のサーバーではなく、アップストリームのオープンソースサーバー ",

@@ -7,7 +7,7 @@ The rest of this page covers build rules that apply to every release, then the u
 ## Critical release invariants
 
 - **Server self-update ordering:** Connected servers update to the exact client version by downloading the CLI archive from the GitHub release on `putman-technologies/stoke` (`CLI_RELEASE_REPOSITORY` in `packages/shared/src/cliRelease.ts`). Attach both Linux SSH archives (`t3-<version>-linux-<x64|arm64>.tar.gz`) and `SHA256SUMS` before publishing the desktop update.
-- **Standalone CLI archives & Node pin:** `engines.node` in root `package.json` must stay exact (Node SEA builds reject mismatches). Stoke publishes CLI archives only for glibc Linux; SSH hosts on macOS or musl Linux fall back to upstream's archives (`UPSTREAM_CLI_RELEASE_BASE_URL` in `packages/shared/src/cliRelease.ts`). There is no macOS x64 CLI archive in any case (SEA is unsupported there; x64 desktop uses Electron).
+- **Standalone CLI archives & Node pin:** `engines.node` in root `package.json` must stay exact (Node SEA builds reject mismatches). Stoke publishes CLI archives only for glibc Linux. Desktop-managed SSH never downloads upstream's archives: a Mac host runs its own Stoke app's server at the same version, and musl Linux hosts are not supported (`packages/ssh/src/tunnel.ts`). There is no macOS x64 CLI archive in any case (SEA is unsupported there; x64 desktop uses Electron).
 - **Smoke fixture:** `scripts/fixtures/desktop-launch` is intentionally an old SQLite snapshot to verify forward migrations on packaged builds—never regenerate it on schema changes.
 
 ## Windows payload topology and update validation

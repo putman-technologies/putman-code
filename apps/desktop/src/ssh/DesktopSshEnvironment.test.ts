@@ -31,13 +31,11 @@ const packagedEnvironment = DesktopEnvironment.DesktopEnvironment.pipe(
 );
 
 describe("resolveDesktopSshCliRunner", () => {
-  it.effect("uses the desktop beta's Linux companion for a default SSH connection", () =>
+  it.effect("runs the desktop's own server version for a default SSH connection", () =>
     Effect.gen(function* () {
       const runner = resolveDesktopSshCliRunner(yield* packagedEnvironment, {});
-      assert.deepStrictEqual(runner.linuxArchive, {
-        version: serverPackageJson.version,
-        releaseBaseUrl: "https://github.com/putman-technologies/stoke/releases/download",
-      });
+      // No base URL: the runner script falls back to Stoke's releases, never upstream's.
+      assert.deepStrictEqual(runner, { archiveVersion: serverPackageJson.version });
     }),
   );
 
@@ -50,12 +48,8 @@ describe("resolveDesktopSshCliRunner", () => {
       });
 
       assert.deepStrictEqual(runner, {
-        archiveVersion: "0.1.10",
+        archiveVersion: serverPackageJson.version,
         releaseBaseUrl: "https://mirror.example.com/t3code",
-        linuxArchive: {
-          version: serverPackageJson.version,
-          releaseBaseUrl: "https://mirror.example.com/t3code",
-        },
       });
     }),
   );

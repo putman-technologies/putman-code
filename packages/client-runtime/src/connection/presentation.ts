@@ -154,8 +154,8 @@ export function connectionStatusTitle(
 }
 
 /**
- * PutmanCode servers start at 1.0, so a 0.x server is the upstream T3 Code runtime. The desktop
- * starts that runtime over SSH on hosts PutmanCode publishes no server for (macOS, musl Linux).
+ * Stoke servers start at 1.0, so a 0.x server is the upstream T3 Code runtime. Desktop apps before
+ * this change started it over SSH on hosts Stoke publishes no server for (macOS, musl Linux).
  */
 export function upstreamRuntimeWarning(
   environment: {
@@ -171,7 +171,7 @@ export function upstreamRuntimeWarning(
     reason:
       environment.entry.target._tag === "SshConnectionTarget"
         ? resolve(
-            msg`Stoke publishes its own server only for glibc Linux, so SSH hosts on macOS or musl Linux run the upstream open-source server ${{ version }}.`,
+            msg`An older Stoke desktop app started the upstream open-source server ${{ version }} on this host. Stoke now runs only its own server: update the desktop app, then connect again.`,
           )
         : resolve(
             msg`It runs the upstream open-source server ${{ version }} instead of a Stoke server.`,
