@@ -370,7 +370,7 @@ const config: ExpoConfig = {
       {
         backgroundColor: "#f6f1e9",
         dark: {
-          backgroundColor: "#0a0a0a",
+          backgroundColor: "#121826",
         },
       },
     ],

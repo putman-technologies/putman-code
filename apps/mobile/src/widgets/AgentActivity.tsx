@@ -74,7 +74,7 @@ function AgentActivity(
 
   // PutmanCode's Ember (dark) and Paper (light) palettes: ember marks live work, as in the app.
   const isLightScheme = environment.colorScheme === "light";
-  const ember: Foreground = monochrome ? primaryForeground : isLightScheme ? "#d23d0c" : "#ff5b23";
+  const ember: Foreground = monochrome ? primaryForeground : isLightScheme ? "#d23d0c" : "#ff6a2b";
   const phaseTint = (phase: AgentActivityPhase | undefined): Foreground => {
     if (environment.isLuminanceReduced) {
       return secondaryForeground;
@@ -96,7 +96,7 @@ function AgentActivity(
       case "starting":
       case "running":
       default:
-        return isLightScheme ? "#d23d0c" : "#ff5b23";
+        return isLightScheme ? "#d23d0c" : "#ff6a2b";
     }
   };
 
@@ -244,7 +244,7 @@ function AgentActivity(
         modifiers={[
           padding({ all: 14 }),
           // Ember's and Paper's surfaces, so the card reads as PutmanCode on any wallpaper.
-          activityBackgroundTint(isLightScheme ? "#fdfaf5" : "#111110"),
+          activityBackgroundTint(isLightScheme ? "#fdfaf5" : "#1b2230"),
         ]}
       >
         <HStack spacing={6} alignment="center">

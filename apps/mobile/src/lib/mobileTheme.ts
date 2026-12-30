@@ -21,7 +21,7 @@ import {
 export * from "@t3tools/shared/mobileTheme";
 
 // PutmanCode: the local exports below shadow the shared ones. The phone app has no Material You
-// theme, starts in light mode, and draws its default theme in the Mac app's Paper and Ember
+// theme, starts in light mode, and draws its default theme in the desktop app's Paper and Slate
 // palettes.
 
 export const MOBILE_THEME_IDS = PALETTE_THEME_IDS;
@@ -94,7 +94,7 @@ export function resolveMobileThemeIds(preferences: {
   };
 }
 
-/** PutmanCode's phone palette: Paper in light mode, Ember in dark, matching the Mac app. */
+/** The phone palette: Paper in light mode, Slate in dark, matching the desktop app. */
 const PUTMANCODE_LIGHT_THEME_COLORS: ThemeColors = {
   ...T3_CODE_LIGHT_THEME_COLORS,
   canvas: "#f6f1e9",
@@ -152,63 +152,63 @@ const PUTMANCODE_LIGHT_THEME_COLORS: ThemeColors = {
 
 const PUTMANCODE_DARK_THEME_COLORS: ThemeColors = {
   ...T3_CODE_DARK_THEME_COLORS,
-  canvas: "#0a0a0a",
-  chrome: "#0a0a0a",
-  toolbar: "#0a0a0a",
-  toolbarForeground: "#f1eee9",
-  toolbarBorder: "#1c1a18",
-  toolbarControl: "#121110",
-  toolbarControlForeground: "#f1eee9",
-  toolbarControlHover: "#191816",
-  surface: "#111110",
-  surfaceRaised: "#141312",
-  surfaceOverlay: "#161514",
-  text: "#f1eee9",
-  textMuted: "#938d85",
-  border: "#1f1d1b",
-  input: "#2a2725",
-  focus: "#ff5b23",
-  accent: "#ff5b23",
-  accentForeground: "#160700",
-  secondary: "#141312",
-  secondaryForeground: "#f1eee9",
-  muted: "#121110",
-  mutedForeground: "#938d85",
-  placeholder: "#7d776f",
-  secondaryLabel: "#938d85",
-  iconMuted: "#938d85",
-  errorSurface: "#2c1213",
-  warningSurface: "#2e2008",
-  update: "#ff5b23",
-  updateForeground: "#ff9a72",
-  updateSurface: "#2a140b",
-  accentSurface: "#191816",
-  accentSurfaceForeground: "#f1eee9",
-  messageSurface: "#1a1917",
-  messageForeground: "#f1eee9",
-  messageAction: "#ff5b23",
-  messageActionForeground: "#160700",
-  messageActionHover: "#ff6f3d",
-  codeBackground: "#111110",
-  codeForeground: "#f1eee9",
-  sidebar: "#0c0c0b",
-  sidebarForeground: "#f1eee9",
-  sidebarMutedForeground: "#a29b92",
-  sidebarControlSurface: "#141312",
-  sidebarRowHover: "#151413",
-  sidebarRowActive: "#1c1a18",
-  sidebarRowSelected: "#171615",
-  sidebarBorder: "#1a1816",
-  terminalBackground: "#0a0a0a",
-  terminalForeground: "#f1eee9",
-  terminalCursor: "#ff9a72",
-  terminalSelection: "#3a2418",
-  terminalScrollbar: "#24211f",
-  terminalScrollbarHover: "#36322e",
+  canvas: "#121826",
+  chrome: "#121826",
+  toolbar: "#121826",
+  toolbarForeground: "#e7eaf0",
+  toolbarBorder: "#2a3242",
+  toolbarControl: "#1b2230",
+  toolbarControlForeground: "#e7eaf0",
+  toolbarControlHover: "#212937",
+  surface: "#1b2230",
+  surfaceRaised: "#212937",
+  surfaceOverlay: "#232b3a",
+  text: "#e7eaf0",
+  textMuted: "#8d95a5",
+  border: "#2a3242",
+  input: "#363f51",
+  focus: "#ff6a2b",
+  accent: "#ff6a2b",
+  accentForeground: "#1a0a02",
+  secondary: "#212937",
+  secondaryForeground: "#e7eaf0",
+  muted: "#1b2230",
+  mutedForeground: "#8d95a5",
+  placeholder: "#7a8292",
+  secondaryLabel: "#8d95a5",
+  iconMuted: "#8d95a5",
+  errorSurface: "#331e2a",
+  warningSurface: "#2f2719",
+  update: "#ff6a2b",
+  updateForeground: "#ff9b6e",
+  updateSurface: "#332327",
+  accentSurface: "#212937",
+  accentSurfaceForeground: "#e7eaf0",
+  messageSurface: "#1f2735",
+  messageForeground: "#e7eaf0",
+  messageAction: "#ff6a2b",
+  messageActionForeground: "#1a0a02",
+  messageActionHover: "#ff7d45",
+  codeBackground: "#1b2230",
+  codeForeground: "#e7eaf0",
+  sidebar: "#222a38",
+  sidebarForeground: "#e7eaf0",
+  sidebarMutedForeground: "#8d95a5",
+  sidebarControlSurface: "#2a3343",
+  sidebarRowHover: "#2b3444",
+  sidebarRowActive: "#353e4f",
+  sidebarRowSelected: "#313a4a",
+  sidebarBorder: "#2c3444",
+  terminalBackground: "#121826",
+  terminalForeground: "#e7eaf0",
+  terminalCursor: "#ff9b6e",
+  terminalSelection: "#4b2f2e",
+  terminalScrollbar: "#2a3242",
+  terminalScrollbarHover: "#363f51",
 };
 
 /**
- * The phone's tab bar, drawn like the Mac app's sidebar. The selected tab is ember, as iOS tints it
+ * The phone's tab bar, drawn like the desktop app's sidebar. The selected tab is ember, as iOS tints it
  * with the accent; Android darkens it where its indicator needs the contrast.
  */
 const PUTMANCODE_NAV_BAR: Readonly<
@@ -223,15 +223,15 @@ const PUTMANCODE_NAV_BAR: Readonly<
   >
 > = {
   light: { bar: "#efe8dd", foreground: "#d23d0c", muted: "#6f675d", indicator: "#e3d9cb" },
-  dark: { bar: "#0c0c0b", foreground: "#ff5b23", muted: "#a29b92", indicator: "#1c1a18" },
+  dark: { bar: "#222a38", foreground: "#ff6a2b", muted: "#8d95a5", indicator: "#353e4f" },
 };
 
-/** The empty draft's halftone tint, as on the Mac: a texture in Paper, a glow in Ember. */
+/** The empty draft's halftone tint, as on the desktop: a texture in Paper, a glow in Slate. */
 const PUTMANCODE_DRAFT_HALFTONE: Readonly<
   Record<MobileThemeAppearance, { readonly color: string; readonly opacity: number }>
 > = {
   light: { color: "#e4552a", opacity: 0.5 },
-  dark: { color: "#c4401b", opacity: 0.85 },
+  dark: { color: "#c4401b", opacity: 0.55 },
 };
 
 /** Only the PutmanCode theme draws the halftone; other themes keep a plain draft screen. */
