@@ -51,9 +51,11 @@ Stoke learns which machines stay online. A machine that is online less than 22 h
 
 ## Desktop-managed SSH
 
-In the desktop app, open **Settings → Environments → Add environment → SSH** and enter a host or SSH alias (e.g. `user@example.com`). Stoke downloads its runtime to `~/.putman-code/runtime` on the Linux or Apple Silicon macOS host, starts or reuses a server, and manages port forwarding automatically.
+In the desktop app, open **Settings → Environments → Add environment → SSH** and enter a host or SSH alias (e.g. `user@example.com`). Stoke starts a server on the host at the same version as your desktop app, or reuses a server already running there, and manages port forwarding automatically.
 
-- Stoke publishes its own server only for glibc-based Linux. Macs and musl-based Linux hosts such as Alpine get the older upstream open-source server, which has no Second Brain. **Server Status** flags those hosts.
+- **Linux (x64 or arm64) with glibc**, such as Debian, Ubuntu or Fedora: Stoke downloads its server to `~/.putman-code/runtime` on the host.
+- **Apple silicon Mac:** Stoke has no server download for macOS. Install the Stoke app on that Mac, at the same version, and open it once. Stoke then runs the server from that app.
+- **Other hosts**, including musl-based Linux such as Alpine: Stoke has no server download for them. They connect only if a `t3` command on the host's `PATH` reports exactly your desktop app's version. Stoke never falls back to the upstream open-source server.
 - Provider CLIs must be on a non-interactive login shell's `PATH` (check with `ssh user@example.com 'sh -lc "command -v claude codex"'`).
 - For 2FA/Duo hosts on macOS/Linux, enable SSH `ControlMaster` in `~/.ssh/config` and open a terminal SSH session first.
 - Revoke unused SSH sessions in **Settings → Sharing & access** or `t3 auth session revoke <id>`.

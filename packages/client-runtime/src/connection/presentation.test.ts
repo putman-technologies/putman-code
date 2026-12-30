@@ -171,7 +171,7 @@ describe("connection presentation", () => {
     expect(upstreamRuntimeWarning(environment("SshConnectionTarget", "0.1.10"))).toEqual({
       title: "This server runs an older runtime without Second Brain",
       reason:
-        "Stoke publishes its own server only for glibc Linux, so SSH hosts on macOS or musl Linux run the upstream open-source server 0.1.10.",
+        "An older Stoke desktop app started the upstream open-source server 0.1.10 on this host. Stoke now runs only its own server: update the desktop app, then connect again.",
     });
     expect(upstreamRuntimeWarning(environment("BearerConnectionTarget", "0.1.10"))?.reason).toBe(
       "It runs the upstream open-source server 0.1.10 instead of a Stoke server.",

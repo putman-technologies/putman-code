@@ -7841,10 +7841,10 @@
   "d6cc08524015978e": "En attente d’approbation",
   "1519e7e4a83d00bb": "Échec de la connexion. Reconnexion...",
   "0dfe3798c62728f1": "This server runs an older runtime without Second Brain",
-  "a206d29e368d3b7a": [
-    "Stoke ne publie son propre serveur que pour Linux avec glibc ; les hôtes SSH sous macOS ou Linux avec musl exécutent donc le serveur open source upstream ",
+  "884eb058180441ea": [
+    "An older Stoke desktop app started the upstream open-source server ",
     ["version"],
-    "."
+    " on this host. Stoke now runs only its own server: update the desktop app, then connect again."
   ],
   "7e0309f3eea56e01": [
     "Il exécute le serveur open source upstream ",

@@ -2982,10 +2982,10 @@
   "d6cc08524015978e": "Aguardando aprovação",
   "1519e7e4a83d00bb": "Falha ao conectar. Reconectando...",
   "0dfe3798c62728f1": "This server runs an older runtime without Second Brain",
-  "a206d29e368d3b7a": [
-    "O Stoke só publica o próprio servidor para Linux com glibc, então hosts SSH com macOS ou Linux com musl executam o servidor upstream de código aberto ",
+  "884eb058180441ea": [
+    "An older Stoke desktop app started the upstream open-source server ",
     ["version"],
-    "."
+    " on this host. Stoke now runs only its own server: update the desktop app, then connect again."
   ],
   "7e0309f3eea56e01": [
     "Ele executa o servidor upstream de código aberto ",

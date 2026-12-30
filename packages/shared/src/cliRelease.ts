@@ -4,17 +4,11 @@ import * as Schema from "effect/Schema";
 /** Where `t3 update`, server self-updates and the apps' update checks find PutmanCode releases. */
 export const CLI_RELEASE_REPOSITORY = "putman-technologies/stoke";
 export const CLI_RELEASES_PAGE_URL = `https://github.com/${CLI_RELEASE_REPOSITORY}/releases`;
-/**
- * Upstream T3 Code's release downloads. PutmanCode publishes companions only for glibc Linux, so
- * SSH hosts on macOS or musl Linux keep upstream's companion from here.
- */
-export const UPSTREAM_CLI_RELEASE_BASE_URL =
-  "https://github.com/pingdotgg/t3code/releases/download";
 export const CLI_RELEASE_CHECKSUMS_FILE = "SHA256SUMS";
 export const CLI_RELEASE_BASE_URL_ENV = "T3CODE_RELEASE_BASE_URL";
 
-// Keep archive keys aligned with the Linux matrix, Windows ARM64 build, and cli_archive rows in release.yml,
-// and with the SSH runner's host check in packages/ssh/src/tunnel.ts.
+// Keep archive keys aligned with the Linux matrix, Windows ARM64 build, and cli_archive rows in release.yml.
+// The SSH runner in packages/ssh/src/tunnel.ts downloads only the Linux keys, which Stoke publishes.
 // Node single-executables do not support darwin-x64 and segfault at startup.
 const CLI_ARCHIVE_PLATFORM_KEYS = [
   "darwin-arm64",

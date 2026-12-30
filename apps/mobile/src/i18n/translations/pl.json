@@ -8573,10 +8573,10 @@
   "d6cc08524015978e": "Oczekiwanie na zatwierdzenie",
   "1519e7e4a83d00bb": "Nie udało się połączyć. Łączenie ponownie...",
   "0dfe3798c62728f1": "This server runs an older runtime without Second Brain",
-  "a206d29e368d3b7a": [
-    "Stoke publikuje własny serwer tylko dla systemu Linux z glibc, więc hosty SSH z systemem macOS lub Linux z musl uruchamiają serwer open-source z upstreamu w wersji ",
+  "884eb058180441ea": [
+    "An older Stoke desktop app started the upstream open-source server ",
     ["version"],
-    "."
+    " on this host. Stoke now runs only its own server: update the desktop app, then connect again."
   ],
   "7e0309f3eea56e01": [
     "Działa na nim serwer open-source z upstreamu w wersji ",

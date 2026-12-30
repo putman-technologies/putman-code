@@ -132,14 +132,32 @@ describe("ssh tunnel scripts", () => {
   });
 
   it.each([
-    { host: "Darwin x86_64", system: "Darwin", machine: "x86_64", glibc: false, downloads: false },
-    { host: "Darwin arm64", system: "Darwin", machine: "arm64", glibc: false, downloads: true },
-    { host: "Linux x64", system: "Linux", machine: "x86_64", glibc: true, downloads: true },
-    { host: "Linux arm64", system: "Linux", machine: "aarch64", glibc: true, downloads: true },
-    { host: "musl Linux", system: "Linux", machine: "x86_64", glibc: false, downloads: true },
+    {
+      host: "Darwin x86_64",
+      system: "Darwin",
+      machine: "x86_64",
+      glibc: false,
+      refusal: "Stoke has no server for Darwin x86_64.",
+    },
+    {
+      host: "Darwin arm64",
+      system: "Darwin",
+      machine: "arm64",
+      glibc: false,
+      refusal: `Install or update Stoke ${ARCHIVE.archiveVersion} on this Mac`,
+    },
+    { host: "Linux x64", system: "Linux", machine: "x86_64", glibc: true, refusal: null },
+    { host: "Linux arm64", system: "Linux", machine: "aarch64", glibc: true, refusal: null },
+    {
+      host: "musl Linux",
+      system: "Linux",
+      machine: "x86_64",
+      glibc: false,
+      refusal: "The Stoke server needs Linux with glibc.",
+    },
   ])(
     "only downloads a release archive the host can run: $host",
-    ({ system, machine, glibc, downloads }) => {
+    ({ system, machine, glibc, refusal }) => {
       const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-ssh-runner-"));
       try {
         const bin = NodePath.join(root, "bin");
@@ -163,10 +181,7 @@ describe("ssh tunnel scripts", () => {
           runner,
           SshTunnel.buildRemoteT3RunnerScript({
             ...ARCHIVE,
-            linuxArchive: {
-              version: "1.0.0-beta.9",
-              releaseBaseUrl: "https://release.example.test/download",
-            },
+            releaseBaseUrl: "https://release.example.test/download",
           }),
         );
         const result = NodeChildProcess.spawnSync("sh", [runner, "--version"], {
@@ -174,16 +189,16 @@ describe("ssh tunnel scripts", () => {
           env: { HOME: NodePath.join(root, "home"), PATH: `${bin}:${process.env.PATH ?? ""}` },
         });
         assert.notEqual(result.status, 0);
-        if (downloads) {
+        if (refusal === null) {
           assert.include(result.stderr, "download attempt");
           // A bare curl error does not tell the user that t3 itself could not be downloaded.
-          const expected = glibc
-            ? "t3 1.0.0-beta.9 from https://release.example.test/download"
-            : `t3 ${ARCHIVE.archiveVersion} from https://github.com/pingdotgg/t3code/releases/download`;
-          assert.include(result.stderr, expected);
+          assert.include(
+            result.stderr,
+            `t3 ${ARCHIVE.archiveVersion} from https://release.example.test/download`,
+          );
         } else {
           assert.notInclude(result.stderr, "download attempt");
-          assert.include(result.stderr, "has no t3 release archive.");
+          assert.include(result.stderr, refusal);
         }
       } finally {
         NodeFS.rmSync(root, { recursive: true, force: true });
@@ -191,7 +206,16 @@ describe("ssh tunnel scripts", () => {
     },
   );
 
-  it("drops a trailing slash from the Linux release URL", () => {
+  it("downloads only Stoke's own releases without a mirror", () => {
+    const script = SshTunnel.buildRemoteT3RunnerScript(ARCHIVE);
+    assert.include(
+      script,
+      "T3_RELEASE_BASE_URL='https://github.com/putman-technologies/stoke/releases/download'",
+    );
+    assert.notInclude(script, "pingdotgg");
+  });
+
+  it("drops a trailing slash from the release URL", () => {
     const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-ssh-runner-"));
     try {
       const bin = NodePath.join(root, "bin");
@@ -213,10 +237,7 @@ describe("ssh tunnel scripts", () => {
         runner,
         SshTunnel.buildRemoteT3RunnerScript({
           ...ARCHIVE,
-          linuxArchive: {
-            version: "1.0.0-beta.9",
-            releaseBaseUrl: "https://mirror.example.test/t3code/",
-          },
+          releaseBaseUrl: "https://mirror.example.test/t3code/",
         }),
       );
       const result = NodeChildProcess.spawnSync("sh", [runner, "--version"], {
@@ -226,7 +247,7 @@ describe("ssh tunnel scripts", () => {
       assert.notEqual(result.status, 0);
       assert.include(
         result.stderr,
-        "fetch https://mirror.example.test/t3code/v1.0.0-beta.9/SHA256SUMS",
+        `fetch https://mirror.example.test/t3code/v${ARCHIVE.archiveVersion}/SHA256SUMS`,
       );
       assert.notInclude(result.stderr, "t3code//v");
     } finally {
@@ -299,7 +320,65 @@ describe("ssh tunnel scripts", () => {
           assert.equal(result.stdout, "host t3 serve\n");
         } else {
           assert.notEqual(result.status, 0);
-          assert.include(result.stderr, "has no t3 release archive.");
+          assert.include(result.stderr, "Stoke has no server for Darwin x86_64.");
+        }
+      } finally {
+        NodeFS.rmSync(root, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it.each([
+    { system: "Darwin", machine: "arm64", installed: ARCHIVE.archiveVersion, reuses: true },
+    { system: "Darwin", machine: "arm64", installed: "9.9.9", reuses: false },
+    // Linux keeps downloading its archive rather than running a desktop install's launcher.
+    { system: "Linux", machine: "x86_64", installed: ARCHIVE.archiveVersion, reuses: false },
+  ])(
+    "runs the Stoke app's launcher only on a Mac at exactly the requested version: $system, installed $installed",
+    ({ system, machine, installed, reuses }) => {
+      const root = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "t3-ssh-runner-"));
+      try {
+        const bin = NodePath.join(root, "bin");
+        const home = NodePath.join(root, "home");
+        NodeFS.mkdirSync(bin);
+        // The desktop app writes its launcher here; a non-interactive shell's PATH misses it.
+        NodeFS.mkdirSync(NodePath.join(home, ".putman-code", "bin"), { recursive: true });
+        NodeFS.writeFileSync(
+          NodePath.join(bin, "uname"),
+          `#!/bin/sh\ncase "$1" in -s) echo ${system} ;; -m) echo ${machine} ;; esac\n`,
+          { mode: 0o755 },
+        );
+        NodeFS.writeFileSync(NodePath.join(bin, "getconf"), "#!/bin/sh\nexit 0\n", {
+          mode: 0o755,
+        });
+        NodeFS.writeFileSync(
+          NodePath.join(bin, "curl"),
+          "#!/bin/sh\necho 'download attempt' >&2\nexit 6\n",
+          { mode: 0o755 },
+        );
+        NodeFS.writeFileSync(
+          NodePath.join(home, ".putman-code", "bin", "putmancode"),
+          // The real CLI colors its version when FORCE_COLOR is set and NO_COLOR is not.
+          `#!/bin/sh\ncase "$1" in --version) if [ -n "\${NO_COLOR:-}" ]; then echo "t3 v${installed}"; else printf '\\033[1mt3\\033[0m v${installed}\\n'; fi ;; *) echo "stoke app $*" ;; esac\n`,
+          { mode: 0o755 },
+        );
+        const runner = NodePath.join(root, "run-t3.sh");
+        NodeFS.writeFileSync(runner, SshTunnel.buildRemoteT3RunnerScript(ARCHIVE));
+        const result = NodeChildProcess.spawnSync("sh", [runner, "serve"], {
+          encoding: "utf8",
+          env: { HOME: home, PATH: `${bin}:${process.env.PATH ?? ""}`, FORCE_COLOR: "1" },
+        });
+        if (reuses) {
+          assert.equal(result.status, 0);
+          assert.equal(result.stdout, "stoke app serve\n");
+        } else if (system === "Darwin") {
+          assert.notEqual(result.status, 0);
+          assert.notInclude(result.stderr, "download attempt");
+          assert.include(result.stderr, "Stoke has no server download for macOS.");
+        } else {
+          assert.notEqual(result.status, 0);
+          assert.notInclude(result.stdout, "stoke app");
+          assert.include(result.stderr, "download attempt");
         }
       } finally {
         NodeFS.rmSync(root, { recursive: true, force: true });

@@ -8,10 +8,7 @@ import type {
   DesktopSshEnvironmentTarget,
 } from "@t3tools/contracts";
 import { waitForHttpReady as waitForHttpReadyShared } from "@t3tools/shared/httpReadiness";
-import {
-  cliReleaseDownloadBaseUrl,
-  UPSTREAM_CLI_RELEASE_BASE_URL,
-} from "@t3tools/shared/cliRelease";
+import { cliReleaseDownloadBaseUrl } from "@t3tools/shared/cliRelease";
 import { redactConfiguredUrl } from "@t3tools/shared/httpObservability";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import * as NetService from "@t3tools/shared/Net";
@@ -118,7 +115,6 @@ export interface RemoteT3RunnerOptions {
   readonly nodeEngineRange?: string | null;
   readonly archiveVersion?: string | null;
   readonly releaseBaseUrl?: string | null;
-  readonly linuxArchive?: { readonly version: string; readonly releaseBaseUrl: string };
 }
 
 export interface SshEnvironmentManagerOptions {
@@ -485,7 +481,7 @@ ensure_remote_node_path() {
 const REMOTE_RUNNER_SCRIPT = `#!/bin/sh
 set -eu
 @@T3_NODE_ENV_SCRIPT@@
-# A compatible upstream CLI may be installed on this host.
+# Servers the desktop starts over SSH never send telemetry.
 export T3CODE_TELEMETRY_ENABLED=false
 T3_NODE_SCRIPT_PATH=@@T3_NODE_SCRIPT_PATH@@
 if [ -n "$T3_NODE_SCRIPT_PATH" ]; then
@@ -501,16 +497,26 @@ fi
 T3_ARCHIVE_VERSION=@@T3_ARCHIVE_VERSION@@
 T3_RELEASE_BASE_URL=@@T3_RELEASE_BASE_URL@@
 T3_RELEASE_BASE_URL_SHOWN=@@T3_RELEASE_BASE_URL_SHOWN@@
-@@T3_LINUX_ARCHIVE@@
 if [ -z "$T3_ARCHIVE_VERSION" ]; then
   printf 'No t3 release version was provided for the remote runtime.\\n' >&2
   exit 1
 fi
-T3_SYSTEM_EXECUTABLE="$(command -v t3 2>/dev/null || true)"
-if [ -n "$T3_SYSTEM_EXECUTABLE" ] && T3_SYSTEM_VERSION="$("$T3_SYSTEM_EXECUTABLE" --version 2>/dev/null)" && [ "$T3_SYSTEM_VERSION" = "t3 v$T3_ARCHIVE_VERSION" ]; then
-  # A matching host-provided runtime supports platforms such as musl Linux,
-  # where the portable release archive cannot run.
-  exec "$T3_SYSTEM_EXECUTABLE" "$@"
+# A host command at exactly this version also serves hosts Stoke publishes no archive for,
+# such as a t3 built for musl Linux. NO_COLOR stops FORCE_COLOR from a login profile wrapping
+# the version in ANSI codes.
+t3_exec_host_command() {
+  T3_SYSTEM_EXECUTABLE="$1"
+  shift
+  if [ -n "$T3_SYSTEM_EXECUTABLE" ] && [ -x "$T3_SYSTEM_EXECUTABLE" ] && T3_SYSTEM_VERSION="$(NO_COLOR=1 "$T3_SYSTEM_EXECUTABLE" --version 2>/dev/null)" && [ "$T3_SYSTEM_VERSION" = "t3 v$T3_ARCHIVE_VERSION" ]; then
+    exec "$T3_SYSTEM_EXECUTABLE" "$@"
+  fi
+}
+t3_exec_host_command "$(command -v t3 2>/dev/null || true)" "$@"
+if [ "$(uname -s)" = "Darwin" ]; then
+  # Macs get no archive. The Stoke app writes its launcher to ~/.putman-code/bin, which a
+  # non-interactive shell's PATH usually lacks.
+  t3_exec_host_command "$(command -v putmancode 2>/dev/null || true)" "$@"
+  t3_exec_host_command "$HOME/.putman-code/bin/putmancode" "$@"
 fi
 # Self-contained release archive: no Node, npm, or compiler on the remote.
 # Unpacked into the pinned-runtime layout so \`t3 service install\` reuses it.
@@ -550,13 +556,20 @@ if ! t3_runtime_ready; then
   trap 'rm -rf "$T3_LOCK"' EXIT
 fi
 if ! t3_runtime_ready; then
-  # Keep aligned with CLI_ARCHIVE_PLATFORM_KEYS in packages/shared/src/cliRelease.ts.
+  # Stoke publishes server archives only for glibc Linux on x64 and arm64.
   case "$(uname -s) $(uname -m)" in
-    "Darwin arm64") T3_PLATFORM_KEY="darwin-arm64" ;;
     "Linux arm64" | "Linux aarch64") T3_PLATFORM_KEY="linux-arm64" ;;
     "Linux x86_64" | "Linux amd64") T3_PLATFORM_KEY="linux-x64" ;;
-    *) printf 'Remote host %s has no t3 release archive.\\n' "$(uname -s) $(uname -m)" >&2; exit 1 ;;
+    "Darwin arm64")
+      printf 'Stoke has no server download for macOS. Install or update Stoke %s on this Mac, open it once, then connect again.\\n' "$T3_ARCHIVE_VERSION" >&2
+      exit 1 ;;
+    *) printf 'Stoke has no server for %s. Its server runs on Linux (x64 or arm64) with glibc, or on an Apple silicon Mac with the Stoke app.\\n' "$(uname -s) $(uname -m)" >&2; exit 1 ;;
   esac
+  # Only glibc answers GNU_LIBC_VERSION. Without getconf, the run check after unpacking decides.
+  if command -v getconf >/dev/null 2>&1 && ! getconf GNU_LIBC_VERSION >/dev/null 2>&1; then
+    printf 'The Stoke server needs Linux with glibc. This host uses another C library, such as musl on Alpine. Use a glibc-based host such as Debian, Ubuntu or Fedora.\\n' >&2
+    exit 1
+  fi
   T3_ARCHIVE="t3-$T3_ARCHIVE_VERSION-$T3_PLATFORM_KEY.tar.gz"
   if ! command -v tar >/dev/null 2>&1; then
     printf 'Remote host needs tar to unpack %s. Install tar on it and try again.\\n' "$T3_ARCHIVE" >&2
@@ -595,7 +608,7 @@ if ! t3_runtime_ready; then
   # Prove the binary runs here (libc, arch) before marking it ready, or every
   # later launch would exec a broken install instead of retrying.
   if ! "$T3_STAGING/t3" --version >/dev/null 2>&1; then
-    printf 'The t3 %s executable does not run on this host.\\n' "$T3_ARCHIVE_VERSION" >&2; exit 1
+    printf 'The Stoke server %s does not run on this host. It needs Linux (x64 or arm64) with glibc.\\n' "$T3_ARCHIVE_VERSION" >&2; exit 1
   fi
   printf '%s\\n' "$T3_ARCHIVE_VERSION" > "$T3_STAGING/.install-complete"
   rm -rf "$T3_RUNTIME_DIR"
@@ -1270,33 +1283,16 @@ export function buildRemoteT3RunnerScript(input?: RemoteT3RunnerOptions): string
   if (archiveVersion !== "" && !EXACT_ARCHIVE_VERSION.test(archiveVersion)) {
     throw new SshInvalidArchiveVersionError({ archiveVersion });
   }
-  const linux = input?.linuxArchive;
-  if (linux && !EXACT_ARCHIVE_VERSION.test(linux.version)) {
-    throw new SshInvalidArchiveVersionError({ archiveVersion: linux.version });
-  }
-  // The script appends `/v<version>/<file>`, so drop trailing slashes from every base URL.
-  const normalizeBaseUrl = (baseUrl: string) =>
-    cliReleaseDownloadBaseUrl("", baseUrl).replace(/\/v$/u, "");
-  // Hosts the fork has no companion for keep upstream's unless a mirror is configured.
-  const releaseBaseUrl = normalizeBaseUrl(
-    input?.releaseBaseUrl?.trim() || UPSTREAM_CLI_RELEASE_BASE_URL,
+  // Stoke's own releases unless a mirror is configured. The script appends `/v<version>/<file>`,
+  // so trailing slashes are dropped.
+  const releaseBaseUrl = cliReleaseDownloadBaseUrl("", input?.releaseBaseUrl ?? undefined).replace(
+    /\/v$/u,
+    "",
   );
-  const linuxReleaseBaseUrl = linux ? normalizeBaseUrl(linux.releaseBaseUrl) : "";
   return stripTrailingNewlines(
     applyScriptPlaceholders(REMOTE_RUNNER_SCRIPT, {
       T3_NODE_SCRIPT_PATH: shellSingleQuote(nodeScriptPath),
       T3_ARCHIVE_VERSION: shellSingleQuote(archiveVersion),
-      // The fork publishes native Linux companions. Other SSH targets keep their existing runner.
-      T3_LINUX_ARCHIVE: linux
-        ? `case "$(uname -s) $(uname -m)" in
-  "Linux x86_64"|"Linux amd64"|"Linux arm64"|"Linux aarch64")
-    if getconf GNU_LIBC_VERSION >/dev/null 2>&1; then
-      T3_ARCHIVE_VERSION=${shellSingleQuote(linux.version)}
-      T3_RELEASE_BASE_URL=${shellSingleQuote(linuxReleaseBaseUrl)}
-      T3_RELEASE_BASE_URL_SHOWN=${shellSingleQuote(redactConfiguredUrl(linuxReleaseBaseUrl))}
-    fi ;;
-esac`
-        : "",
       T3_RELEASE_BASE_URL: shellSingleQuote(releaseBaseUrl),
       // The download error reaches the desktop's error and trace, so it names the mirror
       // without its credentials.
