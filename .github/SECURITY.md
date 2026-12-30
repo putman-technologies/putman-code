@@ -2,7 +2,7 @@
 
 Report security vulnerabilities affecting Stoke or infrastructure operated by Putman Technologies
 privately through
-[GitHub private vulnerability reporting](https://github.com/putman-technologies/putman-code/security/advisories/new)
+[GitHub private vulnerability reporting](https://github.com/putman-technologies/stoke/security/advisories/new)
 or by email to [support@putmantech.com](mailto:support@putmantech.com). Please do not disclose them
 publicly until we have had a reasonable opportunity to investigate and remediate them.
 

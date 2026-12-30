@@ -2,7 +2,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
 /** Where `t3 update`, server self-updates and the apps' update checks find PutmanCode releases. */
-export const CLI_RELEASE_REPOSITORY = "putman-technologies/putman-code";
+export const CLI_RELEASE_REPOSITORY = "putman-technologies/stoke";
 export const CLI_RELEASES_PAGE_URL = `https://github.com/${CLI_RELEASE_REPOSITORY}/releases`;
 /**
  * Upstream T3 Code's release downloads. PutmanCode publishes companions only for glibc Linux, so

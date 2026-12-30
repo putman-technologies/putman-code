@@ -99,10 +99,10 @@ describe("desktop update UI helpers", () => {
     "falls back to upstream for an invalid configured repository: %s",
     (repository) => {
       expect(getDesktopUpdateReleaseHistoryUrl(repository)).toBe(
-        "https://github.com/putman-technologies/putman-code/releases",
+        "https://github.com/putman-technologies/stoke/releases",
       );
       expect(getDesktopUpdateReleaseUrl("1.2.3", repository)).toBe(
-        "https://github.com/putman-technologies/putman-code/releases/tag/v1.2.3",
+        "https://github.com/putman-technologies/stoke/releases/tag/v1.2.3",
       );
     },
   );
@@ -118,7 +118,7 @@ describe("desktop update UI helpers", () => {
     };
     expect(getDesktopUpdateManualInstall(signature)).toMatchObject({
       title: "Update 1.0.0-beta.16 needs its installer",
-      url: "https://github.com/putman-technologies/putman-code/releases/tag/v1.0.0-beta.16",
+      url: "https://github.com/putman-technologies/stoke/releases/tag/v1.0.0-beta.16",
     });
     expect(getDesktopUpdateButtonTooltip(signature)).toBe(
       "Update 1.0.0-beta.16 needs its installer\nClick to download the installer.",
@@ -129,7 +129,7 @@ describe("desktop update UI helpers", () => {
       }),
     ).toMatchObject({
       title: "Update needs its installer",
-      url: "https://github.com/putman-technologies/putman-code/releases",
+      url: "https://github.com/putman-technologies/stoke/releases",
     });
   });
 });

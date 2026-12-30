@@ -151,7 +151,7 @@ export const T3ProjectFile = Schema.Struct({
 }).annotate({
   title: "Stoke project file",
   description:
-    "Checked-in project configuration for Stoke (t3.json at the repository root). See https://github.com/putman-technologies/putman-code/blob/main/docs/user/t3-json.md for documentation.",
+    "Checked-in project configuration for Stoke (t3.json at the repository root). See https://github.com/putman-technologies/stoke/blob/main/docs/user/t3-json.md for documentation.",
 });
 export type T3ProjectFile = typeof T3ProjectFile.Type;
 

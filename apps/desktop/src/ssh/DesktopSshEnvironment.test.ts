@@ -36,7 +36,7 @@ describe("resolveDesktopSshCliRunner", () => {
       const runner = resolveDesktopSshCliRunner(yield* packagedEnvironment, {});
       assert.deepStrictEqual(runner.linuxArchive, {
         version: serverPackageJson.version,
-        releaseBaseUrl: "https://github.com/putman-technologies/putman-code/releases/download",
+        releaseBaseUrl: "https://github.com/putman-technologies/stoke/releases/download",
       });
     }),
   );

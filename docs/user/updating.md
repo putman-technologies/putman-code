@@ -25,7 +25,7 @@ Click the **Update** button at the bottom of the sidebar (web or desktop) to upd
 | Background service / desktop server | Click **Update server** in **Settings → Environments** (desktop hosts relaunch automatically).        |
 | Installed `t3` CLI                  | Run `t3 update <version>` on the host (then `t3 service restart` if you declined the restart prompt). |
 
-`t3 update` and **Update server** download from [Stoke's releases](https://github.com/putman-technologies/putman-code/releases), which build servers for Linux (x64 and arm64). Set `T3CODE_RELEASE_BASE_URL` to use a mirror instead.
+`t3 update` and **Update server** download from [Stoke's releases](https://github.com/putman-technologies/stoke/releases), which build servers for Linux (x64 and arm64). Set `T3CODE_RELEASE_BASE_URL` to use a mirror instead.
 
 ## Update providers
 

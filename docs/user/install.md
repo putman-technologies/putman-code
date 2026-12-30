@@ -4,7 +4,7 @@ Stoke runs coding agents on your computer (or server) and lets you control them 
 
 ## Download
 
-Download Stoke from [putmantech.com/stoke](https://putmantech.com/stoke) or from [GitHub Releases](https://github.com/putman-technologies/putman-code/releases).
+Download Stoke from [putmantech.com/stoke](https://putmantech.com/stoke) or from [GitHub Releases](https://github.com/putman-technologies/stoke/releases).
 
 | Platform                   | File                                                                 |
 | -------------------------- | -------------------------------------------------------------------- |
@@ -47,7 +47,7 @@ version="<release version without the leading v>"
 arch=x64 # or arm64
 dir="$HOME/.putman-code/runtime/versions/$version"
 mkdir -p "$dir"
-curl -fsSL "https://github.com/putman-technologies/putman-code/releases/download/v$version/t3-$version-linux-$arch.tar.gz" \
+curl -fsSL "https://github.com/putman-technologies/stoke/releases/download/v$version/t3-$version-linux-$arch.tar.gz" \
   | tar -xz -C "$dir" --strip-components=1
 "$dir/t3" install
 ```
@@ -71,8 +71,8 @@ If `t3` reports a server is already running, connect with `t3 pair` or pass a se
 There is no Stoke desktop app or `t3` build for Intel Macs. You can build a server from source with `vp` ([development runbook](../operations/00_development.md#first-checkout)):
 
 ```bash
-git clone https://github.com/putman-technologies/putman-code.git
-cd putman-code && vp i && vp run build:desktop
+git clone https://github.com/putman-technologies/stoke.git
+cd stoke && vp i && vp run build:desktop
 node apps/server/dist/bin.mjs
 ```
 

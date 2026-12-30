@@ -11,7 +11,7 @@ Bring your own: Claude Code, Codex, Grok Build, OpenCode, Google Antigravity, Ki
 - **Bring your own subscription**: Use Claude, Codex, and every other agent you already have installed in one place.
 - **Remote-first**: Run agents on a server and drive them from your desktop, a browser, or your phone.
 - **iPhone app**: Approve steps, review PRs, and steer threads from your phone.
-- **Open source (MIT)**: The source code is on [GitHub](https://github.com/putman-technologies/putman-code).
+- **Open source (MIT)**: The source code is on [GitHub](https://github.com/putman-technologies/stoke).
 
 ## Can I use Stoke with my Claude Code subscription?
 

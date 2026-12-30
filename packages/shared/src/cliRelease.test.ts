@@ -61,10 +61,10 @@ describe("cliRelease", () => {
 
   it("updates from PutmanCode's releases, where betas are the newest builds", () => {
     expect(cliReleaseAssetUrl("1.0.0-beta.35", "SHA256SUMS")).toBe(
-      "https://github.com/putman-technologies/putman-code/releases/download/v1.0.0-beta.35/SHA256SUMS",
+      "https://github.com/putman-technologies/stoke/releases/download/v1.0.0-beta.35/SHA256SUMS",
     );
     expect(cliReleaseIndexPageUrl(2)).toBe(
-      "https://api.github.com/repos/putman-technologies/putman-code/releases?per_page=100&page=2",
+      "https://api.github.com/repos/putman-technologies/stoke/releases?per_page=100&page=2",
     );
     // Android builds share the release list but are not server releases.
     expect(

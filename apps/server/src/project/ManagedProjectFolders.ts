@@ -207,7 +207,7 @@ function namedProjectReadme(name: string): string {
     "",
     `# ${name}`,
     "",
-    "Created in [Stoke](https://github.com/putman-technologies/putman-code).",
+    "Created in [Stoke](https://github.com/putman-technologies/stoke).",
     "",
   ].join("\n");
 }

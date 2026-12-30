@@ -5,7 +5,7 @@ import { m } from "../i18n/messages.ts";
 
 export const PICKER_ORIGIN = "https://frontend-picker.invalid";
 export const GUIDE =
-  "https://github.com/putman-technologies/putman-code/blob/main/docs/user/custom-frontends.md";
+  "https://github.com/putman-technologies/stoke/blob/main/docs/user/custom-frontends.md";
 
 const escapeHtml = (value: string) =>
   value.replace(

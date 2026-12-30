@@ -1,7 +1,7 @@
 # Security
 
 Report vulnerabilities privately through
-[GitHub private vulnerability reporting](https://github.com/putman-technologies/putman-code/security/advisories/new)
+[GitHub private vulnerability reporting](https://github.com/putman-technologies/stoke/security/advisories/new)
 or by email to [support@putmantech.com](mailto:support@putmantech.com). The
 [security policy](.github/SECURITY.md) covers disclosure.
 

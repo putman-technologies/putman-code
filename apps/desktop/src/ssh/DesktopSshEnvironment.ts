@@ -104,7 +104,7 @@ export const resolveDesktopSshCliRunner = (
     linuxArchive: {
       version: serverPackageJson.version,
       releaseBaseUrl:
-        releaseBaseUrl ?? "https://github.com/putman-technologies/putman-code/releases/download",
+        releaseBaseUrl ?? "https://github.com/putman-technologies/stoke/releases/download",
     },
   };
 };

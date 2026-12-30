@@ -5,7 +5,7 @@
 > `t3code-bin` and `t3code-nightly-bin` AUR packages, which install the upstream app, not Stoke.
 > `.github/workflows/publish-aur.yml` runs its job only in the upstream repository, and Stoke's
 > release workflows never call it. Stoke's Linux downloads are the server archives on
-> [GitHub Releases](https://github.com/putman-technologies/putman-code/releases).
+> [GitHub Releases](https://github.com/putman-technologies/stoke/releases).
 
 The packages repackage the upstream x86_64 and ARM64 AppImages from its GitHub Releases.
 

@@ -2969,7 +2969,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
   if (!isDesktopPreviewVersion(version)) {
     const publishConfig = yield* resolveGitHubPublishConfig(
       desktopUpdateFeedChannel(updateChannel, version),
-      signed && !mockUpdates ? "putman-technologies/putman-code" : "",
+      signed && !mockUpdates ? "putman-technologies/stoke" : "",
     );
     if (publishConfig) {
       buildConfig.publish = [publishConfig];

@@ -44,7 +44,7 @@ Help us find things we can close.
 A +1 on an existing PR is ALWAYS better than another PR. Search the open PRs before you start. If one
 covers your bug, react to it, test it, and comment with what you saw.
 
-Report bugs in [issues](https://github.com/putman-technologies/putman-code/issues). Send feature
+Report bugs in [issues](https://github.com/putman-technologies/stoke/issues). Send feature
 requests to [support@putmantech.com](mailto:support@putmantech.com).
 
 ## Rules for a PR

@@ -57,7 +57,7 @@ describe("environment release checks", () => {
   const signal = new AbortController().signal;
   const feed = (...tags: ReadonlyArray<string>) =>
     new Response(
-      `<feed><id>tag:github.com,2008:https://github.com/putman-technologies/putman-code/releases</id>${tags
+      `<feed><id>tag:github.com,2008:https://github.com/putman-technologies/stoke/releases</id>${tags
         .map((tag) => `<entry><id>tag:github.com,2008:Repository/1/${tag}</id></entry>`)
         .join("")}</feed>`,
     );
@@ -66,7 +66,7 @@ describe("environment release checks", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) =>
-        url === "https://github.com/putman-technologies/putman-code/releases.atom"
+        url === "https://github.com/putman-technologies/stoke/releases.atom"
           ? feed(
               "desktop-preview",
               "v1.0.0-preview.20260924.3",
@@ -91,7 +91,7 @@ describe("environment release checks", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) =>
-        url === "https://github.com/putman-technologies/putman-code/releases.atom"
+        url === "https://github.com/putman-technologies/stoke/releases.atom"
           ? feed("v1.0.0-beta.35", "android-v1.0.0-beta.18", "v1.0.0-beta.34")
           : new Response(null, { status: 404 }),
       ),

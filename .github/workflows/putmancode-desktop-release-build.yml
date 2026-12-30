@@ -247,7 +247,7 @@ jobs:
     name: Attach the Windows installer to the draft release
     needs: verify
     # Only release builds from this repository write to its releases.
-    if: github.repository == 'putman-technologies/putman-code' && github.ref == 'refs/heads/release/1.0.0'
+    if: github.repository == 'putman-technologies/stoke' && github.ref == 'refs/heads/release/1.0.0'
     runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 15
     permissions:
