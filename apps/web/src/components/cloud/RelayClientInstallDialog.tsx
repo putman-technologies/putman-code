@@ -73,8 +73,8 @@ export function RelayClientInstallDialog() {
           </DialogTitle>
           <DialogDescription>
             {isInstalling
-              ? gt`Stoke is preparing this environment for secure access through T3 Connect.`
-              : gt`Stoke needs the relay client to make this environment available through T3 Connect.`}
+              ? gt`Stoke is preparing this environment for secure access through Stoke Connect.`
+              : gt`Stoke needs the relay client to make this environment available through Stoke Connect.`}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel scrollFade={false}>

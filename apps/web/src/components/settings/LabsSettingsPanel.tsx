@@ -122,8 +122,8 @@ function LabsSettings() {
         <BoringSidebarRow />
         <ThreadGroupsRow />
         {threadPopoutsSupported ? <ThreadPopoutWindowsRow /> : null}
-        {/* Clerk is only mounted when this build has T3 Connect. */}
-        {hasCloudPublicConfig() ? <GuestLinksRowWithSignIn /> : <GuestLinksRow />}
+        {/* Clerk is only mounted when this build has Stoke Connect. */}
+        {hasCloudPublicConfig() ? <GuestLinksRowWithSignIn /> : <GuestLinksRow connect={false} />}
         <WorkflowsRow />
         <WorkflowSkippedRunsRow />
         <BackgroundCompactionRow />
@@ -233,18 +233,18 @@ function ThreadPopoutWindowsRow() {
   );
 }
 
-/** Signed out of T3 Connect, the row offers to sign in instead of its switch. */
+/** Signed out of Stoke Connect, the row offers to sign in instead of its switch. */
 function GuestLinksRowWithSignIn() {
   const searchableSetting = useSearchableSetting();
   const gt = useGT();
   const { isSignedIn } = useAuth();
   const { openAuthPrompt } = useT3ConnectAuthPrompt();
   // `isSignedIn` is undefined until Clerk loads.
-  if (isSignedIn !== false) return <GuestLinksRow />;
+  if (isSignedIn !== false) return <GuestLinksRow connect />;
   return (
     <SettingsRow
       {...searchableSetting("guest-links")}
-      description={gt`Share a thread with a guest who watches it live in a browser and sends messages you approve. Sign in to T3 Connect to use guest links.`}
+      description={gt`Share a thread with a guest who watches it live in a browser and sends messages you approve. Sign in to Stoke Connect to use guest links.`}
       control={
         <Button size="sm" variant="outline" onClick={openAuthPrompt}>
           <T>Sign in</T>
@@ -254,7 +254,11 @@ function GuestLinksRowWithSignIn() {
   );
 }
 
-function GuestLinksRow() {
+/**
+ * Guests arrive through Stoke Connect. A build without it shows the row only while the setting is
+ * on, so it can still be turned off.
+ */
+function GuestLinksRow({ connect }: { readonly connect: boolean }) {
   const searchableSetting = useSearchableSetting();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
@@ -262,29 +266,37 @@ function GuestLinksRow() {
   const messages = useMessages();
   const scope = useOptionalSettingsScope();
   const primaryPolicy = usePrimaryManagedPolicy();
-  // Guests arrive through T3 Connect, so a policy that turns Connect off turns this off too.
+  // Guests arrive through Stoke Connect, so a policy that turns Connect off turns this off too.
   const connectDenial = firstManagedDenial(
     scope
       ? scope.connectedEnvironments.map((environment) => environment.serverConfig?.managedPolicy)
       : [primaryPolicy],
     (policy) => managedCapabilityDenial(policy, "connect", messages),
   );
+  if (!connect && !settings.guestSharingEnabled) return null;
   return (
     <SettingsRow
       serverScoped
       {...searchableSetting("guest-links")}
       settingKeys={["guestSharingEnabled"]}
-      // Turning guest links off still works without T3 Connect.
+      // Turning guest links off still works without Stoke Connect.
       managed={settings.guestSharingEnabled ? undefined : connectDenial}
       description={
-        <T>
-          Share a thread with a guest who watches it live in a browser and sends messages you
-          approve. Needs T3 Connect: sign in and link this machine in{" "}
-          <Link to="/settings/access" className="underline underline-offset-2">
-            Sharing & access
-          </Link>
-          . Turning it off stops every guest link.
-        </T>
+        connect ? (
+          <T>
+            Share a thread with a guest who watches live in a browser and sends messages you
+            approve. Needs Stoke Connect: sign in and link this machine in{" "}
+            <Link to="/settings/access" className="underline underline-offset-2">
+              Sharing & access
+            </Link>
+            . Turning it off stops every guest link.
+          </T>
+        ) : (
+          <T>
+            Guest links need Stoke Connect, which this build does not include. Turning it off stops
+            every guest link.
+          </T>
+        )
       }
       control={
         <ScopedSwitch
@@ -508,12 +520,12 @@ const AGENT_FEEDBACK_MODE_LABELS: Record<AgentFeedbackMode, string> = {
   auto: msg("Automatic"),
 };
 const AGENT_FEEDBACK_MODE_DESCRIPTIONS: Record<AgentFeedbackMode, string> = {
-  off: msg("Agents send no feedback to the T3 team."),
+  off: msg("Agents send no feedback."),
   "on-request": msg(
-    "When you ask, agents show you a short report about T3 Code and send it to the T3 team if you approve.",
+    "When you ask, agents show you a short report about Stoke and send it if you approve.",
   ),
   auto: msg(
-    "Agents also report Stoke problems they hit on their own, such as a T3 tool that failed.",
+    "Agents also report Stoke problems they hit on their own, such as a Stoke tool that failed.",
   ),
 };
 

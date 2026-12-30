@@ -5,7 +5,7 @@ import { useMessages } from "gt-react-native";
 import { AppText as Text } from "../../components/ui/AppText";
 import { useEnvironmentPeople } from "../../state/people";
 
-/** Who typed a message, above it, where "Sent by PutmanCode" sits, when it was not the viewer. */
+/** Who typed a message, above it, where "Sent by Stoke" sits, when it was not the viewer. */
 export function MessageSenderName(props: {
   readonly environmentId: EnvironmentId;
   readonly personId: PersonId | undefined;

@@ -850,7 +850,7 @@ final class NavigationBarItemsView: UIView, UISearchResultsUpdating {
     }
     if leadingTitleBrand {
       if !(item.titleView is BrandTitleView) {
-        let brand = BrandTitleView(accessibilityTitle: leadingTitle)
+        let brand = BrandTitleView(title: leadingTitle)
         item.titleView = brand
         appliedTitleView = brand
       } else {
@@ -1002,16 +1002,17 @@ final class NavigationBarItemsView: UIView, UISearchResultsUpdating {
   }
 }
 
-/// apps/mobile's CompactBrandTitle: the T3 wordmark (15 pt tall), "Code" in 21 pt medium, and the
-/// build's stage badge, wrapped for iOS 26 UINavigationItem.titleView AutoLayout + scroll-edge fade.
+/// apps/mobile's CompactBrandTitle: the title as a 21 pt wordmark (its first word bold, the rest
+/// secondary) and the build's stage badge, wrapped for iOS 26 UINavigationItem.titleView AutoLayout
+/// + scroll-edge fade.
 private final class BrandTitleView: UIView {
   private let stack = UIStackView()
 
-  init(accessibilityTitle: String) {
+  init(title: String) {
     super.init(frame: .zero)
     translatesAutoresizingMaskIntoConstraints = false
     isAccessibilityElement = true
-    accessibilityLabel = accessibilityTitle
+    accessibilityLabel = title
     accessibilityTraits = .header
 
     // Matches apps/mobile's RNSStackHeaderContentFactory: an empty native UILabel lets UIKit's
@@ -1037,25 +1038,10 @@ private final class BrandTitleView: UIView {
     stack.translatesAutoresizingMaskIntoConstraints = false
     addSubview(stack)
 
-    let mark = UIImageView(image: UIImage(named: "T3Wordmark"))
-    mark.tintColor = .label
-    mark.contentMode = .scaleAspectFit
-    mark.translatesAutoresizingMaskIntoConstraints = false
-    NSLayoutConstraint.activate([
-      mark.heightAnchor.constraint(equalToConstant: 15),
-      mark.widthAnchor.constraint(equalToConstant: 15 * 94.3941 / 56.96),
-    ])
-
-    let suffix = UILabel()
-    suffix.attributedText = NSAttributedString(
-      string: "Code",
-      attributes: [
-        .font: UIFont.systemFont(ofSize: 21, weight: .medium),
-        .foregroundColor: UIColor.secondaryLabel,
-        .kern: -0.5,
-      ])
-    suffix.setContentHuggingPriority(.required, for: .horizontal)
-    suffix.setContentCompressionResistancePriority(.required, for: .horizontal)
+    let wordmark = UILabel()
+    wordmark.attributedText = Self.wordmark(title)
+    wordmark.setContentHuggingPriority(.required, for: .horizontal)
+    wordmark.setContentCompressionResistancePriority(.required, for: .horizontal)
 
     let badge = UILabel()
     badge.attributedText = NSAttributedString(
@@ -1081,8 +1067,7 @@ private final class BrandTitleView: UIView {
       badge.bottomAnchor.constraint(equalTo: pill.bottomAnchor, constant: -2),
     ])
 
-    stack.addArrangedSubview(mark)
-    stack.addArrangedSubview(suffix)
+    stack.addArrangedSubview(wordmark)
     stack.addArrangedSubview(pill)
 
     NSLayoutConstraint.activate([
@@ -1103,6 +1088,28 @@ private final class BrandTitleView: UIView {
   }
 
   required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+  private static func wordmark(_ title: String) -> NSAttributedString {
+    let words = title.split(separator: " ", maxSplits: 1)
+    let text = NSMutableAttributedString(
+      string: words.first.map { String($0) } ?? "",
+      attributes: [
+        .font: UIFont.systemFont(ofSize: 21, weight: .bold),
+        .foregroundColor: UIColor.label,
+        .kern: -0.5,
+      ])
+    if words.count > 1 {
+      text.append(
+        NSAttributedString(
+          string: " \(words[1])",
+          attributes: [
+            .font: UIFont.systemFont(ofSize: 21, weight: .medium),
+            .foregroundColor: UIColor.secondaryLabel,
+            .kern: -0.5,
+          ]))
+    }
+    return text
+  }
 
   /// apps/mobile's resolveMobileStageLabel: "Dev" for development builds.
   private static var stageLabel: String {

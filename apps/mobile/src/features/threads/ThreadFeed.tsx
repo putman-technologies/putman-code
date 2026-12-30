@@ -241,7 +241,7 @@ import { CopyTextButton } from "./CopyTextButton";
 import { Menu } from "../../components/ui/Menu";
 import { useAndroidControlSizing } from "../../components/ui/useAndroidControlSizing";
 import { useBarInset, useContentTopInset } from "../../components/ui/useBarInset";
-import { copyPromptLink } from "../prompt-links/prompt-link-actions";
+import { copyPromptLink, PROMPT_LINK_HOSTED_APP_URL } from "../prompt-links/prompt-link-actions";
 import {
   parseReviewCommentMessageSegments,
   reviewCommentChipLabel,
@@ -529,6 +529,7 @@ function UserMessageCopyButton(props: {
   );
   const linkText = replaceComposerContextReferences(props.text, (reference) => reference.label);
   if (
+    PROMPT_LINK_HOSTED_APP_URL === null ||
     linkText.length > PROMPT_LINK_MAX_PROMPT_LENGTH ||
     sanitizeLinkedPrompt(linkText).text.length === 0
   ) {

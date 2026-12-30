@@ -457,7 +457,7 @@ function safeUrl(value: string): string {
 const parseChatThreadLinkHref = (href: string, environmentId: EnvironmentId | null) =>
   parseThreadLinkHref(href, [
     window.location.origin,
-    configuredHostedAppUrl(),
+    configuredHostedAppUrl() ?? "",
     ...(environmentId ? [readPreparedConnection(environmentId)?.httpBaseUrl ?? ""] : []),
   ]);
 

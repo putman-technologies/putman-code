@@ -7,9 +7,12 @@ import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.text.SpannableString
+import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.TextUtils
+import android.text.style.ForegroundColorSpan
 import android.text.style.ImageSpan
+import android.text.style.StyleSpan
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.Menu
@@ -342,39 +345,40 @@ private constructor(
   private fun dp(context: Context, value: Float): Int =
     (value * context.resources.displayMetrics.density).roundToInt()
 
+  /** The title as a wordmark, its first word bold and the rest secondary, then the stage badge. */
   private fun buildBrandTitleView(
     context: Context,
     palette: AndroidNavigationChrome.Palette,
+    title: String,
   ): View {
     val row = LinearLayout(context).apply {
       tag = CUSTOM_TITLE_TAG
       orientation = LinearLayout.HORIZONTAL
       gravity = Gravity.CENTER_VERTICAL
-      contentDescription = "T3 Code"
+      contentDescription = title
     }
-    val wordmarkId = context.resources.getIdentifier("ic_t3_wordmark", "drawable", context.packageName)
-    if (wordmarkId != 0) {
-      val mark = ImageView(context).apply {
-        setImageResource(wordmarkId)
-        setColorFilter(palette.headerFg)
-        scaleType = ImageView.ScaleType.FIT_CENTER
+    val words = title.split(' ', limit = 2)
+    val wordmark = TextView(context).apply {
+      text = SpannableStringBuilder(words[0]).apply {
+        setSpan(StyleSpan(Typeface.BOLD), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        if (words.size > 1) {
+          val start = length
+          append(" ").append(words[1])
+          setSpan(ForegroundColorSpan(palette.headerMuted), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
       }
-      row.addView(mark, LinearLayout.LayoutParams(dp(context, 25f), dp(context, 15f)))
-    }
-    val codeLabel = TextView(context).apply {
-      text = "Code"
-      setTextColor(palette.headerMuted)
+      setTextColor(palette.headerFg)
       setTextSize(TypedValue.COMPLEX_UNIT_SP, 21f)
       typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
       letterSpacing = -0.024f
       maxLines = 1
     }
     row.addView(
-      codeLabel,
+      wordmark,
       LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.WRAP_CONTENT,
         ViewGroup.LayoutParams.WRAP_CONTENT,
-      ).apply { marginStart = dp(context, 5.25f) },
+      ),
     )
     val badge = TextView(context).apply {
       text = "BETA"
@@ -604,7 +608,7 @@ private constructor(
           toolbar.title = ""
           toolbar.subtitle = null
           toolbar.addView(
-            buildBrandTitleView(toolbar.context, palette),
+            buildBrandTitleView(toolbar.context, palette, leadingTitle ?: ""),
             Toolbar.LayoutParams(
               ViewGroup.LayoutParams.WRAP_CONTENT,
               ViewGroup.LayoutParams.WRAP_CONTENT,

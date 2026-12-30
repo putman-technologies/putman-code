@@ -137,7 +137,7 @@
   "e5d6452f7cc33d19": "Save image",
   "206e7ded56e57bd0": "Saved to Photos",
   "5d9ec13a4496fad2": "Could not save image",
-  "3b4425712658dc07": "Allow T3 Code to add photos in Settings.",
+  "460ef355bbcd7aac": "Allow Stoke to add photos in Settings.",
   "2d73953823ca7484": [["position"], " of ", ["total"]],
   "8250168b4848d840": "Camera access needed",
   "9d66c6d090b00f0d": "Camera access was denied for this app. Open Settings to enable it.",
@@ -280,12 +280,12 @@
   "82bcca755b3375da": "The preview tunnel is off there, so its local servers only open in the streamed browser.",
   "02149a5e94cf92b9": "This device can't open localhost pages",
   "01e9eeba94f16e47": [["reason"], " You can still use the streamed browser for this tab."],
-  "dfeb121b3d5b58c6": ["Update T3 Code on ", ["environment"]],
+  "fcd52a91dea76d4b": ["Update Stoke on ", ["environment"]],
   "75468727bc97f171": ["Not connected to ", ["environment"]],
   "ef0966762e0bc8a2": ["Can't reach ", ["host"]],
-  "af5b12bdf2165f3d": [
+  "c9c5019d33695b2f": [
     ["environment"],
-    " runs a version of T3 Code that can't open its localhost pages on this device. Update it there, then try again."
+    " runs a version of Stoke that can't open its localhost pages on this device. Update it there, then try again."
   ],
   "e0024a2eaf9b5531": [
     "Pages on ",
@@ -342,13 +342,13 @@
       }
     ]
   ],
-  "dc169b011b0738a6": [
+  "d11b876b060bdbb4": [
     ["device"],
     " connected through ",
     ["product"],
-    ". If this was not you, remove it in Settings → Access in T3 Code on that computer."
+    ". If this was not you, remove it in Settings → Access in Stoke on that computer."
   ],
-  "c8b9648b261cadc6": [
+  "564cc19e8adc870b": [
     [
       "count",
       "plural",
@@ -359,15 +359,15 @@
     ],
     " connected through ",
     ["product"],
-    ". If this was not you, remove them in Settings → Access in T3 Code on that computer."
+    ". If this was not you, remove them in Settings → Access in Stoke on that computer."
   ],
-  "264a434905bff2fe": [
+  "b69d0060e60fdbc7": [
     ["device"],
     " connected through ",
     ["product"],
-    ". If this was not you, remove it in Settings → Access in T3 Code on each computer."
+    ". If this was not you, remove it in Settings → Access in Stoke on each computer."
   ],
-  "6d9f3fb9c7f97392": [
+  "5fb6cc8a86120951": [
     [
       "count",
       "plural",
@@ -378,7 +378,7 @@
     ],
     " connected through ",
     ["product"],
-    ". If this was not you, remove them in Settings → Access in T3 Code on each computer."
+    ". If this was not you, remove them in Settings → Access in Stoke on each computer."
   ],
   "1b724aa461039271": "Deny",
   "24cb27df6ff1c9fc": "Approve",
@@ -656,9 +656,9 @@
   "20de429f218cecde": [["name"], " is overloaded"],
   "cc68f10e6c5a1150": "Agents keep waiting while the system frees up memory, so they may stop responding. Stopping the largest agent helps the rest.",
   "86bfd4007360f1b2": "Agents fail once the disk is full. Remove worktrees you no longer need.",
-  "54088d2b7b56b87b": [
+  "5c4b6179615fb706": [
     ["free"],
-    " left where T3 Code keeps its data and worktrees. Agents fail once it is full. Remove worktrees you no longer need."
+    " left where Stoke keeps its data and worktrees. Agents fail once it is full. Remove worktrees you no longer need."
   ],
   "79c1175191d93fb9": "Work waits for a free CPU most of the time, so agents and builds run slowly.",
   "a6932d527b6e3772": "Work waits on disk reads and writes most of the time, so agents run slowly.",
@@ -1103,7 +1103,7 @@
   "06f372b474ad4cc7": "Environment offline",
   "d499607681259951": "Reconnect to load issues.",
   "9d4dd7d1d3c2c1bf": "Issues unavailable",
-  "129754340233135d": "Update the environment's T3 Code server to browse issues.",
+  "9a8e77fded4c7a51": "Update the environment's Stoke server to browse issues.",
   "a20baba0c6f9c47f": "Connect an environment",
   "6302509a41c43566": "Add an environment in Settings to browse its issues.",
   "ee07a37a7d4fa36f": "The next page failed.",
@@ -2634,11 +2634,11 @@
   "27c4ea0622dd8d08": "No environments connected yet.",
   "20fb17df3ae85930": "Tap + to add one.",
   "30744965b7824336": "Off",
-  "a0027242afc82925": "Agents send no feedback to the T3 team.",
+  "7ec0b13f9ec978d0": "Agents send no feedback.",
   "67b629d0f2dcabdb": "When I ask",
   "0c642bfe7530bfda": "When you ask, you see a short report and send it if you approve.",
   "7649181bd2173f19": "Automatic",
-  "1c3550ca6f3e631a": "Agents also report T3 Code problems they hit on their own.",
+  "46e5cb9827c0ebaa": "Agents also report Stoke problems they hit on their own.",
   "dea49c81fa97b424": "Labs features are not stable",
   "73620f3c287e81a6": "Still being built",
   "0c4be7438a3bdded": "Features here can change or go away in any update.",
@@ -2654,9 +2654,9 @@
   "2f50aa20dc2b1bf0": "Thread groups",
   "45fa5f7cada5d246": "In the web or desktop sidebar, choose Add to group… or Move to group… (under Organize if shown). Forks and agent-started threads join automatically. Subagents stay separate.",
   "eaa192350a5a77de": "Fast worktree checkout",
-  "852caba091be79ab": "On a Mac, clone new worktrees from a checkout cached in the T3 home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.",
+  "53bca442dd62d770": "On a Mac, clone new worktrees from a checkout cached in the Stoke home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.",
   "bfe8496c33b2169d": "Background compaction",
-  "6bcab932555ed08c": "Reports go to the T3 team. A report you ask for is shown to you first in a card, with an outline of recent turns. Turn on Include the conversation there to add the messages of the turns the report is about.",
+  "5101286b8404f5cf": "A report you ask for is shown to you first in a card, with an outline of recent turns. Turn on Include the conversation there to add the messages of the turns the report is about.",
   "e16a9dad2a2b646f": "Connect an environment to try its betas.",
   "115808deb6cce3ae": "Beta: Agent feedback",
   "0679c5c182b11ff5": ["Beta: Agent feedback · ", ["label"]],
@@ -3740,8 +3740,8 @@
   "334d39ccc4da3883": "Enter values securely",
   "60bdf5a1798475b3": "Enter securely",
   "11635de46626cc0f": "Decline",
-  "40a7e6fe2f6fce24": "Feedback for the T3 team",
-  "04c01f2b2fd9f85e": "Send this report to the T3 team?",
+  "9a2be6faf8cd85c9": "Feedback report",
+  "8230b2938318bea2": "Send this report?",
   "b8cf226928423636": "This is everything that leaves your machine. Nothing is sent unless you tap Send.",
   "840a2c62208b6191": "Include the conversation",
   "3edaf4f782a485b3": "Only someone who can run agents on this machine can send or decline it.",
@@ -3934,7 +3934,7 @@
   "5ac735f4140f3a07": ["Could not send queued message. ", ["reason"]],
   "6d49600afc9dede2": "No messages waiting in this queue.",
   "7ac271fd763812bc": "Queued message",
-  "202218c66cf95127": "Sent by T3 Code",
+  "2005531b409d3a87": "Sent by Stoke",
   "79dc8f0e03d92a29": "Editing",
   "a4a5a4c55a65e00d": ["Actions for queued message ", ["number"]],
   "30acc752519ca54c": "Send now",
@@ -10470,7 +10470,6 @@
   "dd4c9171aa1932db": "Context handed off",
   "93518930036bf744": "Thread forked",
   "680804065f42e3a9": "Thread created",
-  "9a2be6faf8cd85c9": "Feedback report",
   "804788512db53b4b": ["Link ", ["target"]],
   "3731506899160dae": "Tool call",
   "91fd96002f12aebc": "Plan updated",
@@ -11471,11 +11470,6 @@
   "f85063dff043ecce": ["Address ", ["url"], ". Show the browser controls"],
   "c2e9b932ea44799a": "Exit picture in picture",
   "ae2afe28c1d8d481": "Picture in picture",
-  "fcd52a91dea76d4b": ["Update Stoke on ", ["environment"]],
-  "c9c5019d33695b2f": [
-    ["environment"],
-    " runs a version of Stoke that can't open its localhost pages on this device. Update it there, then try again."
-  ],
   "ca6caf15eddf0fb3": "The upload was refused.",
   "1e1462aa94650d01": "Could not save the download",
   "e0dba26c06830eb7": "Choose files",
@@ -11757,10 +11751,6 @@
   ],
   "b7a6a8d6c37949f6": ["Move ", ["name"], " to another machine"],
   "da26d922c7e1895b": ["Force stop ", ["name"]],
-  "5c4b6179615fb706": [
-    ["free"],
-    " left where Stoke keeps its data and worktrees. Agents fail once it is full. Remove worktrees you no longer need."
-  ],
   "c4664e872a13bbbb": "Filter threads by environment",
   "52df2c66071357de": "Filter threads by project",
   "40a6433d388c98e0": "Filter threads by who started them",
@@ -11824,7 +11814,6 @@
   "6fe4f3dc8564a2e4": "Loading more issues",
   "916ef61df1b2381a": "Retry loading more issues",
   "ceb3277ddbff1866": "Load more issues",
-  "9a8e77fded4c7a51": "Update the environment's Stoke server to browse issues.",
   "c0a2d58ea50122a3": "The tracker refused it.",
   "f101ed3586e8039c": "Close command palette",
   "fc080539514cc277": "Search commands, projects, and threads",
@@ -13033,7 +13022,6 @@
   "2c1b72057929c0eb": ["Remove ", ["item"]],
   "9f93cd2411723c4a": "Long-press a thread. Choose More → Add to group, or More → Group if already grouped. Forks and agent-started threads join automatically. Subagents stay separate.",
   "3842b7c563d94e76": "Long-press a thread. Under More (then Organize if shown), choose Add to group or Move to group. Forks and agent-started threads join automatically. Subagents stay separate.",
-  "53bca442dd62d770": "On a Mac, clone new worktrees from a checkout cached in the Stoke home folder instead of writing every file. Uses Git’s normal checkout when it can’t. Turning it off deletes the cache.",
   "c8c52fccfab3ed12": "Inactive days",
   "bd1801b4c1402c9f": "Auto-settle defaults differ",
   "a39859173ceced06": "Fold working and monitoring threads into a Working section. They return to the top of the list when they need you. While this is on, active threads are ordered by time and cannot be moved.",
@@ -13482,7 +13470,6 @@
   "fb9c21fffbf9a7a4": ["Open agents, ", ["agents"]],
   "da53e8b2e6b0f117": "Opens this turn's subagents",
   "c2cd1abeed1da46d": "Context compaction",
-  "2005531b409d3a87": "Sent by Stoke",
   "c37f986818531665": "Edit pending message",
   "de5331276861cb54": "Copy message",
   "afe99176d9110617": "Fork from this response",
