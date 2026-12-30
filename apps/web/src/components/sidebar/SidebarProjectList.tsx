@@ -41,7 +41,6 @@ import { useUiStateStore, type ProjectListFolder } from "../../uiStateStore";
 import { ProjectFavicon } from "../ProjectFavicon";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import { useProjectAttentionCounts } from "./ApprovalsInbox";
 import {
   buildProjectListRows,
   folderDropId,
@@ -49,7 +48,6 @@ import {
   isFolderSelected,
   projectGroupOrderKeys,
 } from "./projectListFolders.logic";
-import { SidebarCountBadge } from "./SidebarCountBadge";
 
 interface SidebarProjectListProps {
   projects: readonly SidebarProjectSnapshot[];
@@ -76,19 +74,10 @@ const REMOVE_FROM_FOLDER_ITEM_PREFIX = "remove-from-folder:";
 /** Cmd, Ctrl and Shift add to the scope or take out of it instead of replacing it. */
 const togglesScope = (event: ReactMouseEvent) => event.shiftKey || event.metaKey || event.ctrlKey;
 
-const attentionCount = (
-  project: SidebarProjectSnapshot,
-  counts: ReadonlyMap<string, number>,
-): number =>
-  project.memberProjectRefs.reduce(
-    (sum, ref) => sum + (counts.get(`${ref.environmentId}:${ref.projectId}`) ?? 0),
-    0,
-  );
-
 /**
  * Stoke's workspace tiles: All, then each folder, then each project outside a folder, then the
- * add tile. A tile scopes the thread list, and its badge counts the threads in it that need the
- * user. The row scrolls sideways when it outgrows the sidebar.
+ * add tile. A tile scopes the thread list. The row scrolls sideways when it outgrows the
+ * sidebar.
  */
 export function SidebarProjectList(props: SidebarProjectListProps) {
   const gt = useGT();
@@ -97,7 +86,6 @@ export function SidebarProjectList(props: SidebarProjectListProps) {
   const folders = useUiStateStore((state) => state.projectListFolders);
   const folderByOrderKey = useUiStateStore((state) => state.projectListFolderByOrderKey);
   const renamingFolderId = useUiStateStore((state) => state.renamingProjectListFolderId);
-  const counts = useProjectAttentionCounts();
   const [draggingKey, setDraggingKey] = useState<string | null>(null);
   const addItemChosenRef = useRef(false);
   const rows = buildProjectListRows({
@@ -111,8 +99,6 @@ export function SidebarProjectList(props: SidebarProjectListProps) {
     row.kind === "project" ? [row.project.projectKey] : [],
   );
   const renamingFolder = folders.find((folder) => folder.id === renamingFolderId) ?? null;
-  let totalCount = 0;
-  for (const count of counts.values()) totalCount += count;
 
   const createFolder = () => {
     useUiStateStore
@@ -164,7 +150,6 @@ export function SidebarProjectList(props: SidebarProjectListProps) {
               <ScopeTile
                 label={gt({ context: "every project" })`All`}
                 accessibleLabel={gt`All projects`}
-                count={totalCount}
                 pressed={props.selectedKeys.length === 0}
                 onClick={() => props.onSelect([])}
               >
@@ -177,10 +162,6 @@ export function SidebarProjectList(props: SidebarProjectListProps) {
                   key={folderDropId(row.folder.id)}
                   folder={row.folder}
                   projects={row.projects}
-                  count={row.projects.reduce(
-                    (sum, project) => sum + attentionCount(project, counts),
-                    0,
-                  )}
                   first={folders[0]?.id === row.folder.id}
                   last={folders.at(-1)?.id === row.folder.id}
                   selectedKeys={props.selectedKeys}
@@ -190,7 +171,6 @@ export function SidebarProjectList(props: SidebarProjectListProps) {
                 <ProjectTile
                   key={row.project.projectKey}
                   project={row.project}
-                  count={attentionCount(row.project, counts)}
                   pressed={props.selectedKeys.includes(row.project.projectKey)}
                   onSelect={props.onSelect}
                   onToggle={props.onToggle}
@@ -259,17 +239,15 @@ export function SidebarProjectList(props: SidebarProjectListProps) {
   );
 }
 
-/** A tile's look: the square, its label under it, and the attention badge on its corner. */
+/** A tile's look: the square and its label under it. */
 function TileButton({
   label,
-  count = 0,
   dropTarget = false,
   className,
   children,
   ...rest
 }: {
   label: string;
-  count?: number;
   dropTarget?: boolean;
 } & ComponentProps<"button">) {
   return (
@@ -292,7 +270,6 @@ function TileButton({
       <span className="max-w-full truncate px-0.5 leading-tight" dir={textDirection(label)}>
         {label}
       </span>
-      <SidebarCountBadge count={count} className="absolute -top-0.5 end-1 ring-2 ring-sidebar" />
     </button>
   );
 }
@@ -307,14 +284,9 @@ function ScopeTile({
   tooltip?: ReactNode;
   pressed: boolean;
 } & ComponentProps<typeof TileButton>) {
-  const gt = useGT();
-  const count = rest.count ?? 0;
-  // The badge is drawn for sight; the name carries the count for screen readers.
-  const name =
-    count > 0 ? gt`${{ name: accessibleLabel }}, ${{ count }} need you` : accessibleLabel;
   return (
     <SharedTooltipTrigger
-      render={<TileButton aria-label={name} aria-pressed={pressed} {...rest} />}
+      render={<TileButton aria-label={accessibleLabel} aria-pressed={pressed} {...rest} />}
       label={tooltip ?? accessibleLabel}
       side="bottom"
     />
@@ -324,7 +296,6 @@ function ScopeTile({
 function FolderTile(props: {
   folder: ProjectListFolder;
   projects: readonly SidebarProjectSnapshot[];
-  count: number;
   first: boolean;
   last: boolean;
   selectedKeys: readonly string[];
@@ -399,7 +370,6 @@ function FolderTile(props: {
             ? gt`${{ folder: folder.name }}: drag projects here`
             : `${folder.name} · ${projects.map((project) => project.displayName).join(", ")}`
         }
-        count={props.count}
         pressed={isFolderSelected(projects, props.selectedKeys)}
         dropTarget={isOver}
         onContextMenu={showMenu}
@@ -432,7 +402,6 @@ function FolderTile(props: {
 
 function ProjectTile(props: {
   project: SidebarProjectSnapshot;
-  count: number;
   pressed: boolean;
   onSelect: (keys: readonly string[]) => void;
   onToggle: (key: string) => void;
@@ -452,7 +421,6 @@ function ProjectTile(props: {
         {...listeners}
         label={project.displayName}
         accessibleLabel={project.displayName}
-        count={props.count}
         pressed={props.pressed}
         onContextMenu={(event) => {
           event.preventDefault();

@@ -34,7 +34,6 @@ import { Button } from "../ui/button";
 import { Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { SidebarMenuButton } from "../ui/sidebar";
 import {
-  threadNeedsViewer,
   threadRequestKinds,
   viewerAnswersHelp,
   type ApprovalsInboxKind,
@@ -125,30 +124,6 @@ const approvalsInboxAtom = Atom.make((get): readonly ApprovalsInboxItem[] => {
   }));
 }).pipe(Atom.withEquality(sameItems), Atom.withLabel("approvals-inbox"));
 
-function sameCounts(previous: ReadonlyMap<string, number>, next: ReadonlyMap<string, number>) {
-  if (previous.size !== next.size) return false;
-  for (const [key, count] of next) if (previous.get(key) !== count) return false;
-  return true;
-}
-
-/** Threads that need the viewer (see `threadNeedsViewer`), by `${environmentId}:${projectId}`. */
-const projectAttentionCountsAtom = Atom.make((get): ReadonlyMap<string, number> => {
-  const { threads, peopleByEnvironment, openHelp } = get(viewerThreadsAtom);
-  const now = new Date().toISOString();
-  const counts = new Map<string, number>();
-  for (const thread of threads) {
-    const needsViewer = threadNeedsViewer(thread, {
-      people: peopleByEnvironment.get(thread.environmentId) ?? null,
-      helpOpen: openHelp.get(thread.environmentId)?.has(thread.id) ?? false,
-      now,
-    });
-    if (!needsViewer) continue;
-    const key = `${thread.environmentId}:${thread.projectId}`;
-    counts.set(key, (counts.get(key) ?? 0) + 1);
-  }
-  return counts;
-}).pipe(Atom.withEquality(sameCounts), Atom.withLabel("approvals-inbox:project-attention"));
-
 /** What waits on the user across every connected environment, newest first. */
 export function useApprovalsInbox(): {
   readonly items: readonly ApprovalsInboxItem[];
@@ -156,11 +131,6 @@ export function useApprovalsInbox(): {
 } {
   const items = useAtomValue(approvalsInboxAtom);
   return { items, count: items.length };
-}
-
-/** Threads that need the user, by `${environmentId}:${projectId}`; the workspace tiles sum them. */
-export function useProjectAttentionCounts(): ReadonlyMap<string, number> {
-  return useAtomValue(projectAttentionCountsAtom);
 }
 
 const KIND_ICONS: Record<ApprovalsInboxKind, LucideIcon> = {

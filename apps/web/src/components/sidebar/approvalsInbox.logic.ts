@@ -1,8 +1,5 @@
 import type { EnvironmentPeople } from "@t3tools/client-runtime/state/people";
-import { canActInThread } from "@t3tools/client-runtime/state/people";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
-import { hasUnseenCompletion } from "@t3tools/client-runtime/state/thread-status";
 
 /** What a thread waits on the viewer for, in the order the inbox names them. */
 export type ApprovalsInboxKind = "approval" | "question" | "guest" | "help";
@@ -41,29 +38,6 @@ export function threadRequestCount(thread: RequestInput, helpOpen: boolean): num
 /** Help tags ask the owner; a member's own open tag is not waiting on them. */
 export function viewerAnswersHelp(people: EnvironmentPeople | null): boolean {
   return people !== null && people.selfPersonId === undefined;
-}
-
-/**
- * A thread needs the viewer when it holds a request for them, or when its run finished since
- * they last opened it (the row's unread dot) and it is still on the everyday list: not settled,
- * snoozed or handed to the Factory. Threads the viewer cannot act in never count.
- */
-export function threadNeedsViewer(
-  thread: EnvironmentThreadShell,
-  input: {
-    readonly people: EnvironmentPeople | null;
-    readonly helpOpen: boolean;
-    readonly now: string;
-  },
-): boolean {
-  if (!canActInThread(thread, input.people)) return false;
-  if (threadRequestKinds(thread, input.helpOpen).length > 0) return true;
-  return (
-    hasUnseenCompletion(thread) &&
-    thread.settledOverride !== "settled" &&
-    thread.factoryAt == null &&
-    !effectiveSnoozed(thread, { now: input.now })
-  );
 }
 
 /**
