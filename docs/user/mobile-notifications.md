@@ -20,6 +20,7 @@ Your own Stoke server sends these alerts straight to Firebase Cloud Messaging. T
 ## Notes
 
 - While the app is open, alerts show as a banner, except for the chat already on screen.
+- While you're at a computer with the Stoke desktop app open, phone alerts wait, even with another app in front. Unread ones arrive once the computer locks, sleeps, or goes unused for 5 minutes. With Stoke in a browser, they wait only while its window is in front.
 - iOS doesn't get notifications yet.
 - Force-stopping Stoke in Android settings pauses notifications until you open the app again.
 - If you move the server to another machine, copy `<state dir>/push/`. It holds the Firebase key and the list of registered phones.

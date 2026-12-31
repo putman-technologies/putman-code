@@ -1163,6 +1163,11 @@ export interface DesktopBridge {
   restartAudioService?: () => Promise<boolean>;
   setNotificationBadge: (badge: { count: number; image: string | null }) => Promise<void>;
   onNotificationBadgeClear: (listener: () => void) => () => void;
+  /**
+   * Whether someone is at this computer: unlocked and used in the last few minutes, in any app.
+   * Repeats about every 30 seconds; never called where the system can't tell.
+   */
+  onDeskPresence?: (listener: (present: boolean) => void) => () => void;
   onTrackpadScrollBegin: (listener: () => void) => () => void;
   onTrackpadScrollEnd: (listener: () => void) => () => void;
   /**

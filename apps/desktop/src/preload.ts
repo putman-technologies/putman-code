@@ -136,6 +136,13 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     ipcRenderer.on(IpcChannels.SET_NOTIFICATION_BADGE_CHANNEL, handler);
     return () => ipcRenderer.removeListener(IpcChannels.SET_NOTIFICATION_BADGE_CHANNEL, handler);
   },
+  onDeskPresence: (listener) => {
+    const handler = (_event: Electron.IpcRendererEvent, present: unknown) => {
+      if (typeof present === "boolean") listener(present);
+    };
+    ipcRenderer.on(IpcChannels.DESK_PRESENCE_CHANNEL, handler);
+    return () => ipcRenderer.removeListener(IpcChannels.DESK_PRESENCE_CHANNEL, handler);
+  },
   onTrackpadScrollBegin: (listener) => {
     const handler = () => listener();
     ipcRenderer.on(IpcChannels.TRACKPAD_SCROLL_BEGIN_CHANNEL, handler);

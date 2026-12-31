@@ -21,9 +21,8 @@ function connectedServers(): ReadonlyArray<EnvironmentId> {
 let started = false;
 
 /**
- * PutmanCode: tells every connected server whether the owner is using PutmanCode on this
- * computer, so servers hold back phone alerts meanwhile. Only computers report; the phone app
- * never does.
+ * PutmanCode: tells every connected server whether the owner is at this computer, so servers hold
+ * back phone alerts meanwhile. Only computers report; the phone app never does.
  */
 export function startDeskPresence() {
   if (started || typeof window === "undefined") return;
@@ -37,6 +36,7 @@ export function startDeskPresence() {
   const clientId = randomUUID();
   let lastInputAtMs = Date.now();
   let lastReported: boolean | null = null;
+  let atComputer: boolean | null = null;
 
   const report = (active: boolean) => {
     lastReported = active;
@@ -52,6 +52,7 @@ export function startDeskPresence() {
   };
   const isActive = () =>
     isUsingPutmanCode({
+      atComputer,
       visible: document.visibilityState === "visible",
       focused: document.hasFocus(),
       lastInputAtMs,
@@ -64,6 +65,8 @@ export function startDeskPresence() {
   };
   const onInput = () => {
     lastInputAtMs = Date.now();
+    // Input here proves someone is back before the desktop app's next message says so.
+    if (atComputer === false) atComputer = true;
     if (lastReported !== true) reportChange();
   };
 
@@ -86,9 +89,17 @@ export function startDeskPresence() {
   window.addEventListener("blur", reportChange);
   document.addEventListener("visibilitychange", reportChange);
   window.addEventListener("pagehide", () => report(false));
-  window.setInterval(() => {
+  const repeatReport = () => {
     const active = isActive();
     if (shouldReport(active, lastReported)) report(active);
+  };
+  window.desktopBridge?.onDeskPresence?.((present) => {
+    atComputer = present;
+    repeatReport();
+  });
+  window.setInterval(() => {
+    // The desktop app's own messages set the pace once they arrive.
+    if (atComputer === null) repeatReport();
   }, DESK_REPORT_INTERVAL_MS);
   // A server that just connected, such as at startup or after a restart, hears right away.
   let knownServers = "";
