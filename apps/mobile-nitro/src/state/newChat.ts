@@ -1,3 +1,4 @@
+import { SCRATCH_PROJECT_SCOPE_KEY } from "@t3tools/client-runtime/state/project-grouping";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { managedRuntimeModeDenial } from "@t3tools/client-runtime/contract-labels";
 import { deriveThreadTitleSeed } from "@t3tools/client-runtime/operations";
@@ -29,7 +30,7 @@ import { readPreferences, savePreferences } from "./preferences.ts";
 import { appAtomRegistry } from "./registry.ts";
 import { serverEnvironment } from "./server.ts";
 import { takeReviewComments } from "./reviewComments.ts";
-import { enqueueNewChat } from "./threadOutbox.ts";
+import { enqueueNewChat, readEnvironmentReady } from "./threadOutbox.ts";
 import { composerSettingsAtom, environmentProjects } from "./threads.ts";
 
 /**
@@ -77,6 +78,26 @@ export const newChatDraftAtom = Atom.make<NewChatDraft | null>(null).pipe(
 /** Opens a draft: reuses the last project when `useLastProjectForNewThreads` is enabled. */
 export function beginNewChat(): void {
   const preferences = readPreferences();
+  const filters = preferences.threadListFilters;
+  if (filters.projectKey === SCRATCH_PROJECT_SCOPE_KEY) {
+    const scratch = appAtomRegistry
+      .get(environmentProjects.projectsAtom)
+      .filter(
+        (p) =>
+          p.isScratch &&
+          !p.archivedAt &&
+          (filters.environmentId === null || p.environmentId === filters.environmentId),
+      );
+    const project = scratch.find((p) => readEnvironmentReady(p.environmentId)) ?? scratch[0];
+    if (project) {
+      appAtomRegistry.set(newChatDraftAtom, {
+        ...freshDraft(),
+        environmentId: project.environmentId,
+        projectId: project.id,
+      });
+      return;
+    }
+  }
   if (!preferences.useLastProjectForNewThreads) {
     appAtomRegistry.set(newChatDraftAtom, freshDraft());
     return;
@@ -89,7 +110,15 @@ export function beginNewChat(): void {
           environmentId: EnvironmentId.make(remembered.environmentId),
           projectId: ProjectId.make(remembered.projectId),
         }
-      : previous !== null
+      : previous !== null &&
+          !appAtomRegistry
+            .get(environmentProjects.projectsAtom)
+            .some(
+              (p) =>
+                p.isScratch &&
+                p.environmentId === previous.environmentId &&
+                p.id === previous.projectId,
+            )
         ? { environmentId: previous.environmentId, projectId: previous.projectId }
         : undefined;
   appAtomRegistry.set(newChatDraftAtom, {
@@ -113,6 +142,45 @@ export function beginNewChatFromPullRequest(input: {
   };
   appAtomRegistry.set(newChatDraftAtom, draft);
   return draft;
+}
+
+let alternateDraft: { owner: ThreadId; draft: NewChatDraft } | null = null;
+
+export function switchNewChatMode(current: NewChatDraft, project: EnvironmentProject) {
+  if (appAtomRegistry.get(newChatDraftAtom) !== current) return;
+  const saved = alternateDraft?.owner === current.threadId ? alternateDraft.draft : null;
+  const next =
+    saved?.projectId === project.id && saved.environmentId === project.environmentId
+      ? saved
+      : { ...freshDraft(), environmentId: project.environmentId, projectId: project.id };
+  const filters = readPreferences().threadListFilters;
+  if ((filters.projectKey === SCRATCH_PROJECT_SCOPE_KEY) !== Boolean(project.isScratch)) {
+    void savePreferences({
+      threadListFilters: {
+        ...filters,
+        projectKey: project.isScratch ? SCRATCH_PROJECT_SCOPE_KEY : null,
+      },
+    });
+  }
+  alternateDraft = { owner: next.threadId, draft: current };
+  appAtomRegistry.set(newChatDraftAtom, next);
+}
+
+export function resumeCodeDraft(current: NewChatDraft) {
+  if (alternateDraft?.owner !== current.threadId) return false;
+  const saved = alternateDraft.draft;
+  const project = appAtomRegistry
+    .get(environmentProjects.projectsAtom)
+    .find(
+      (p) =>
+        !p.archivedAt &&
+        !p.isScratch &&
+        p.id === saved.projectId &&
+        p.environmentId === saved.environmentId,
+    );
+  if (!project) return false;
+  switchNewChatMode(current, project);
+  return true;
 }
 
 export function updateNewChat(patch: Partial<Omit<NewChatDraft, "threadId">>): void {

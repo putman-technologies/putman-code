@@ -1,3 +1,4 @@
+import { homeChatMode } from "@t3tools/client-runtime/state/home-project-scopes";
 import type {
   EnvironmentProject,
   EnvironmentThreadShell,
@@ -84,10 +85,13 @@ describe("home project scopes", () => {
     });
     expect(scopes).toHaveLength(2);
     const scratchScope = scopes.find((scope) => scope.representative.isScratch)!;
+    expect(homeChatMode(scopes, null).projectRefs).toEqual([
+      { environmentId: remoteEnvironmentId, projectId: "ordinary" },
+    ]);
     const filtered = buildThreadListV2Items({
       threads,
       environmentId: null,
-      projectRefs: scratchScope.projectRefs,
+      projectRefs: homeChatMode(scopes, scratchScope).projectRefs,
       searchQuery: "",
       now: "2026-06-01T00:00:00.000Z",
     });

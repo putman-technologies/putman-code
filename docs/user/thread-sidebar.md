@@ -10,7 +10,9 @@ Use a separate thread for each task. Choose **New worktree** when a task needs i
 
 ### Start without a project
 
-Threads don't require a project. Pick **No project** (or press `mod+alt+n` on web/desktop) to start a scratch thread in `~/.putman-code/scratch/<date>-<slug>-<id>`.
+Select **Chat** to talk without choosing a project. On a Mac, the switch sits beside the sidebar navigation arrows. With the sidebar closed, look in the conversation header. On a phone or tablet, choose **Chat** when starting a thread. The sidebar shows your project-free conversations. **New chat** starts another one. Switch to **Code** to return to your project and its draft. If you have no projects yet, Stoke offers to add one.
+
+On web and desktop, you can also press `mod+alt+n` to start a project-free chat. Each chat gets its own folder in `~/.putman-code/scratch/<date>-<slug>-<id>`. Your provider and permission settings still apply.
 
 - Deleting a scratch thread leaves its folder on disk.
 - Git branch, worktree, and diff controls are hidden (and scratch threads are unavailable if your Stoke data directory itself is inside a Git repo).

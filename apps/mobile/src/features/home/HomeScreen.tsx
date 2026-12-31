@@ -1,3 +1,5 @@
+import { homeChatMode } from "@t3tools/client-runtime/state/home-project-scopes";
+import { HomeModeSwitch } from "./HomeModeSwitch";
 import { createListedThreadGroupsCache } from "@t3tools/client-runtime/state/thread-groups";
 import { useGT, useMessages } from "gt-react-native";
 
@@ -429,6 +431,10 @@ export function HomeScreen(props: HomeScreenProps) {
     pickableProjectGroups(projectScopes),
     v2ProjectScopeKey,
   );
+  const mode = useMemo(
+    () => homeChatMode(projectScopes, v2ScopedProjectGroup),
+    [projectScopes, v2ScopedProjectGroup],
+  );
   const v2ProjectTitleByProjectKey = useMemo(
     () =>
       new Map(
@@ -455,7 +461,7 @@ export function HomeScreen(props: HomeScreenProps) {
     projects: props.projects,
     environmentLabelsById,
     environmentIds: searchEnvironmentIds,
-    projectRefs: v2ScopedProjectGroup?.projectRefs ?? null,
+    projectRefs: mode.projectRefs,
     query: props.searchQuery,
   });
   const handleSettleThread = props.onSettleThread;
@@ -508,8 +514,8 @@ export function HomeScreen(props: HomeScreenProps) {
     toggleShowAll: toggleProjectFolderShowAll,
     resolveNewThreadProject,
   } = useThreadListProjectFolders({
-    enabled: boringSidebarEnabled,
-    projectScopes,
+    enabled: boringSidebarEnabled && !mode.isChat,
+    projectScopes: mode.codeScopes,
     threads,
     filterScope: v2ScopedProjectGroup,
     collapsedKeys: collapsedProjectFolderKeys,
@@ -544,7 +550,7 @@ export function HomeScreen(props: HomeScreenProps) {
     threads,
     pendingTasks: props.pendingTasks,
     environmentId: props.selectedEnvironmentId,
-    projectRefs: v2ScopedProjectGroup === null ? null : v2ScopedProjectGroup.projectRefs,
+    projectRefs: mode.projectRefs,
     searchQuery: props.searchQuery,
     searchMatches: threadSearchMatchByKey,
     projectTitleByKey: searchProjectTitleByKey,
@@ -944,6 +950,9 @@ export function HomeScreen(props: HomeScreenProps) {
     />
   );
 
+  const modeSwitch = selectionMode ? null : (
+    <HomeModeSwitch mode={mode} onProjectChange={props.onProjectChange} />
+  );
   if (!hasAnyThreads) {
     return (
       <View className={containerClassName}>
@@ -962,6 +971,7 @@ export function HomeScreen(props: HomeScreenProps) {
             }}
           >
             <View className="w-full max-w-[430px]">
+              {modeSwitch}
               <EmptyState
                 title={emptyState.title}
                 detail={emptyState.detail}
@@ -998,6 +1008,7 @@ export function HomeScreen(props: HomeScreenProps) {
   const v2ListHeader = (
     <>
       {listHeader}
+      {modeSwitch}
       {Platform.OS === "ios" && workspace ? (
         <ThreadListFilters
           gutter={sidebarSurface ? 8 : 0}
@@ -1082,6 +1093,7 @@ export function HomeScreen(props: HomeScreenProps) {
             className="flex-1 items-center justify-center px-4"
             style={{ paddingBottom: insets.bottom }}
           >
+            {modeSwitch}
             {v2ListEmpty}
           </View>
         </ScreenContent>

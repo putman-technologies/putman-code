@@ -1,3 +1,4 @@
+import { useSelectThreadMode } from "../home/home-list-options";
 import { ActiveNewTaskContext } from "../../state/active-new-task";
 import { orderPinnedEnvironmentsFirst } from "@t3tools/client-runtime/state/presentation";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
@@ -197,6 +198,7 @@ type NewTaskFlowContextValue = {
   readonly selectedModelOption: ModelOption | null;
   readonly selectedProviderStatus: ServerProvider | null;
   readonly providerGroups: ReadonlyArray<ProviderGroup>;
+  readonly previousModeProject: EnvironmentProject | null;
   readonly setProject: (project: EnvironmentProject) => void;
   /** The flow's project, read when a continuation resumes after an await. */
   readonly getSelectedProjectKey: () => string | null;
@@ -616,9 +618,34 @@ export function NewTaskFlowProvider(
     return createNewTaskDraft(target);
   };
 
+  const selectThreadMode = useSelectThreadMode();
+  const previousStamp = useComposerDraft(flowState.otherModeDraftKey ?? null).project;
+  const previousModeProject = previousStamp
+    ? (projects.find(
+        (p) =>
+          !p.archivedAt &&
+          p.environmentId === previousStamp.environmentId &&
+          p.id === previousStamp.projectId &&
+          Boolean(p.isScratch) !== isScratchDraft,
+      ) ?? null)
+    : null;
   const setProject = (project: EnvironmentProject) => {
+    selectThreadMode(Boolean(project.isScratch));
+    const switching =
+      activeDraftKey !== null &&
+      selectedProject !== null &&
+      Boolean(project.isScratch) !== isScratchDraft;
+    const resume =
+      switching &&
+      previousModeProject?.environmentId === project.environmentId &&
+      previousModeProject.id === project.id;
     updateFlow({
-      draftKey: carryDraftContentTo(project),
+      ...(switching ? { otherModeDraftKey: activeDraftKey } : {}),
+      draftKey: switching
+        ? resume && flowState.otherModeDraftKey
+          ? flowState.otherModeDraftKey
+          : createNewTaskDraft({ environmentId: project.environmentId, projectId: project.id })
+        : carryDraftContentTo(project),
       environmentId: project.environmentId,
       projectKey: scopedProjectKey(project.environmentId, project.id),
     });
@@ -1023,6 +1050,7 @@ export function NewTaskFlowProvider(
     selectedModelOption,
     selectedProviderStatus,
     providerGroups,
+    previousModeProject,
     setProject,
     getSelectedProjectKey: () => readFlow().projectKey,
     unopenableRouteDraft:

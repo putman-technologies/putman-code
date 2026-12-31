@@ -1,3 +1,4 @@
+import { SegmentedControl } from "../../ui/SegmentedControl.tsx";
 import { useAtomValue } from "@effect/atom-react";
 import type {
   EnvironmentProject,
@@ -45,6 +46,7 @@ import {
 } from "@t3tools/client-runtime/state/workspace";
 import {
   buildBoringProjectFolderScopes,
+  homeChatMode,
   buildHomeProjectScopes,
   homeProjectIconFallbacksByKey,
   resolveHomeProjectFilterScope,
@@ -190,6 +192,7 @@ const NO_HARDWARE_COMMANDS: ReadonlyArray<HardwareKeyboardCommand> = [];
 // already holds the right one, so React updates it instead of rebuilding it mid-scroll.
 type Rows = {
   shelfGap: null;
+  mode: { readonly isChat: boolean; readonly chatKey: string };
   chips: { readonly groups: ReadonlyArray<FilterGroup | ChipButton> };
   thread: ThreadRowData;
   threadFolder: ThreadRowData;
@@ -238,8 +241,33 @@ const SHELF_PREFERENCE = {
   settled: "threadListSettledShelfExpanded",
 } as const;
 
+function HomeModeSwitch({ isChat, chatKey }: Rows["mode"]) {
+  const m = useMessages();
+  return (
+    <View layout={{ width: 192, alignSelf: "center", paddingVertical: 8 }}>
+      <SegmentedControl
+        compact
+        options={[
+          { value: "chat", label: m(msg("Chat")) },
+          { value: "code", label: m(msg("Code")) },
+        ]}
+        selected={isChat ? "chat" : "code"}
+        onSelect={(value) => {
+          if ((value === "chat") !== isChat)
+            void savePreferences({
+              threadListFilters: {
+                ...readPreferences().threadListFilters,
+                projectKey: value === "chat" ? chatKey : null,
+              },
+            });
+        }}
+      />
+    </View>
+  );
+}
 const chatRenderers: ListRenderers<Rows> = {
   shelfGap: ({ item }) => <View layout={{ height: item.height }} />,
+  mode: ({ item }) => <HomeModeSwitch {...item.data} />,
   chips: ({ item }) => <MenuChips groups={item.data.groups} inset={20} />,
   thread: ({ item }) => <ThreadListRow {...item.data} />,
   threadFolder: ({ item }) => <ThreadListRow {...item.data} />,
@@ -323,6 +351,7 @@ function measureChatRows(
   }
   const renderers: ListRenderers<Rows> = {
     ...chatRenderers,
+    mode: measured("mode"),
     chips: measured("chips"),
     thread: measured("thread"),
     threadFolder: measured("threadFolder"),
@@ -350,6 +379,8 @@ const sameThreadRow = (left: { data: ThreadRowData }, right: { data: ThreadRowDa
 
 const rowContent: NonNullable<ListDataSourceConfig<Rows>["isContentEqualByType"]> = {
   shelfGap: () => true,
+  mode: (left, right) =>
+    left.data.chatKey === right.data.chatKey && left.data.isChat === right.data.isChat,
   chips: (left, right) => left.key === right.key,
   thread: sameThreadRow,
   threadFolder: sameThreadRow,
@@ -633,7 +664,10 @@ function ChatsContent() {
     projectGroupingMode,
   });
   const projectFilter = projectScope?.key ?? "all";
-  const projectRefs = projectScope?.projectRefs ?? null;
+  const { projectRefs, codeScopes, chatKey, isChat } = useMemo(
+    () => homeChatMode(projectScopes, projectScope),
+    [projectScopes, projectScope],
+  );
   const saveFilters = useCallback(
     (patch: Partial<typeof savedFilters>) =>
       void savePreferences({
@@ -800,7 +834,7 @@ function ChatsContent() {
   const now = useThreadListNow(threads);
   const layoutTime = threadListV2LayoutTime({ threads, now, searchQuery: query });
   const workingShelfEnabled = preferences.workingShelfEnabled;
-  const boringSidebarEnabled = preferences.boringSidebarEnabled;
+  const boringSidebarEnabled = preferences.boringSidebarEnabled && !isChat;
   const activeReorderDisabled = workingShelfEnabled || boringSidebarEnabled;
   const [showAllFolderKeys, setShowAllFolderKeys] = useState<ReadonlySet<string>>(() => new Set());
   const { projectFolders, folderScopeByKey } = useMemo(() => {
@@ -808,7 +842,7 @@ function ChatsContent() {
       return { projectFolders: null, folderScopeByKey: new Map<string, HomeProjectScope>() };
     }
     const scopes = buildBoringProjectFolderScopes({
-      projectScopes,
+      projectScopes: codeScopes,
       threads,
       filterScope: projectScope,
     });
@@ -822,7 +856,7 @@ function ChatsContent() {
     };
   }, [
     boringSidebarEnabled,
-    projectScopes,
+    codeScopes,
     threads,
     projectScope,
     preferences.threadListCollapsedProjectFolders,
@@ -1449,6 +1483,8 @@ function ChatsContent() {
       });
     }
     const next: ListItem<Rows>[] = [...chips, ...listRows];
+    if (chatKey !== null && !selectionMode)
+      next.unshift({ type: "mode", key: "mode", data: { chatKey, isChat } });
     if (gap > 0) {
       const firstShelf = next.findIndex((row) => row.type === "shelf");
       if (firstShelf >= 0) {
@@ -1478,6 +1514,9 @@ function ChatsContent() {
     if (includesThread) markFirstThreadRowsSubmitted();
   }, [
     focused,
+    chatKey,
+    isChat,
+    selectionMode,
     hasAnyThreads,
     environmentCount,
     rowChipsKey,

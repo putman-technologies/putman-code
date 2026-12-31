@@ -1,3 +1,4 @@
+import { ChatModeSwitch } from "./chat/ChatModeSwitch";
 import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { T, useGT } from "gt-react";
 import { MessageSquareDashedIcon, PlusIcon } from "lucide-react";
@@ -30,6 +31,7 @@ export function NoProjectsHero() {
         <Empty size="hero" className="flex-1">
           <div className="w-full max-w-lg px-8 py-12">
             <EmptyHeader className="max-w-none">
+              <ChatModeSwitch project={null} />
               <EmptyTitle>
                 <T>What should we work on?</T>
               </EmptyTitle>

@@ -26,6 +26,8 @@ import {
   type NewChatDraft,
   newChatDraftAtom,
   resetNewChat,
+  resumeCodeDraft,
+  switchNewChatMode,
   startNewChat,
   updateNewChat,
 } from "../../state/newChat.ts";
@@ -43,7 +45,9 @@ import { useTheme } from "../../ui/theme.ts";
 import { alert, dismissKeyboard } from "../../ui/uikit.ts";
 import { ENVIRONMENT_MACHINE_SYMBOLS } from "../home/ThreadListRow.tsx";
 import { changeRequestTermKind } from "../pull-requests/pullRequestPresentation.ts";
-import { Composer } from "../thread/Composer.tsx";
+import { SegmentedControl } from "../../ui/SegmentedControl.tsx";
+import { readComposerDraft } from "../../state/composerDrafts.ts";
+import { Composer, loadComposerDraft } from "../thread/Composer.tsx";
 import { useNewChatContext } from "./newChatContext.ts";
 import { ProjectCloneBanner } from "./ProjectCloneBanner.tsx";
 import { useDraftGitMenu } from "./useDraftGitMenu.ts";
@@ -214,13 +218,7 @@ function NewChatContent(props: { readonly draft: NewChatDraft }) {
       }
       return;
     }
-    updateNewChat({
-      environmentId: result.value.environmentId,
-      projectId: result.value.id,
-      workspaceMode: "local",
-      baseBranch: null,
-      repositories: null,
-    });
+    if (navigation.isFocused()) switchNewChatMode(draft, result.value);
   };
   const openPicker = (
     screen: "NewChatBranch" | "NewChatEnvironment" | "NewChatProject" | "NewChatRepositories",
@@ -354,9 +352,30 @@ function NewChatContent(props: { readonly draft: NewChatDraft }) {
     </Pressable>
   );
 
+  const modeSwitch =
+    (isScratchDraft || scratchReady) && !submitting ? (
+      <View layout={{ width: 192, alignSelf: "center" }}>
+        <SegmentedControl
+          compact
+          options={[
+            { value: "chat", label: m(msg("Chat")) },
+            { value: "code", label: m(msg("Code")) },
+          ]}
+          selected={isScratchDraft ? "chat" : "code"}
+          onSelect={(mode) => {
+            if (mode === "chat" && !isScratchDraft) void selectScratch();
+            if (mode === "code" && isScratchDraft && !resumeCodeDraft(draft)) chooseProject();
+          }}
+        />
+      </View>
+    ) : null;
   const contextControls = (
     <View layout={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-      <InlineControl icon="folder" label={contextProjectLabel} onPress={chooseProject} chevron />
+      {isScratchDraft ? (
+        modeSwitch
+      ) : (
+        <InlineControl icon="folder" label={contextProjectLabel} onPress={chooseProject} chevron />
+      )}
       <InlineControl
         icon={machineIcon}
         label={environmentLabel}
@@ -451,6 +470,9 @@ function NewChatContent(props: { readonly draft: NewChatDraft }) {
         }}
       >
         <View layout={{ flexGrow: 1 }} />
+        {project !== null && !editing ? (
+          <View layout={{ marginBottom: 24 }}>{modeSwitch}</View>
+        ) : null}
         {target === null ? (
           <Text fontSize={17} color={theme.secondary} numberOfLines={0}>
             {m(msg("Connect an environment in Settings to start a thread."))}
@@ -470,7 +492,7 @@ function NewChatContent(props: { readonly draft: NewChatDraft }) {
                 />
                 {scratchOffered ? (
                   <Button
-                    label={openingScratch ? m(msg("Starting…")) : m(msg("No project"))}
+                    label={openingScratch ? m(msg("Starting…")) : m(msg("Chat"))}
                     icon="text.bubble"
                     tone="secondary"
                     disabled={!scratchReady || openingScratch}
@@ -493,7 +515,7 @@ function NewChatContent(props: { readonly draft: NewChatDraft }) {
                 />
                 {scratchOffered ? (
                   <Button
-                    label={openingScratch ? m(msg("Starting…")) : m(msg("No project"))}
+                    label={openingScratch ? m(msg("Starting…")) : m(msg("Chat"))}
                     icon="text.bubble"
                     tone="secondary"
                     disabled={!scratchReady || openingScratch}
@@ -505,16 +527,43 @@ function NewChatContent(props: { readonly draft: NewChatDraft }) {
           )
         ) : editing ? null : isScratchDraft ? (
           <View layout={{ alignItems: "center", gap: 8 }}>
-            <Text {...headingText}>{m(msg("What should we work on?"))}</Text>
-            <View layout={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-              <InlineControl
-                icon="folder"
-                label={m(msg("No project"))}
-                onPress={chooseProject}
-                chevron
-              />
-              {environmentControl}
-            </View>
+            <Text {...headingText}>{m(msg("What’s on your mind?"))}</Text>
+            {environmentControl}
+            {threadRef &&
+            !focused &&
+            !submitting &&
+            !readComposerDraft(`${threadRef.environmentId}:${threadRef.threadId}`).text ? (
+              <View
+                layout={{
+                  flexDirection: "row",
+                  flexWrap: "wrap",
+                  justifyContent: "center",
+                  gap: 8,
+                  marginTop: 8,
+                }}
+              >
+                {[
+                  [m(msg("Brainstorm")), m(msg("Help me brainstorm ideas for"))],
+                  [m(msg("Write")), m(msg("Help me write"))],
+                  [m(msg("Learn")), m(msg("Teach me about"))],
+                ].map(([label, prompt]) => (
+                  <Pressable
+                    key={label}
+                    layout={{ padding: 8 }}
+                    onPress={() => {
+                      if (
+                        !readComposerDraft(`${threadRef.environmentId}:${threadRef.threadId}`).text
+                      )
+                        loadComposerDraft(threadRef, prompt + " ");
+                    }}
+                  >
+                    <Text color={theme.foreground} fontSize={14}>
+                      {label}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : null}
           </View>
         ) : (
           <View layout={{ alignItems: "center", gap: 24 }}>

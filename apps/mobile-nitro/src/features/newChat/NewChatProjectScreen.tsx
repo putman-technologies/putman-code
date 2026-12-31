@@ -26,7 +26,12 @@ import { Text, View } from "nitro-ui-renderer";
 
 import { m as mNow, useMessages } from "../../i18n/messages.ts";
 import type { DetailRoutes } from "../../routes.ts";
-import { type NewChatDraft, newChatDraftAtom, updateNewChat } from "../../state/newChat.ts";
+import {
+  type NewChatDraft,
+  newChatDraftAtom,
+  switchNewChatMode,
+  updateNewChat,
+} from "../../state/newChat.ts";
 import { preferencesAtom } from "../../state/preferences.ts";
 import { projectEnvironment } from "../../state/projects.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
@@ -192,12 +197,14 @@ function ProjectPicker(props: { readonly draft: NewChatDraft }) {
   const choose = (project: EnvironmentProject) => {
     scratchRequest.current += 1;
     dismissKeyboard();
-    updateNewChat({
-      environmentId: project.environmentId,
-      projectId: project.id,
-      baseBranch: null,
-      repositories: null,
-    });
+    if (context.isScratchDraft) switchNewChatMode(props.draft, project);
+    else
+      updateNewChat({
+        environmentId: project.environmentId,
+        projectId: project.id,
+        baseBranch: null,
+        repositories: null,
+      });
     navigation.goBack();
   };
   const startScratch = async () => {
@@ -222,13 +229,7 @@ function ProjectPicker(props: { readonly draft: NewChatDraft }) {
       }
       return;
     }
-    updateNewChat({
-      environmentId: result.value.environmentId,
-      projectId: result.value.id,
-      workspaceMode: "local",
-      baseBranch: null,
-      repositories: null,
-    });
+    if (!context.isScratchDraft) switchNewChatMode(props.draft, result.value);
     navigation.goBack();
   };
 
@@ -251,7 +252,7 @@ function ProjectPicker(props: { readonly draft: NewChatDraft }) {
           <GroupedSection key="scratch">
             <PickerRow
               leading={<Icon name="text.bubble" size={18} color={theme.iconMuted} />}
-              title={m(msg("No project"))}
+              title={m(msg("Chat"))}
               subtitle={m(msg("Start a task without a project"))}
               disabled={!context.scratchReady}
               onPress={() => void startScratch()}

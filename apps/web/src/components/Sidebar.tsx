@@ -163,6 +163,7 @@ import {
   useDelegatedUnderParent,
   useProjects,
   useServerConfigs,
+  useQuietThreadShell,
   useQuietThreadShells,
   readEnvironmentThreadGroupsEnabled,
   readEnvironmentSupportsThreadFactory,
@@ -939,7 +940,7 @@ function useSidebarLookups() {
   const environments = useEnvironmentIdentities();
   const serverConfigs = useServerConfigs();
   const providerEntriesByEnvironment = useAtomValue(sidebarProviderEntriesAtom);
-  const projectGroups = useSidebarProjectGroups();
+  const projectGroups = useSidebarProjectGroups().filter((group) => !group.isScratch);
   const groupingSettings = useClientSettings(selectProjectGroupingSettings);
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const environmentLabelById = new Map(
@@ -1115,7 +1116,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       );
     },
   });
-  const boringSidebarEnabled = useClientSettings((settings) => settings.boringSidebarEnabled);
+  const folderSidebar = useClientSettings((settings) => settings.boringSidebarEnabled);
   const folderRowsMultiline = useClientSettings((settings) => settings.boringSidebarMultilineRows);
   const storedRowLayout = useClientSettings((settings) => settings.sidebarRowLayout);
   const newThreadContext = useHandleNewThread();
@@ -1140,6 +1141,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     routeTarget?.kind === "draft" ? store.getPromotedDraftRedirect(routeTarget.draftId) : null,
   );
   const environmentMachineById = useEnvironmentMachines();
+  const shownThread = useQuietThreadShell(
+    routeTarget?.kind === "server" ? routeTarget.threadRef : null,
+  );
+  const viewed = shownThread ?? routeDraftThread;
+  const chatMode =
+    viewed != null &&
+    projectByKey.get(`${viewed.environmentId}:${viewed.projectId}`)?.isScratch === true;
+  const boringSidebarEnabled = folderSidebar && !chatMode;
   const projectGroupsRef = useRef(projectGroups);
   const persistedProjectScopeKeys = useUiStateStore((store) => store.sidebarProjectScopeKeys);
   const setPersistedProjectScopeKeys = useUiStateStore((store) => store.setSidebarProjectScopeKeys);
@@ -1242,7 +1251,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     scopedProjectKeys: chosenScopeProjectKeys,
   } = resolveSidebarProjectScope({
     groups: projectGroups,
-    keys: persistedProjectScopeKeys,
+    keys: chatMode ? [] : persistedProjectScopeKeys,
     settings: projectGroupingSettings,
     canClearMissingScope: allProjectSnapshotsReady && allProjectConfigsReady,
   });
@@ -1304,7 +1313,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         : undefined,
   });
   const projectScopeKeys = revealWidensScope ? [] : chosenProjectScopeKeys;
-  const projectScopeKey = projectScopeKeys.length === 0 ? null : projectScopeKeys.join("\n");
+  const projectScopeKey = chatMode
+    ? "chat"
+    : projectScopeKeys.length === 0
+      ? null
+      : projectScopeKeys.join("\n");
   const toggleProjectScopeKey = useStableCallback((key: string) =>
     setProjectScopeKeys(
       projectScopeKeys.includes(key)
@@ -1334,7 +1347,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const rowLayout = resolveSidebarRowLayout(storedRowLayout);
   const scopedProjectGroups = revealWidensScope ? [] : chosenProjectGroups;
   const scopedProjectRefs = scopedProjectGroups.flatMap((project) => project.memberProjectRefs);
-  const scopedProjectKeys = revealWidensScope ? null : chosenScopeProjectKeys;
+  const modeProjects = projects.filter((project) => Boolean(project.isScratch) === chatMode);
+  const scopedProjectKeys =
+    (!revealWidensScope && chosenScopeProjectKeys) ||
+    (modeProjects.length === projects.length
+      ? null
+      : new Set(modeProjects.map((project) => `${project.environmentId}:${project.id}`)));
   const searchEnvironmentLabels =
     environmentLabelById.size > 1
       ? Object.fromEntries(
@@ -1345,9 +1363,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         )
       : undefined;
   const threadSearch = useThreadSearch(connectedEnvironmentIds, threadSearchQuery, {
-    ...(scopedProjectGroups.length === 0
+    ...(scopedProjectKeys === null
       ? {}
-      : { projectIdsByEnvironment: groupProjectIdsByEnvironment(scopedProjectRefs) }),
+      : {
+          projectIdsByEnvironment: groupProjectIdsByEnvironment(
+            scopedProjectGroups.length
+              ? scopedProjectRefs
+              : modeProjects.map((p) => scopeProjectRef(p.environmentId, p.id)),
+          ),
+        }),
     ...(searchEnvironmentLabels === undefined
       ? {}
       : { environmentLabels: searchEnvironmentLabels }),
@@ -3770,6 +3794,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     : null;
 
   const handleNewThreadClick = (event?: ReactMouseEvent) => {
+    if (chatMode && viewed) {
+      if (isMobile) setOpenMobile(false);
+      void handleNewThread(scopeProjectRef(viewed.environmentId, viewed.projectId));
+      return;
+    }
     const scopedProjectRef = resolveScopedNewThreadProjectRef({
       shiftKey: event?.shiftKey ?? false,
       // The folder sidebar's header button always opens the picker.
@@ -3852,7 +3881,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const otherProjectKeys = new Set(projectTiles.others?.map((group) => group.projectKey));
   // The project tree lists every project, so it has no tile row to leave projects off.
   const moreProjectsMenu =
-    projectTiles.others && !boringSidebarEnabled ? (
+    !chatMode && projectTiles.others && !boringSidebarEnabled ? (
       <SidebarProjectScopeMenu
         placement="footer"
         scopeGroups={projectTiles.others}
@@ -3889,12 +3918,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             <SidebarWorkspaceCard />
             <SidebarThreadHeader
               projectScope={
-                projectGroups.length > 0 && !boringSidebarEnabled ? projectScopeMenu : null
+                !chatMode && projectGroups.length > 0 && !boringSidebarEnabled
+                  ? projectScopeMenu
+                  : null
               }
               navigation={
                 <>
                   {/* The project tree lists every project, so it needs no workspace tiles. */}
-                  {boringSidebarEnabled ? null : (
+                  {chatMode || boringSidebarEnabled ? null : (
                     <SidebarProjectList
                       projects={projectTiles.tiles}
                       onContextMenu={handleProjectFolderContextMenu}
@@ -3910,6 +3941,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     newThreadDisabled={projects.length === 0}
                     newThreadShortcutLabel={newThreadShortcutLabel}
                     newThreadTooltip={
+                      chatMode ||
                       shouldCreateNewThreadInCurrentProject(
                         false,
                         scopeGroups.length,

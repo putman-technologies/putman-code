@@ -41,6 +41,7 @@ const mocks = vi.hoisted(() => ({
   refreshRepositoryChoices: vi.fn(),
   appActive: new Set<() => void>(),
 }));
+vi.mock("../home/home-list-options", () => ({ useSelectThreadMode: () => vi.fn() }));
 vi.mock("../../state/atom-registry", () => ({
   appAtomRegistry: {
     get: (atom: Atom.Atom<unknown>) => mocks.registry().get(atom),

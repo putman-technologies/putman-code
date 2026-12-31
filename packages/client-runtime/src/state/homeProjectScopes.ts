@@ -79,6 +79,21 @@ export function buildHomeProjectScopes(
   });
 }
 
+export function homeChatMode(
+  scopes: readonly HomeProjectScope[],
+  selected: HomeProjectScope | null,
+) {
+  const chat = scopes.find((scope) => scope.representative.isScratch && !scope.archived);
+  const code = chat ? scopes.filter((scope) => !scope.representative.isScratch) : scopes;
+  return {
+    chatKey: chat?.key ?? null,
+    isChat: selected?.representative.isScratch === true,
+    codeScopes: code,
+    projectRefs:
+      selected?.projectRefs ?? (chat ? code.flatMap((scope) => scope.projectRefs) : null),
+  };
+}
+
 /** For each checkout, the projects in its group whose icons its rows try when it has none. */
 export function homeProjectIconFallbacksByKey(scopes: ReadonlyArray<HomeProjectScope>) {
   return new Map(

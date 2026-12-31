@@ -1,14 +1,17 @@
 import { useAtomValue } from "@effect/atom-react";
+import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import { readRefExists } from "@t3tools/client-runtime/state/vcs";
 import { type EnvironmentId, resolveEnvironmentMachineKind } from "@t3tools/contracts";
 import { msg } from "gt-i18n";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigation } from "nitro-ui-navigation";
 import { Text, View } from "nitro-ui-renderer";
 
 import { useMessages } from "../../i18n/messages.ts";
 import { environmentCatalog, environmentPresentations } from "../../state/environments.ts";
 import { type NewChatDraft, newChatDraftAtom, updateNewChat } from "../../state/newChat.ts";
+import { projectEnvironment } from "../../state/projects.ts";
+import { environmentServerConfigsAtom } from "../../state/threadList.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { vcsEnvironment } from "../../state/vcs.ts";
 import { Button } from "../../ui/Button.tsx";
@@ -154,14 +157,52 @@ function EnvironmentPicker(props: { readonly draft: NewChatDraft }) {
   const theme = useTheme();
   const m = useMessages();
   const navigation = useNavigation();
-  const { targets, allProjects, environmentId, project, workspaceMode } = useNewChatContext(
-    props.draft,
-  );
-  const select = (chosen: EnvironmentId) => {
+  const {
+    targets: available,
+    allProjects,
+    environmentId,
+    project,
+    workspaceMode,
+    isScratchDraft,
+  } = useNewChatContext(props.draft);
+  const configs = useAtomValue(environmentServerConfigsAtom);
+  const targets = isScratchDraft
+    ? available.filter(
+        (target) =>
+          target.environmentId === environmentId ||
+          (target.connected && configs.get(target.environmentId)?.scratchWorkspaceRoot),
+      )
+    : available;
+  const opening = useRef(false);
+  const select = async (chosen: EnvironmentId) => {
+    if (opening.current) return;
+    if (isScratchDraft && chosen !== environmentId) {
+      opening.current = true;
+      const result = await runAtomCommand(appAtomRegistry, projectEnvironment.openScratch, {
+        environmentId: chosen,
+        input: {},
+      });
+      opening.current = false;
+      if (
+        result._tag === "Failure" ||
+        !navigation.isFocused() ||
+        appAtomRegistry.get(newChatDraftAtom) !== props.draft
+      )
+        return;
+      updateNewChat({
+        environmentId: chosen,
+        projectId: result.value.id,
+        baseBranch: null,
+        repositories: null,
+      });
+      navigation.goBack();
+      return;
+    }
     if (chosen !== environmentId) {
       // The same project on the other machine, matched by title as apps/mobile falls back to.
       const match = allProjects.find(
-        (entry) => entry.environmentId === chosen && entry.title === project?.title,
+        (entry) =>
+          entry.environmentId === chosen && !entry.isScratch && entry.title === project?.title,
       );
       // A base picked for a new worktree goes along; one the destination lacks falls back below.
       const base =
@@ -203,7 +244,7 @@ function EnvironmentPicker(props: { readonly draft: NewChatDraft }) {
         title={target.label}
         pinned={target.pinned}
         selected={target.environmentId === environmentId}
-        onPress={() => select(target.environmentId)}
+        onPress={() => void select(target.environmentId)}
       />
     ));
   return (

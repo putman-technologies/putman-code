@@ -1,3 +1,4 @@
+import "../../index.css";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import {
@@ -41,7 +42,7 @@ vi.mock(
   },
 );
 
-it("starting without a project moves focus to the newly mounted No project trigger", async () => {
+it("switching modes restores the project draft and unsent chat text", async () => {
   const scratchProjectId = ProjectId.make("project-scratch");
   using _environment = installFakeEnvironment([], {
     extraProjects: [{ id: scratchProjectId, title: "scratch" }],
@@ -67,20 +68,24 @@ it("starting without a project moves focus to the newly mounted No project trigg
     router: false,
   });
 
-  const startScratchButton = page.getByRole("button", { name: "or start without a project" });
+  await page.viewport(1240, 820);
+  const startScratchButton = page.getByRole("button", { name: "Chat", exact: true });
   await expect.element(startScratchButton).toBeVisible();
   startScratchButton.element().focus();
   await userEvent.keyboard("{Enter}");
 
+  await expect.element(page.getByRole("heading", { name: "What’s on your mind?" })).toBeVisible();
+  expect(page.getByRole("combobox", { name: "No project" }).query()).toBeNull();
+  await userEvent.click(page.getByRole("button", { name: "Brainstorm", exact: true }));
   await expect
-    .element(page.getByRole("heading", { name: "What should we work on?" }))
+    .element(page.getByTestId("composer-editor").getByText("Help me brainstorm ideas for"))
     .toBeVisible();
-  await vi.waitFor(() => {
-    const trigger = document.querySelector<HTMLElement>("[data-draft-project-trigger]");
-    expect(trigger?.textContent).toBe("No project");
-    expect(document.activeElement).toBe(trigger);
-  });
-  await expect.element(page.getByRole("combobox", { name: "No project" })).toHaveFocus();
+  await userEvent.click(page.getByRole("button", { name: "Code", exact: true }));
+  await vi.waitFor(() => expect(router.state.location.pathname).toBe(`/draft/${emptyDraft}`));
+  await userEvent.click(page.getByRole("button", { name: "Chat", exact: true }));
+  await expect
+    .element(page.getByTestId("composer-editor").getByText("Help me brainstorm ideas for"))
+    .toBeVisible();
 });
 
 it("lays a right-to-left project name out right to left in the project tooltip", async () => {

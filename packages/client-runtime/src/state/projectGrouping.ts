@@ -16,7 +16,7 @@ import type { M } from "gt-i18n";
 /** The English title the server gives a new scratch project; shown translated. */
 export const SCRATCH_PROJECT_TITLE = "No project";
 
-const SCRATCH_PROJECT_SCOPE_KEY = "\0no-project";
+export const SCRATCH_PROJECT_SCOPE_KEY = "\0no-project";
 
 export interface ProjectGroupingSettings {
   readonly sidebarProjectGroupingMode: SidebarProjectGroupingMode;

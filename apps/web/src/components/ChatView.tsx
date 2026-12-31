@@ -1,3 +1,5 @@
+import { LightbulbIcon, PenLineIcon, GraduationCapIcon } from "lucide-react";
+import { Button } from "./ui/button";
 import type { ApprovalQuestionReply } from "./chat/approvalQuestion";
 import { m } from "../i18n/messages";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
@@ -2206,6 +2208,7 @@ export default function ChatView(props: ChatViewProps) {
           reportedModelSelection,
         );
   const showComposerContextStrip =
+    (!activeProjectIsScratch || showComposerEnvironmentIndicator) &&
     !embedded &&
     shouldShowComposerContextStrip({
       isDraftHeroState,
@@ -4620,6 +4623,7 @@ export default function ChatView(props: ChatViewProps) {
                                   activeProjectDefaultModelSelection
                                 }
                                 activeThreadModelSelection={activeThread?.modelSelection}
+                                chatMode={activeProjectIsScratch}
                                 activeProjectId={activeProject?.id ?? null}
                                 projectName={activeProject?.title}
                                 compactThreadUnavailable={compactThreadUnavailable}
@@ -4772,6 +4776,37 @@ export default function ChatView(props: ChatViewProps) {
                           </div>
                         </div>
                       </ComposerSurface.Shell>
+                      {isDraftHeroState &&
+                      activeProjectIsScratch &&
+                      composerPromptEmpty &&
+                      composerBannerItems.length === 0 ? (
+                        <div className="absolute inset-x-0 top-full flex flex-wrap justify-center gap-2 pt-4 [@media(max-height:34rem)]:hidden">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => fillQuickReply(gt`Help me brainstorm ideas for` + " ")}
+                          >
+                            <LightbulbIcon />
+                            {gt`Brainstorm`}
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => fillQuickReply(gt`Help me write` + " ")}
+                          >
+                            <PenLineIcon />
+                            {gt`Write`}
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => fillQuickReply(gt`Teach me about` + " ")}
+                          >
+                            <GraduationCapIcon />
+                            {gt`Learn`}
+                          </Button>
+                        </div>
+                      ) : null}
                       {isDraftHeroState && composerBannerItems.length > 0 ? (
                         // Out of flow, like the headline, so a notice never moves the centered composer.
                         // Short windows keep the notice in flow so it can use the space above.

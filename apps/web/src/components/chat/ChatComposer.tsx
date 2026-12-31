@@ -522,6 +522,7 @@ export interface ChatComposerProps {
   activeProjectDefaultModelSelection: ModelSelection | null | undefined;
   activeThreadModelSelection: ModelSelection | null | undefined;
   reportedModelSelection?: ModelSelection | null;
+  chatMode?: boolean;
   activeProjectId: ProjectId | null;
   projectName?: string | undefined;
 
@@ -735,6 +736,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     activeProjectDefaultModelSelection,
     activeThreadModelSelection,
     reportedModelSelection,
+    chatMode,
     activeProjectId,
     projectName,
     compactThreadUnavailable,
@@ -4837,7 +4839,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                                     ? !canSteer || followUpBehavior === "queue"
                                       ? gt`Queue a message for the next turn…`
                                       : gt`Steer the current turn…`
-                                    : m(DEFAULT_COMPOSER_PLACEHOLDER)))
+                                    : chatMode
+                                      ? gt`Ask anything...`
+                                      : m(DEFAULT_COMPOSER_PLACEHOLDER)))
                       }
                       placeholderSuffix={
                         offeredPromptSuggestion !== null ? (

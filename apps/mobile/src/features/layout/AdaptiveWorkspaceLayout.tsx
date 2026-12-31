@@ -633,10 +633,11 @@ function AdaptiveWorkspaceLayoutContent(
         .filter((environment) => environment.connectionState === "connected")
         .map((environment) => environment.environmentId),
     );
+    const chatMode = filteredScope?.representative.isScratch === true;
     const destination = newTaskDestination({
-      projects,
+      projects: projects.filter((project) => Boolean(project.isScratch) === chatMode),
       requestId: uuidv4(),
-      useLastProject: saved?.useLastProjectForNewThreads,
+      useLastProject: chatMode || saved?.useLastProjectForNewThreads,
       currentProject: environmentId && projectId ? { environmentId, projectId } : undefined,
       filteredProject: filteredScope
         ? newTaskFilteredProject(

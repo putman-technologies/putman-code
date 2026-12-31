@@ -56,6 +56,7 @@ import { ThreadShipControls } from "../ship/ShipControls";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { ChatHeaderEnvironmentLabel } from "./ChatHeaderEnvironmentLabel";
 import { ChatHeaderApprovals } from "./ChatHeaderApprovals";
+import { ChatModeSwitch } from "./ChatModeSwitch";
 import { ChatHeaderUsagePill } from "./ChatHeaderUsagePill";
 
 /** Space between the header's own controls and the floating titlebar toggles. */
@@ -104,11 +105,10 @@ export const ChatHeader = memo(function ChatHeader({
   const gt = useGT();
   const projects = useProjects();
   const projectGroupingSettings = useClientSettings(selectProjectGroupingSettings);
-  const activeProjectName = activeProject
-    ? activeProject.isScratch
-      ? gt`No project`
-      : resolveProjectDisplayTitle(activeProject, projects, projectGroupingSettings)
-    : undefined;
+  const activeProjectName =
+    activeProject && !activeProject.isScratch
+      ? resolveProjectDisplayTitle(activeProject, projects, projectGroupingSettings)
+      : undefined;
   const activeProjectCwd = activeProject?.workspaceRoot ?? null;
   const interfaceFont = useClientSettings((settings) => settings.fontFamilySans);
   const breadcrumbContainerRef = useRef<HTMLDivElement>(null);
@@ -341,11 +341,14 @@ export const ChatHeader = memo(function ChatHeader({
       }}
       onContextMenu={handleHeaderContextMenu}
     >
+      {onNewThreadInProject && (
+        <ChatModeSwitch project={activeProject} centered={!isServerThread} />
+      )}
       <WorkspaceBreadcrumb
         ariaLabel={gt`Thread breadcrumb`}
-        className="flex-1 overflow-clip [overflow-clip-margin:2px]"
+        className="flex-1 overflow-clip [overflow-clip-margin:2px] @2xl/chat-header:peer-data-centered/mode:max-w-[calc(50%-7rem)]"
       >
-        {activeProject ? (
+        {activeProject && !activeProject.isScratch ? (
           <>
             <WorkspaceBreadcrumbItem className="shrink">
               {onNewThreadInProject === undefined ? (
@@ -462,7 +465,7 @@ export const ChatHeader = memo(function ChatHeader({
                 className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/thread-title:opacity-100 group-focus-visible/thread-title:opacity-100"
               />
             </SharedTooltipTrigger>
-          ) : (
+          ) : activeProject?.isScratch ? null : (
             <SharedTooltipTrigger
               render={
                 <h2

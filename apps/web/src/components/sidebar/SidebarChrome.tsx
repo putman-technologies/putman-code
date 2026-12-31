@@ -21,7 +21,8 @@ import {
 import { usePrimaryPlaybookOffered } from "../../state/playbook";
 import { hasMcpFailuresAtom } from "../../state/presentation";
 import { primaryServerKeybindingsAtom } from "../../state/server";
-import { cn } from "../../lib/utils";
+import { MacModeSlot } from "../chat/ChatModeSwitch";
+import { cn, isMacPlatform } from "../../lib/utils";
 import { PutmanCodeMark } from "../PutmanCodeMark";
 import {
   resolveEnvironmentIdentificationPillLabel,
@@ -85,7 +86,12 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
         />
       </div>
       <div className="relative z-10 flex h-8 min-w-0 flex-1 flex-wrap content-start items-center gap-x-2 overflow-hidden py-0.5">
-        <div className="flex shrink-0 items-center gap-1">
+        <div
+          className={cn(
+            "flex shrink-0 items-center gap-1",
+            isElectron && isMacPlatform(navigator.platform) && "flex-1",
+          )}
+        >
           <SidebarBrand onBackdrop={backdropVariant !== null} />
           {isElectron ? (
             <div className="flex items-center">
@@ -98,6 +104,7 @@ export const SidebarChromeHeader = memo(function SidebarChromeHeader({
               </div>
             </div>
           ) : null}
+          <MacModeSlot />
         </div>
         {pillLabel ? (
           <div className="ml-1 flex h-7 items-center">
@@ -132,6 +139,7 @@ export function SidebarBrandWidthProbe({
     >
       <div className="ml-[var(--workspace-titlebar-content-left)] flex gap-1">
         <SidebarBrandMark onBackdrop={false} />
+        {isElectron && isMacPlatform(navigator.platform) ? <div className="w-[5.75rem]" /> : null}
         {isElectron ? <div className="w-[calc(2*var(--workspace-titlebar-control-size))]" /> : null}
       </div>
     </div>

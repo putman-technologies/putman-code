@@ -1,5 +1,6 @@
 import { T, useGT, useMessages, Var } from "gt-react-native";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import { DraftEnvironmentControl } from "./DraftEnvironmentControl";
 import { NativeScrollEdgeEffectsContext } from "../../native/NativeScrollViewMarker";
 import { DraftThreadHeader } from "./DraftThreadHeader";
@@ -209,6 +210,8 @@ export function NewTaskDraftScreen(props: {
     selectedProject.environmentId === props.initialProjectRef.environmentId;
   const cloneBlocksStart =
     awaitingKnownClone || (projectClone !== null && projectClone.phase !== "done");
+  const openScratch = useAtomCommand(projectEnvironment.openScratch);
+  const [openingChat, setOpeningChat] = useState(false);
   const cancelProjectClone = useAtomCommand(sourceControlEnvironment.cancelProjectClone, {
     reportFailure: false,
   });
@@ -292,7 +295,7 @@ export function NewTaskDraftScreen(props: {
     unopenableRouteDraftKind !== null;
   const contextImports = useAtomValue(composerContextImportsAtom);
   const isImportingContext = flow.draftKey ? contextImports[flow.draftKey] === true : false;
-  const isComposerInteractionLocked = flow.submitting || isImportingContext;
+  const isComposerInteractionLocked = openingChat || flow.submitting || isImportingContext;
   const { environments, selectedEnvironmentId, switchEnvironment, switchingToEnvironmentId } = flow;
   const cycleEnvironment = () => {
     if (isComposerInteractionLocked) return true;
@@ -630,6 +633,41 @@ export function NewTaskDraftScreen(props: {
     navigation.navigate(routeName);
   };
 
+  const switchMode = async (mode: "chat" | "code") => {
+    if (isComposerInteractionLocked || (mode === "chat") === flow.isScratchDraft) return;
+    if (flow.previousModeProject) {
+      setProject(flow.previousModeProject);
+    } else if (mode === "code") {
+      chooseProject();
+    } else {
+      setOpeningChat(true);
+      const result = await openScratch({ environmentId: selectedProject.environmentId, input: {} });
+      setOpeningChat(false);
+      if (
+        result._tag === "Success" &&
+        navigation.isFocused() &&
+        flow.getSelectedProjectKey() === selectedProjectKey
+      )
+        setProject(result.value);
+    }
+  };
+  const modeSwitch =
+    flow.isScratchDraft ||
+    (canOperate &&
+      environmentConnected &&
+      selectedEnvironmentServerConfig?.scratchWorkspaceRoot) ? (
+      <View className="w-48 self-center">
+        <SegmentedControl
+          size="compact"
+          options={[
+            { value: "chat", label: gt`Chat` },
+            { value: "code", label: gt`Code` },
+          ]}
+          selected={flow.isScratchDraft ? "chat" : "code"}
+          onSelect={(mode: "chat" | "code") => void switchMode(mode)}
+        />
+      </View>
+    ) : null;
   const environmentControl = (
     <DraftEnvironmentControl
       connectionState={connectionState}
@@ -651,20 +689,30 @@ export function NewTaskDraftScreen(props: {
   const hero = flow.isScratchDraft ? (
     <View className="items-center gap-2 px-6" testID="new-task-hero">
       <Text className="text-center text-3xl font-t3-display tracking-tight text-foreground">
-        <T>What should we work on?</T>
+        {gt`What’s on your mind?`}
       </Text>
-      <View className="flex-row flex-wrap items-center justify-center gap-x-1">
-        <ComposerInlineControl
-          accessibilityHint={gt`Opens the project picker`}
-          accessibilityLabel={gt`No project`}
-          chevronDirection="right"
-          disabled={isComposerInteractionLocked}
-          icon="folder"
-          label={gt`No project`}
-          onPress={chooseProject}
-        />
-        {environmentControl}
-      </View>
+      {environmentControl}
+      {flow.prompt.length === 0 && !isComposerInteractionLocked ? (
+        <View className="mt-2 flex-row flex-wrap justify-center gap-2">
+          {[
+            [gt`Brainstorm`, gt`Help me brainstorm ideas for`],
+            [gt`Write`, gt`Help me write`],
+            [gt`Learn`, gt`Teach me about`],
+          ].map(([label, prompt]) => (
+            <Pressable
+              key={label}
+              accessibilityRole="button"
+              className="rounded-full border border-border px-3 py-2 active:opacity-60"
+              onPress={() => {
+                flow.setPrompt(prompt + " ");
+                promptInputRef.current?.focus();
+              }}
+            >
+              <Text className="text-sm text-foreground">{label}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
     </View>
   ) : (
     <View className="items-center gap-6 px-6" testID="new-task-hero">
@@ -730,6 +778,7 @@ export function NewTaskDraftScreen(props: {
             testID="new-task-hero-scroll"
           >
             <View style={{ flexGrow: 1 }} />
+            <View className="mb-6">{modeSwitch}</View>
             {hero}
             <View style={{ flexGrow: 2 }} />
           </ScrollView>
@@ -745,23 +794,25 @@ export function NewTaskDraftScreen(props: {
     </>
   );
 
-  const contextProjectLabel = flow.isScratchDraft
-    ? gt`No project`
-    : (selectedProjectLabel ?? selectedProject.title);
+  const contextProjectLabel = selectedProjectLabel ?? selectedProject.title;
   const contextControls = (
     <View className="flex-row items-center gap-1 px-2">
-      <View className="min-w-0 shrink">
-        <ComposerInlineControl
-          accessibilityHint={gt`Opens the project picker`}
-          accessibilityLabel={gt`Project: ${{ project: contextProjectLabel }}`}
-          chevronDirection="right"
-          disabled={isComposerInteractionLocked}
-          icon="folder"
-          label={contextProjectLabel}
-          maxWidth="100%"
-          onPress={chooseProject}
-        />
-      </View>
+      {flow.isScratchDraft ? (
+        modeSwitch
+      ) : (
+        <View className="min-w-0 shrink">
+          <ComposerInlineControl
+            accessibilityHint={gt`Opens the project picker`}
+            accessibilityLabel={gt`Project: ${{ project: contextProjectLabel }}`}
+            chevronDirection="right"
+            disabled={isComposerInteractionLocked}
+            icon="folder"
+            label={contextProjectLabel}
+            maxWidth="100%"
+            onPress={chooseProject}
+          />
+        </View>
+      )}{" "}
       <View className="min-w-0 shrink">
         <ComposerInlineControl
           accessibilityLabel={

@@ -1,3 +1,4 @@
+import { SCRATCH_PROJECT_SCOPE_KEY } from "@t3tools/client-runtime/state/project-grouping";
 import type { EnvironmentId, SidebarProjectGroupingMode } from "@t3tools/contracts";
 import { DEFAULT_SIDEBAR_PROJECT_SORT_ORDER } from "@t3tools/contracts";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
@@ -117,4 +118,13 @@ export function useHomeListOptions(availableEnvironmentIds: ReadonlySet<Environm
     setProjectSortOrder,
     setMineOnly,
   } as const;
+}
+
+export function useSelectThreadMode() {
+  const shared = useContext(HomeListOptionsContext);
+  return (chat: boolean) => {
+    if (!shared || (shared.options.selectedProjectKey === SCRATCH_PROJECT_SCOPE_KEY) === chat)
+      return;
+    shared.updateOptions({ selectedProjectKey: chat ? SCRATCH_PROJECT_SCOPE_KEY : null });
+  };
 }
