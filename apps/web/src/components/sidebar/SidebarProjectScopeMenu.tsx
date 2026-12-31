@@ -6,7 +6,7 @@ import type {
   ResolvedKeybindingsConfig,
 } from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
-import { CheckIcon, FolderIcon, FolderPlusIcon, SettingsIcon } from "lucide-react";
+import { CheckIcon, FolderIcon, FolderPlusIcon, FoldersIcon, SettingsIcon } from "lucide-react";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
@@ -97,6 +97,11 @@ export interface SidebarProjectScopeMenuProps {
   readonly factoryToggle?: SidebarShelfToggle;
   /** PutmanCode: shows or hides chats other people started; offered only when people exist. */
   readonly othersToggle?: SidebarShelfToggle;
+  /**
+   * PutmanCode: "footer" is the More projects button, listing the projects off the tile row. It
+   * leaves out All projects, which the row's All tile covers.
+   */
+  readonly placement?: "header" | "footer";
 }
 
 /**
@@ -119,8 +124,10 @@ export function SidebarProjectScopeMenu({
   settledToggle,
   factoryToggle,
   othersToggle,
+  placement = "header",
 }: SidebarProjectScopeMenuProps) {
   const gt = useGT();
+  const inFooter = placement === "footer";
   const [menuState, dispatchMenu] = useReducer(reduceSidebarProjectScopeMenuState, {
     open: false,
     query: "",
@@ -137,7 +144,7 @@ export function SidebarProjectScopeMenu({
   // without allocating row maps or search sets.
   const baseKeys: readonly string[] = [
     ADD_PROJECT_SCOPE_ITEM_VALUE,
-    ALL_PROJECTS_SCOPE_VALUE,
+    ...(inFooter ? [] : [ALL_PROJECTS_SCOPE_VALUE]),
     ...scopeGroups.map((project) => project.projectKey),
     ...(snoozedToggle ? [SNOOZED_TOGGLE_SCOPE_VALUE] : []),
     ...(settledToggle ? [SETTLED_TOGGLE_SCOPE_VALUE] : []),
@@ -206,7 +213,7 @@ export function SidebarProjectScopeMenu({
     projectScopeKeys.length > 1
       ? null
       : (orderedKeys.find((key) => key === (projectScopeKeys[0] ?? ALL_PROJECTS_SCOPE_VALUE)) ??
-        ALL_PROJECTS_SCOPE_VALUE);
+        (inFooter ? null : ALL_PROJECTS_SCOPE_VALUE));
 
   const initialSelectedIndex =
     hasPopupContent && projectScopeKeys.length > 0 ? orderedKeys.indexOf(projectScopeKeys[0]!) : -1;
@@ -272,6 +279,15 @@ export function SidebarProjectScopeMenu({
     }
   };
 
+  const scopedProjectNames = scopedProjectGroups.map((project) => project.displayName).join(", ");
+  const triggerLabel = inFooter
+    ? scopedProjectGroups.length > 0
+      ? gt`More projects: ${{ projects: scopedProjectNames }}`
+      : gt`More projects`
+    : scopedProjectGroups.length > 0
+      ? gt`Projects: ${{ projects: scopedProjectNames }}`
+      : gt`Projects`;
+
   const listExtraData = {
     snoozedToggle,
     settledToggle,
@@ -333,13 +349,9 @@ export function SidebarProjectScopeMenu({
       <ComboboxTrigger
         render={
           <SidebarHeaderIconButton
-            label={
-              scopedProjectGroups.length > 0
-                ? gt`Projects: ${{
-                    projects: scopedProjectGroups.map((project) => project.displayName).join(", "),
-                  }}`
-                : gt`Projects`
-            }
+            label={triggerLabel}
+            // The footer's page buttons are a size up from the search row's.
+            className={inFooter ? "size-8" : undefined}
           />
         }
       >
@@ -371,13 +383,16 @@ export function SidebarProjectScopeMenu({
               className="size-4"
             />
           </span>
+        ) : inFooter ? (
+          <FoldersIcon className="size-4" />
         ) : (
           <FolderIcon className="size-4" />
         )}
       </ComboboxTrigger>
       {/* Refocusing the trigger after a pointer close shows its focus ring and opens its tooltip. */}
       <ComboboxPopup
-        align="start"
+        side={inFooter ? "top" : "bottom"}
+        align={inFooter ? "end" : "start"}
         collisionAvoidance={{ side: "flip", align: "shift" }}
         className="w-[min(18rem,var(--available-width))] overflow-hidden"
         finalFocus={(closeType) => closeType === "keyboard"}
@@ -550,6 +565,11 @@ export function SidebarProjectScopeMenu({
             );
           }}
         />
+        {inFooter && scopeGroups.length === 0 && normalizedQuery.length === 0 ? (
+          <p className="px-3 pt-1 pb-2.5 text-xs text-muted-foreground">
+            <T>Projects you haven't pinned show up here.</T>
+          </p>
+        ) : null}
       </ComboboxPopup>
     </Combobox>
   );

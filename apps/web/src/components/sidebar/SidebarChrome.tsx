@@ -250,7 +250,11 @@ function SidebarFooterIconButton({
   );
 }
 
-const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
+const SidebarUtilityMenu = memo(function SidebarUtilityMenu({
+  projectsMenu,
+}: {
+  projectsMenu: ReactNode;
+}) {
   const navigate = useNavigate();
   const navigateToMainApp = useNavigateToMainApp();
   const gt = useGT();
@@ -279,6 +283,10 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
         <SidebarHostPressureWarning />
       </SidebarMenu>
       <SidebarMenu className="w-auto shrink-0 flex-row items-center">
+        {/* Leads the pages, so it sits beside the update button whatever else shows. */}
+        {projectsMenu ? (
+          <SidebarMenuItem className="shrink-0">{projectsMenu}</SidebarMenuItem>
+        ) : null}
         {isOnUtilityPage ? (
           <SidebarFooterIconButton
             icon={ArrowLeftIcon}
@@ -321,8 +329,11 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
 
 export const SidebarChromeFooter = memo(function SidebarChromeFooter({
   isElectron,
+  projectsMenu,
 }: {
   isElectron: boolean;
+  /** PutmanCode: the More projects button for projects off the tile row, when it applies. */
+  projectsMenu: ReactNode;
 }) {
   return (
     <SidebarFooter className="@container">
@@ -333,7 +344,7 @@ export const SidebarChromeFooter = memo(function SidebarChromeFooter({
       </div>
       {/* PutmanCode: one compact row. Usage meters live on the Usage page and in the chat header. */}
       <div className={cn(isElectron && "drag-region")}>
-        <SidebarUtilityMenu />
+        <SidebarUtilityMenu projectsMenu={projectsMenu} />
       </div>
     </SidebarFooter>
   );

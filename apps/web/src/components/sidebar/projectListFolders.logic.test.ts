@@ -8,6 +8,7 @@ import {
   isFolderSelected,
   projectGroupFolderId,
   projectGroupOrderKeys,
+  splitProjectTiles,
 } from "./projectListFolders.logic";
 
 const local = EnvironmentId.make("local");
@@ -73,6 +74,25 @@ describe("projectGroupFolderId", () => {
       "clients",
     );
     expect(projectGroupFolderId(spanning, {}, new Set(["clients"]))).toBeNull();
+  });
+});
+
+describe("splitProjectTiles", () => {
+  it("keeps every project on the row until one is pinned, then only pinned and filed ones", () => {
+    const groups = [group("a"), group("b"), group("c")].map((g) => ({ ...g, pinned: false }));
+    const keys = (list: readonly { projectKey: string }[] | null) =>
+      list?.map((g) => g.projectKey) ?? null;
+    const split = (pinnedKey: string | null) =>
+      splitProjectTiles({
+        groups: groups.map((g) => ({ ...g, pinned: g.projectKey === pinnedKey })),
+        folders: [clients],
+        folderByOrderKey: { [orderKeyOf("c")]: "clients" },
+      });
+
+    expect(keys(split(null).tiles)).toEqual(["a", "b", "c"]);
+    expect(split(null).others).toBeNull();
+    expect(keys(split("a").tiles)).toEqual(["a", "c"]);
+    expect(keys(split("a").others)).toEqual(["b"]);
   });
 });
 

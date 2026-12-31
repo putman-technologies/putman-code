@@ -243,7 +243,11 @@ import {
 } from "./Sidebar.drag";
 import { SidebarPointerSensor } from "./Sidebar.pointer";
 import { adjacentProjectGroupKey, planProjectGroupMove } from "./sidebar/projectOrder.logic";
-import { projectGroupFolderId, projectGroupOrderKeys } from "./sidebar/projectListFolders.logic";
+import {
+  projectGroupFolderId,
+  projectGroupOrderKeys,
+  splitProjectTiles,
+} from "./sidebar/projectListFolders.logic";
 import { createSidebarListMotion } from "./Sidebar.motion";
 import { createSidebarShiftGuard } from "./Sidebar.shiftGuard";
 import {
@@ -1223,6 +1227,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   // loaded. The stored keys are left alone, so the scope returns with its project.
   // An archived project's scope reads as all projects, matching the menu.
   const scopeGroups = pickableProjectGroups(projectGroups);
+  // PutmanCode: once a project is pinned, the tile row keeps pinned ones and the rest wait in the
+  // footer's More projects menu.
+  const tileFolders = useUiStateStore((store) => store.projectListFolders);
+  const tileFolderByOrderKey = useUiStateStore((store) => store.projectListFolderByOrderKey);
+  const projectTiles = splitProjectTiles({
+    groups: scopeGroups,
+    folders: tileFolders,
+    folderByOrderKey: tileFolderByOrderKey,
+  });
   const {
     projectScopeKeys: chosenProjectScopeKeys,
     projectGroups: chosenProjectGroups,
@@ -3836,6 +3849,27 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         : {})}
     />
   );
+  const otherProjectKeys = new Set(projectTiles.others?.map((group) => group.projectKey));
+  // The project tree lists every project, so it has no tile row to leave projects off.
+  const moreProjectsMenu =
+    projectTiles.others && !boringSidebarEnabled ? (
+      <SidebarProjectScopeMenu
+        placement="footer"
+        scopeGroups={projectTiles.others}
+        scopedProjectGroups={scopedProjectGroups.filter((group) =>
+          otherProjectKeys.has(group.projectKey),
+        )}
+        projectScopeKeys={projectScopeKeys}
+        showProjectEnvironments={showProjectEnvironments}
+        primaryEnvironmentId={primaryEnvironmentId}
+        environmentMachineById={environmentMachineById}
+        keybindings={keybindings}
+        onSetProjectScopeKeys={setProjectScopeKeys}
+        onToggleProjectScopeKey={toggleProjectScopeKey}
+        onOpenProjectSettings={openProjectSettings}
+        onOpenAddProject={openAddProjectCommandPalette}
+      />
+    ) : null;
   return (
     <WorkspaceSidebarLayout>
       <SidebarContent
@@ -3862,7 +3896,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   {/* The project tree lists every project, so it needs no workspace tiles. */}
                   {boringSidebarEnabled ? null : (
                     <SidebarProjectList
-                      projects={scopeGroups}
+                      projects={projectTiles.tiles}
                       onContextMenu={handleProjectFolderContextMenu}
                       selectedKeys={projectScopeKeys}
                       onSelect={setProjectScopeKeys}
@@ -4629,7 +4663,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           ) : null}
         </SidebarGroup>
       </SidebarContent>
-      <SidebarChromeFooter isElectron={isElectron} />
+      <SidebarChromeFooter isElectron={isElectron} projectsMenu={moreProjectsMenu} />
     </WorkspaceSidebarLayout>
   );
 }

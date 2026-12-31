@@ -66,6 +66,30 @@ export function buildProjectListRows<G extends FolderableProjectGroup>(input: {
   return rows;
 }
 
+/**
+ * Splits projects between the tile row and the footer's More projects menu. Once any project is
+ * pinned, the row keeps pinned projects and filed ones, which their folder tile holds, and the
+ * rest go to the menu. With nothing pinned every project stays on the row and there is no menu.
+ */
+export function splitProjectTiles<
+  G extends FolderableProjectGroup & { readonly pinned: boolean },
+>(input: {
+  readonly groups: readonly G[];
+  readonly folders: readonly ProjectListFolder[];
+  readonly folderByOrderKey: Readonly<Record<string, string>>;
+}): { readonly tiles: readonly G[]; readonly others: readonly G[] | null } {
+  if (!input.groups.some((group) => group.pinned)) return { tiles: input.groups, others: null };
+  const folderIds = new Set(input.folders.map((folder) => folder.id));
+  const tiles: G[] = [];
+  const others: G[] = [];
+  for (const group of input.groups) {
+    const onRow =
+      group.pinned || projectGroupFolderId(group, input.folderByOrderKey, folderIds) !== null;
+    (onRow ? tiles : others).push(group);
+  }
+  return { tiles, others };
+}
+
 const FOLDER_DROP_PREFIX = "project-list-folder:";
 
 /** The drag-and-drop id of a folder row, kept apart from project keys. */
