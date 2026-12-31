@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 env:
-  RELEASE_VERSION: 2.0.2
+  RELEASE_VERSION: 2.0.3
 
 jobs:
   monitor:
