@@ -64,6 +64,12 @@ export function useAvailableSettingsSearchItems() {
         environment.connection.phase === "connected" &&
         environment.serverConfig?.environment.capabilities.fastWorktreeCheckout === true,
     ) === true;
+  const hasNotesVaultEnvironment =
+    environments.some(
+      (environment) =>
+        environment.connection.phase === "connected" &&
+        environment.serverConfig?.environment.capabilities.notesVault === true,
+    ) === true;
   const hasAgentFeedbackEnvironment =
     environments.some(
       (environment) =>
@@ -110,6 +116,7 @@ export function useAvailableSettingsSearchItems() {
     managedTunnelActive,
     hasPeerLinkHost,
     hasFastWorktreeCheckoutEnvironment,
+    hasNotesVaultEnvironment,
     hasAgentFeedbackEnvironment,
     hasTextGeneratorsEnvironment,
     hasSecretProvidersEnvironment,

@@ -56,7 +56,6 @@ import {
 } from "./ProjectFaviconPickerDialog";
 import { ProjectActionsSettings } from "./ProjectActionsSettings";
 import { ProjectSharingSetting } from "./ProjectSharingSetting";
-import { SecondBrainSetting } from "./SecondBrainSetting";
 import { ProjectDefaultsSettings } from "./ProjectDefaultsSettings";
 import { ProjectRepositoriesSettings } from "./ProjectRepositoriesSettings";
 import { ProjectWorktreeLayoutSettings } from "./ProjectWorktreeLayoutSettings";
@@ -650,35 +649,6 @@ function ProjectDetail({
               </div>
             }
           />
-          {group.memberProjects.map((member) =>
-            environmentById.get(member.environmentId)?.serverConfig?.environment.capabilities
-              .projectSecondBrain ? (
-              <SecondBrainSetting
-                key={member.physicalProjectKey}
-                environmentId={member.environmentId}
-                projectId={member.id}
-                projectTitle={member.title}
-                enabled={member.secondBrainEnabled === true}
-                editable={editableIds.has(member.environmentId)}
-                supportsClear={
-                  environmentById.get(member.environmentId)?.serverConfig?.environment.capabilities
-                    .secondBrainNotes === true
-                }
-                description={
-                  group.memberProjects.length > 1
-                    ? member.workspaceRoot
-                    : gt`Remember project chats and files in Stoke.`
-                }
-                onToggle={(enabled) =>
-                  updateProjectGroup(
-                    [member],
-                    { secondBrainEnabled: enabled },
-                    gt`Failed to update project`,
-                  )
-                }
-              />
-            ) : null,
-          )}
           {group.memberProjects.map((member) => (
             <ProjectSharingSetting
               key={`sharing:${member.physicalProjectKey}`}

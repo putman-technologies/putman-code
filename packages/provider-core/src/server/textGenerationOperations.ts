@@ -12,6 +12,7 @@ import {
   buildCommitMessagePrompt,
   buildPrContentPrompt,
   buildReviewGuidePrompt,
+  buildThreadSummaryPrompt,
   buildThreadTitlePrompt,
 } from "./textGenerationPrompts.ts";
 import {
@@ -244,6 +245,18 @@ export function fromRunner(
     });
   });
 
+  const generateThreadSummary: ProviderTextGeneration["generateThreadSummary"] = Effect.fn(
+    `${name}.generateThreadSummary`,
+  )(function* (input) {
+    const generated = yield* run({
+      operation: "generateThreadSummary",
+      cwd: input.cwd,
+      modelSelection: input.modelSelection,
+      ...buildThreadSummaryPrompt(input),
+    });
+    return { summary: generated.summary.trim() };
+  });
+
   return {
     generateCommitMessage,
     generatePrContent,
@@ -251,5 +264,6 @@ export function fromRunner(
     generateThreadTitle,
     generateReviewGuide,
     generateTranscriptionPostProcessing,
+    generateThreadSummary,
   } satisfies ProviderTextGeneration;
 }

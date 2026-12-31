@@ -1,4 +1,3 @@
-import * as SecondBrain from "../../../project/SecondBrain.ts";
 import {
   CommandId,
   type EnvironmentId,
@@ -60,7 +59,6 @@ import {
   type MemberAccess,
   memberAccess,
   memberRefused,
-  projectNotShared,
 } from "../../memberAccess.ts";
 import * as OrchestrationMcp from "../../OrchestratorMcpService.ts";
 import { firstLineTitle } from "../../firstLineTitle.ts";
@@ -74,7 +72,7 @@ import {
   unavailable,
 } from "../../threadAccess.ts";
 import { ThreadToolkit } from "../thread/tools.ts";
-import { ProjectRecallToolkit, ProjectToolkit } from "./tools.ts";
+import { ProjectToolkit } from "./tools.ts";
 
 const isAboveCeilingError = Schema.is(OrchestratorRuntimeModeAboveCeilingError);
 
@@ -1027,21 +1025,5 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
       }),
     // An existing destination is never adopted.
     { linkedCallers: "allowed" },
-  ),
-});
-
-export const recallLayer = McpToolAccess.toLayer(ProjectRecallToolkit, {
-  t3_project_recall: McpToolAccess.readsAsCaller(({ query }) =>
-    Effect.gen(function* () {
-      const { caller, scope } = yield* readCaller();
-      if (!caller || scope.client !== undefined || caller.linkOrigin !== undefined)
-        return yield* new OrchestratorMcpFailure({
-          code: "capability_denied",
-          message: "Open a chat in this Stoke project to read its Second Brain.",
-        });
-      if (!canSeeProject(yield* memberAccess(scope), caller.projectId))
-        return yield* projectNotShared(caller.projectId);
-      return yield* SecondBrain.recall(caller.projectId, query).pipe(Effect.mapError(unavailable));
-    }),
   ),
 });

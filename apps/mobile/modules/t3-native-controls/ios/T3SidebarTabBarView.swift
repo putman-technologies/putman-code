@@ -112,12 +112,12 @@ final class T3SidebarTabBarView: ExpoView, UITabBarDelegate {
     let iconBundle = Bundle(for: Self.self).url(forResource: "T3NativeControlIcons", withExtension: "bundle").flatMap(Bundle.init(url:))
     let pullRequestIcon = UIImage(named: "pull-request", in: iconBundle, compatibleWith: nil)?.withRenderingMode(.alwaysTemplate)
     let labels = [
-      "threads": "Chats", "brain": "Brain", "tasks": "Tasks", "pullRequests": "PRs",
+      "threads": "Chats", "tasks": "Tasks", "pullRequests": "PRs",
       "issues": "Issues", "workflows": "Workflows", "usage": "Usage", "settings": "More",
     ]
     let issueIcon = UIImage(named: "issue", in: iconBundle, compatibleWith: nil)?.withRenderingMode(.alwaysTemplate)
     let symbols = [
-      "threads": "text.bubble", "brain": "brain", "tasks": "square.split.2x1",
+      "threads": "text.bubble", "tasks": "square.split.2x1",
       "workflows": "point.3.connected.trianglepath.dotted", "usage": "chart.bar.xaxis",
       "settings": "ellipsis",
     ]

@@ -187,6 +187,8 @@ export interface McpInvocationScope {
   readonly workflows?: boolean;
   /** True while Labs → Thread groups is on here; `/mcp` reads it per request. Unset is off. */
   readonly threadGroups?: boolean;
+  /** True while a notes vault is set here; `/mcp` reads it per request. Unset is off. */
+  readonly notesVault?: boolean;
   /**
    * The origin this `/mcp` request reached, e.g. a T3 Connect tunnel. Hosted clients cannot
    * see the URL they were configured with, so links they must fetch carry it. Unset in-process.
@@ -311,6 +313,22 @@ export const hiddenWhileThreadGroupsOff = (): boolean => {
   const fiber = Fiber.getCurrent();
   const scope = fiber && Context.getOrUndefined(fiber.context, McpInvocationContext);
   return scope?.threadGroups === true;
+};
+
+/**
+ * `McpSchema.EnabledWhen` for notes vault tools: the owner's own top-level threads, while a vault is
+ * set. Discovery only: `McpToolAccess.usesNotesVault` refuses other callers too.
+ */
+export const onlyInOwnerThreadsWithNotesVault = (): boolean => {
+  const fiber = Fiber.getCurrent();
+  const scope = fiber && Context.getOrUndefined(fiber.context, McpInvocationContext);
+  return (
+    scope === undefined ||
+    (scope.thread !== undefined &&
+      scope.thread.subagent !== true &&
+      scope.person === undefined &&
+      scope.notesVault === true)
+  );
 };
 
 /** `McpSchema.EnabledWhen` for agent feedback tools, for every client including `t3 feedback`. */

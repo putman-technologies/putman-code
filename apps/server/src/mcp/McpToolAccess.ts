@@ -31,6 +31,7 @@ import {
   assertNotLinked,
   assertSameLink,
   callerLinkOrigin,
+  fencingLinkOrigin,
 } from "./linkOrigin.ts";
 import * as McpInvocationContext from "./McpInvocationContext.ts";
 import { resolveInteractionMode, resolveRuntimeMode } from "./delegatedTaskModes.ts";
@@ -274,6 +275,41 @@ export const usesPasswords = <P, A, E, R>(
   return declare(
     (params: P) => check.pipe(Effect.flatMap((caller) => handle(params, caller))),
     (params: P) => (remote === undefined ? check : Effect.andThen(remote(params), check)),
+  );
+};
+
+const notesVaultSubagentRefused = new OrchestratorMcpFailure({
+  code: "capability_denied",
+  message: "A delegated child task cannot use the notes vault; its parent thread does.",
+});
+
+const notesVaultLinkRefused = new OrchestratorMcpFailure({
+  code: "capability_denied",
+  message:
+    "Work started through a link paired below full access cannot use this machine's notes vault.",
+});
+
+/**
+ * Reads or writes the owner's notes vault: only the owner's own top-level agent threads may, never
+ * a teammate's thread, a delegated child, an outside client or work from a link below full access.
+ * The handler gets the caller, whose thread a daily log line names.
+ */
+export const usesNotesVault = <P, A, E, R>(
+  handle: (params: P, caller: Caller) => Effect.Effect<A, E, R>,
+) => {
+  const check = refuseMember("use the owner's notes vault").pipe(
+    Effect.andThen(requireThreadCaller),
+    Effect.tap((scope) =>
+      scope.thread.subagent === true ? Effect.fail(notesVaultSubagentRefused) : Effect.void,
+    ),
+    Effect.andThen(writingCaller),
+    Effect.tap((caller) =>
+      fencingLinkOrigin(caller) === undefined ? Effect.void : Effect.fail(notesVaultLinkRefused),
+    ),
+  );
+  return declare(
+    (params: P) => check.pipe(Effect.flatMap((caller) => handle(params, caller))),
+    undefined,
   );
 };
 
@@ -527,6 +563,7 @@ const THREAD_ONLY = new Set<unknown>([
   McpInvocationContext.hiddenFromOutsideClients,
   McpInvocationContext.hiddenWithoutBackgroundWait,
   McpInvocationContext.onlyInMembersThreads,
+  McpInvocationContext.onlyInOwnerThreadsWithNotesVault,
 ]);
 
 /**

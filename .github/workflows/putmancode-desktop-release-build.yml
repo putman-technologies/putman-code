@@ -422,7 +422,7 @@ jobs:
       - uses: ./.github/actions/setup-ci-deps
         with:
           install-args: --filter=t3... --filter=@t3tools/web... --filter=@t3tools/desktop... --filter=@t3tools/scripts...
-      - run: vp test run src/project/SecondBrain.test.ts src/auth/RpcAuthorization.test.ts src/cli/pair.test.ts src/vcs/GitVcsDriverCore.test.ts src/orchestration-v2/ThreadLaunchService.test.ts src/telemetry/AnalyticsService.test.ts src/cloud/relayTracing.test.ts src/cloud/publicConfig.test.ts
+      - run: vp test run src/auth/RpcAuthorization.test.ts src/cli/pair.test.ts src/vcs/GitVcsDriverCore.test.ts src/orchestration-v2/ThreadLaunchService.test.ts src/telemetry/AnalyticsService.test.ts src/cloud/relayTracing.test.ts src/cloud/publicConfig.test.ts
         working-directory: apps/server
       - run: vp test run src/state/turnItemPresentation.test.ts
         working-directory: packages/client-runtime

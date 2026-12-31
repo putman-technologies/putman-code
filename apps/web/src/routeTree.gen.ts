@@ -23,7 +23,6 @@ import { Route as ChatUsageRouteImport } from './routes/_chat.usage'
 import { Route as ChatTasksRouteImport } from './routes/_chat.tasks'
 import { Route as ChatSettingsRouteImport } from './routes/_chat.settings'
 import { Route as ChatServerStatusRouteImport } from './routes/_chat.server-status'
-import { Route as ChatSecondBrainRouteImport } from './routes/_chat.second-brain'
 import { Route as ChatPullRequestsRouteImport } from './routes/_chat.pull-requests'
 import { Route as ChatPlaybookRouteImport } from './routes/_chat.playbook'
 import { Route as ChatOrchestratorRouteImport } from './routes/_chat.orchestrator'
@@ -131,11 +130,6 @@ const ChatSettingsRoute = ChatSettingsRouteImport.update({
 const ChatServerStatusRoute = ChatServerStatusRouteImport.update({
   id: '/server-status',
   path: '/server-status',
-  getParentRoute: () => ChatRoute,
-} as any)
-const ChatSecondBrainRoute = ChatSecondBrainRouteImport.update({
-  id: '/second-brain',
-  path: '/second-brain',
   getParentRoute: () => ChatRoute,
 } as any)
 const ChatPullRequestsRoute = ChatPullRequestsRouteImport.update({
@@ -357,7 +351,6 @@ export interface FileRoutesByFullPath {
   '/orchestrator': typeof ChatOrchestratorRoute
   '/playbook': typeof ChatPlaybookRoute
   '/pull-requests': typeof ChatPullRequestsRoute
-  '/second-brain': typeof ChatSecondBrainRoute
   '/server-status': typeof ChatServerStatusRoute
   '/settings': typeof ChatSettingsRouteWithChildren
   '/tasks': typeof ChatTasksRoute
@@ -411,7 +404,6 @@ export interface FileRoutesByTo {
   '/orchestrator': typeof ChatOrchestratorRoute
   '/playbook': typeof ChatPlaybookRoute
   '/pull-requests': typeof ChatPullRequestsRoute
-  '/second-brain': typeof ChatSecondBrainRoute
   '/server-status': typeof ChatServerStatusRoute
   '/settings': typeof ChatSettingsRouteWithChildren
   '/tasks': typeof ChatTasksRoute
@@ -468,7 +460,6 @@ export interface FileRoutesById {
   '/_chat/orchestrator': typeof ChatOrchestratorRoute
   '/_chat/playbook': typeof ChatPlaybookRoute
   '/_chat/pull-requests': typeof ChatPullRequestsRoute
-  '/_chat/second-brain': typeof ChatSecondBrainRoute
   '/_chat/server-status': typeof ChatServerStatusRoute
   '/_chat/settings': typeof ChatSettingsRouteWithChildren
   '/_chat/tasks': typeof ChatTasksRoute
@@ -526,7 +517,6 @@ export interface FileRouteTypes {
     | '/orchestrator'
     | '/playbook'
     | '/pull-requests'
-    | '/second-brain'
     | '/server-status'
     | '/settings'
     | '/tasks'
@@ -580,7 +570,6 @@ export interface FileRouteTypes {
     | '/orchestrator'
     | '/playbook'
     | '/pull-requests'
-    | '/second-brain'
     | '/server-status'
     | '/settings'
     | '/tasks'
@@ -636,7 +625,6 @@ export interface FileRouteTypes {
     | '/_chat/orchestrator'
     | '/_chat/playbook'
     | '/_chat/pull-requests'
-    | '/_chat/second-brain'
     | '/_chat/server-status'
     | '/_chat/settings'
     | '/_chat/tasks'
@@ -790,13 +778,6 @@ declare module '@tanstack/react-router' {
       path: '/server-status'
       fullPath: '/server-status'
       preLoaderRoute: typeof ChatServerStatusRouteImport
-      parentRoute: typeof ChatRoute
-    }
-    '/_chat/second-brain': {
-      id: '/_chat/second-brain'
-      path: '/second-brain'
-      fullPath: '/second-brain'
-      preLoaderRoute: typeof ChatSecondBrainRouteImport
       parentRoute: typeof ChatRoute
     }
     '/_chat/pull-requests': {
@@ -1149,7 +1130,6 @@ interface ChatRouteChildren {
   ChatOrchestratorRoute: typeof ChatOrchestratorRoute
   ChatPlaybookRoute: typeof ChatPlaybookRoute
   ChatPullRequestsRoute: typeof ChatPullRequestsRoute
-  ChatSecondBrainRoute: typeof ChatSecondBrainRoute
   ChatServerStatusRoute: typeof ChatServerStatusRoute
   ChatSettingsRoute: typeof ChatSettingsRouteWithChildren
   ChatTasksRoute: typeof ChatTasksRoute
@@ -1168,7 +1148,6 @@ const ChatRouteChildren: ChatRouteChildren = {
   ChatOrchestratorRoute: ChatOrchestratorRoute,
   ChatPlaybookRoute: ChatPlaybookRoute,
   ChatPullRequestsRoute: ChatPullRequestsRoute,
-  ChatSecondBrainRoute: ChatSecondBrainRoute,
   ChatServerStatusRoute: ChatServerStatusRoute,
   ChatSettingsRoute: ChatSettingsRouteWithChildren,
   ChatTasksRoute: ChatTasksRoute,

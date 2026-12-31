@@ -84,8 +84,6 @@
     "property-information": "^7.2.0",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "react-markdown": "^10.1.0",
-    "remark-gfm": "catalog:",
     "saxes": "6.0.0",
     "speech-rule-engine": "4.1.5",
     "sql.js": "1.15.0",

@@ -12,14 +12,15 @@ import { AutoSettleDaysField } from "./components/AutoSettleDaysField";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult } from "effect/reactivity";
-import type { ComponentProps } from "react";
+import { useEffect, useEffectEvent, useRef, type ComponentProps } from "react";
 import { Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts";
 import { supportsSharedSettingsSync } from "@t3tools/client-runtime/state/shared-settings";
-import { AppText as Text } from "../../components/ui/AppText";
-import { useEnvironments } from "../../state/environments";
+import { AppText as Text, AppTextInput } from "../../components/ui/AppText";
+import { cn } from "../../lib/cn";
+import { type EnvironmentPresentation, useEnvironments } from "../../state/environments";
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -140,6 +141,7 @@ export function SettingsLabsRouteScreen() {
           setting="backgroundCompactionEnabled"
           description={m(backgroundCompactionDescription)}
         />
+        <NotesVaultSection />
       </ScrollView>
     </SettingsScreen>
   );
@@ -347,6 +349,94 @@ export function NewThreadSettingsSection() {
         }}
       />
     </SettingsSection>
+  );
+}
+
+/** One folder per machine the user may configure, since each machine keeps its own copy of the vault. */
+function NotesVaultSection() {
+  const gt = useGT();
+  const { environments } = useEnvironments();
+  const supported = environments.filter(
+    (environment) =>
+      environment.connection.phase === "connected" &&
+      environment.serverConfig?.environment.capabilities.notesVault === true,
+  );
+  const writable = useEnvironmentsWithScope(supported, AuthSettingsWriteScope);
+  const owned = supported.filter((environment) => writable.has(environment.environmentId));
+  if (owned.length === 0) return null;
+  return (
+    <View className="gap-3">
+      <SettingsSection title={gt`Notes vault`}>
+        {owned.map((environment, index) => (
+          <NotesVaultField
+            key={environment.environmentId}
+            environment={environment}
+            separated={index > 0}
+          />
+        ))}
+      </SettingsSection>
+      <Text className="px-2 text-sm text-foreground-muted">
+        {gt`A folder of Markdown notes, such as an Obsidian vault. Your agents search it, save decisions and a daily log there, and Stoke adds a summary when you settle a chat. Open chats pick it up when their agent restarts. Leave empty to turn off.`}
+      </Text>
+    </View>
+  );
+}
+
+function NotesVaultField({
+  environment,
+  separated,
+}: {
+  readonly environment: EnvironmentPresentation;
+  readonly separated: boolean;
+}) {
+  const gt = useGT();
+  const updateSettings = useAtomCommand(serverEnvironment.updateSettings, {
+    label: "notesVaultPath update",
+    reportFailure: true,
+  });
+  const saved = environment.serverConfig?.settings.notesVaultPath ?? "";
+  const policy = environment.serverConfig?.managedPolicy;
+  const managed = isManagedSettingPath(policy, "notesVaultPath");
+  const draft = useRef<{ readonly text: string; readonly over: string } | null>(null);
+  const save = () => {
+    const typed = draft.current;
+    draft.current = null;
+    // Drop a draft typed over an older saved value: the updated value has already remounted the input.
+    if (typed === null || typed.over !== saved) return;
+    const value = typed.text.trim();
+    if (value === saved) return;
+    void updateSettings({
+      environmentId: environment.environmentId,
+      input: { patch: { notesVaultPath: value } },
+    });
+  };
+  // Save on exit too: Android Back hides the keyboard without ending editing.
+  const saveOnExit = useEffectEvent(save);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- saves an unsent folder draft to server settings when the field unmounts
+  useEffect(() => () => saveOnExit(), []);
+  return (
+    <View className={cn("gap-2 px-4 py-3", separated && "border-t border-border-subtle")}>
+      <Text className="text-base text-foreground">{environment.label}</Text>
+      {managed ? (
+        <Text className="text-sm text-foreground-muted">
+          {gt`Managed by ${{ organization: policy?.organization }}.`}
+        </Text>
+      ) : null}
+      <AppTextInput
+        key={saved}
+        accessibilityLabel={gt`Notes vault folder on ${{ machine: environment.label }}`}
+        defaultValue={saved}
+        placeholder="~/Obsidian/Notes"
+        editable={!managed}
+        autoCapitalize="none"
+        autoCorrect={false}
+        className="min-h-10 rounded-xl px-3 py-2 text-base text-foreground"
+        onChangeText={(text) => {
+          draft.current = { text, over: saved };
+        }}
+        onEndEditing={save}
+      />
+    </View>
   );
 }
 

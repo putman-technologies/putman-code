@@ -33,6 +33,7 @@ import {
   RuntimeMode,
   OrchestrationV2LinkedSender,
   ThreadId,
+  linkOriginIsFenced,
 } from "@t3tools/contracts";
 
 import packageJson from "../../package.json" with { type: "json" };
@@ -52,6 +53,7 @@ import * as ThreadCommandExecutor from "../orchestration-v2/ThreadCommandExecuto
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import * as PullRequestService from "../pullRequest/PullRequestService.ts";
+import * as NotesVault from "../notesVault/NotesVault.ts";
 import * as PullRequestWatchService from "../pullRequest/PullRequestWatchService.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as AnalyticsService from "../telemetry/AnalyticsService.ts";
@@ -90,7 +92,7 @@ import { EnvironmentToolkit } from "./toolkits/environment/tools.ts";
 import * as EnvironmentHandlers from "./toolkits/environment/handlers.ts";
 import { ThemeToolkit } from "./toolkits/theme/tools.ts";
 import * as ThemeHandlers from "./toolkits/theme/handlers.ts";
-import { ProjectToolkit, ProjectRecallToolkit } from "./toolkits/project/tools.ts";
+import { ProjectToolkit } from "./toolkits/project/tools.ts";
 import * as ProjectHandlers from "./toolkits/project/handlers.ts";
 import { AttachmentToolkit } from "./toolkits/attachment/tools.ts";
 import * as AttachmentHandlers from "./toolkits/attachment/handlers.ts";
@@ -126,6 +128,8 @@ import {
   ComputerToolkit,
 } from "./toolkits/computer/tools.ts";
 import * as PasswordsHandlers from "./toolkits/passwords/handlers.ts";
+import { NotesVaultToolkit } from "./toolkits/notesVault/tools.ts";
+import * as NotesVaultHandlers from "./toolkits/notesVault/handlers.ts";
 import { PasswordsToolkit } from "./toolkits/passwords/tools.ts";
 import * as DeviceHandlers from "./toolkits/device/handlers.ts";
 import {
@@ -405,6 +409,7 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
     })),
   );
   const pullRequests = yield* Effect.serviceOption(PullRequestService.PullRequestService);
+  const notesVault = yield* Effect.serviceOption(NotesVault.NotesVault);
   const projections = yield* Effect.serviceOption(ProjectionStore.ProjectionStoreV2);
   const sessions = yield* Effect.serviceOption(SessionStore.SessionStore);
   const people = yield* Effect.serviceOption(People.People);
@@ -446,6 +451,22 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
                 : pullRequests.value.servesProject(thread.projectId),
             ),
             Effect.orElseSucceed(() => undefined),
+          ),
+  });
+  // A link paired below full access may not reach the owner's notes vault through its threads.
+  const startedThroughFencedLink = yield* Cache.make({
+    capacity: 1_000,
+    timeToLive: Duration.minutes(1),
+    lookup: (threadId: ThreadId): Effect.Effect<boolean> =>
+      Option.isNone(projections)
+        ? Effect.succeed(true)
+        : projections.value.getThreadShell(threadId).pipe(
+            Effect.map(
+              (thread) =>
+                thread === null ||
+                (thread.linkOrigin !== undefined && linkOriginIsFenced(thread.linkOrigin)),
+            ),
+            Effect.orElseSucceed(() => true),
           ),
   });
   const authenticateRequest = Effect.fn("McpHttpServer.authenticateRequest")(function* (
@@ -515,6 +536,13 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
             Effect.map(Option.getOrUndefined),
           );
     const toolExposure = parseMcpToolExposureMode(request.headers[MCP_TOOL_EXPOSURE_HEADER]);
+    // Only the owner's own threads are offered the vault.
+    const notesVaultOn =
+      limited.thread !== undefined &&
+      limited.person === undefined &&
+      Option.isSome(notesVault) &&
+      (yield* notesVault.value.enabled) &&
+      !(yield* Cache.get(startedThroughFencedLink, limited.thread.threadId));
     return {
       ...limited,
       // A member's thread may not reach the owner's linked environments (the owner's Mac).
@@ -522,6 +550,7 @@ const makeMcpAuthMiddleware = Effect.gen(function* () {
       agentFeedback,
       workflows,
       threadGroups,
+      notesVault: notesVaultOn,
       origin,
       ...(forge === undefined ? {} : { forge }),
       ...(toolExposure === undefined ? {} : { toolExposure }),
@@ -1748,6 +1777,8 @@ export const layerComputerToolkit = imageToolRegistration(
 
 export const layerPasswordsToolkit = toolkitRegistration(PasswordsToolkit, PasswordsHandlers.layer);
 
+const layerNotesVaultToolkit = toolkitRegistration(NotesVaultToolkit, NotesVaultHandlers.layer);
+
 /**
  * `McpServer` for in-process calls, which provide `McpInvocationContext`
  * around `callTool` as the auth middleware does for each /mcp request.
@@ -1785,7 +1816,6 @@ export const layerTools = Layer.mergeAll(
   layerWorkflowToolkit,
   layerAttachmentToolkit,
   layerProjectRegistration,
-  toolkitRegistration(ProjectRecallToolkit, ProjectHandlers.recallLayer),
   layerEnvironmentToolkit,
   layerThemeToolkit,
   layerPreviewControlsRegistration,
@@ -1795,6 +1825,7 @@ export const layerTools = Layer.mergeAll(
   layerDeviceToolkit,
   layerComputerToolkit,
   layerPasswordsToolkit,
+  layerNotesVaultToolkit,
   layerHtmlToolkit,
   layerMessageToolkit,
   layerHelpToolkit,

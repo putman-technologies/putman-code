@@ -169,7 +169,7 @@ describe("connection presentation", () => {
       serverConfig: serverVersion === null ? null : { environment: { serverVersion } },
     });
     expect(upstreamRuntimeWarning(environment("SshConnectionTarget", "0.1.10"))).toEqual({
-      title: "This server runs an older runtime without Second Brain",
+      title: "This server runs an older runtime",
       reason:
         "An older Stoke desktop app started the upstream open-source server 0.1.10 on this host. Stoke now runs only its own server: update the desktop app, then connect again.",
     });

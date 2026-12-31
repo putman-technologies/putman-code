@@ -58,10 +58,6 @@ type WsRpcPayload<M extends WsRpcMethod> = Rpc.Payload<Rpc.ExtractTag<WsRpc, M>>
 
 export const RPC_REQUIRED_SCOPES = {
   ...CLIENT_GUARDED_RPC_SCOPES,
-  [WS_METHODS.brainBrowse]: AuthOrchestrationReadScope,
-  [WS_METHODS.brainGraph]: AuthOrchestrationReadScope,
-  [WS_METHODS.brainNote]: AuthOrchestrationReadScope,
-  [WS_METHODS.brainSearch]: AuthOrchestrationReadScope,
   // The library's own access list is checked again in the service on every call.
   [WS_METHODS.playbookLibrary]: AuthOrchestrationReadScope,
   [WS_METHODS.playbookWorkflow]: AuthOrchestrationReadScope,
@@ -508,16 +504,6 @@ export const RPC_PERSON_ACCESS = {
   [WS_METHODS.issuesUpdate]: readsIssueScope,
   [WS_METHODS.issuesSetState]: readsIssueScope,
   [WS_METHODS.issuesReact]: readsIssueScope,
-  [WS_METHODS.brainBrowse]: (input) => ({ projects: [input.projectId], threads: [input.threadId] }),
-  [WS_METHODS.brainGraph]: readsProject,
-  [WS_METHODS.brainNote]: readsProject,
-  // No project searches every project's memory.
-  [WS_METHODS.brainSearch]: (input) =>
-    input.projectId === null ? "owner" : { projects: [input.projectId] },
-  [WS_METHODS.brainSaveNote]: readsProject,
-  [WS_METHODS.brainDeleteNote]: readsProject,
-  [WS_METHODS.brainDeleteEntry]: readsProject,
-  [WS_METHODS.brainClear]: readsProject,
   // The playbook comes from the owner's private repository and runs on the owner's credential.
   [WS_METHODS.playbookLibrary]: "owner",
   [WS_METHODS.playbookWorkflow]: "owner",

@@ -462,10 +462,6 @@
       "types": "./src/state/shell.ts",
       "default": "./src/state/shell.ts"
     },
-    "./state/second-brain": {
-      "types": "./src/state/secondBrain.ts",
-      "default": "./src/state/secondBrain.ts"
-    },
     "./state/playbook": {
       "types": "./src/state/playbook.ts",
       "default": "./src/state/playbook.ts"

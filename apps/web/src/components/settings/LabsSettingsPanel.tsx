@@ -12,6 +12,7 @@ import {
   DEFAULT_WORKFLOW_SKIPPED_RUNS_KEPT,
   MAX_WORKFLOW_SKIPPED_RUNS_KEPT,
 } from "@t3tools/contracts";
+import { resolvePastedPath } from "@t3tools/shared/path";
 import { T, useGT, useMessages } from "gt-react";
 
 import { hasCloudPublicConfig } from "~/cloud/publicConfig";
@@ -22,6 +23,7 @@ import {
 } from "~/hooks/useSettings";
 import { useT3ConnectAuthPrompt } from "../clerk/useT3ConnectAuthPrompt";
 import { Button } from "../ui/button";
+import { DraftInput } from "../ui/draft-input";
 import { toastManager } from "../ui/toast";
 import { NumberField, NumberFieldGroup, NumberFieldInput } from "../ui/number-field";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
@@ -128,6 +130,7 @@ function LabsSettings() {
         <WorkflowSkippedRunsRow />
         <BackgroundCompactionRow />
         <McpGatewayRow />
+        <NotesVaultRow />
         <SimlockHostsRow />
         <FastWorktreeCheckoutRow />
         <AgentFeedbackRow />
@@ -430,6 +433,55 @@ function McpGatewayRow() {
           onCheckedChange={(checked) => updateSettings({ mcpGatewayEnabled: Boolean(checked) })}
           aria-label={gt`MCP gateway`}
         />
+      }
+    />
+  );
+}
+
+/** Shows only when every machine in scope honors it; each machine names its own copy of the vault. */
+function NotesVaultRow() {
+  const searchableSetting = useSearchableSetting();
+  const { scope, connectedEnvironments } = useSettingsScope();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const mixed = useScopedSettingsMixed(["notesVaultPath"]);
+  const gt = useGT();
+  if (
+    scope.kind === "project" ||
+    scope.kind === "checkout" ||
+    connectedEnvironments.length === 0 ||
+    connectedEnvironments.some(
+      (environment) => environment.serverConfig?.environment.capabilities.notesVault !== true,
+    )
+  )
+    return null;
+  return (
+    <SettingsRow
+      serverScoped
+      {...searchableSetting("notes-vault-beta")}
+      settingKeys={["notesVaultPath"]}
+      description={gt`A folder of Markdown notes, such as an Obsidian vault. Your agents search it, save decisions and a daily log there, and Stoke adds a summary when you settle a chat. Open chats pick it up when their agent restarts. Leave empty to turn off.`}
+      resetAction={
+        mixed || settings.notesVaultPath !== "" ? (
+          <SettingResetButton
+            ariaLabel={gt`Turn off notes vault`}
+            tooltip={gt`Turn off notes vault`}
+            onClick={() => updateSettings({ notesVaultPath: "" })}
+          />
+        ) : null
+      }
+      control={
+        <div className="w-full @min-[32rem]/settings-row:w-72">
+          <DraftInput
+            value={mixed ? "" : settings.notesVaultPath}
+            onCommit={(next) => updateSettings({ notesVaultPath: next.trim() })}
+            normalizeDraft={resolvePastedPath}
+            placeholder={mixed ? gt`Mixed` : "~/Obsidian/Notes"}
+            autoCapitalize="none"
+            spellCheck={false}
+            aria-label={gt`Notes vault folder`}
+          />
+        </div>
       }
     />
   );

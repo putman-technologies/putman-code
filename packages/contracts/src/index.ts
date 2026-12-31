@@ -15,8 +15,6 @@ export * from "./desktopAppActivation.ts";
 export * from "./remoteAccess.ts";
 export * from "./personalAssistant.ts";
 export * from "./putmanPlus.ts";
-export * from "./workspacePages.ts";
-export * from "./secondBrain.ts";
 export * from "./playbook.ts";
 export * from "./people.ts";
 export * from "./help.ts";

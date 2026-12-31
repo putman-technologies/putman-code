@@ -25,6 +25,7 @@ import {
   providerInstanceUsableBy,
   type ProviderThreadId,
   type ProviderTurnId,
+  linkOriginIsFenced,
 } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
@@ -75,6 +76,7 @@ import {
   expandEnvironmentReferences,
 } from "../mcp/mcpEnvironmentReferences.ts";
 import { readLoginShellVariables } from "../os-jank.ts";
+import * as NotesVault from "../notesVault/NotesVault.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as McpSessionRegistry from "../mcp/McpSessionRegistry.ts";
 import * as EffectOutbox from "./EffectOutbox.ts";
@@ -521,6 +523,7 @@ export const layerWithOptions = (
       /** Unreadable settings must preserve explicit browser-access opt-outs. */
       const serverSettings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
       const projectService = yield* Effect.serviceOption(ProjectService.ProjectService);
+      const notesVault = yield* Effect.serviceOption(NotesVault.NotesVault);
       const spawner = yield* Effect.serviceOption(ChildProcessSpawner.ChildProcessSpawner);
       const withEnvironmentReferences = Effect.fn(
         "ProviderSessionManagerV2.withEnvironmentReferences",
@@ -588,6 +591,14 @@ export const layerWithOptions = (
             Effect.map((settings) => settings.agentFeedback.mode),
             Effect.orElseSucceed(() => "off" as const),
           );
+      // Read per turn too. Only the owner's own top-level threads are offered the vault.
+      const notesVaultFor = (thread: OrchestrationV2AppThread) =>
+        Option.isNone(notesVault) ||
+        thread.createdByPersonId !== undefined ||
+        (thread.linkOrigin !== undefined && linkOriginIsFenced(thread.linkOrigin)) ||
+        thread.lineage.relationshipToParent === "subagent"
+          ? Effect.succeed(false)
+          : notesVault.value.enabled;
       const agentAccessSettings = Effect.fn("ProviderSessionManagerV2.agentAccessSettings")(
         function* (threadId: ThreadId) {
           if (Option.isNone(serverSettings))
@@ -2988,8 +2999,10 @@ export const layerWithOptions = (
           startTurn: (input) =>
             busyTurn(input, () =>
               prepareRtfText(input.message.attachments).pipe(
-                Effect.andThen(agentFeedbackMode),
-                Effect.flatMap((agentFeedback) => runtime.startTurn({ ...input, agentFeedback })),
+                Effect.andThen(Effect.all([agentFeedbackMode, notesVaultFor(input.appThread)])),
+                Effect.flatMap(([agentFeedback, notesVault]) =>
+                  runtime.startTurn({ ...input, agentFeedback, notesVault }),
+                ),
                 turnMetrics("send", input.modelSelection.model),
               ),
             ),

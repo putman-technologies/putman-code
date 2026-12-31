@@ -181,7 +181,7 @@ try {
     await thread.click();
     await page.getByText(THREAD_MESSAGE).waitFor({ timeout: STEP_TIMEOUT_MS });
     if (values["check-sidebar"]) {
-      // The sidebar has no Tasks, Second Brain or Server Status rows; the workspace card's menu
+      // The sidebar has no Tasks or Server Status rows; the workspace card's menu
       // holds Server Status, and Linear links open Tasks. The pages stay, hidden.
       step = "checking the sidebar rows";
       const sidebarNav = page.getByRole("navigation", { name: "Workspace navigation" });
@@ -191,20 +191,15 @@ try {
       // Projects live in the workspace tiles and their menu, and Lyd is gone.
       if (
         await sidebarNav
-          .getByRole("button", { name: /^(Tasks|Second Brain|Server Status|Projects|Lyd)$/ })
+          .getByRole("button", { name: /^(Tasks|Server Status|Projects|Lyd)$/ })
           .count()
       ) {
-        throw new Error(
-          "The sidebar still shows Tasks, Second Brain, Server Status, Projects or Lyd",
-        );
+        throw new Error("The sidebar still shows Tasks, Server Status, Projects or Lyd");
       }
       const openPage = (path: string) =>
         page.evaluate((hash) => {
           window.location.hash = hash;
         }, path);
-      step = "opening Second Brain";
-      await openPage("/second-brain");
-      await page.getByRole("heading", { name: "Second Brain", exact: true }).waitFor();
       step = "opening a saved board and a task inside the workspace";
       const board = "https://linear.app/example/view/release-check";
       webviewRequests = await serveWebviewRequests(endpoint, (url) =>

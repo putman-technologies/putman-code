@@ -11,7 +11,6 @@ import {
   RunId,
   ThreadId,
 } from "@t3tools/contracts";
-import * as SecondBrain from "../project/SecondBrain.ts";
 import * as Cache from "effect/Cache";
 import type * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
@@ -382,7 +381,6 @@ export const layer: Layer.Layer<
 > = Layer.effect(
   CheckpointServiceV2,
   Effect.gen(function* () {
-    const brain = yield* SecondBrain.PreserveSources;
     const checkpointStore = yield* CheckpointStore.CheckpointStore;
     const workspaceFolders = yield* WorkspaceFolders.WorkspaceFolders;
     const fileSystem = yield* FileSystem.FileSystem;
@@ -1243,19 +1241,10 @@ export const layer: Layer.Layer<
     const deleteStaleRefs: CheckpointServiceV2Shape["deleteStaleRefs"] = (input) =>
       withWorkspaceLock(
         input.scope.cwd,
-        brain
-          .beforeRemoval(
-            "checkpoint",
-            input.checkpoints.map((checkpoint) => checkpoint.ref),
-          )
-          .pipe(
-            Effect.andThen(
-              checkpointStore.deleteCheckpointRefs({
-                cwd: input.scope.cwd,
-                checkpointRefs: input.checkpoints.map((checkpoint) => checkpoint.ref),
-              }),
-            ),
-          ),
+        checkpointStore.deleteCheckpointRefs({
+          cwd: input.scope.cwd,
+          checkpointRefs: input.checkpoints.map((checkpoint) => checkpoint.ref),
+        }),
       ).pipe(
         Effect.mapError(
           (cause) =>

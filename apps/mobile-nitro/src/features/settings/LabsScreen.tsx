@@ -9,11 +9,13 @@ import {
   isManagedSettingPath,
   type ServerSettingsPatch,
 } from "@t3tools/contracts";
+import { Atom } from "effect/reactivity";
 import { msg } from "gt-i18n";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { useMessages } from "../../i18n/messages.ts";
 import { environmentPresentations } from "../../state/environments.ts";
-import { Text, View } from "nitro-ui-renderer";
+import { Text, TextInput, View } from "nitro-ui-renderer";
 
 import {
   preferencesAtom,
@@ -21,7 +23,12 @@ import {
   savePreferences,
 } from "../../state/preferences.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
-import { serverEnvironment, useEnvironmentScope } from "../../state/server.ts";
+import {
+  environmentSession,
+  serverEnvironment,
+  sessionHasScope,
+  useEnvironmentScope,
+} from "../../state/server.ts";
 import { Button } from "../../ui/Button.tsx";
 import { GroupedSection } from "../../ui/Grouped.tsx";
 import { Icon } from "../../ui/Icon.tsx";
@@ -64,6 +71,23 @@ const updateSettings = (environmentId: EnvironmentId, patch: ServerSettingsPatch
     environmentId,
     input: { patch },
   });
+
+/** Machines that honor notesVaultPath and let this session change their settings. */
+const notesVaultEnvironmentIdsAtom = Atom.make((get) => {
+  const ids = new Set<EnvironmentId>();
+  for (const [environmentId, presentation] of get(environmentPresentations.presentationsAtom)) {
+    if (
+      presentation.serverConfig?.environment.capabilities.notesVault === true &&
+      sessionHasScope(
+        get(environmentSession.sessionStateAtom(environmentId)),
+        AuthSettingsWriteScope,
+      )
+    ) {
+      ids.add(environmentId);
+    }
+  }
+  return ids;
+}).pipe(Atom.withLabel("nitro:labs-notes-vault-environments"));
 
 function useConnectedEnvironments(): ReadonlyArray<LabsEnvironment> {
   const presentations = useAtomValue(environmentPresentations.presentationsAtom);
@@ -181,6 +205,8 @@ function LabsSettings() {
   const feedback = environments.filter(
     (entry) => entry.config.environment.capabilities.agentFeedback === true,
   );
+  const notesVaultIds = useAtomValue(notesVaultEnvironmentIdsAtom);
+  const notesVault = environments.filter((entry) => notesVaultIds.has(entry.environmentId));
   return (
     <SettingsPage>
       <GroupedSection
@@ -251,6 +277,21 @@ function LabsSettings() {
           ))}
         </GroupedSection>
       )}
+      {notesVault.length === 0 ? null : (
+        <GroupedSection
+          key="notes-vault"
+          title={m(msg`Beta: ${{ feature: m(msg("Notes vault")) }}`)}
+          footer={m(
+            msg(
+              "A folder of Markdown notes, such as an Obsidian vault. Your agents search it, save decisions and a daily log there, and Stoke adds a summary when you settle a chat. Open chats pick it up when their agent restarts. Leave empty to turn off.",
+            ),
+          )}
+        >
+          {notesVault.map((entry) => (
+            <NotesVaultRow key={entry.environmentId} environment={entry} />
+          ))}
+        </GroupedSection>
+      )}
       {feedback.map((entry) => (
         <AgentFeedbackSection
           key={`feedback:${entry.environmentId}`}
@@ -295,6 +336,68 @@ function MachineBetaRow(props: {
       disabled={managed || !writable}
       onChange={(value) => updateSettings(environment.environmentId, { [setting]: value })}
     />
+  );
+}
+
+/** Nitro's TextInput reports no end of editing, so a Save button commits and leaving saves too. */
+function NotesVaultRow(props: { readonly environment: LabsEnvironment }) {
+  const { environment } = props;
+  const m = useMessages();
+  const theme = useTheme();
+  const saved = environment.config.settings.notesVaultPath;
+  const policy = environment.config.managedPolicy;
+  const managed = isManagedSettingPath(policy, "notesVaultPath");
+  const draft = useRef<{ readonly text: string; readonly over: string } | null>(null);
+  const [editedOver, setEditedOver] = useState<string | null>(null);
+  const commit = () => {
+    const typed = draft.current;
+    draft.current = null;
+    // Drop a draft typed over an older saved value: the updated value has already remounted the field.
+    if (typed === null || typed.over !== saved) return;
+    const value = typed.text.trim();
+    if (value !== saved) updateSettings(environment.environmentId, { notesVaultPath: value });
+  };
+  const commitOnExit = useEffectEvent(commit);
+  useEffect(() => () => commitOnExit(), []);
+  return (
+    <View layout={{ gap: 8, paddingLeft: 18, paddingRight: 18, paddingTop: 12, paddingBottom: 14 }}>
+      <Text fontSize={17} color={theme.foreground}>
+        {environment.label}
+      </Text>
+      {managed ? (
+        <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
+          {m(msg`Managed by ${{ organization: policy?.organization }}.`)}
+        </Text>
+      ) : null}
+      <View
+        key={saved}
+        layout={{ paddingLeft: 12, paddingRight: 12, paddingTop: 6, paddingBottom: 6 }}
+        style={{ background: theme.inputBackground, cornerRadius: 12 }}
+      >
+        <TextInput
+          defaultValue={saved}
+          placeholder="~/Obsidian/Notes"
+          onTextChanged={(change) => {
+            draft.current = { text: change.text, over: saved };
+            setEditedOver(change.text.trim() === saved ? null : saved);
+          }}
+          onBeforeTextChange={(edit) => (managed ? edit.text : edit.proposedText)}
+          layout={{ minHeight: 36 }}
+        />
+      </View>
+      {editedOver === saved ? (
+        <View layout={{ alignItems: "flex-end" }}>
+          <Button
+            label={m(msg("Save folder"))}
+            tone="secondary"
+            onPress={() => {
+              setEditedOver(null);
+              commit();
+            }}
+          />
+        </View>
+      ) : null}
+    </View>
   );
 }
 

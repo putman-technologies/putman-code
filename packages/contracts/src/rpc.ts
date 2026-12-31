@@ -40,7 +40,6 @@ import {
   ShipEvents,
   ShipRecordMergeInput,
 } from "./ship.ts";
-import { BrainPageInput, BrainPage, WorkspacePageError } from "./workspacePages.ts";
 import {
   ProjectGitHubStatus,
   ProjectGitHubStatusError,
@@ -51,18 +50,6 @@ import {
   ProjectFileOverlapsError,
   ProjectFileOverlapsInput,
 } from "./projectFileOverlaps.ts";
-import {
-  SecondBrainClearInput,
-  SecondBrainDeleteEntryInput,
-  SecondBrainError,
-  SecondBrainGraph,
-  SecondBrainGraphInput,
-  SecondBrainNote,
-  SecondBrainNoteInput,
-  SecondBrainSaveNoteInput,
-  SecondBrainSearchInput,
-  SecondBrainSearchResult,
-} from "./secondBrain.ts";
 import {
   OrchestrationV2SearchThreadError,
   OrchestrationV2SearchThreadInput,
@@ -848,14 +835,6 @@ export const WS_METHODS = {
   issuesSetState: "issues.setState",
   issuesReact: "issues.react",
   issuesLinkedThreads: "issues.linkedThreads",
-  brainBrowse: "secondBrain.browse",
-  brainGraph: "secondBrain.graph",
-  brainNote: "secondBrain.note",
-  brainSearch: "secondBrain.search",
-  brainSaveNote: "secondBrain.saveNote",
-  brainDeleteNote: "secondBrain.deleteNote",
-  brainDeleteEntry: "secondBrain.deleteEntry",
-  brainClear: "secondBrain.clear",
   playbookLibrary: "playbook.library",
   playbookWorkflow: "playbook.workflow",
   playbookSetFavorite: "playbook.setFavorite",
@@ -1812,49 +1791,6 @@ const WsIssuesReactRpc = Rpc.make(WS_METHODS.issuesReact, {
   payload: IssueReactionInput,
   success: Schema.Void,
   error: IssueRpcError,
-});
-
-const workspacePageErrors = Schema.Union([WorkspacePageError, EnvironmentAuthorizationError]);
-const WsBrainBrowseRpc = Rpc.make(WS_METHODS.brainBrowse, {
-  payload: BrainPageInput,
-  success: BrainPage,
-  error: workspacePageErrors,
-});
-const secondBrainErrors = Schema.Union([SecondBrainError, EnvironmentAuthorizationError]);
-const WsBrainGraphRpc = Rpc.make(WS_METHODS.brainGraph, {
-  payload: SecondBrainGraphInput,
-  success: SecondBrainGraph,
-  error: secondBrainErrors,
-});
-const WsBrainNoteRpc = Rpc.make(WS_METHODS.brainNote, {
-  payload: SecondBrainNoteInput,
-  success: SecondBrainNote,
-  error: secondBrainErrors,
-});
-const WsBrainSearchRpc = Rpc.make(WS_METHODS.brainSearch, {
-  payload: SecondBrainSearchInput,
-  success: SecondBrainSearchResult,
-  error: secondBrainErrors,
-});
-const WsBrainSaveNoteRpc = Rpc.make(WS_METHODS.brainSaveNote, {
-  payload: SecondBrainSaveNoteInput,
-  success: SecondBrainNote,
-  error: secondBrainErrors,
-});
-const WsBrainDeleteNoteRpc = Rpc.make(WS_METHODS.brainDeleteNote, {
-  payload: SecondBrainNoteInput,
-  success: Schema.Void,
-  error: secondBrainErrors,
-});
-const WsBrainDeleteEntryRpc = Rpc.make(WS_METHODS.brainDeleteEntry, {
-  payload: SecondBrainDeleteEntryInput,
-  success: Schema.Void,
-  error: secondBrainErrors,
-});
-const WsBrainClearRpc = Rpc.make(WS_METHODS.brainClear, {
-  payload: SecondBrainClearInput,
-  success: Schema.Void,
-  error: secondBrainErrors,
 });
 
 const playbookErrors = Schema.Union([PlaybookError, EnvironmentAuthorizationError]);
@@ -3066,14 +3002,6 @@ export const WsRpcGroup = RpcGroup.make(
   WsIssuesUpdateRpc,
   WsIssuesSetStateRpc,
   WsIssuesReactRpc,
-  WsBrainBrowseRpc,
-  WsBrainGraphRpc,
-  WsBrainNoteRpc,
-  WsBrainSearchRpc,
-  WsBrainSaveNoteRpc,
-  WsBrainDeleteNoteRpc,
-  WsBrainDeleteEntryRpc,
-  WsBrainClearRpc,
   WsPlaybookLibraryRpc,
   WsPlaybookWorkflowRpc,
   WsPeopleSubscribeRpc,

@@ -231,7 +231,10 @@ export function makeMemberTerminalFilter() {
   };
 }
 
-/** Environment MCP servers hold the owner's secrets, so a member sees none. */
+/**
+ * Environment MCP servers hold the owner's secrets, so a member sees none. Their agents run as the
+ * owner's OS user, so the notes vault's folder is hidden from them too.
+ */
 export function settingsForMember(view: MemberView, settings: ServerSettings): ServerSettings {
   return {
     ...settings,
@@ -248,5 +251,6 @@ export function settingsForMember(view: MemberView, settings: ServerSettings): S
       ),
     ) as ServerSettings["providerInstances"],
     mcpServers: {},
+    notesVaultPath: "",
   };
 }

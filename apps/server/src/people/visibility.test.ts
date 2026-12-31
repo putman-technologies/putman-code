@@ -145,14 +145,16 @@ describe("member settings", () => {
       [owners]: { driver: ProviderDriverKind.make("codex") },
     },
     mcpServers: { private: { command: "secret-tool" } },
+    notesVaultPath: "/home/owner/vault",
   } as unknown as typeof DEFAULT_SERVER_SETTINGS;
 
-  it("keeps shared projects' overrides and the member's own providers, and no MCP servers", () => {
+  it("keeps shared projects' overrides and the member's own providers, and no MCP servers or vault", () => {
     const narrowed = settingsForMember(view, settings);
     expect(narrowed.projectAutoPullOverrides).toEqual({ [shared]: true });
     expect(narrowed.projectSettingsOverrides).toEqual({});
     expect(Object.keys(narrowed.providerInstances)).toEqual([own]);
     expect(narrowed.mcpServers).toEqual({});
+    expect(narrowed.notesVaultPath).toBe("");
   });
 
   it("shows the member only the provider instances bound to them", () => {

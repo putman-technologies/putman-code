@@ -17,15 +17,13 @@ describe("navigation tab order", () => {
   it("selects More while it is open or showing a tab the bar leaves out", () => {
     expect(selectedNavigationTab("threads", true)).toBe("settings");
     expect(selectedNavigationTab("usage", false)).toBe("usage");
-    expect(selectedNavigationTab("brain", false)).toBe("settings");
+    expect(selectedNavigationTab("tasks", false)).toBe("settings");
     expect(selectedNavigationTab("usage", false, 1)).toBe("settings");
   });
 
-  it("treats Brain, Tasks, Usage and Workflows as single pages", () => {
+  it("treats Tasks, Usage and Workflows as single pages", () => {
     expect(
-      ["threads", "brain", "tasks", "pullRequests", "issues", "workflows", "usage"].filter(
-        isPageTab,
-      ),
-    ).toEqual(["brain", "tasks", "workflows", "usage"]);
+      ["threads", "tasks", "pullRequests", "issues", "workflows", "usage"].filter(isPageTab),
+    ).toEqual(["tasks", "workflows", "usage"]);
   });
 });

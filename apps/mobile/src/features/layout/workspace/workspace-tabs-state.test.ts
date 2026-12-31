@@ -17,7 +17,6 @@ import {
 describe("workspace root navigation", () => {
   it("pairs More, chats, pull requests and issues with a detail column, and keeps pages whole", () => {
     expect(workspaceUsesColumns("usage")).toBe(false);
-    expect(workspaceUsesColumns("brain")).toBe(false);
     expect(workspaceUsesColumns("tasks")).toBe(false);
     expect(workspaceUsesColumns("workflows")).toBe(false);
     expect(workspaceUsesColumns("usage", true)).toBe(true);

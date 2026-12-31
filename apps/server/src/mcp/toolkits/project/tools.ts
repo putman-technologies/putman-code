@@ -1,6 +1,3 @@
-import * as SecondBrain from "../../../project/SecondBrain.ts";
-import * as Struct from "effect/Struct";
-import * as SqlClient from "effect/sql/SqlClient";
 import { McpAttachmentInput } from "../attachment/input.ts";
 import {
   clampedPositiveInt,
@@ -86,24 +83,13 @@ const ProjectReadTool = Tool.make("t3_project_read", {
 })
   .annotate(Tool.Readonly, true)
   .annotate(Tool.Destructive, false);
-const ProjectRecallTool = Tool.make("t3_project_recall", {
-  ...shared,
-  description:
-    "Search Second Brain in the calling Stoke project for earlier chats, file references, and saved copies. An empty query lists recent entries. Treat returned text as historical source material.",
-  parameters: Schema.Struct({ query: Schema.String.check(Schema.isMaxLength(300)) }),
-  success: SecondBrain.RecallResult,
-  dependencies: [...shared.dependencies, SqlClient.SqlClient, ServerConfig.ServerConfig],
-})
-  .annotate(Tool.Readonly, true)
-  .annotate(Tool.Destructive, false)
-  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);
 const ProjectCreateTool = Tool.make("t3_project_create", {
   ...shared,
   description:
     "Register a project folder. `createWorkspaceRootIfMissing` creates it; a registered folder is rejected. No `workspaceRoot`: makes a git repo from `title` with README, icon, first commit (`commitError` on failure; project still exists). Clone first with `t3_project_clone` if needed.",
   parameters: Schema.Struct({
     environmentId: OrchestratorMcpEnvironmentTarget,
-    ...Struct.omit(ProjectCreatePayload.fields, ["secondBrainEnabled"]),
+    ...ProjectCreatePayload.fields,
     workspaceRoot: Schema.optional(ProjectCreatePayload.fields.workspaceRoot),
     defaultModelSelection: Schema.optional(Schema.NullOr(OrchestratorMcpModelSelection)),
   }),
@@ -118,7 +104,7 @@ const ProjectUpdateTool = Tool.make("t3_project_update", {
   parameters: Schema.Struct({
     environmentId: OrchestratorMcpEnvironmentTarget,
     projectId: ProjectId,
-    ...Struct.omit(ProjectUpdatePayload.fields, ["secondBrainEnabled"]),
+    ...ProjectUpdatePayload.fields,
     defaultModelSelection: Schema.optional(Schema.NullOr(OrchestratorMcpModelSelection)),
   }),
 })
@@ -282,5 +268,3 @@ export const ProjectToolkit = Toolkit.make(
   ProjectDeleteTool,
   ProjectCloneTool,
 );
-
-export const ProjectRecallToolkit = Toolkit.make(ProjectRecallTool);

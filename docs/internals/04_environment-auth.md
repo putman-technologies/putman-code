@@ -282,13 +282,13 @@ is a row in `people`, and sees a project when `project_shares` names them for it
   same policy from the acting member when no caller set one. Status polls and their background
   fetches are shared by every viewer, so they run as the server whoever's call started them.
 - **The owner's personal tools stay the owner's.** A member's thread gets no computer use,
-  passwords, scheduled tasks, workflows (runs included), linked environments or environment MCP
-  servers ([`McpToolAccess.ts`](../../apps/server/src/mcp/McpToolAccess.ts)), and its tools list
-  shows only the project's MCP servers and the member's own skills. Members get no devices, device
-  hub, cloud speech or voice cleanup, review guides, or forge lookups outside a project. A
-  member's streams carry only their own provider instances and usage limits, and no tracker
-  accounts. Phone alerts go to the phones of whoever started the thread, and a member cannot take
-  over a phone registered to someone else.
+  passwords, notes vault, scheduled tasks, workflows (runs included), linked environments or
+  environment MCP servers ([`McpToolAccess.ts`](../../apps/server/src/mcp/McpToolAccess.ts)), and
+  its tools list shows only the project's MCP servers and the member's own skills. Members get no
+  devices, device hub, cloud speech or voice cleanup, review guides, or forge lookups outside a
+  project. A member's streams carry only their own provider instances and usage limits, and no
+  tracker accounts. Phone alerts go to the phones of whoever started the thread, and a member
+  cannot take over a phone registered to someone else.
 - **Browser tabs use their thread's person's profiles.** A thread's server browser tabs open
   profiles in the namespace of the person who started it (`person:<personId>:<profileId>` under
   `server-browser/profiles`), with that person's catalog and default. Clearing a profile acts on

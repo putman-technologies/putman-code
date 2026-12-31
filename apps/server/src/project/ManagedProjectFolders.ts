@@ -127,7 +127,6 @@ export class ManagedProjectFolders extends Context.Service<
     /** Removes failed/cancelled creations' folders only while no project owns them. */
     readonly createNamedProject: (input: {
       readonly name: string;
-      readonly secondBrainEnabled?: boolean | undefined;
       readonly scripts?: readonly ProjectScript[];
     }) => Effect.Effect<
       {
@@ -509,9 +508,6 @@ const make = Effect.gen(function* () {
       .create({
         commandId: CommandId.make(`named-project:${id}`),
         projectId: ProjectId.make(id),
-        ...(input.secondBrainEnabled === undefined
-          ? {}
-          : { secondBrainEnabled: input.secondBrainEnabled }),
         title: input.name,
         workspaceRoot,
         ...(input.scripts === undefined ? {} : { scripts: input.scripts }),

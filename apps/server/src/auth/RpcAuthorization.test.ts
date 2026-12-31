@@ -51,18 +51,9 @@ describe("RPC authorization scopes", () => {
     expect(new Set(Object.keys(RPC_REQUIRED_SCOPES))).toEqual(new Set(WsRpcGroup.requests.keys()));
   });
 
-  it("requires orchestration read for saved history", () => {
-    // The removed Lyd assistant's scope stays readable in saved grants but is never standard.
+  it("never grants the removed Lyd assistant's scope by default", () => {
+    // The scope stays readable in saved grants but is never standard.
     expect(AuthStandardClientScopes).not.toContain(AuthPersonalAssistantScope);
-    for (const method of [WS_METHODS.brainBrowse, WS_METHODS.brainGraph, WS_METHODS.brainSearch])
-      expect(requiredScopeForRpcMethod(method)).toBe(AuthOrchestrationReadScope);
-    for (const method of [
-      WS_METHODS.brainSaveNote,
-      WS_METHODS.brainDeleteNote,
-      WS_METHODS.brainDeleteEntry,
-      WS_METHODS.brainClear,
-    ])
-      expect(requiredScopeForRpcMethod(method)).toBe(AuthOrchestrationOperateScope);
   });
   it("keeps webhook delivery logs, which hold request bodies, behind operate scope", () => {
     for (const method of [

@@ -50,7 +50,6 @@ export function initialWorkspaceTabsState(
     selectionRevision: 0,
     tabs: {
       threads: emptyTab(),
-      brain: emptyTab(),
       tasks: emptyTab(),
       pullRequests: emptyTab(),
       issues: emptyTab(),

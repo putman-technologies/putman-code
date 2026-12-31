@@ -86,13 +86,3 @@ Choose **On webhook** as a task's schedule to trigger runs from external service
 Right-click a project in the sidebar and choose **Open project GitHub**. **Needs your attention** explains failed checks, merge conflicts and review requests. **What changed** shows the PR description. **Review changes** opens the file comparison and existing GitHub review and merge controls. **What’s live?** shows the last successful production deployment and the PRs and direct commits on the default branch since then. The page reports when GitHub cannot verify that comparison.
 
 For a workflow attached to a pull request, use **Configure workflow button** in the PR menu.
-
-## Project Second Brain
-
-In **Create project**, select **Save this project to Second Brain** to remember this project's chats and files on its Stoke environment. The option starts off. In **Project settings** you can include an existing project's history, or turn it off for that checkout. Turning it back on includes the project's available history again.
-
-Open **Second Brain** in the workspace rail to browse a project's saved chats, files, notes and tags. Write notes in Markdown. Link notes with `[[Note title]]`, group them with `#tags`, and use **Link** to add a chat or saved file. Selecting a link to a note that does not exist offers to create it, and renaming a note updates the links to it. A note lists the notes that link to it, and a chat lists the notes that mention it. **Map** shows everything as a graph: drag to pan, scroll to zoom, filter by type, and select a node to open it. Search at the top looks through every project with Second Brain on.
-
-Ask a chat in the project to “search Second Brain” for a phrase or file name. A result identifies the original conversation and any saved file copies. Uploaded files retain their original bytes. New documents and media captured in a turn's Git checkpoint are copied into Second Brain. Code changes, existing repository documents and pasted OneDrive links remain references. To keep a full copy of an existing file, attach the file itself to a project message. A link alone does not connect a OneDrive account.
-
-Delete a note or a saved entry from its page. **Clear Second Brain** deletes a project's saved chats, copied files and notes without changing the chats themselves; turning Second Brain off offers the same choice. Removing a project deletes its Second Brain data.

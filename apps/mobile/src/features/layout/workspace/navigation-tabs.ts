@@ -6,7 +6,6 @@ export const WORKSPACE_TAB_LABELS = NAVIGATION_TAB_LABELS;
 
 export const NAVIGATION_TAB_ICONS = {
   threads: "text.bubble",
-  brain: "brain",
   tasks: "square.split.2x1",
   pullRequests: PullRequestGlyph.pullRequest,
   issues: "git.issue",

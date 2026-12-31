@@ -135,7 +135,7 @@ class T3WorkspaceNavigationView(
   private val onTabSelected by EventDispatcher()
   private val onNewThread by EventDispatcher()
   private val onOverlayChange by EventDispatcher()
-  var tabs by mutableStateOf(listOf("threads", "brain", "tasks", "pullRequests", "settings"))
+  var tabs by mutableStateOf(listOf("threads", "tasks", "pullRequests", "settings"))
 
   // Translated by the app; the English names below cover a missing entry.
   var tabTitles by mutableStateOf(emptyMap<String, String>())
@@ -423,7 +423,6 @@ class T3WorkspaceNavigationView(
 
   private fun tabTitle(tab: String) = tabTitles[tab] ?: when (tab) {
     "threads" -> "Chats"
-    "brain" -> "Brain"
     "tasks" -> "Tasks"
     "pullRequests" -> "PRs"
     "issues" -> "Issues"
@@ -438,7 +437,6 @@ class T3WorkspaceNavigationView(
   private fun tabIconPainter(tab: String) = painterResource(
     when (tab) {
       "threads" -> R.drawable.t3_chats
-      "brain" -> R.drawable.t3_brain
       "tasks" -> R.drawable.t3_tasks
       "pullRequests" -> R.drawable.t3_pull_requests
       "issues" -> R.drawable.t3_issues

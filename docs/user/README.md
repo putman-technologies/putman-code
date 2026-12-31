@@ -75,6 +75,7 @@ Stoke is an open-source control plane for coding agents. It gives the coding age
 - [Project configuration (`t3.json`) and actions](./t3-json.md) — Checked-in repo config, setup/dev/settle scripts, and schema reference.
 - [Projects with several repositories](./multi-repo-projects.md) — Multi-repo folders, external folders, submodules, and custom worktree layouts.
 - [Workflows](./workflows.md) — Durable multi-stage TypeScript workflows (Labs) with schedules, webhooks, and approvals.
+- [Notes vault](./notes-vault.md) — Letting your agents search and write a Markdown notes folder such as an Obsidian vault (Labs), and syncing it across machines.
 - [Engineering Playbook](./engineering-playbook.md) — Your team's reviewed prompt library from a private GitHub repository, coordinated audits, findings, and proposing changes.
 - [Text generation models](./text-generation.md) — Fast/cheap API models for titles, commits, PR descriptions, and voice cleanup.
 - [MCP servers and skills](./tools.md) — Adding MCP servers to agent sessions and hiding skills, in `settings.json`.

@@ -4,10 +4,7 @@ import {
   OrchestrationDispatchCommandError,
   OwnAgentError,
   PeopleError,
-  SecondBrainError,
-  WorkspacePageError,
 } from "@t3tools/contracts";
-import * as SecondBrain from "./project/SecondBrain.ts";
 import * as Playbook from "./playbook/Playbook.ts";
 import * as People from "./people/People.ts";
 import * as HelpRequests from "./help/HelpRequests.ts";
@@ -2998,20 +2995,8 @@ export const layerWsRpc = (
         },
       );
 
-      const secondBrain = yield* SecondBrain.SecondBrain;
       const playbook = yield* Playbook.Playbook;
       const playbookCaller = { sessionId: currentSession.sessionId, scopes: currentSession.scopes };
-      const brainRpc = <A>(
-        effect: Effect.Effect<A, SecondBrainError | SecondBrain.SecondBrainStorageError>,
-      ) =>
-        effect.pipe(
-          Effect.catchTags({
-            SecondBrainStorageError: (cause) =>
-              Effect.logWarning("Second Brain request failed", { cause }).pipe(
-                Effect.andThen(Effect.fail(new SecondBrainError({ reason: "unavailable" }))),
-              ),
-          }),
-        );
 
       const mutateProject = Effect.fn("ws.projects.mutate")(function* (mutation: ProjectMutation) {
         return yield* mutateProjectWithClone(projectService, projectCloneTracker, mutation);
@@ -3234,21 +3219,6 @@ export const layerWsRpc = (
         [WS_METHODS.issuesUpdate]: (input) => issues.update(input),
         [WS_METHODS.issuesSetState]: (input) => issues.setState(input),
         [WS_METHODS.issuesReact]: (input) => issues.react(input),
-        [WS_METHODS.brainBrowse]: (input) =>
-          secondBrain.browse(input).pipe(
-            Effect.mapError(
-              () =>
-                // oxlint-disable-next-line t3code/require-error-cause -- RPC wire error with no cause field; the message is the user-facing reason.
-                new WorkspacePageError({ message: "Could not read the saved project history." }),
-            ),
-          ),
-        [WS_METHODS.brainGraph]: ({ projectId }) => brainRpc(secondBrain.graph(projectId)),
-        [WS_METHODS.brainNote]: (input) => brainRpc(secondBrain.note(input)),
-        [WS_METHODS.brainSearch]: (input) => brainRpc(secondBrain.search(input)),
-        [WS_METHODS.brainSaveNote]: (input) => brainRpc(secondBrain.saveNote(input)),
-        [WS_METHODS.brainDeleteNote]: (input) => brainRpc(secondBrain.deleteNote(input)),
-        [WS_METHODS.brainDeleteEntry]: (input) => brainRpc(secondBrain.deleteEntry(input)),
-        [WS_METHODS.brainClear]: ({ projectId }) => brainRpc(secondBrain.clear(projectId)),
         [WS_METHODS.playbookLibrary]: () => playbook.library(playbookCaller),
         [WS_METHODS.playbookWorkflow]: (input) => playbook.workflow(playbookCaller, input),
         [WS_METHODS.playbookSetFavorite]: (input) => playbook.setFavorite(playbookCaller, input),
@@ -5598,7 +5568,7 @@ export const layerWsRpc = (
         yield* OtherWsRpcGroup.toHandlers(otherHandlers),
       );
     }),
-  ).pipe(Layer.provide(SecondBrain.layer));
+  );
 
 // Default socket-level Defect frames end every pending client request.
 export const WS_RPC_SERVER_OPTIONS = {

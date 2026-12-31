@@ -551,6 +551,8 @@ const sharedProject = ProjectId.make("project:mcp-test");
 const memberThreadId = ThreadId.make("thread:member");
 const memberOtherThreadId = ThreadId.make("thread:member-other");
 const memberUnsharedThreadId = ThreadId.make("thread:member-unshared");
+const linkStartedThreadId = ThreadId.make("thread:link-started");
+const fencedLinkThreadId = ThreadId.make("thread:fenced-link");
 const memberShells = new Map([
   ...shells,
   [memberThreadId, { ...liveThreadShell(memberThreadId), createdByPersonId: joelene }],
@@ -561,6 +563,20 @@ const memberShells = new Map([
       ...liveThreadShell(memberUnsharedThreadId),
       projectId: ProjectId.make("project:unshared"),
       createdByPersonId: joelene,
+    },
+  ],
+  [
+    linkStartedThreadId,
+    {
+      ...liveThreadShell(linkStartedThreadId),
+      linkOrigin: { sessionId: "session:mac", label: "Mac", access: "full-access" as const },
+    },
+  ],
+  [
+    fencedLinkThreadId,
+    {
+      ...liveThreadShell(fencedLinkThreadId),
+      linkOrigin: { sessionId: "session:box", label: "Box", access: "read-only" as const },
     },
   ],
 ]);
@@ -590,6 +606,10 @@ const PersonalToolkit = Toolkit.make(
     ...probe,
     parameters: Schema.Struct({ threadId: Schema.optional(ThreadId) }),
   }),
+  Tool.make("uses_notes_vault", probe).annotate(
+    McpSchema.EnabledWhen,
+    McpInvocationContext.onlyInOwnerThreadsWithNotesVault,
+  ),
 );
 const personalServer = McpHttpServer.toolkitRegistration(
   PersonalToolkit,
@@ -606,6 +626,7 @@ const personalServer = McpHttpServer.toolkitRegistration(
       (input) => [input.threadId],
       () => ran,
     ),
+    uses_notes_vault: McpToolAccess.usesNotesVault(() => ran),
   }),
 ).pipe(
   Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
@@ -629,6 +650,16 @@ it.effect.each([
   ["writes_threads", member, { threadId: fullAccessThreadId }, "capability_denied"],
   ["writes_threads", member, { threadId: memberUnsharedThreadId }, "capability_denied"],
   ["writes_threads", fullAccess, { threadId: memberOtherThreadId }, "ran"],
+
+  // A full-access link's work is the owner's; the call refuses work from a link below it.
+  ["uses_notes_vault", { ...fullAccess, notesVault: true }, {}, "ran"],
+  ["uses_notes_vault", { ...threadCaller(linkStartedThreadId), notesVault: true }, {}, "ran"],
+  [
+    "uses_notes_vault",
+    { ...threadCaller(fencedLinkThreadId), notesVault: true },
+    {},
+    "capability_denied",
+  ],
 ] as const)("personal %s from %o with %o: %s", ([tool, scope, args, expected]) =>
   call(tool, scope, args).pipe(
     Effect.map((outcome) => expect(outcome).toBe(expected)),
@@ -662,6 +693,26 @@ it.effect("hides the owner's personal tools from a teammate's thread", () =>
       );
     expect(yield* visibleTo(fullAccess)).toBe(true);
     expect(yield* visibleTo(member)).toBe(false);
+  }),
+);
+
+it.effect("offers the notes vault only to the owner's own top-level threads while one is set", () =>
+  Effect.gen(function* () {
+    const visibleTo = (scope: McpInvocationContext.McpInvocationScope) =>
+      Effect.sync(McpInvocationContext.onlyInOwnerThreadsWithNotesVault).pipe(
+        Effect.provideService(McpInvocationContext.McpInvocationContext, scope),
+      );
+    expect(yield* visibleTo({ ...fullAccess, notesVault: true })).toBe(true);
+    expect(yield* visibleTo(fullAccess)).toBe(false);
+    expect(yield* visibleTo({ ...member, notesVault: true })).toBe(false);
+    expect(
+      yield* visibleTo({
+        ...fullAccess,
+        thread: { ...fullAccess.thread!, subagent: true },
+        notesVault: true,
+      }),
+    ).toBe(false);
+    expect(yield* visibleTo({ ...fullAccessClient, notesVault: true })).toBe(false);
   }),
 );
 

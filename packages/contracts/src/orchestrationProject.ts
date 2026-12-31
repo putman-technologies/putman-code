@@ -6,7 +6,6 @@ import { ModelSelection } from "./modelSelection.ts";
 import { ProjectScript, ProjectTrackedFolders, ReceivedProjectIcon } from "./project.ts";
 
 export const OrchestrationProjectShell = Schema.Struct({
-  secondBrainEnabled: Schema.optional(Schema.Boolean),
   id: ProjectId,
   title: TrimmedNonEmptyString,
   // Set once someone renames the project. A folder-default title can equal the

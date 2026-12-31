@@ -19,11 +19,6 @@ import { WS_METHODS } from "./rpc.ts";
 
 /** Incremental client enforcement; the server still authorizes every request. */
 export const CLIENT_GUARDED_RPC_SCOPES = {
-  // Editing or clearing saved project memory changes what agents recall, like operating a thread.
-  [WS_METHODS.brainSaveNote]: AuthOrchestrationOperateScope,
-  [WS_METHODS.brainDeleteNote]: AuthOrchestrationOperateScope,
-  [WS_METHODS.brainDeleteEntry]: AuthOrchestrationOperateScope,
-  [WS_METHODS.brainClear]: AuthOrchestrationOperateScope,
   // Recording a run, syncing and starting an assessment act on threads; the service also checks the library's own access list.
   [WS_METHODS.playbookRecordInsert]: AuthOrchestrationOperateScope,
   [WS_METHODS.playbookSync]: AuthOrchestrationOperateScope,

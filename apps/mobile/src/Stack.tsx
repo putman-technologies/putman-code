@@ -145,7 +145,6 @@ import { SettingsProjectGroupingRouteScreen } from "./features/settings/Settings
 import { SettingsProjectOverviewRouteScreen } from "./features/settings/SettingsProjectOverviewRouteScreen";
 import { UsageLimitAccountScreen } from "./features/usage/UsageLimitsPooled";
 import { ServerStatusScreen } from "./features/workspace-pages/ServerStatusScreen";
-import { BrainRouteScreen } from "./features/workspace-pages/BrainRouteScreen";
 import { PlaybookAssessmentRouteScreen } from "./features/playbook/PlaybookAssessmentRouteScreen";
 import { PlaybookRouteScreen } from "./features/playbook/PlaybookRouteScreen";
 import { PlaybookRunRouteScreen } from "./features/playbook/PlaybookRunRouteScreen";
@@ -220,7 +219,6 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   SettingsOpenSourceLicenses: msg("Open source licenses"),
   SettingsOpenSourceLicense: msg("License notice"),
   SettingsServerStatus: msg("Server Status"),
-  SettingsSecondBrain: msg("Second Brain"),
   SettingsPlaybook: msg("Engineering Playbook"),
   SettingsPlaybookWorkflow: msg({ context: "playbook page title" })`Workflow`,
   SettingsPlaybookRun: msg("Playbook run"),
@@ -456,11 +454,6 @@ const SETTINGS_SCREENS = {
   SettingsServerStatus: createNativeStackScreen({
     screen: ServerStatusScreen,
     linking: "settings/server-status",
-    options: settingsPage(),
-  }),
-  SettingsSecondBrain: createNativeStackScreen({
-    screen: BrainRouteScreen,
-    linking: "settings/second-brain",
     options: settingsPage(),
   }),
   SettingsPlaybook: createNativeStackScreen({
