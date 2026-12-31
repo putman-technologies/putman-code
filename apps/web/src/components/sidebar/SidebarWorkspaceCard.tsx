@@ -94,7 +94,7 @@ export function SidebarWorkspaceCard() {
   const isConnected = (environment: (typeof environments)[number]) =>
     environment.entry.enabled && environment.connection.phase === "connected";
   const connectedCount = rowEnvironments.filter(isConnected).length;
-  // The primary machine first, so its chip leads the stack.
+  // The primary machine first, so its chip leads the row.
   const chipEnvironments = [
     current,
     ...rowEnvironments.filter((environment) => environment !== current),
@@ -112,15 +112,12 @@ export function SidebarWorkspaceCard() {
         aria-label={gt`Environments`}
       >
         {many ? (
-          <span aria-hidden className="flex shrink-0 -space-x-1">
-            {chipEnvironments.map((environment, index) => (
+          <span aria-hidden className="flex shrink-0 gap-1">
+            {chipEnvironments.map((environment) => (
               <span
                 key={environment.environmentId}
                 className={cn(
-                  "inline-flex h-5 min-w-5 items-center justify-center rounded-md px-1 text-3xs leading-none font-semibold ring-2 ring-sidebar",
-                  index === 0
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-sidebar-foreground/14 text-sidebar-foreground",
+                  "inline-flex h-5 min-w-5 items-center justify-center rounded-md bg-sidebar-foreground/14 px-1 text-3xs leading-none font-semibold text-sidebar-foreground",
                   !isConnected(environment) && "opacity-50",
                 )}
               >
