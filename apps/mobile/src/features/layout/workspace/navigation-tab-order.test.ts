@@ -7,24 +7,18 @@ import {
 } from "./navigation-tab-order";
 
 describe("navigation tab order", () => {
-  it("fills the bar with Chats, Brain, Tasks and PRs and leaves the rest to More", () => {
-    expect(visibleNavigationTabs()).toEqual(["threads", "brain", "tasks", "pullRequests"]);
-    expect(overflowNavigationTabs()).toEqual(["issues", "usage"]);
-    expect(visibleNavigationTabs(5)).toEqual([
-      "threads",
-      "brain",
-      "tasks",
-      "pullRequests",
-      "issues",
-    ]);
+  it("shows Chats and Usage, as the desktop sidebar does, with nothing left for More", () => {
+    expect(visibleNavigationTabs()).toEqual(["threads", "usage"]);
+    expect(overflowNavigationTabs()).toEqual([]);
+    expect(visibleNavigationTabs(1)).toEqual(["threads"]);
+    expect(overflowNavigationTabs(1)).toEqual(["usage"]);
   });
 
   it("selects More while it is open or showing a tab the bar leaves out", () => {
     expect(selectedNavigationTab("threads", true)).toBe("settings");
-    expect(selectedNavigationTab("brain", false)).toBe("brain");
-    expect(selectedNavigationTab("usage", false)).toBe("settings");
-    expect(selectedNavigationTab("workflows", false)).toBe("settings");
-    expect(selectedNavigationTab("issues", false, 5)).toBe("issues");
+    expect(selectedNavigationTab("usage", false)).toBe("usage");
+    expect(selectedNavigationTab("brain", false)).toBe("settings");
+    expect(selectedNavigationTab("usage", false, 1)).toBe("settings");
   });
 
   it("treats Brain, Tasks, Usage and Workflows as single pages", () => {

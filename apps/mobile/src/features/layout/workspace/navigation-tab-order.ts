@@ -1,16 +1,9 @@
 import { msg, type Msg } from "gt-react-native";
 
-/** Chats, Brain, Tasks and PRs fill the tab bar; the rest open from More. */
-export const NAVIGATION_TAB_ORDER = [
-  "threads",
-  "brain",
-  "tasks",
-  "pullRequests",
-  "issues",
-  "usage",
-] as const;
-/** Built, but left out of the tab bar and More while workflows are a soft launch on web. */
-type UnlistedTab = "workflows";
+/** Chats and Usage, matching the desktop sidebar. */
+export const NAVIGATION_TAB_ORDER = ["threads", "usage"] as const;
+/** Built, but left out of the tab bar and More, as the desktop sidebar leaves them out. */
+type UnlistedTab = "brain" | "tasks" | "pullRequests" | "issues" | "workflows";
 export type NavigationTab = (typeof NAVIGATION_TAB_ORDER)[number] | UnlistedTab;
 
 /** Slots the phone's tab bar has before More; the Android tablet rail has one more. */

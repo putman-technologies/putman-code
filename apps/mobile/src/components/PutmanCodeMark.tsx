@@ -13,10 +13,10 @@ import { withUniwind } from "uniwind";
 const ThemedPath = withUniwind(Path);
 const ThemedRect = withUniwind(Rect);
 
-// The app icon's P and cursor (assets/putman/putmancode-mark.svg), scaled from its 824-unit tile.
-const GLYPH_PATH = "M7.63 19.22V5.01H12A4.37 4.37 0 0 1 12 13.75H7.63";
+// The app icon's S and cursor (assets/putman/putmancode-mark.svg), scaled from its 824-unit tile.
+const GLYPH_PATH = "M12.28 6.58A3.15 3.15 0 1 0 9.55 11.3A3.15 3.15 0 1 1 6.83 16.02";
 
-/** The PutmanCode P with its cursor in one color, for icon rows. */
+/** Stoke's S with its cursor in one color, for icon rows. */
 export function PutmanCodeMark(props: {
   readonly height: number;
   readonly color?: ColorValue;
