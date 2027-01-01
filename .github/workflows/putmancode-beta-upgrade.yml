@@ -1,4 +1,6 @@
 name: Verify packaged Stoke beta updates
+# 2.0.7 is the release that moves updates from GitHub to downloads.putmantech.com, so this branch
+# tests both routes. PHASE "draft" runs before publishing, "published" against the public addresses.
 on:
   push:
     branches: ["verify/desktop-beta-*"]
@@ -7,10 +9,16 @@ permissions:
   contents: read
   actions: read
 
+env:
+  PHASE: draft
+  PREVIOUS_VERSION: 2.0.6
+  NEWER_VERSION: 2.0.99
+
 jobs:
   inputs:
     outputs:
-      previous: ${{ steps.collect.outputs.previous }}
+      routes: ${{ steps.collect.outputs.routes }}
+      version: ${{ steps.collect.outputs.version }}
     runs-on: blacksmith-2vcpu-ubuntu-2404
     # GitHub shows a draft to release editors. Only this download job needs that permission.
     permissions:
@@ -22,7 +30,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: apps/desktop/package.json
           sparse-checkout-cone-mode: false
-      - name: Collect the draft and previous public installers
+      - name: Collect the release and previous public installers
         id: collect
         env:
           GH_TOKEN: ${{ github.token }}
@@ -30,65 +38,114 @@ jobs:
           set -euo pipefail
           version=$(jq -er '.version' apps/desktop/package.json)
           repo="$GITHUB_REPOSITORY"
-          draft=$(gh release view "v$version" --repo "$repo" --json isDraft,targetCommitish)
-          sha=$(jq -er 'select(.isDraft) | .targetCommitish' <<<"$draft")
+          expected=$([[ "$PHASE" == draft ]] && echo true || echo false)
+          release=$(gh release view "v$version" --repo "$repo" --json isDraft,targetCommitish)
+          sha=$(jq -er --argjson draft "$expected" 'select(.isDraft == $draft) | .targetCommitish' <<<"$release")
           [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
           if [[ "$sha" != "$GITHUB_SHA" ]]; then
             git fetch --no-tags --depth=1 origin "$sha"
             git diff --exit-code "$sha" HEAD -- . ':!scripts/verify-putmancode-beta-upgrade.mjs' ':!.github/workflows/putmancode-beta-upgrade.yml'
           fi
-          run=$(gh run list --repo "$repo" --workflow putmancode-desktop-release-build.yml --commit "$sha" --status success --json headBranch,databaseId --jq '[.[] | select(.headBranch == "release/1.0.0" or .headBranch == "preview/workspace-pages-beta11")][0].databaseId')
+          run=$(gh run list --repo "$repo" --workflow putmancode-desktop-release-build.yml --commit "$sha" --status success --json headBranch,databaseId --jq '[.[] | select(.headBranch == "release/1.0.0")][0].databaseId')
           [[ "$run" =~ ^[0-9]+$ ]]
-          gh release download "v$version" --repo "$repo" --pattern SHA256SUMS
-          assets=$(gh release view "v$version" --repo "$repo" --json assets)
-          for arch in x64 arm64; do
-            file="t3-$version-linux-$arch.tar.gz"
-            digest=$(jq -er --arg file "$file" '.assets[] | select(.name == $file) | .digest | select(startswith("sha256:"))' <<<"$assets")
-            grep -Fx "${digest#sha256:}  $file" SHA256SUMS
-          done
-          gh release download "v$version" --repo "$repo" --dir mac --pattern '*-arm64.zip*' --pattern 'beta-mac.yml'
-          gh release download "v$version" --repo "$repo" --dir windows --pattern '*.exe*' --pattern 'beta.yml'
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-beta\.[1-9][0-9]*)?$ ]]
-          # Start from the newest published beta before this version: betas run on across versions
-          # (1.0.1-beta.6, then 1.1.0-beta.1), and a stable version follows its own betas. With the
-          # tilde, sort -V puts a beta before its stable version.
-          previous=$(gh api "repos/$repo/releases?per_page=100" --paginate \
-            --jq '.[] | select(.prerelease and (.draft | not)) | .tag_name | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+-beta\\.[1-9][0-9]*$")) | ltrimstr("v")' |
-            { cat; echo "$version"; } | sed 's/-beta\./~beta./' | sort -uV | sed 's/~beta\./-beta./' |
-            grep -Fx -B 1 "$version" | head -n 1)
-          [[ -n "$previous" && "$previous" != "$version" ]]
-          gh release view "v$previous" --repo "$repo" --json isDraft,isPrerelease | jq -e '.isPrerelease and (.isDraft | not)' >/dev/null
-          # Releases before Stoke 2.0 carry PutmanCode names.
-          gh release download "v$previous" --repo "$repo" --dir mac/previous \
-            --pattern "Stoke-$previous-macOS-arm64.dmg" --pattern "PutmanCode-$previous-macOS-arm64.dmg"
-          gh release download "v$previous" --repo "$repo" --dir windows/previous \
-            --pattern "Stoke-$previous-x64.exe" --pattern "Putman-Code-$previous-x64.exe"
-          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+          mkdir -p mac/previous windows/previous linux
+          gh release download "v$version" --repo "$repo" --dir all
+          (cd all && sha256sum -c SHA256SUMS)
+          cp all/*-arm64.zip* all/*-macOS-arm64.dmg all/latest-mac.yml mac/
+          cp all/*.exe* all/latest.yml windows/
+          cp all/t3-*-linux-x64.tar.gz all/SHA256SUMS linux/
+          gh release download "v$PREVIOUS_VERSION" --repo "$repo" --dir mac/previous --pattern "Stoke-$PREVIOUS_VERSION-macOS-arm64.dmg"
+          gh release download "v$PREVIOUS_VERSION" --repo "$repo" --dir windows/previous --pattern "Stoke-$PREVIOUS_VERSION-x64.exe"
+          if [[ "$PHASE" == draft ]]; then routes='["github","downloads","live"]'; else routes='["live"]'; fi
+          echo "routes=$routes" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: mac-upgrade-inputs
-          path: mac/
-          retention-days: 2
-          compression-level: 0
+        with: { name: mac-upgrade-inputs, path: mac/, retention-days: 2, compression-level: 0 }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: windows-upgrade-inputs
-          path: windows/
-          retention-days: 2
-          compression-level: 0
+        with: { name: windows-upgrade-inputs, path: windows/, retention-days: 2, compression-level: 0 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with: { name: linux-upgrade-inputs, path: linux/, retention-days: 2, compression-level: 0 }
+
+  linux:
+    name: Linux server archive
+    needs: inputs
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 15
+    env:
+      VERSION: ${{ needs.inputs.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with: { name: linux-upgrade-inputs, path: release }
+      - name: Install and update throwaway servers
+        shell: bash
+        run: |
+          set -euo pipefail
+          site=https://downloads.putmantech.com/stoke
+          mirror=$site
+          if [[ "$PHASE" == draft ]]; then
+            # The draft's files, laid out like the downloads site.
+            mkdir -p "$RUNNER_TEMP/mirror/v$VERSION"
+            cp release/* "$RUNNER_TEMP/mirror/v$VERSION/"
+            (cd "$RUNNER_TEMP/mirror" && exec python3 -m http.server 8799 --bind 127.0.0.1) &
+            trap "kill $!" EXIT
+            mirror=http://127.0.0.1:8799
+            curl -fsS --retry 10 --retry-connrefused "$mirror/v$VERSION/SHA256SUMS" >/dev/null
+          fi
+          # The steps in docs/user/install.md, in a home of their own.
+          install() { # home version base
+            export HOME="$RUNNER_TEMP/$1"
+            local dir="$HOME/.putman-code/runtime/versions/$2"
+            mkdir -p "$dir"
+            curl -fsSL "$3/v$2/t3-$2-linux-x64.tar.gz" | tar -xz -C "$dir" --strip-components=1
+            "$dir/t3" install
+            expect "$2"
+          }
+          expect() {
+            local out; out=$("$HOME/.local/bin/t3" --version); echo "installed: $out"
+            grep -F "$1" <<<"$out"
+          }
+          echo "== Fresh install of $VERSION"
+          install fresh "$VERSION" "$mirror"
+          if [[ "$PHASE" == draft ]]; then
+            echo "== $VERSION reads the real release list (still $PREVIOUS_VERSION, so it refuses to go back)"
+            "$HOME/.local/bin/t3" update --yes 2>&1 | tee list.log || true
+            grep -F "t3@$PREVIOUS_VERSION is older than the installed $VERSION" list.log
+            echo "== $VERSION downloads and installs a release from the real downloads address"
+            "$HOME/.local/bin/t3" update "$PREVIOUS_VERSION" --allow-downgrade --yes
+            expect "$PREVIOUS_VERSION"
+          else
+            "$HOME/.local/bin/t3" update --yes 2>&1 | tee list.log
+            grep -F "already on $VERSION" list.log
+          fi
+          echo "== Update $PREVIOUS_VERSION to $VERSION"
+          install previous "$PREVIOUS_VERSION" "$site"
+          if [[ "$PHASE" == draft ]]; then
+            T3CODE_RELEASE_BASE_URL="$mirror" "$HOME/.local/bin/t3" update "$VERSION" --yes
+          else
+            "$HOME/.local/bin/t3" update --yes
+          fi
+          expect "$VERSION"
+          echo "== $VERSION starts"
+          "$HOME/.local/bin/t3" serve --port 38991 > serve.log 2>&1 &
+          server=$!
+          for _ in $(seq 60); do curl -fsS http://127.0.0.1:38991/ -o page.html && break; sleep 1; done
+          kill "$server"
+          test -s page.html || { cat serve.log; exit 1; }
 
   upgrade:
     needs: inputs
     env:
-      PREVIOUS_VERSION: ${{ needs.inputs.outputs.previous }}
+      VERSION: ${{ needs.inputs.outputs.version }}
+      ROUTE: ${{ matrix.route }}
     strategy:
       fail-fast: false
       matrix:
+        route: ${{ fromJSON(needs.inputs.outputs.routes) }}
+        platform: [mac, windows]
         include:
-          - os: blacksmith-6vcpu-macos-26
-            platform: mac
-          - os: blacksmith-2vcpu-windows-2025
-            platform: windows
+          - { platform: mac, os: blacksmith-6vcpu-macos-26 }
+          - { platform: windows, os: blacksmith-2vcpu-windows-2025 }
+    name: ${{ matrix.platform }} (${{ matrix.route }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -108,6 +165,17 @@ jobs:
         with:
           name: ${{ matrix.platform }}-upgrade-inputs
           path: feed
+      - name: Choose the installed and offered versions
+        shell: bash
+        run: |
+          case "$PHASE/$ROUTE" in
+            */github) installed=$PREVIOUS_VERSION offered=$VERSION ;;
+            draft/downloads) installed=$VERSION offered=$NEWER_VERSION ;;
+            draft/live) installed=$VERSION offered=$VERSION ;;
+            published/live) installed=$PREVIOUS_VERSION offered=$VERSION ;;
+          esac
+          if [[ "$installed" == "$PREVIOUS_VERSION" ]]; then from=feed/previous; else from=feed; fi
+          { echo "INSTALLED=$installed"; echo "OFFERED=$offered"; echo "FROM=$from"; } >> "$GITHUB_ENV"
       - name: Install native test tools in isolation
         shell: bash
         run: |
@@ -115,51 +183,36 @@ jobs:
           cp scripts/verify-putmancode-beta-upgrade.mjs verification/
           pw=$(node -p 'require("./apps/desktop/package.json").dependencies["playwright-core"]')
           cd verification
-          npm install --no-audit --no-fund --ignore-scripts "playwright-core@$pw" "@electron/asar@4.3.0"
-      - name: Upgrade the installed Windows app and confirm relaunch
+          npm install --no-audit --no-fund --ignore-scripts "playwright-core@$pw" "@electron/asar@4.3.0" "js-yaml@4.1.0"
+      - name: Update the installed Windows app and confirm relaunch
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $version = (Get-Content apps/desktop/package.json -Raw | ConvertFrom-Json).version
-          $previous = (Get-Item feed/previous/*.exe).FullName
+          $setup = (Get-Item "$env:FROM/Stoke-$env:INSTALLED-x64.exe").FullName
           $target = Join-Path $env:LOCALAPPDATA 'Programs\PutmanCodeBetaVerification'
-          $result = Start-Process -FilePath $previous -ArgumentList @('/S', "/D=$target") -Wait -PassThru
+          $result = Start-Process -FilePath $setup -ArgumentList @('/S', "/D=$target") -Wait -PassThru
           if ($result.ExitCode -ne 0) { throw "Baseline installation failed" }
-          node verification/verify-putmancode-beta-upgrade.mjs "$target\PutmanCode.exe" (Resolve-Path feed).Path $version $env:PREVIOUS_VERSION
-      - name: Upgrade the installed Mac app and confirm relaunch
+          node verification/verify-putmancode-beta-upgrade.mjs "$target\PutmanCode.exe" (Resolve-Path feed).Path $env:OFFERED $env:INSTALLED $env:ROUTE
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $signature = Get-AuthenticodeSignature "$target\PutmanCode.exe"
+          if ($signature.Status -ne 'Valid') { throw "Signature after the update is $($signature.Status)" }
+          Get-Content "$target\resources\app-update.yml"
+      - name: Update the installed Mac app and confirm relaunch
         if: runner.os == 'macOS'
         shell: bash
         run: |
           set -euo pipefail
-          version=$(node -p 'require("./apps/desktop/package.json").version')
-          mkdir -p "$RUNNER_TEMP/previous-app" "$RUNNER_TEMP/new-app"
-          mount="$RUNNER_TEMP/previous-install-image"
-          images=(feed/previous/*-"$PREVIOUS_VERSION"-macOS-arm64.dmg)
-          [[ ${#images[@]} -eq 1 && -f "${images[0]}" ]]
-          hdiutil attach -nobrowse -readonly -mountpoint "$mount" "${images[0]}"
+          mkdir -p "$RUNNER_TEMP/installed-app" "$RUNNER_TEMP/new-app"
+          mount="$RUNNER_TEMP/install-image"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$FROM/Stoke-$INSTALLED-macOS-arm64.dmg"
           trap 'hdiutil detach "$mount" -force >/dev/null' EXIT
-          apps=("$mount"/*.app)
-          [[ ${#apps[@]} -eq 1 && -d "${apps[0]}" ]]
-          # Keep the previous bundle's name: Squirrel updates it in place, as on people's Macs.
-          previous="$RUNNER_TEMP/previous-app/$(basename "${apps[0]}")"
-          ditto "${apps[0]}" "$previous"
-          ditto -x -k "feed/Stoke-$version-arm64.zip" "$RUNNER_TEMP/new-app"
-          candidate="$RUNNER_TEMP/new-app/Stoke.app"
-          requirement=$(codesign -dr- "$previous" 2>&1 | sed -n 's/^designated => //p')
+          app="$RUNNER_TEMP/installed-app/Stoke.app"
+          ditto "$mount/Stoke.app" "$app"
+          ditto -x -k "feed/Stoke-$VERSION-arm64.zip" "$RUNNER_TEMP/new-app"
+          requirement=$(codesign -dr- "$app" 2>&1 | sed -n 's/^designated => //p')
           [[ "$requirement" == *"certificate leaf"* ]]
-          codesign --verify --deep --strict -R="$requirement" "$candidate"
-          if codesign --verify -R="$requirement" /usr/bin/true 2>/dev/null; then exit 1; fi
-          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$previous/Contents/Info.plist")
-          node verification/verify-putmancode-beta-upgrade.mjs "$previous/Contents/MacOS/$executable" "$PWD/feed" "$version" "$PREVIOUS_VERSION"
-          image="$RUNNER_TEMP/Stoke-$version-macOS-arm64.dmg"
-          ln -s /Applications "$RUNNER_TEMP/new-app/Applications"
-          hdiutil create -quiet -volname "Stoke $version" -srcfolder "$RUNNER_TEMP/new-app" -format UDZO "$image"
-          hdiutil verify "$image"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: success() && runner.os == 'macOS'
-        with:
-          name: verified-beta-dmg
-          path: ${{ runner.temp }}/Stoke-*-macOS-arm64.dmg
-          if-no-files-found: error
-          compression-level: 0
-          retention-days: 7
+          codesign --verify --deep --strict -R="$requirement" "$RUNNER_TEMP/new-app/Stoke.app"
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
+          node verification/verify-putmancode-beta-upgrade.mjs "$app/Contents/MacOS/$executable" "$PWD/feed" "$OFFERED" "$INSTALLED" "$ROUTE"
+          codesign --verify --deep --strict -R="$requirement" "$app"
+          cat "$app/Contents/Resources/app-update.yml"

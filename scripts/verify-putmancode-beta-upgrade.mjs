@@ -6,21 +6,27 @@ import * as NodeHttp from "node:http";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeTimersPromises from "node:timers/promises";
+import { load as parseYaml } from "js-yaml";
 import { chromium } from "playwright-core";
 
-const [executable, assetDir, expectedVersion, installedVersion] = process.argv.slice(2);
+// Routes: "github" (flat release files), "downloads" (root manifest naming v<version>/<file>, offering
+// the same signed build under a higher version), "live" (the address sealed into the app, no mock).
+const [executable, assetDir, expectedVersion, installedVersion, route] = process.argv.slice(2);
+const live = route === "live";
+const sameBuild = route === "downloads";
 NodeAssert.ok(
   executable &&
     assetDir &&
     expectedVersion &&
     installedVersion &&
-    expectedVersion !== installedVersion,
+    ["github", "downloads", "live"].includes(route) &&
+    (live || expectedVersion !== installedVersion),
 );
 const home = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "putmancode-upgrade-"));
 const STEP_TIMEOUT_MS = 90000;
 // oxlint-disable-next-line t3code/no-global-process-runtime -- This standalone installer test runs directly on the native CI host.
 const mac = NodeOS.platform() === "darwin";
-const feedName = mac ? "beta-mac.yml" : "beta.yml";
+const feedName = mac ? "latest-mac.yml" : "latest.yml";
 const resources = mac
   ? NodePath.resolve(NodePath.dirname(executable), "../Resources")
   : NodePath.join(NodePath.dirname(executable), "resources");
@@ -36,6 +42,11 @@ const installedAsarVersion = () =>
     ],
     { encoding: "utf8", cwd: import.meta.dirname, stdio: ["ignore", "pipe", "ignore"] },
   ).trim();
+const installedFile = () => {
+  const stat = NodeFS.statSync(NodePath.join(resources, "app.asar"), { bigint: true });
+  return `${stat.ino}:${stat.birthtimeNs}`;
+};
+console.log("Sealed feed:", NodeFS.readFileSync(NodePath.join(resources, "app-update.yml"), "utf8"));
 // Packaged builds turn off Electron's Node inspector fuse, which Playwright's _electron.launch
 // needs, so the app is started with a DevTools port and driven over CDP instead.
 const waitForDevToolsEndpoint = (child) =>
@@ -74,8 +85,13 @@ const requests = new Set();
 let offerUpdate = false;
 const server = NodeHttp.createServer((req, res) => {
   const name = new URL(req.url, "http://localhost").pathname.slice(1);
-  if (!name || name !== NodePath.basename(name)) return res.writeHead(404).end();
-  const file = NodePath.join(assetDir, name);
+  console.log("feed request:", req.method, name, req.headers.range ?? "");
+  const folder = `v${expectedVersion}/`;
+  const base = sameBuild && name.startsWith(folder) ? name.slice(folder.length) : name;
+  if (!base || base !== NodePath.basename(base)) return res.writeHead(404).end();
+  // As on the downloads site: release files exist only in the release's folder.
+  if (sameBuild && base === name && name !== feedName) return res.writeHead(404).end();
+  const file = NodePath.join(assetDir, base);
   let size;
   try {
     size = NodeFS.statSync(file).size;
@@ -86,6 +102,17 @@ const server = NodeHttp.createServer((req, res) => {
     return res.end(JSON.stringify({ version: installedVersion, path: "older", sha512: "older" }));
   }
   requests.add(name);
+  if (sameBuild && name === feedName) {
+    const manifest = parseYaml(NodeFS.readFileSync(file, "utf8"));
+    return res.end(
+      JSON.stringify({
+        ...manifest,
+        version: expectedVersion,
+        path: folder + manifest.path,
+        files: manifest.files.map((entry) => ({ ...entry, url: folder + entry.url })),
+      }),
+    );
+  }
   res.writeHead(200, { "Content-Length": size });
   NodeFS.createReadStream(file)
     .on("error", () => res.destroy())
@@ -101,8 +128,12 @@ try {
       ...process.env,
       PUTMANCODE_HOME: home,
       T3CODE_DISABLE_AUTO_UPDATE: "false",
-      T3CODE_DESKTOP_MOCK_UPDATES: "true",
-      T3CODE_DESKTOP_MOCK_UPDATE_SERVER_PORT: String(server.address().port),
+      ...(live
+        ? {}
+        : {
+            T3CODE_DESKTOP_MOCK_UPDATES: "true",
+            T3CODE_DESKTOP_MOCK_UPDATE_SERVER_PORT: String(server.address().port),
+          }),
       T3CODE_TELEMETRY_ENABLED: "false",
     },
   });
@@ -114,7 +145,7 @@ try {
   NodeAssert.ok(context, "The app exposed no browser context over DevTools.");
   const page =
     context.pages()[0] ?? (await context.waitForEvent("page", { timeout: STEP_TIMEOUT_MS }));
-  const initial = { version: installedAsarVersion(), pid: child.pid };
+  const initial = { version: installedAsarVersion(), pid: child.pid, file: installedFile() };
   NodeAssert.equal(initial.version, installedVersion);
   const bridgeState = () => page.evaluate(() => window.desktopBridge.getUpdateState());
   const thread = page.getByText("Release launch check", { exact: true }).first();
@@ -123,23 +154,49 @@ try {
   if (await skipSetup.isVisible()) await skipSetup.click();
   await thread.waitFor({ timeout: 90000 });
   const check = page.getByRole("button", { name: "Check for updates", exact: true });
-  try {
-    await check.waitFor({ timeout: 30000 });
-  } catch (error) {
-    console.error("Updater state:", JSON.stringify(await bridgeState()));
-    console.error(
-      "Buttons:",
-      await page.getByRole("button").evaluateAll((nodes) =>
-        nodes
-          .map((n) => n.getAttribute("aria-label") || n.textContent)
-          .filter(Boolean)
-          .slice(-60),
-      ),
-    );
-    throw error;
+  if (!live) {
+    try {
+      await check.waitFor({ timeout: 30000 });
+    } catch (error) {
+      console.error("Updater state:", JSON.stringify(await bridgeState()));
+      console.error(
+        "Buttons:",
+        await page.getByRole("button").evaluateAll((nodes) =>
+          nodes
+            .map((n) => n.getAttribute("aria-label") || n.textContent)
+            .filter(Boolean)
+            .slice(-60),
+        ),
+      );
+      throw error;
+    }
   }
   offerUpdate = true;
-  await check.click({ timeout: 30000 });
+  if (live) {
+    // The app may already have checked by itself, so ask the updater rather than the button.
+    const result = await page.evaluate(() => window.desktopBridge.checkForUpdate());
+    console.log("Live check:", JSON.stringify(result));
+  } else {
+    await check.click({ timeout: 30000 });
+  }
+  if (live && expectedVersion === installedVersion) {
+    const deadline = Date.now() + 60000;
+    let state = await bridgeState();
+    while (state.status === "checking" && Date.now() < deadline) {
+      await NodeTimersPromises.setTimeout(250);
+      state = await bridgeState();
+    }
+    console.log("Live state:", JSON.stringify(state));
+    NodeAssert.equal(state.status, "up-to-date");
+    NodeAssert.ok(state.checkedAt);
+    NodeAssert.equal(state.errorContext, null);
+    console.log(`The app's own feed address answered; ${installedVersion} is up to date.`);
+    await browser.close().catch(() => {});
+    child.kill();
+    server.closeAllConnections();
+    server.close();
+    process.exit(0);
+  }
   const offerDeadline = Date.now() + 90000;
   let offer = await bridgeState();
   while (
@@ -152,7 +209,7 @@ try {
   }
   NodeAssert.equal(offer.availableVersion, expectedVersion, JSON.stringify(offer));
   NodeAssert.ok(
-    requests.has(feedName),
+    live || requests.has(feedName),
     `The Update button requested ${[...requests].join(", ")}; expected ${feedName}`,
   );
   // The sidebar can already be downloading when the bridge receives a second request.
@@ -168,7 +225,7 @@ try {
     download = await bridgeState();
   }
   NodeAssert.equal(download.downloadedVersion, expectedVersion, JSON.stringify(download));
-  NodeAssert.ok([...requests].some((name) => name.endsWith(mac ? ".zip" : ".exe")));
+  NodeAssert.ok(live || [...requests].some((name) => name.endsWith(mac ? ".zip" : ".exe")));
   const closed = new Promise((resolve, reject) => {
     const timer = setTimeout(
       () => reject(new Error("The app did not quit to install the update")),
@@ -192,13 +249,14 @@ try {
   while (Date.now() < deadline) {
     try {
       installed = installedAsarVersion();
-      if (installed === expectedVersion) break;
+      if (sameBuild ? installedFile() !== initial.file : installed === expectedVersion) break;
     } catch {
       /* The native installer is swapping the app. */
     }
     await NodeTimersPromises.setTimeout(1000);
   }
-  NodeAssert.equal(installed, expectedVersion, "Native update must replace the installed app");
+  if (sameBuild) NodeAssert.notEqual(installedFile(), initial.file, "The app's files must be new");
+  NodeAssert.equal(installed, sameBuild ? installedVersion : expectedVersion, "Native update must replace the installed app");
   // A Mac update keeps the bundle's path. Read the executable from the new bundle anyway.
   const relaunched = mac
     ? NodePath.join(
@@ -250,7 +308,7 @@ try {
   }
   NodeAssert.ok(running, "The new app must relaunch at the installed path");
   console.log(
-    `Update button checked ${feedName}, downloaded, installed and relaunched ${initial.version} → ${installed}.`,
+    `[${route}] Update button checked ${feedName} for ${expectedVersion}, downloaded, installed and relaunched ${initial.version} → ${installed}.`,
   );
 } finally {
   await browser?.close().catch(() => {});
