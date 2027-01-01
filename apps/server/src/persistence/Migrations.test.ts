@@ -260,7 +260,10 @@ describe("runMigrations", () => {
       const sql = yield* SqlClient.SqlClient;
       yield* runMigrations();
       // As if this build added a fork migration while upstream's ledger is already current.
-      yield* sql`DELETE FROM putmancode_migrations WHERE migration_id = 11`;
+      // The newest one: the ledger counts as current from its highest id.
+      yield* sql`DELETE FROM putmancode_migrations WHERE migration_id = 12`;
+      yield* sql`DROP TRIGGER thread_tags_deleted_thread`;
+      yield* sql`DROP TABLE thread_person_tags`;
       const messages: Array<string> = [];
       const logger = Logger.make((options) => {
         messages.push(String(options.message));
