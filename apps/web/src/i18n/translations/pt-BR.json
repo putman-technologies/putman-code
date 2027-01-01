@@ -14388,7 +14388,7 @@
   "65af554c1c43b56e": "O Engineering Playbook não está disponível aqui",
   "5eee622416233744": "Peça acesso a um administrador deste servidor se precisar.",
   "e509cd72451ed03f": "Nenhum playbook está configurado neste servidor",
-  "567d868ff70fc665": "Escolha o repositório privado do GitHub que contém o playbook. O servidor o lê com a própria credencial do GitHub.",
+  "ed7348ae10efa99c": "Choose the private repository that holds the playbook. The server reads it with its own sign-in for that Git host.",
   "bf812326c8524c2d": "Peça a um administrador deste servidor para configurar um.",
   "ac7b477afe39ef56": "Abrir as configurações do playbook",
   "46310de2e707401d": "O playbook ainda não foi sincronizado",
@@ -14515,7 +14515,7 @@
   "fc2d20a40319e1ba": "Nada o substitui",
   "32f50e2de26da758": "Versão",
   "a13b825c448d3696": "Nota para os revisores (obrigatória)",
-  "0c5a2ec6779d3f5c": [
+  "50fa4a750ea2a403": [
     {
       "i": 1,
       "v": "v"
@@ -14525,9 +14525,9 @@
       "i": 2,
       "v": "v"
     },
-    ". O servidor abre um pull request no repositório do playbook com a credencial do GitHub dele. Nada muda até que o pull request seja revisado e mesclado e, depois, sincronizado."
+    ". The server opens a pull request in the playbook repository with its own sign-in. Nothing changes until the pull request is reviewed and merged, then synced."
   ],
-  "fbe6c304e9d7587c": "O servidor abre um pull request no repositório do playbook com a credencial do GitHub dele. Nada muda até que o pull request seja revisado e mesclado e, depois, sincronizado.",
+  "f9b10173777d4162": "The server opens a pull request in the playbook repository with its own sign-in. Nothing changes until the pull request is reviewed and merged, then synced.",
   "419610e503d961fb": [
     "O pull request #",
     {
@@ -19272,7 +19272,7 @@
   "64cad5dbe2ac0863": "Then share projects with them and send them an invite link. They see only the projects you share.",
   "e4fb6f05a843a642": "Email (optional)",
   "53603225929f7ff9": "Enter an email address, or leave it empty.",
-  "be92683f15693ad2": "Uma biblioteca de prompts revisados mantida em um repositório privado do GitHub. O servidor a lê com a credencial do GitHub que já tem, então nenhum token é armazenado para ela aqui, e os prompts nunca são incluídos no app. As alterações nos prompts passam por pull requests revisados nesse repositório.",
+  "2d87b9d8f70f2c16": "A library of reviewed prompts kept in a private repository on GitHub, Forgejo or Gitea. The server reads it with its existing sign-in for that host, so no token is stored for it here, and prompts never ship in the app. Prompt changes go through reviewed pull requests in that repository.",
   "cb159e75153764ae": "Conecte-se a um ambiente para configurar o playbook dele.",
   "3d54d43a91368bea": "Somente um administrador deste servidor pode configurar o playbook dele.",
   "acfd05caf0bc0975": "As configurações do playbook não foram salvas",

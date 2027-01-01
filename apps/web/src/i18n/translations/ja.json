@@ -13736,7 +13736,7 @@
   "65af554c1c43b56e": "ここでは Engineering Playbook を利用できません",
   "5eee622416233744": "アクセスが必要な場合は、このサーバーの管理者に問い合わせてください。",
   "e509cd72451ed03f": "このサーバーにはプレイブックが設定されていません",
-  "567d868ff70fc665": "プレイブックを保存している非公開の GitHub リポジトリを選択してください。サーバーは自身の GitHub 資格情報でこれを読み取ります。",
+  "ed7348ae10efa99c": "Choose the private repository that holds the playbook. The server reads it with its own sign-in for that Git host.",
   "bf812326c8524c2d": "このサーバーの管理者に設定を依頼してください。",
   "ac7b477afe39ef56": "プレイブックの設定を開く",
   "46310de2e707401d": "プレイブックはまだ同期されていません",
@@ -13862,7 +13862,7 @@
   "fc2d20a40319e1ba": "置き換えなし",
   "32f50e2de26da758": "バージョン",
   "a13b825c448d3696": "レビュー担当者へのメモ (必須)",
-  "0c5a2ec6779d3f5c": [
+  "50fa4a750ea2a403": [
     {
       "i": 1,
       "v": "v"
@@ -13872,9 +13872,9 @@
       "i": 2,
       "v": "v"
     },
-    "。サーバーが自身の GitHub 資格情報を使って、プレイブックのリポジトリにプルリクエストを作成します。プルリクエストがレビューされてマージされ、同期されるまでは何も変更されません。"
+    ". The server opens a pull request in the playbook repository with its own sign-in. Nothing changes until the pull request is reviewed and merged, then synced."
   ],
-  "fbe6c304e9d7587c": "サーバーが自身の GitHub 資格情報を使って、プレイブックのリポジトリにプルリクエストを作成します。プルリクエストがレビューされてマージされ、同期されるまでは何も変更されません。",
+  "f9b10173777d4162": "The server opens a pull request in the playbook repository with its own sign-in. Nothing changes until the pull request is reviewed and merged, then synced.",
   "419610e503d961fb": [
     "プルリクエスト #",
     {
@@ -18334,7 +18334,7 @@
   "64cad5dbe2ac0863": "Then share projects with them and send them an invite link. They see only the projects you share.",
   "e4fb6f05a843a642": "Email (optional)",
   "53603225929f7ff9": "Enter an email address, or leave it empty.",
-  "be92683f15693ad2": "非公開の GitHub リポジトリで管理される、レビュー済みプロンプトのライブラリです。サーバーは既存の GitHub 資格情報でこれを読み取るため、ここにトークンは保存されず、プロンプトがアプリに同梱されることもありません。プロンプトの変更は、そのリポジトリでレビューされるプルリクエストを通じて行われます。",
+  "2d87b9d8f70f2c16": "A library of reviewed prompts kept in a private repository on GitHub, Forgejo or Gitea. The server reads it with its existing sign-in for that host, so no token is stored for it here, and prompts never ship in the app. Prompt changes go through reviewed pull requests in that repository.",
   "cb159e75153764ae": "プレイブックを設定するには環境に接続してください。",
   "3d54d43a91368bea": "このサーバーのプレイブックを設定できるのは、サーバーの管理者のみです。",
   "acfd05caf0bc0975": "プレイブックの設定を保存できませんでした",

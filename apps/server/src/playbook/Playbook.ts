@@ -1,4 +1,4 @@
-// The Engineering Playbook: a private prompt library read from GitHub with the server's own
+// The Engineering Playbook: a private prompt library read from its Git host with the server's own
 // credential. Every method checks the caller's access here; clients only receive what the
 // calling session may read, and nothing in the catalog widens what a run may do.
 import {
@@ -67,7 +67,7 @@ import * as SqlClient from "effect/sql/SqlClient";
 
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import {
-  isAllowedPlaybookHost,
+  playbookHostKind,
   isPlaybookAdmin,
   playbookAccess,
   playbookPrincipal,
@@ -295,13 +295,13 @@ const SYNC_MESSAGES: Record<RepositoryContentsError["reason"], [PlaybookSyncErro
   ],
   unauthorized: [
     "unauthorized",
-    "This server's GitHub sign-in cannot read the repository. Check GitHub under Settings.",
+    "This server's sign-in for that host cannot read the repository. Check Settings → Source control.",
   ],
-  "rate-limited": ["rate-limited", "GitHub is rate limiting this server. Try again later."],
+  "rate-limited": ["rate-limited", "The Git host is rate limiting this server. Try again later."],
   "too-large": ["too-large", "The repository's file list or catalog is too large to read."],
   binary: ["invalid-catalog", "A prompt or catalog file is not UTF-8 text."],
-  invalid: ["failed", "GitHub refused the request."],
-  failed: ["network", "GitHub could not be reached or returned an error."],
+  invalid: ["failed", "The Git host refused the request."],
+  failed: ["network", "The Git host could not be reached or returned an error."],
 };
 
 /** Fixed text naming at most a catalog entry or field, safe to keep in the sync log. */
@@ -540,12 +540,12 @@ const make = Effect.gen(function* () {
     if (project === undefined) return yield* fail("not-found", "That project was not found.");
   });
 
-  const repositoryContents = Effect.gen(function* () {
-    const contents = yield* source.contents;
+  const repositoryContents = Effect.fn("Playbook.repositoryContents")(function* (host: string) {
+    const contents = yield* source.contents(host);
     if (contents === null) {
       return yield* new SyncFailure({
         code: "failed",
-        detail: "This server cannot read files from GitHub.",
+        detail: "This server cannot read files from that Git host.",
       });
     }
     return contents;
@@ -618,14 +618,15 @@ const make = Effect.gen(function* () {
     if (repository === null) {
       return yield* new SyncFailure({ code: "not-configured", detail: "No repository is set up." });
     }
-    if (!isAllowedPlaybookHost(current.host)) {
+    if (playbookHostKind(current.host) === null) {
       return yield* new SyncFailure({
         code: "unsupported-host",
-        detail: "Only github.com and GitHub Enterprise Cloud hosts work.",
+        detail:
+          "Only github.com, GitHub Enterprise Cloud and Forgejo hosts named like git.example.com work.",
       });
     }
     const source = { ...current, repository };
-    const contents = yield* repositoryContents;
+    const contents = yield* repositoryContents(current.host);
     const commit = yield* contents
       .resolveCommit(current.host, repository, current.ref)
       .pipe(Effect.mapError(contentsFailure));
@@ -1164,7 +1165,7 @@ const make = Effect.gen(function* () {
     if (!access.admin && !access.canRun) {
       return yield* fail("forbidden", "This session cannot sync the library.");
     }
-    // Anyone allowed can refresh the library, but only administrators can make GitHub calls back to back.
+    // Anyone allowed can refresh the library, but only administrators can make host calls back to back.
     const state = yield* Ref.get(syncState);
     const now = DateTime.toEpochMillis(yield* DateTime.now);
     const lastAttempt = state.lastAttemptAt === null ? null : Date.parse(state.lastAttemptAt);
@@ -1465,10 +1466,10 @@ const make = Effect.gen(function* () {
     input,
   ) {
     const previous = yield* requireAdmin(caller);
-    if (!isAllowedPlaybookHost(input.host)) {
+    if (playbookHostKind(input.host) === null) {
       return yield* fail(
         "invalid-input",
-        "Only github.com and GitHub Enterprise Cloud hosts work.",
+        "Only github.com, GitHub Enterprise Cloud and Forgejo hosts named like git.example.com work.",
       );
     }
     const next: PlaybookConfig = {
@@ -1512,8 +1513,10 @@ const make = Effect.gen(function* () {
         change: input,
       });
       if (!planning.ok) return yield* fail("invalid-input", planning.problem);
-      const contents = yield* repositoryContents.pipe(
-        Effect.mapError(() => fail("proposal-failed", "This server cannot write to GitHub.")),
+      const contents = yield* repositoryContents(current.host).pipe(
+        Effect.mapError(() =>
+          fail("proposal-failed", "This server cannot write to that Git host."),
+        ),
       );
       const stamp = (yield* nowIso).replace(/[^0-9]/g, "").slice(0, 14);
       const branch = `playbook/${planning.plan.branchSlug}-${stamp}`;
@@ -1541,9 +1544,9 @@ const make = Effect.gen(function* () {
             fail(
               "proposal-failed",
               error.reason === "unauthorized"
-                ? "This server's GitHub sign-in cannot open pull requests in the repository."
+                ? "This server's sign-in for that host cannot open pull requests in the repository."
                 : error.reason === "invalid"
-                  ? "GitHub refused the change. The branch may have moved; sync and try again."
+                  ? "The Git host refused the change. The branch may have moved; sync and try again."
                   : "The pull request could not be opened.",
             ),
           ),

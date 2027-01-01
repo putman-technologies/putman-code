@@ -1,6 +1,6 @@
 # Engineering Playbook
 
-The Engineering Playbook is a library of reviewed engineering prompts, kept in a private GitHub repository your team maintains. Stoke reads it on the server, shows it to the people you allow, and helps you run its workflows in a project one at a time or as a coordinated audit. GitHub stays the source of truth: Stoke never changes the library except by opening a pull request for review.
+The Engineering Playbook is a library of reviewed engineering prompts, kept in a private repository your team maintains on GitHub, Forgejo or Gitea. Stoke reads it on the server, shows it to the people you allow, and helps you run its workflows in a project one at a time or as a coordinated audit. That repository stays the source of truth: Stoke never changes the library except by opening a pull request for review.
 
 Open it from **Engineering Playbook** in the sidebar, the book button in the composer, or the command palette. On a phone it is under **More → Engineering Playbook**.
 
@@ -8,11 +8,11 @@ Open it from **Engineering Playbook** in the sidebar, the book button in the com
 
 An administrator connects the library once per environment in **Settings → Engineering Playbook**:
 
-1. Enter the repository as `owner/name`, its host (`github.com`, or your `name.ghe.com` GitHub Enterprise Cloud host) and the branch or tag to follow.
+1. Enter the repository as `owner/name`, its host (`github.com`, your `name.ghe.com` GitHub Enterprise Cloud host, or your Forgejo or Gitea server such as `git.example.com`) and the branch or tag to follow.
 2. Choose who can use it (see [Who can see it](#who-can-see-it)).
 3. Select **Save**. The server syncs straight away, and **Sync now** runs a sync again at any time.
 
-Stoke reads the repository with the GitHub sign-in the environment already uses for source control (**Settings → Source control**). It needs read access to the repository, and write access only if you want to propose changes from Stoke. No new token or secret is added, and nothing from the library is stored in Stoke's source code or app builds.
+Stoke reads the repository with the sign-in the environment already uses for source control on that host (**Settings → Source control**). For Forgejo or Gitea, sign in on the server with `fj` or `gt` first; Stoke contacts no other server. It needs read access to the repository, and write access only if you want to propose changes from Stoke. No new token or secret is added, and nothing from the library is stored in Stoke's source code or app builds.
 
 The repository needs a `catalog.json` at its root listing each workflow's ID, title, category, version, status, mode, description and prompt file. Prompt files must sit at `prompts/<category>/<name>.md`. A coordinated audit is a catalog entry with `"kind": "multi-workflow"` and a `suite` describing its phases.
 
@@ -75,7 +75,7 @@ The prompt tells agents never to include secrets, credentials, tokens or patient
 
 ## Sync and offline use
 
-**Sync now** reads the branch's latest commit. The library you see always comes from one commit, shown with the time of the last successful sync. The server keeps its copy, so the library still works while GitHub is unreachable.
+**Sync now** reads the branch's latest commit. The library you see always comes from one commit, shown with the time of the last successful sync. The server keeps its copy, so the library still works while the Git host is unreachable.
 
 A sync is refused as a whole, and the previous copy kept, when the catalog is invalid: a malformed file, a duplicate ID, a prompt path outside `prompts/<category>/<name>.md`, a missing prompt file, a suite that names a missing workflow, nests another suite or depends on a later phase, or files over the size limits. Administrators see each sync's result in **Recent syncs** under **Settings → Engineering Playbook**.
 
@@ -91,7 +91,7 @@ In **Settings → Engineering Playbook**, administrators can also:
 - review sync errors and catalog warnings, such as a prompt file whose version disagrees with the catalog;
 - propose changes from a workflow's **Propose change** menu or the library: edit a workflow's title, description, category or prompt; approve, reject or retire it; bump its version; add a workflow; or rename a category.
 
-A proposal opens a pull request in the library repository with the catalog and prompt file changes, and it names no one. The library changes only after a maintainer merges it and Stoke syncs. Proposing needs write access to source control here, and a GitHub sign-in that can push branches to the repository.
+A proposal opens a pull request in the library repository with the catalog and prompt file changes, and it names no one. The library changes only after a maintainer merges it and Stoke syncs. Proposing needs write access to source control here, and a sign-in for the library's host that can push branches to the repository.
 
 ## Privacy and security
 

@@ -58,7 +58,7 @@ export function PlaybookSettingsPanel() {
       <SettingsSection
         id="playbook"
         title={gt`Engineering Playbook`}
-        description={gt`A library of reviewed prompts kept in a private GitHub repository. The server reads it with its existing GitHub credential, so no token is stored for it here, and prompts never ship in the app. Prompt changes go through reviewed pull requests in that repository.`}
+        description={gt`A library of reviewed prompts kept in a private repository on GitHub, Forgejo or Gitea. The server reads it with its existing sign-in for that host, so no token is stored for it here, and prompts never ship in the app. Prompt changes go through reviewed pull requests in that repository.`}
       >
         {environmentId === null ? (
           <p className={`${BLOCK} text-sm text-muted-foreground`}>

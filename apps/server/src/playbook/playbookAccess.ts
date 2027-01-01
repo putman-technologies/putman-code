@@ -54,6 +54,19 @@ export function playbookAccess(
 export const playbookPrincipal = (caller: PlaybookCaller): string =>
   isPlaybookAdmin(caller) ? "owner" : `session:${caller.sessionId}`;
 
-/** Hosts whose API the GitHub driver knows; anything else would point the server elsewhere. */
-export const isAllowedPlaybookHost = (host: string): boolean =>
-  host === "github.com" || /^[a-z0-9-]+\.ghe\.com$/.test(host);
+const GITHUB_HOST = /^(?:github\.com|[a-z0-9-]+\.ghe\.com)$/;
+// A public-looking DNS name: not an address, a single label, or GitHub under another name.
+const SELF_HOSTED = /^(?=.*[a-z])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$/;
+const GITHUB_LOOKALIKE = /(?:^|\.)(?:github|ghe)\.(?:com|io)(?:\.|$)/;
+
+/**
+ * Which driver reads a library host, or null for one the server must not contact. Any other name
+ * is taken for a Forgejo or Gitea server; that driver sends nothing to a host this server is not
+ * signed in to, so a mistyped or hostile name never receives a request or a token.
+ */
+export const playbookHostKind = (host: string): "github" | "forgejo" | null =>
+  GITHUB_HOST.test(host)
+    ? "github"
+    : SELF_HOSTED.test(host) && !GITHUB_LOOKALIKE.test(host)
+      ? "forgejo"
+      : null;

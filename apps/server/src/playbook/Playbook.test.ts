@@ -172,7 +172,7 @@ const layerFor = (
       Layer.mergeAll(
         Layer.succeed(
           PlaybookSource,
-          PlaybookSource.of({ contents: Effect.succeed(repository.contents) }),
+          PlaybookSource.of({ contents: () => Effect.succeed(repository.contents) }),
         ),
         Layer.effect(
           PlaybookRuns,

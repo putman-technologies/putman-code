@@ -10,7 +10,7 @@ import {
 } from "@t3tools/contracts";
 import { describe, expect, it } from "@effect/vitest";
 
-import { isAllowedPlaybookHost, playbookAccess, playbookPrincipal } from "./playbookAccess.ts";
+import { playbookAccess, playbookHostKind, playbookPrincipal } from "./playbookAccess.ts";
 
 const admin = {
   sessionId: "admin-session",
@@ -95,16 +95,19 @@ describe("playbookPrincipal", () => {
   });
 });
 
-describe("isAllowedPlaybookHost", () => {
+describe("playbookHostKind", () => {
   it.each([
-    ["github.com", true],
-    ["acme.ghe.com", true],
-    ["evil.com", false],
-    ["github.com.evil.com", false],
-    ["api.github.com", false],
-    ["a.b.ghe.com", false],
-    ["localhost", false],
-  ])("%s → %s", (host, allowed) => {
-    expect(isAllowedPlaybookHost(host)).toBe(allowed);
+    ["github.com", "github"],
+    ["acme.ghe.com", "github"],
+    ["git.example.com", "forgejo"],
+    ["codeberg.org", "forgejo"],
+    ["github.com.evil.com", null],
+    ["api.github.com", null],
+    ["a.b.ghe.com", null],
+    ["localhost", null],
+    ["10.0.0.1", null],
+    ["169.254.169.254", null],
+  ])("%s → %s", (host, kind) => {
+    expect(playbookHostKind(host)).toBe(kind);
   });
 });
