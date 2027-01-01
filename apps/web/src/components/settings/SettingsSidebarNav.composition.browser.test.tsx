@@ -15,10 +15,10 @@ function setup(items: ReadonlyArray<SettingsSearchItem> = [THEME_ITEM]) {
   settingsSearch.items = items;
 }
 
-const SCHEDULED_TASKS_ITEM: SettingsSearchItem = {
-  id: "scheduled-tasks",
-  title: "Scheduled tasks",
-  to: "/settings/scheduled-tasks",
+const WORKFLOWS_ITEM: SettingsSearchItem = {
+  id: "workflows-beta",
+  title: "Workflows",
+  to: "/settings/labs",
 };
 
 vi.mock("./useAvailableSettingsSearchItems", () => ({
@@ -190,33 +190,31 @@ function renderNav(pathname = "/settings/general") {
 }
 
 it("keeps everyday settings visible and opens an advanced search result directly", async () => {
-  setup([THEME_ITEM, SCHEDULED_TASKS_ITEM]);
+  setup([THEME_ITEM, WORKFLOWS_ITEM]);
   await page.viewport(1280, 800);
   await using screen = await renderNav();
   const advanced = page.getByRole("button", { name: "Advanced", exact: true });
-  const scheduled = page.getByRole("button", { name: "Scheduled tasks", exact: true });
+  const labs = page.getByRole("button", { name: "Labs", exact: true });
   await expect.element(advanced).toHaveAttribute("aria-expanded", "false");
-  expect(scheduled.query()).toBeNull();
-  for (const name of ["Projects", "Providers", "About", "Sharing & access"]) {
+  expect(labs.query()).toBeNull();
+  for (const name of ["Projects", "Scheduled tasks", "About", "Sharing & access"]) {
     await expect.element(page.getByRole("button", { name, exact: true })).toBeVisible();
   }
   await advanced.click();
-  await expect.element(scheduled).toBeVisible();
+  await expect.element(labs).toBeVisible();
   await advanced.click();
-  expect(scheduled.query()).toBeNull();
+  expect(labs.query()).toBeNull();
   const search = page.getByRole("combobox", { name: "Search settings" });
-  await search.fill("scheduled");
+  await search.fill("workflows");
   await userEvent.keyboard("{Enter}");
-  await vi.waitFor(() =>
-    expect(screen.router?.state.location.pathname).toBe("/settings/scheduled-tasks"),
-  );
+  await vi.waitFor(() => expect(screen.router?.state.location.pathname).toBe("/settings/labs"));
   // A wide layout keeps the query after opening a result; once it is cleared, the nav shows
   // Advanced opened on the page the result led to.
-  await expect.element(search).toHaveValue("scheduled");
+  await expect.element(search).toHaveValue("workflows");
   await userEvent.keyboard("{Escape}");
   await expect.element(search).toHaveValue("");
   await expect.element(advanced).toHaveAttribute("aria-expanded", "true");
-  await expect.element(scheduled).toHaveAttribute("aria-current", "page");
+  await expect.element(labs).toHaveAttribute("aria-current", "page");
 });
 
 it("opens Advanced for a direct diagnostic link and highlights Maintenance", async () => {

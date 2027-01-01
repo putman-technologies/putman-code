@@ -137,15 +137,9 @@ export const SETTINGS_NAV_LABELS: Readonly<Record<SettingsPath, string | Msg>> =
   "/settings/access": msg({ context: "settings navigation item" })`Sharing & access`,
 };
 
-/** The desktop and web share a short primary menu. Search also covers folded sections. */
+/** Rarely opened pages, folded under Advanced. Search also covers them. */
 export const ADVANCED_SETTINGS_PATHS: ReadonlyArray<SettingsPath> = [
   "/settings/archived",
-  "/settings/scheduled-tasks",
-  "/settings/worktrees",
-  "/settings/diffs",
-  "/settings/keybindings",
-  "/settings/browser",
-  "/settings/voice",
   ...(isElectron ? (["/settings/snap-shot"] as const) : []),
   "/settings/devices",
   "/settings/maintenance",
@@ -163,15 +157,34 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
   {
     heading: msg("Preferences"),
     headingHidden: true,
-    paths: ["/settings/general", "/settings/appearance", "/settings/chat", "/settings/about"],
+    paths: [
+      "/settings/general",
+      "/settings/appearance",
+      "/settings/chat",
+      "/settings/voice",
+      "/settings/keybindings",
+      "/settings/about",
+    ],
   },
   {
     heading: msg("Code"),
-    paths: ["/settings/projects", "/settings/source-control", "/settings/playbook"],
+    paths: [
+      "/settings/projects",
+      "/settings/source-control",
+      "/settings/diffs",
+      "/settings/worktrees",
+      "/settings/playbook",
+    ],
   },
   {
     heading: msg("Agents"),
-    paths: ["/settings/providers", "/settings/tools", "/settings/threads"],
+    paths: [
+      "/settings/providers",
+      "/settings/tools",
+      "/settings/threads",
+      "/settings/scheduled-tasks",
+      "/settings/browser",
+    ],
   },
   {
     heading: msg("Connections"),

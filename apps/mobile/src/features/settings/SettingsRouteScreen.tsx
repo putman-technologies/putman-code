@@ -230,6 +230,8 @@ function useSettingsIndexSections(): (
         page("SettingsAppearance", "paintbrush", gt`Appearance`),
         page("SettingsThreadRows", "text.alignleft", gt`Thread rows`),
         page("SettingsFollowUp", "bubble.left.and.bubble.right", gt`Chat`),
+        page("SettingsVoice", "mic", gt`Voice`),
+        page("SettingsKeyboard", "keyboard", gt`Keyboard`),
         page("SettingsAbout", "info.circle", gt`About`),
       ],
     },
@@ -247,6 +249,7 @@ function useSettingsIndexSections(): (
           "arrow.triangle.branch",
           gt`Source control & issues`,
         ),
+        serverPage("SettingsWorktrees", "square.on.square", gt`Worktrees`),
       ],
     },
     {
@@ -254,6 +257,7 @@ function useSettingsIndexSections(): (
       rows: [
         serverPage("SettingsProviderAccounts", "person.crop.circle", gt`Providers`),
         serverPage("SettingsThreads", "text.bubble", gt`Threads`),
+        page("SettingsScheduledTasks", "clock", gt`Scheduled tasks`),
       ],
     },
     { title: gt`Connections`, rows: connections },
@@ -261,10 +265,6 @@ function useSettingsIndexSections(): (
       title: gt`Advanced`,
       rows: [
         page("SettingsArchive", "archivebox", gt`Archive`),
-        page("SettingsScheduledTasks", "clock", gt`Scheduled tasks`),
-        serverPage("SettingsWorktrees", "square.on.square", gt`Worktrees`),
-        page("SettingsKeyboard", "keyboard", gt`Keyboard`),
-        page("SettingsVoice", "mic", gt`Voice`),
         serverPage("SettingsEnvironmentMaintenance", "arrow.clockwise", gt`Maintenance`),
         page("SettingsLabs", "flask", gt`Labs`),
       ],

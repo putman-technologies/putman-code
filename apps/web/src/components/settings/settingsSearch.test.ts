@@ -92,9 +92,9 @@ describe("searchSettings", () => {
 
   it("keeps specialist tools searchable and omits desktop capture controls on the web", () => {
     const primary = settingsNavGroups(false, false).flatMap((group) => group.paths);
-    expect(primary).toHaveLength(10);
+    expect(primary).toHaveLength(16);
     expect(ADVANCED_SETTINGS_PATHS.every((path) => !primary.includes(path))).toBe(true);
-    expect(ADVANCED_SETTINGS_PATHS).toContain("/settings/scheduled-tasks");
+    expect(ADVANCED_SETTINGS_PATHS).toContain("/settings/labs");
     expect(ADVANCED_SETTINGS_PATHS).not.toContain("/settings/snap-shot");
     expect(
       searchSettings("capture shortcut").some((item) => item.to === "/settings/snap-shot"),
