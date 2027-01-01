@@ -283,7 +283,7 @@ function PlaybookEnvironment({
           <EmptyTitle>{gt`No playbook is set up on this server`}</EmptyTitle>
           <EmptyDescription>
             {data.access.admin
-              ? gt`Choose the private GitHub repository that holds the playbook. The server reads it with its own GitHub credential.`
+              ? gt`Choose the private repository that holds the playbook. The server reads it with its own sign-in for that Git host.`
               : gt`Ask an administrator of this server to set one up.`}
           </EmptyDescription>
           {data.access.admin ? (

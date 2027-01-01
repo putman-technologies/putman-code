@@ -53,6 +53,10 @@ plist="$app/Contents/Info.plist"
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" == "$version" ]] || fail "app version is not $version"
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" == com.putmantechnologies.putmancode ]] || fail "app is not com.putmantechnologies.putmancode"
 
+# Without this feed the app could never update again. Signing seals it in.
+grep -Eq "^url: '?https://downloads\.putmantech\.com/stoke'?$" "$app/Contents/Resources/app-update.yml" ||
+  fail "the app's update feed is not https://downloads.putmantech.com/stoke"
+
 # Every nested binary, inside out, with the hardened runtime and a secure timestamp: notarization
 # refuses anything less.
 node - "$root/scripts/package.json" "$app" "$PUTMANCODE_MAC_SIGNING_ID" "$entitlements" <<'NODE'

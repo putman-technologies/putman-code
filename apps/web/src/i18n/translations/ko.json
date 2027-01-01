@@ -7117,14 +7117,6 @@
   "0bafdf01b3799538": "커밋",
   "2d786f6466f42ba1": "중단",
   "809d74fd98dd8b0f": "기능 브랜치 체크아웃 후 계속",
-  "cfb1a85746fe42a4": "별표 추가하는 중…",
-  "567b7f461cf778d0": "별표를 주셔서 감사합니다!",
-  "ce8304d221b1321c": "Stoke가 성장하는 데 큰 도움이 됩니다.",
-  "3c5be802ccc64b05": "GitHub 열기",
-  "e9263d6997734b1d": "Stoke가 마음에 드시나요?",
-  "99020a2649fd8ba8": "GitHub에서 별표로 알려 주세요!",
-  "0bd1b8f50cb4b363": "GitHub에서 별표 주기",
-  "a9c009ddc444e832": "닫기",
   "6df5a5badc04a75a": "이 컴퓨터가 꺼져 있습니다",
   "ae659281075cedc6": "연결된 컴퓨터 없음",
   "3ad17519c118edf8": "다시 켜거나 다른 컴퓨터를 연결하세요.",
@@ -7208,6 +7200,7 @@
   "b811b5f23bd8c714": [["label"], "의 권한이 변경되었습니다"],
   "84e3d9146dd3e79f": "이 연결은 아직 이전 권한을 사용하므로 일부 작업을 더 이상 사용하지 못할 수 있습니다. 필요한 권한이 있는 새 링크로 다시 페어링하세요.",
   "0456cc6a5159b7f9": "공유 및 액세스 열기",
+  "a9c009ddc444e832": "닫기",
   "5f1f54e42cd5b57a": "이전 워크트리",
   "68b22e747355ffc4": [["name"], " 복제하는 중"],
   "744985ab3a0d1e4e": "취소",
@@ -13576,7 +13569,7 @@
   "65af554c1c43b56e": "여기서는 Engineering Playbook을 사용할 수 없습니다",
   "5eee622416233744": "액세스가 필요하면 이 서버의 관리자에게 요청하세요.",
   "e509cd72451ed03f": "이 서버에 설정된 플레이북이 없습니다",
-  "567d868ff70fc665": "플레이북이 있는 비공개 GitHub 저장소를 선택하세요. 서버는 자체 GitHub 자격 증명으로 이를 읽습니다.",
+  "ed7348ae10efa99c": "Choose the private repository that holds the playbook. The server reads it with its own sign-in for that Git host.",
   "bf812326c8524c2d": "이 서버의 관리자에게 설정을 요청하세요.",
   "ac7b477afe39ef56": "플레이북 설정 열기",
   "46310de2e707401d": "플레이북이 아직 동기화되지 않았습니다",
@@ -13702,7 +13695,7 @@
   "fc2d20a40319e1ba": "대체 항목 없음",
   "32f50e2de26da758": "버전",
   "a13b825c448d3696": "검토자 메모(필수)",
-  "0c5a2ec6779d3f5c": [
+  "50fa4a750ea2a403": [
     {
       "i": 1,
       "v": "v"
@@ -13712,9 +13705,9 @@
       "i": 2,
       "v": "v"
     },
-    ". 서버가 자체 GitHub 자격 증명으로 플레이북 저장소에 풀 리퀘스트를 엽니다. 풀 리퀘스트가 검토 및 병합된 후 동기화되기 전까지는 아무것도 변경되지 않습니다."
+    ". The server opens a pull request in the playbook repository with its own sign-in. Nothing changes until the pull request is reviewed and merged, then synced."
   ],
-  "fbe6c304e9d7587c": "서버가 자체 GitHub 자격 증명으로 플레이북 저장소에 풀 리퀘스트를 엽니다. 풀 리퀘스트가 검토 및 병합된 후 동기화되기 전까지는 아무것도 변경되지 않습니다.",
+  "f9b10173777d4162": "The server opens a pull request in the playbook repository with its own sign-in. Nothing changes until the pull request is reviewed and merged, then synced.",
   "419610e503d961fb": [
     "풀 리퀘스트 #",
     {
@@ -18231,7 +18224,7 @@
   "64cad5dbe2ac0863": "Then share projects with them and send them an invite link. They see only the projects you share.",
   "e4fb6f05a843a642": "Email (optional)",
   "53603225929f7ff9": "Enter an email address, or leave it empty.",
-  "be92683f15693ad2": "비공개 GitHub 저장소에 보관되는 검토된 프롬프트 라이브러리입니다. 서버는 기존 GitHub 자격 증명으로 이를 읽으므로 여기에 별도의 토큰을 저장하지 않으며, 프롬프트는 앱에 포함되지 않습니다. 프롬프트 변경은 해당 저장소의 검토된 풀 리퀘스트를 통해 이루어집니다.",
+  "2d87b9d8f70f2c16": "A library of reviewed prompts kept in a private repository on GitHub, Forgejo or Gitea. The server reads it with its existing sign-in for that host, so no token is stored for it here, and prompts never ship in the app. Prompt changes go through reviewed pull requests in that repository.",
   "cb159e75153764ae": "플레이북을 설정하려면 환경에 연결하세요.",
   "3d54d43a91368bea": "이 서버의 관리자만 플레이북을 설정할 수 있습니다.",
   "acfd05caf0bc0975": "플레이북 설정이 저장되지 않았습니다",

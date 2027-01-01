@@ -208,10 +208,7 @@ describe("ssh tunnel scripts", () => {
 
   it("downloads only Stoke's own releases without a mirror", () => {
     const script = SshTunnel.buildRemoteT3RunnerScript(ARCHIVE);
-    assert.include(
-      script,
-      "T3_RELEASE_BASE_URL='https://github.com/putman-technologies/stoke/releases/download'",
-    );
+    assert.include(script, "T3_RELEASE_BASE_URL='https://downloads.putmantech.com/stoke'");
     assert.notInclude(script, "pingdotgg");
   });
 

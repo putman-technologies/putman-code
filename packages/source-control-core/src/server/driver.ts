@@ -83,7 +83,10 @@ export class RepositoryContentsError extends Schema.TaggedError<RepositoryConten
 export interface RepositoryChangeProposal {
   /** The branch the pull request merges into. */
   readonly baseBranch: string;
-  /** The commit the change was made against; the new branch starts there. */
+  /**
+   * The commit the change was made against. The new branch starts there, or at the base branch's
+   * head when the host can check that none of `files` changed since.
+   */
   readonly baseCommit: string;
   readonly branch: string;
   readonly message: string;

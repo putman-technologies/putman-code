@@ -7455,14 +7455,6 @@
   "0bafdf01b3799538": "Commit",
   "2d786f6466f42ba1": "Abort",
   "809d74fd98dd8b0f": "Check out feature branch & continue",
-  "cfb1a85746fe42a4": "Starring…",
-  "567b7f461cf778d0": "Thanks for the star!",
-  "ce8304d221b1321c": "It really helps Stoke grow.",
-  "3c5be802ccc64b05": "Open GitHub",
-  "e9263d6997734b1d": "Enjoying Stoke?",
-  "99020a2649fd8ba8": "Give us a star on GitHub to let us know!",
-  "0bd1b8f50cb4b363": "Star on GitHub",
-  "a9c009ddc444e832": "Dismiss",
   "6df5a5badc04a75a": "This computer is off",
   "ae659281075cedc6": "No computer connected",
   "3ad17519c118edf8": "Turn it back on, or connect a different computer.",
@@ -7551,6 +7543,7 @@
   "b811b5f23bd8c714": ["Permissions have changed for ", ["label"]],
   "84e3d9146dd3e79f": "This connection still uses the old permissions, so some actions may no longer be available. Pair again using a new link with the permissions you need.",
   "0456cc6a5159b7f9": "Open Sharing & access",
+  "a9c009ddc444e832": "Dismiss",
   "5f1f54e42cd5b57a": "Previous worktree",
   "68b22e747355ffc4": ["Cloning ", ["name"]],
   "744985ab3a0d1e4e": "Cancel",
@@ -14147,7 +14140,7 @@
   "65af554c1c43b56e": "The Engineering Playbook isn't available here",
   "5eee622416233744": "Ask an administrator of this server if you need access.",
   "e509cd72451ed03f": "No playbook is set up on this server",
-  "567d868ff70fc665": "Choose the private GitHub repository that holds the playbook. The server reads it with its own GitHub credential.",
+  "ed7348ae10efa99c": "Choose the private repository that holds the playbook. The server reads it with its own sign-in for that Git host.",
   "bf812326c8524c2d": "Ask an administrator of this server to set one up.",
   "ac7b477afe39ef56": "Open playbook settings",
   "46310de2e707401d": "The playbook hasn't been synced yet",
@@ -14274,7 +14267,7 @@
   "fc2d20a40319e1ba": "Nothing replaces it",
   "32f50e2de26da758": "Version",
   "a13b825c448d3696": "Note for reviewers (required)",
-  "0c5a2ec6779d3f5c": [
+  "50fa4a750ea2a403": [
     {
       "i": 1,
       "v": "v"
@@ -14284,9 +14277,9 @@
       "i": 2,
       "v": "v"
     },
-    ". The server opens a pull request in the playbook repository with its GitHub credential. Nothing changes until the pull request is reviewed and merged, then synced."
+    ". The server opens a pull request in the playbook repository with its own sign-in. Nothing changes until the pull request is reviewed and merged, then synced."
   ],
-  "fbe6c304e9d7587c": "The server opens a pull request in the playbook repository with its GitHub credential. Nothing changes until the pull request is reviewed and merged, then synced.",
+  "f9b10173777d4162": "The server opens a pull request in the playbook repository with its own sign-in. Nothing changes until the pull request is reviewed and merged, then synced.",
   "419610e503d961fb": [
     "Pull request #",
     {
@@ -19026,7 +19019,7 @@
   "64cad5dbe2ac0863": "Then share projects with them and send them an invite link. They see only the projects you share.",
   "e4fb6f05a843a642": "Email (optional)",
   "53603225929f7ff9": "Enter an email address, or leave it empty.",
-  "be92683f15693ad2": "A library of reviewed prompts kept in a private GitHub repository. The server reads it with its existing GitHub credential, so no token is stored for it here, and prompts never ship in the app. Prompt changes go through reviewed pull requests in that repository.",
+  "2d87b9d8f70f2c16": "A library of reviewed prompts kept in a private repository on GitHub, Forgejo or Gitea. The server reads it with its existing sign-in for that host, so no token is stored for it here, and prompts never ship in the app. Prompt changes go through reviewed pull requests in that repository.",
   "cb159e75153764ae": "Connect to an environment to set up its playbook.",
   "3d54d43a91368bea": "Only an administrator of this server can set up its playbook.",
   "acfd05caf0bc0975": "The playbook settings weren't saved",

@@ -2,15 +2,15 @@
 
 Stoke is a minimal GUI for coding agents, built by Putman Technologies. A Node WebSocket server wraps provider CLIs and agents (Codex, Claude Code, Cursor, Grok, OpenCode, Antigravity, Kiro, Pi, Muse Code, fx) and serves web, desktop, and mobile clients.
 
-You can think of Stoke as an open source "bring-your-own-subscription" alternative to apps like Claude Desktop, Codex App, Cursor Glass and Conductor.
+You can think of Stoke as a "bring-your-own-subscription" alternative to apps like Claude Desktop, Codex App, Cursor Glass and Conductor.
 
 ## What makes Stoke special?
 
 People depend on Stoke for their daily work. It's important we keep the things they rely on as we continue to iterate on the product. Here's a brief list of the things we can never compromise on.
 
-### 1. Open at the core
+### 1. Private source, public downloads
 
-Stoke's source code is public under the MIT license. We work in the open, and should strive to stay that way.
+Stoke's source lives on PT-Git (`git.putmantech.com`) and is private. Its releases are public at `downloads.putmantech.com/stoke`. Stoke builds on the MIT-licensed T3 Code, so keep the upstream copyright and license notices in every build.
 
 ### 2. Performance without compromise
 

@@ -1,4 +1,4 @@
-// What the playbook needs from the rest of the server: the GitHub reader its library comes from,
+// What the playbook needs from the rest of the server: the reader its library comes from,
 // and threads for the runs a person approved. Narrow on purpose, so the service can be tested
 // against in-memory versions and cannot reach anything else.
 import {
@@ -27,12 +27,13 @@ import * as Schema from "effect/Schema";
 import * as ThreadLaunch from "../orchestration-v2/ThreadLaunchService.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import { SourceControlDrivers } from "../sourceControl/builtInDrivers.ts";
+import { playbookHostKind } from "./playbookAccess.ts";
 
 export class PlaybookSource extends Context.Service<
   PlaybookSource,
   {
-    /** The GitHub reader with the server's own credential; null when this build has none. */
-    readonly contents: Effect.Effect<RepositoryContents | null>;
+    /** The reader for `host` with the server's own credential; null when this build has none. */
+    readonly contents: (host: string) => Effect.Effect<RepositoryContents | null>;
   }
 >()("t3/playbook/playbookPorts/PlaybookSource") {}
 
@@ -41,9 +42,12 @@ export const layerSource = Layer.effect(
   Effect.gen(function* () {
     const drivers = yield* SourceControlDrivers;
     return PlaybookSource.of({
-      contents: drivers
-        .get(SourceControlProviderKind.make("github"))
-        .pipe(Effect.map((driver) => driver?.repositoryContents ?? null)),
+      contents: Effect.fn("PlaybookSource.contents")(function* (host) {
+        const kind = playbookHostKind(host);
+        if (kind === null) return null;
+        const driver = yield* drivers.get(SourceControlProviderKind.make(kind));
+        return driver?.repositoryContents ?? null;
+      }),
     });
   }),
 );

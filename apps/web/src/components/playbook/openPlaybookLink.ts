@@ -7,7 +7,7 @@ import { toastManager } from "../ui/toast";
 
 /** Opens a link the server returned, such as a new issue or pull request, outside the app. */
 export async function openPlaybookLink(url: string): Promise<void> {
-  // Only GitHub's own https pages come back here; anything else is not followed.
+  // Only the library host's own https pages come back here; anything else is not followed.
   if (!url.startsWith("https://")) return;
   try {
     await ensureLocalApi().shell.openExternal(url);

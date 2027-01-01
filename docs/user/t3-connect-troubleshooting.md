@@ -70,7 +70,7 @@ HTTP 408, 429, and 5xx errors are usually temporary. Wait a few minutes. Stoke r
 
 ## Report a problem
 
-Open an issue on [GitHub](https://github.com/putman-technologies/stoke/issues) or email support@putmantech.com. More help is at [putmantech.com/stoke/support](https://putmantech.com/stoke/support). Include:
+Email support@putmantech.com. More help is at [putmantech.com/stoke/support](https://putmantech.com/stoke/support). Include:
 
 - **Copy diagnostics** from the environment's **Details**
 - Output of `t3 status` on the host

@@ -7583,14 +7583,6 @@
   "0bafdf01b3799538": "Fazer commit",
   "2d786f6466f42ba1": "Abortar",
   "809d74fd98dd8b0f": "Fazer checkout do branch de feature e continuar",
-  "cfb1a85746fe42a4": "Dando estrela…",
-  "567b7f461cf778d0": "Obrigado pela estrela!",
-  "ce8304d221b1321c": "Isso ajuda muito o Stoke a crescer.",
-  "3c5be802ccc64b05": "Abrir o GitHub",
-  "e9263d6997734b1d": "Está gostando do Stoke?",
-  "99020a2649fd8ba8": "Dê uma estrela no GitHub para nos contar!",
-  "0bd1b8f50cb4b363": "Dar estrela no GitHub",
-  "a9c009ddc444e832": "Dispensar",
   "6df5a5badc04a75a": "Este computador está desligado",
   "ae659281075cedc6": "Nenhum computador conectado",
   "3ad17519c118edf8": "Ligue-o novamente ou conecte outro computador.",
@@ -7679,6 +7671,7 @@
   "b811b5f23bd8c714": ["As permissões de ", ["label"], " mudaram"],
   "84e3d9146dd3e79f": "Esta conexão ainda usa as permissões antigas, então algumas ações podem não estar mais disponíveis. Pareie novamente usando um novo link com as permissões de que você precisa.",
   "0456cc6a5159b7f9": "Abrir Compartilhamento e acesso",
+  "a9c009ddc444e832": "Dispensar",
   "5f1f54e42cd5b57a": "Worktree anterior",
   "68b22e747355ffc4": ["Clonando ", ["name"]],
   "744985ab3a0d1e4e": "Cancelar",
@@ -14388,7 +14381,7 @@
   "65af554c1c43b56e": "O Engineering Playbook não está disponível aqui",
   "5eee622416233744": "Peça acesso a um administrador deste servidor se precisar.",
   "e509cd72451ed03f": "Nenhum playbook está configurado neste servidor",
-  "567d868ff70fc665": "Escolha o repositório privado do GitHub que contém o playbook. O servidor o lê com a própria credencial do GitHub.",
+  "ed7348ae10efa99c": "Choose the private repository that holds the playbook. The server reads it with its own sign-in for that Git host.",
   "bf812326c8524c2d": "Peça a um administrador deste servidor para configurar um.",
   "ac7b477afe39ef56": "Abrir as configurações do playbook",
   "46310de2e707401d": "O playbook ainda não foi sincronizado",
@@ -14515,7 +14508,7 @@
   "fc2d20a40319e1ba": "Nada o substitui",
   "32f50e2de26da758": "Versão",
   "a13b825c448d3696": "Nota para os revisores (obrigatória)",
-  "0c5a2ec6779d3f5c": [
+  "50fa4a750ea2a403": [
     {
       "i": 1,
       "v": "v"
@@ -14525,9 +14518,9 @@
       "i": 2,
       "v": "v"
     },
-    ". O servidor abre um pull request no repositório do playbook com a credencial do GitHub dele. Nada muda até que o pull request seja revisado e mesclado e, depois, sincronizado."
+    ". The server opens a pull request in the playbook repository with its own sign-in. Nothing changes until the pull request is reviewed and merged, then synced."
   ],
-  "fbe6c304e9d7587c": "O servidor abre um pull request no repositório do playbook com a credencial do GitHub dele. Nada muda até que o pull request seja revisado e mesclado e, depois, sincronizado.",
+  "f9b10173777d4162": "The server opens a pull request in the playbook repository with its own sign-in. Nothing changes until the pull request is reviewed and merged, then synced.",
   "419610e503d961fb": [
     "O pull request #",
     {
@@ -19272,7 +19265,7 @@
   "64cad5dbe2ac0863": "Then share projects with them and send them an invite link. They see only the projects you share.",
   "e4fb6f05a843a642": "Email (optional)",
   "53603225929f7ff9": "Enter an email address, or leave it empty.",
-  "be92683f15693ad2": "Uma biblioteca de prompts revisados mantida em um repositório privado do GitHub. O servidor a lê com a credencial do GitHub que já tem, então nenhum token é armazenado para ela aqui, e os prompts nunca são incluídos no app. As alterações nos prompts passam por pull requests revisados nesse repositório.",
+  "2d87b9d8f70f2c16": "A library of reviewed prompts kept in a private repository on GitHub, Forgejo or Gitea. The server reads it with its existing sign-in for that host, so no token is stored for it here, and prompts never ship in the app. Prompt changes go through reviewed pull requests in that repository.",
   "cb159e75153764ae": "Conecte-se a um ambiente para configurar o playbook dele.",
   "3d54d43a91368bea": "Somente um administrador deste servidor pode configurar o playbook dele.",
   "acfd05caf0bc0975": "As configurações do playbook não foram salvas",

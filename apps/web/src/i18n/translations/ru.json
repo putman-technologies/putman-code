@@ -8261,14 +8261,6 @@
   "0bafdf01b3799538": "Закоммитить",
   "2d786f6466f42ba1": "Прервать",
   "809d74fd98dd8b0f": "Переключиться на feature-ветку и продолжить",
-  "cfb1a85746fe42a4": "Ставим звезду…",
-  "567b7f461cf778d0": "Спасибо за звезду!",
-  "ce8304d221b1321c": "Это правда помогает Stoke расти.",
-  "3c5be802ccc64b05": "Открыть GitHub",
-  "e9263d6997734b1d": "Нравится Stoke?",
-  "99020a2649fd8ba8": "Поставьте нам звезду на GitHub!",
-  "0bd1b8f50cb4b363": "Звезда на GitHub",
-  "a9c009ddc444e832": "Закрыть",
   "6df5a5badc04a75a": "Этот компьютер выключен",
   "ae659281075cedc6": "Компьютер не подключён",
   "3ad17519c118edf8": "Включите его снова или подключите другой компьютер.",
@@ -8367,6 +8359,7 @@
   "b811b5f23bd8c714": ["Разрешения для ", ["label"], " изменились"],
   "84e3d9146dd3e79f": "Это подключение всё ещё использует старые разрешения, поэтому некоторые действия могут быть недоступны. Выполните сопряжение заново по новой ссылке с нужными разрешениями.",
   "0456cc6a5159b7f9": "Открыть «Общий доступ»",
+  "a9c009ddc444e832": "Закрыть",
   "5f1f54e42cd5b57a": "Предыдущее рабочее дерево",
   "68b22e747355ffc4": ["Клонирование ", ["name"]],
   "744985ab3a0d1e4e": "Отмена",
@@ -15440,7 +15433,7 @@
   "65af554c1c43b56e": "Engineering Playbook здесь недоступен",
   "5eee622416233744": "Если вам нужен доступ, обратитесь к администратору этого сервера.",
   "e509cd72451ed03f": "На этом сервере не настроен плейбук",
-  "567d868ff70fc665": "Выберите закрытый репозиторий GitHub, в котором хранится плейбук. Сервер читает его со своими учётными данными GitHub.",
+  "ed7348ae10efa99c": "Choose the private repository that holds the playbook. The server reads it with its own sign-in for that Git host.",
   "bf812326c8524c2d": "Попросите администратора этого сервера настроить его.",
   "ac7b477afe39ef56": "Открыть настройки плейбука",
   "46310de2e707401d": "Плейбук ещё не синхронизирован",
@@ -15567,7 +15560,7 @@
   "fc2d20a40319e1ba": "Без замены",
   "32f50e2de26da758": "Версия",
   "a13b825c448d3696": "Примечание для ревьюеров (обязательно)",
-  "0c5a2ec6779d3f5c": [
+  "50fa4a750ea2a403": [
     {
       "i": 1,
       "v": "v"
@@ -15577,9 +15570,9 @@
       "i": 2,
       "v": "v"
     },
-    ". Сервер откроет пул-реквест в репозитории плейбука со своими учётными данными GitHub. Ничего не изменится, пока пул-реквест не пройдёт ревью, не будет слит и затем синхронизирован."
+    ". The server opens a pull request in the playbook repository with its own sign-in. Nothing changes until the pull request is reviewed and merged, then synced."
   ],
-  "fbe6c304e9d7587c": "Сервер откроет пул-реквест в репозитории плейбука со своими учётными данными GitHub. Ничего не изменится, пока пул-реквест не пройдёт ревью, не будет слит и затем синхронизирован.",
+  "f9b10173777d4162": "The server opens a pull request in the playbook repository with its own sign-in. Nothing changes until the pull request is reviewed and merged, then synced.",
   "419610e503d961fb": [
     "Пул-реквест #",
     {
@@ -20521,7 +20514,7 @@
   "64cad5dbe2ac0863": "Then share projects with them and send them an invite link. They see only the projects you share.",
   "e4fb6f05a843a642": "Email (optional)",
   "53603225929f7ff9": "Enter an email address, or leave it empty.",
-  "be92683f15693ad2": "Библиотека проверенных промптов, хранящаяся в закрытом репозитории GitHub. Сервер читает её с уже настроенными учётными данными GitHub, поэтому токен для неё здесь не хранится, а промпты никогда не входят в состав приложения. Изменения промптов проходят через пул-реквесты с ревью в этом репозитории.",
+  "2d87b9d8f70f2c16": "A library of reviewed prompts kept in a private repository on GitHub, Forgejo or Gitea. The server reads it with its existing sign-in for that host, so no token is stored for it here, and prompts never ship in the app. Prompt changes go through reviewed pull requests in that repository.",
   "cb159e75153764ae": "Подключитесь к окружению, чтобы настроить его плейбук.",
   "3d54d43a91368bea": "Настроить плейбук этого сервера может только его администратор.",
   "acfd05caf0bc0975": "Настройки плейбука не сохранены",

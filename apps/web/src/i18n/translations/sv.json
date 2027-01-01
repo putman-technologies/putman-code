@@ -7522,14 +7522,6 @@
   "0bafdf01b3799538": "Committa",
   "2d786f6466f42ba1": "Avbryt",
   "809d74fd98dd8b0f": "Checka ut funktionsgren och fortsätt",
-  "cfb1a85746fe42a4": "Stjärnmärker…",
-  "567b7f461cf778d0": "Tack för stjärnan!",
-  "ce8304d221b1321c": "Det hjälper verkligen Stoke att växa.",
-  "3c5be802ccc64b05": "Öppna GitHub",
-  "e9263d6997734b1d": "Gillar du Stoke?",
-  "99020a2649fd8ba8": "Ge oss en stjärna på GitHub och berätta det!",
-  "0bd1b8f50cb4b363": "Stjärnmärk på GitHub",
-  "a9c009ddc444e832": "Stäng",
   "6df5a5badc04a75a": "Den här datorn är avstängd",
   "ae659281075cedc6": "Ingen dator ansluten",
   "3ad17519c118edf8": "Slå på den igen eller anslut en annan dator.",
@@ -7618,6 +7610,7 @@
   "b811b5f23bd8c714": ["Behörigheterna har ändrats för ", ["label"]],
   "84e3d9146dd3e79f": "Den här anslutningen använder fortfarande de gamla behörigheterna, så vissa åtgärder kanske inte längre är tillgängliga. Parkoppla igen med en ny länk med de behörigheter du behöver.",
   "0456cc6a5159b7f9": "Öppna Delning och åtkomst",
+  "a9c009ddc444e832": "Stäng",
   "5f1f54e42cd5b57a": "Föregående worktree",
   "68b22e747355ffc4": ["Klonar ", ["name"]],
   "744985ab3a0d1e4e": "Avbryt",
@@ -14279,7 +14272,7 @@
   "65af554c1c43b56e": "Engineering Playbook är inte tillgänglig här",
   "5eee622416233744": "Be en administratör för den här servern om du behöver åtkomst.",
   "e509cd72451ed03f": "Ingen playbook är konfigurerad på den här servern",
-  "567d868ff70fc665": "Välj det privata GitHub-repo som innehåller playbooken. Servern läser det med sin egen GitHub-autentiseringsuppgift.",
+  "ed7348ae10efa99c": "Choose the private repository that holds the playbook. The server reads it with its own sign-in for that Git host.",
   "bf812326c8524c2d": "Be en administratör för den här servern att konfigurera en.",
   "ac7b477afe39ef56": "Öppna inställningar för playbooken",
   "46310de2e707401d": "Playbooken har inte synkats än",
@@ -14404,7 +14397,7 @@
   "fc2d20a40319e1ba": "Ersätts inte av något",
   "32f50e2de26da758": "Version",
   "a13b825c448d3696": "Kommentar till granskare (obligatoriskt)",
-  "0c5a2ec6779d3f5c": [
+  "50fa4a750ea2a403": [
     {
       "i": 1,
       "v": "v"
@@ -14414,9 +14407,9 @@
       "i": 2,
       "v": "v"
     },
-    ". Servern öppnar en pull request i playbookens repo med sin GitHub-autentiseringsuppgift. Inget ändras förrän pull requesten har granskats och mergats och sedan synkats."
+    ". The server opens a pull request in the playbook repository with its own sign-in. Nothing changes until the pull request is reviewed and merged, then synced."
   ],
-  "fbe6c304e9d7587c": "Servern öppnar en pull request i playbookens repo med sin GitHub-autentiseringsuppgift. Inget ändras förrän pull requesten har granskats och mergats och sedan synkats.",
+  "f9b10173777d4162": "The server opens a pull request in the playbook repository with its own sign-in. Nothing changes until the pull request is reviewed and merged, then synced.",
   "419610e503d961fb": [
     "Pull request #",
     {
@@ -19116,7 +19109,7 @@
   "64cad5dbe2ac0863": "Then share projects with them and send them an invite link. They see only the projects you share.",
   "e4fb6f05a843a642": "Email (optional)",
   "53603225929f7ff9": "Enter an email address, or leave it empty.",
-  "be92683f15693ad2": "Ett bibliotek med granskade promptar som finns i ett privat GitHub-repo. Servern läser det med sin befintliga GitHub-autentiseringsuppgift, så ingen token lagras för det här, och promptar levereras aldrig i appen. Ändringar av promptar går via granskade pull requests i det repot.",
+  "2d87b9d8f70f2c16": "A library of reviewed prompts kept in a private repository on GitHub, Forgejo or Gitea. The server reads it with its existing sign-in for that host, so no token is stored for it here, and prompts never ship in the app. Prompt changes go through reviewed pull requests in that repository.",
   "cb159e75153764ae": "Anslut till en miljö för att konfigurera dess playbook.",
   "3d54d43a91368bea": "Bara en administratör för den här servern kan konfigurera dess playbook.",
   "acfd05caf0bc0975": "Inställningarna för playbooken sparades inte",

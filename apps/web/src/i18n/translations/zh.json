@@ -6945,14 +6945,6 @@
   "0bafdf01b3799538": "提交",
   "2d786f6466f42ba1": "中止",
   "809d74fd98dd8b0f": "检出功能分支并继续",
-  "cfb1a85746fe42a4": "正在加星…",
-  "567b7f461cf778d0": "感谢你的加星！",
-  "ce8304d221b1321c": "这对 Stoke 的发展很有帮助。",
-  "3c5be802ccc64b05": "打开 GitHub",
-  "e9263d6997734b1d": "喜欢 Stoke 吗？",
-  "99020a2649fd8ba8": "在 GitHub 上给我们一颗星，让我们知道！",
-  "0bd1b8f50cb4b363": "在 GitHub 上加星",
-  "a9c009ddc444e832": "忽略",
   "6df5a5badc04a75a": "此电脑已停用",
   "ae659281075cedc6": "尚未连接电脑",
   "3ad17519c118edf8": "重新启用此电脑，或连接另一台电脑。",
@@ -7032,6 +7024,7 @@
   "b811b5f23bd8c714": [["label"], " 的权限已变更"],
   "84e3d9146dd3e79f": "此连接仍在使用旧权限，部分操作可能已不可用。请使用包含所需权限的新链接重新配对。",
   "0456cc6a5159b7f9": "打开共享与访问",
+  "a9c009ddc444e832": "忽略",
   "5f1f54e42cd5b57a": "上一个工作树",
   "68b22e747355ffc4": ["正在克隆 ", ["name"]],
   "744985ab3a0d1e4e": "取消",
@@ -13314,7 +13307,7 @@
   "65af554c1c43b56e": "此处无法使用 Engineering Playbook",
   "5eee622416233744": "如需访问权限，请联系此服务器的管理员。",
   "e509cd72451ed03f": "此服务器上尚未设置 Playbook",
-  "567d868ff70fc665": "请选择存放 Playbook 的私有 GitHub 仓库。服务器会使用自己的 GitHub 凭据读取它。",
+  "ed7348ae10efa99c": "Choose the private repository that holds the playbook. The server reads it with its own sign-in for that Git host.",
   "bf812326c8524c2d": "请让此服务器的管理员进行设置。",
   "ac7b477afe39ef56": "打开 Playbook 设置",
   "46310de2e707401d": "Playbook 尚未同步",
@@ -13438,7 +13431,7 @@
   "fc2d20a40319e1ba": "无替代项",
   "32f50e2de26da758": "版本",
   "a13b825c448d3696": "给审查者的备注（必填）",
-  "0c5a2ec6779d3f5c": [
+  "50fa4a750ea2a403": [
     {
       "i": 1,
       "v": "v"
@@ -13448,9 +13441,9 @@
       "i": 2,
       "v": "v"
     },
-    "。服务器会使用自己的 GitHub 凭据在 Playbook 仓库中创建 pull request。在该 pull request 经审查并合并、然后同步之前，不会有任何更改。"
+    ". The server opens a pull request in the playbook repository with its own sign-in. Nothing changes until the pull request is reviewed and merged, then synced."
   ],
-  "fbe6c304e9d7587c": "服务器会使用自己的 GitHub 凭据在 Playbook 仓库中创建 pull request。在该 pull request 经审查并合并、然后同步之前，不会有任何更改。",
+  "f9b10173777d4162": "The server opens a pull request in the playbook repository with its own sign-in. Nothing changes until the pull request is reviewed and merged, then synced.",
   "419610e503d961fb": [
     "Pull request #",
     {
@@ -17927,7 +17920,7 @@
   "64cad5dbe2ac0863": "Then share projects with them and send them an invite link. They see only the projects you share.",
   "e4fb6f05a843a642": "Email (optional)",
   "53603225929f7ff9": "Enter an email address, or leave it empty.",
-  "be92683f15693ad2": "存放在私有 GitHub 仓库中、经过审查的提示词资料库。服务器使用其现有的 GitHub 凭据读取它，因此这里不会为它存储 token，提示词也绝不会随应用分发。提示词的更改需通过该仓库中经审查的 pull request 进行。",
+  "2d87b9d8f70f2c16": "A library of reviewed prompts kept in a private repository on GitHub, Forgejo or Gitea. The server reads it with its existing sign-in for that host, so no token is stored for it here, and prompts never ship in the app. Prompt changes go through reviewed pull requests in that repository.",
   "cb159e75153764ae": "请连接到环境以设置其 Playbook。",
   "3d54d43a91368bea": "只有此服务器的管理员才能设置其 Playbook。",
   "acfd05caf0bc0975": "Playbook 设置未保存",

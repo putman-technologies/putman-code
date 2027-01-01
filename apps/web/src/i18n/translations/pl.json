@@ -8334,14 +8334,6 @@
   "0bafdf01b3799538": "Commit",
   "2d786f6466f42ba1": "Przerwij",
   "809d74fd98dd8b0f": "Checkoutnij gałąź funkcjonalności i kontynuuj",
-  "cfb1a85746fe42a4": "Dodawanie gwiazdki…",
-  "567b7f461cf778d0": "Dzięki za gwiazdkę!",
-  "ce8304d221b1321c": "To naprawdę pomaga Stoke rosnąć.",
-  "3c5be802ccc64b05": "Otwórz GitHuba",
-  "e9263d6997734b1d": "Podoba Ci się Stoke?",
-  "99020a2649fd8ba8": "Daj nam gwiazdkę na GitHubie, żebyśmy wiedzieli!",
-  "0bd1b8f50cb4b363": "Daj gwiazdkę na GitHubie",
-  "a9c009ddc444e832": "Zamknij",
   "6df5a5badc04a75a": "Ten komputer jest wyłączony",
   "ae659281075cedc6": "Brak podłączonego komputera",
   "3ad17519c118edf8": "Włącz go ponownie lub podłącz inny komputer.",
@@ -8440,6 +8432,7 @@
   "b811b5f23bd8c714": ["Uprawnienia dla ", ["label"], " uległy zmianie"],
   "84e3d9146dd3e79f": "To połączenie nadal używa starych uprawnień, więc niektóre działania mogą już być niedostępne. Sparuj ponownie, używając nowego linku z potrzebnymi uprawnieniami.",
   "0456cc6a5159b7f9": "Otwórz Udostępnianie i dostęp",
+  "a9c009ddc444e832": "Zamknij",
   "5f1f54e42cd5b57a": "Poprzedni katalog roboczy",
   "68b22e747355ffc4": ["Klonowanie ", ["name"]],
   "744985ab3a0d1e4e": "Anuluj",
@@ -15526,7 +15519,7 @@
   "65af554c1c43b56e": "Engineering Playbook nie jest tu dostępny",
   "5eee622416233744": "Jeśli potrzebujesz dostępu, poproś administratora tego serwera.",
   "e509cd72451ed03f": "Na tym serwerze nie skonfigurowano playbooka",
-  "567d868ff70fc665": "Wybierz prywatne repozytorium GitHub, w którym znajduje się playbook. Serwer odczytuje je za pomocą własnego poświadczenia GitHub.",
+  "ed7348ae10efa99c": "Choose the private repository that holds the playbook. The server reads it with its own sign-in for that Git host.",
   "bf812326c8524c2d": "Poproś administratora tego serwera o jego skonfigurowanie.",
   "ac7b477afe39ef56": "Otwórz ustawienia playbooka",
   "46310de2e707401d": "Playbook nie został jeszcze zsynchronizowany",
@@ -15653,7 +15646,7 @@
   "fc2d20a40319e1ba": "Nic go nie zastępuje",
   "32f50e2de26da758": "Wersja",
   "a13b825c448d3696": "Notatka dla recenzentów (wymagana)",
-  "0c5a2ec6779d3f5c": [
+  "50fa4a750ea2a403": [
     {
       "i": 1,
       "v": "v"
@@ -15663,9 +15656,9 @@
       "i": 2,
       "v": "v"
     },
-    ". Serwer otwiera pull request w repozytorium playbooka za pomocą swojego poświadczenia GitHub. Nic się nie zmieni, dopóki pull request nie zostanie przejrzany i scalony, a następnie zsynchronizowany."
+    ". The server opens a pull request in the playbook repository with its own sign-in. Nothing changes until the pull request is reviewed and merged, then synced."
   ],
-  "fbe6c304e9d7587c": "Serwer otwiera pull request w repozytorium playbooka za pomocą swojego poświadczenia GitHub. Nic się nie zmieni, dopóki pull request nie zostanie przejrzany i scalony, a następnie zsynchronizowany.",
+  "f9b10173777d4162": "The server opens a pull request in the playbook repository with its own sign-in. Nothing changes until the pull request is reviewed and merged, then synced.",
   "419610e503d961fb": [
     "Pull request #",
     {
@@ -20723,7 +20716,7 @@
   "64cad5dbe2ac0863": "Then share projects with them and send them an invite link. They see only the projects you share.",
   "e4fb6f05a843a642": "Email (optional)",
   "53603225929f7ff9": "Enter an email address, or leave it empty.",
-  "be92683f15693ad2": "Biblioteka sprawdzonych promptów przechowywana w prywatnym repozytorium GitHub. Serwer odczytuje ją za pomocą istniejącego poświadczenia GitHub, więc nie jest tu dla niej przechowywany żaden token, a prompty nigdy nie są dołączane do aplikacji. Zmiany promptów przechodzą przez pull requesty w tym repozytorium, które podlegają przeglądowi.",
+  "2d87b9d8f70f2c16": "A library of reviewed prompts kept in a private repository on GitHub, Forgejo or Gitea. The server reads it with its existing sign-in for that host, so no token is stored for it here, and prompts never ship in the app. Prompt changes go through reviewed pull requests in that repository.",
   "cb159e75153764ae": "Połącz się ze środowiskiem, aby skonfigurować jego playbook.",
   "3d54d43a91368bea": "Tylko administrator tego serwera może skonfigurować jego playbook.",
   "acfd05caf0bc0975": "Nie zapisano ustawień playbooka",

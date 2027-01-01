@@ -1,4 +1,5 @@
 import type { DesktopAppBranding } from "@t3tools/contracts";
+import { STOKE_DOWNLOADS_URL } from "@t3tools/shared/cliRelease";
 import { formatAppDisplayName, resolveWebAppStageLabel } from "./branding.logic";
 
 function readInjectedDesktopAppBranding(): DesktopAppBranding | null {
@@ -25,8 +26,7 @@ export const APP_DISPLAY_NAME =
   injectedDesktopAppBranding?.displayName ??
   formatAppDisplayName({ baseName: APP_BASE_NAME, stageLabel: APP_STAGE_LABEL });
 export const APP_VERSION = import.meta.env.APP_VERSION || "0.0.0";
-export const DESKTOP_DOWNLOAD_URL = "https://github.com/putman-technologies/stoke/releases";
-export const LINUX_SERVER_INSTALL_URL =
-  "https://github.com/putman-technologies/stoke/blob/main/docs/user/install.md#on-a-linux-server";
+export const DESKTOP_DOWNLOAD_URL = `${STOKE_DOWNLOADS_URL}/`;
+export const LINUX_SERVER_INSTALL_URL = `${STOKE_DOWNLOADS_URL}/#linux-server`;
 // Stoke's site, which links to the phone app.
 export const MOBILE_APP_URL = "https://putmantech.com/stoke";

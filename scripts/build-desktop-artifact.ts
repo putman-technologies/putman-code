@@ -15,7 +15,7 @@ import {
   type DirectoryRecord,
 } from "@electron/asar";
 
-import { desktopUpdateFeedChannel } from "@t3tools/shared/cliRelease";
+import { desktopUpdateFeedChannel, STOKE_DOWNLOADS_URL } from "@t3tools/shared/cliRelease";
 import { fromYaml } from "@t3tools/shared/schemaYaml";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { clerkFrontendApiHostnameFromPublishableKey } from "@t3tools/shared/relayAuth";
@@ -2815,29 +2815,19 @@ export function resolveDesktopRuntimeDependencies(
   );
 }
 
-export const resolveGitHubPublishConfig = Effect.fn("resolveGitHubPublishConfig")(function* (
+/** The feed baked into app-update.yml, whose channel also names the manifest this build writes. */
+export const resolveUpdateFeedConfig = Effect.fn("resolveUpdateFeedConfig")(function* (
   updateChannel: "latest" | "beta" | "nightly",
-  defaultRepository = "",
+  defaultUrl = "",
 ) {
-  const env = yield* Config.all({
-    updateRepository: Config.String("T3CODE_DESKTOP_UPDATE_REPOSITORY").pipe(Config.option),
-    githubRepository: Config.String("GITHUB_REPOSITORY").pipe(Config.option),
-  });
-  const rawRepo = (
-    Option.getOrUndefined(env.updateRepository)?.trim() ||
-    Option.getOrUndefined(env.githubRepository)?.trim() ||
-    defaultRepository
-  ).trim();
-  if (!rawRepo) return undefined;
-
-  const [owner, repo, ...rest] = rawRepo.split("/");
-  if (!owner || !repo || rest.length > 0) return undefined;
-
+  const configured = yield* Config.String("T3CODE_DESKTOP_UPDATE_URL").pipe(Config.option);
+  const url = Option.getOrUndefined(configured)?.trim() || defaultUrl;
+  if (!url) return undefined;
   return {
-    provider: "github",
-    owner,
-    repo,
-    releaseType: updateChannel === "latest" ? "release" : "prerelease",
+    provider: "generic",
+    url,
+    // R2 answers a request for several ranges with the whole file.
+    useMultipleRangeRequest: false,
     ...(updateChannel === "latest" ? {} : { channel: updateChannel }),
   };
 });
@@ -2967,9 +2957,9 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
   // Missing publish config infers a GitHub feed from tokens; staging has no repository, so manifest generation would crash.
   buildConfig.publish = null;
   if (!isDesktopPreviewVersion(version)) {
-    const publishConfig = yield* resolveGitHubPublishConfig(
+    const publishConfig = yield* resolveUpdateFeedConfig(
       desktopUpdateFeedChannel(updateChannel, version),
-      signed && !mockUpdates ? "putman-technologies/stoke" : "",
+      signed && !mockUpdates ? STOKE_DOWNLOADS_URL : "",
     );
     if (publishConfig) {
       buildConfig.publish = [publishConfig];

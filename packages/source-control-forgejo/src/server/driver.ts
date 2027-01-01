@@ -9,6 +9,7 @@ import { definition } from "../shared/definition.ts";
 import * as ForgejoCli from "./ForgejoCli.ts";
 import * as ForgejoIssueTracker from "./ForgejoIssueTracker.ts";
 import * as ForgejoPullRequestProvider from "./ForgejoPullRequestProvider.ts";
+import * as ForgejoRepositoryContents from "./forgejoRepositoryContents.ts";
 import * as ForgejoSourceControlProvider from "./ForgejoSourceControlProvider.ts";
 
 const services = ForgejoCli.layer;
@@ -18,6 +19,7 @@ const makeInstance = Effect.all({
   discovery: ForgejoSourceControlProvider.makeDiscovery,
   pullRequests: ForgejoPullRequestProvider.make,
   issues: ForgejoIssueTracker.make,
+  repositoryContents: ForgejoRepositoryContents.make,
 });
 
 export const driver = defineSourceControlDriver({

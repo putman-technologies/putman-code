@@ -31,7 +31,7 @@ For distributing signed releases to other Macs, follow the [Stoke Mac release gu
 With [Vite+](https://viteplus.dev/guide/) installed, use these commands to start the desktop app.
 
 ```sh
-git clone https://github.com/putman-technologies/stoke.git
+git clone https://git.putmantech.com/putman-technologies/stoke.git
 cd stoke
 vp i
 vp run dev:desktop

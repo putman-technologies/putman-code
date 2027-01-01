@@ -55,27 +55,23 @@ describe("environment maintenance access", () => {
 
 describe("environment release checks", () => {
   const signal = new AbortController().signal;
-  const feed = (...tags: ReadonlyArray<string>) =>
-    new Response(
-      `<feed><id>tag:github.com,2008:https://github.com/putman-technologies/stoke/releases</id>${tags
-        .map((tag) => `<entry><id>tag:github.com,2008:Repository/1/${tag}</id></entry>`)
-        .join("")}</feed>`,
-    );
-
-  it("keeps nightly and preview hosts on their channel without using the anonymous API quota", async () => {
+  const serve = (...tags: ReadonlyArray<string>) =>
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) =>
-        url === "https://github.com/putman-technologies/stoke/releases.atom"
-          ? feed(
-              "desktop-preview",
-              "v1.0.0-preview.20260924.3",
-              "v1.0.0-nightly.20260924.2",
-              "v1.0.0",
-              "v1.0.0-nightly.20260923.1",
-            )
-          : new Response(null, { status: 403 }),
+        url === "https://downloads.putmantech.com/stoke/releases.json"
+          ? Response.json(tags.map((tag_name) => ({ tag_name })))
+          : new Response(null, { status: 404 }),
       ),
+    );
+
+  it("keeps nightly and preview hosts on their channel", async () => {
+    serve(
+      "desktop-preview",
+      "v1.0.0-preview.20260924.3",
+      "v1.0.0-nightly.20260924.2",
+      "v1.0.0",
+      "v1.0.0-nightly.20260923.1",
     );
     expect(await findEnvironmentUpdate("1.0.0-nightly.20260923.1", signal)).toBe(
       "1.0.0-nightly.20260924.2",
@@ -87,16 +83,11 @@ describe("environment release checks", () => {
     expect(await findEnvironmentUpdate("1.0.0-preview.20260925.1", signal)).toBeNull();
   });
 
-  it("finds the next beta in the feed, since the latest-release page skips prereleases", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (url: string) =>
-        url === "https://github.com/putman-technologies/stoke/releases.atom"
-          ? feed("v1.0.0-beta.35", "android-v1.0.0-beta.18", "v1.0.0-beta.34")
-          : new Response(null, { status: 404 }),
-      ),
-    );
-    expect(await findEnvironmentUpdate("1.0.0-beta.34", signal)).toBe("1.0.0-beta.35");
-    expect(await findEnvironmentUpdate("1.0.0-beta.35", signal)).toBeNull();
+  it("offers betas only to servers already on one", async () => {
+    serve("v1.1.0-beta.2", "android-v1.0.0", "v1.0.0", "v1.0.0-beta.34");
+    expect(await findEnvironmentUpdate("1.1.0-beta.1", signal)).toBe("1.1.0-beta.2");
+    expect(await findEnvironmentUpdate("1.1.0-beta.2", signal)).toBeNull();
+    expect(await findEnvironmentUpdate("0.9.0", signal)).toBe("1.0.0");
+    expect(await findEnvironmentUpdate("1.0.0", signal)).toBeNull();
   });
 });

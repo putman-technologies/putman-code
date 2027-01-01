@@ -249,14 +249,13 @@ export function PlaybookProposeDialog({
             {workflow !== null && action !== "create" && action !== "category" ? (
               <T>
                 <Var>{workflow.id}</Var> v<Var>{workflow.version}</Var>. The server opens a pull
-                request in the playbook repository with its GitHub credential. Nothing changes until
-                the pull request is reviewed and merged, then synced.
+                request in the playbook repository with its own sign-in. Nothing changes until the
+                pull request is reviewed and merged, then synced.
               </T>
             ) : (
               <T>
-                The server opens a pull request in the playbook repository with its GitHub
-                credential. Nothing changes until the pull request is reviewed and merged, then
-                synced.
+                The server opens a pull request in the playbook repository with its own sign-in.
+                Nothing changes until the pull request is reviewed and merged, then synced.
               </T>
             )}
           </DialogDescription>

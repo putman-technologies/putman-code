@@ -371,7 +371,6 @@
   "apps/web/src/components/CommandPalette.composition.browser.test.tsx",
   "apps/web/src/components/ComposerPromptEditorTiptap.input.browser.test.tsx",
   "apps/web/src/components/DiffPanel.browser.test.tsx",
-  "apps/web/src/components/GitHubStarPrompt.test.ts",
   "apps/web/src/components/HistorySwipeNavigation.browser.test.tsx",
   "apps/web/src/components/ProjectFavicon.browser.test.tsx",
   "apps/web/src/components/ProviderUpdatesAction.browser.test.tsx",

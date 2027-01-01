@@ -1,3 +1,4 @@
+import { STOKE_DOWNLOADS_URL } from "@t3tools/shared/cliRelease";
 import type { DesktopBridge, DesktopUpdateState } from "@t3tools/contracts";
 import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
 import { ExternalLinkIcon } from "lucide-react";
@@ -6,7 +7,6 @@ import {
   getDesktopUpdateButtonTooltip,
   getDesktopUpdateCardTitle,
   getDesktopUpdateDownloadedVersion,
-  getDesktopUpdateReleaseHistoryUrl,
   getDesktopUpdateReleaseUrl,
 } from "../desktopUpdate.logic";
 import type { MessageResolver } from "../../i18n/messages";
@@ -162,7 +162,7 @@ export function SidebarUpdateReleaseNotes({
         })}
         {state.omittedReleaseCount > 0 ? (
           <div className="mt-3">
-            <ReleaseLink releaseUrl={getDesktopUpdateReleaseHistoryUrl()} shell={shell}>
+            <ReleaseLink releaseUrl={`${STOKE_DOWNLOADS_URL}/`} shell={shell}>
               {gt`${plural(
                 { count: state.omittedReleaseCount },
                 {
