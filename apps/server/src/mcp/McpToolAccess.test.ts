@@ -20,6 +20,7 @@ import * as Stream from "effect/Stream";
 import { McpSchema, McpServer, Tool, Toolkit } from "effect/ai";
 import * as PeerForwarding from "../peer/PeerForwarding.ts";
 import * as People from "../people/People.ts";
+import { peopleReads } from "../people/People.testkit.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import * as McpHttpServer from "./McpHttpServer.ts";
 import * as McpInvocationContext from "./McpInvocationContext.ts";
@@ -587,14 +588,9 @@ const member: McpInvocationContext.McpInvocationScope = {
 const memberThreads = Layer.mock(ThreadManagement.ThreadManagementService)({
   getThreadShell: (threadId) => Effect.succeed(memberShells.get(threadId) ?? null),
 });
-const memberPeople = Layer.mock(People.People)({
-  accessFor: (personId) =>
-    Effect.succeed(
-      personId === undefined
-        ? { kind: "owner" as const }
-        : { kind: "member" as const, personId, sharedProjectIds: new Set([sharedProject]) },
-    ),
-});
+const memberPeople = Layer.mock(People.People)(
+  peopleReads({ shared: [sharedProject], members: [joelene] }),
+);
 
 const PersonalToolkit = Toolkit.make(
   Tool.make("controls_computer", probe),
@@ -644,12 +640,12 @@ it.effect.each([
   ["owner_only_reads", fullAccess, {}, "ran"],
   ["owner_only_reads", member, {}, "capability_denied"],
 
-  // A teammate acts in threads they started, and only in shared projects.
+  // A teammate acts in threads they started, and only in shared projects; nobody acts in theirs.
   ["writes_threads", member, {}, "ran"],
   ["writes_threads", member, { threadId: memberOtherThreadId }, "ran"],
   ["writes_threads", member, { threadId: fullAccessThreadId }, "capability_denied"],
   ["writes_threads", member, { threadId: memberUnsharedThreadId }, "capability_denied"],
-  ["writes_threads", fullAccess, { threadId: memberOtherThreadId }, "ran"],
+  ["writes_threads", fullAccess, { threadId: memberOtherThreadId }, "capability_denied"],
 
   // A full-access link's work is the owner's; the call refuses work from a link below it.
   ["uses_notes_vault", { ...fullAccess, notesVault: true }, {}, "ran"],

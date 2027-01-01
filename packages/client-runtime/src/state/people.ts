@@ -1,4 +1,5 @@
 import {
+  type HelpPerson,
   type ModelSelection,
   type PeopleDirectory,
   type PersonId,
@@ -56,6 +57,8 @@ export interface EnvironmentPeople {
   readonly selfPersonId: PersonId | undefined;
   /** Removed members stay, so what they left still names them. */
   readonly byId: ReadonlyMap<PersonId, PersonSummary>;
+  /** Older servers show everyone on a shared project all of its threads. */
+  readonly privateThreads: boolean;
 }
 
 export function environmentPeopleOf(
@@ -65,6 +68,7 @@ export function environmentPeopleOf(
   return {
     selfPersonId: directory.selfPersonId,
     byId: new Map(directory.people.map((person) => [person.personId, person])),
+    privateThreads: directory.privateThreads === true,
   };
 }
 
@@ -82,14 +86,18 @@ export const isOwnThread = (
   people: EnvironmentPeople | null,
 ): boolean => people === null || thread.createdByPersonId === people.selfPersonId;
 
-/** The owner acts in every thread; a member only in the ones they started. */
+/**
+ * People act only in threads they started; a tag lets others read and leave notes. The owner also
+ * acts in a removed member's, and on older servers in every thread.
+ */
 export const canActInThread = (
   thread: { readonly createdByPersonId?: PersonId | undefined },
   people: EnvironmentPeople | null,
 ): boolean =>
-  people === null ||
-  people.selfPersonId === undefined ||
-  thread.createdByPersonId === people.selfPersonId;
+  isOwnThread(thread, people) ||
+  (people?.selfPersonId === undefined &&
+    (people?.privateThreads !== true ||
+      people.byId.get(thread.createdByPersonId!)?.removedAt !== undefined));
 
 export interface PersonBadge {
   readonly name: string;
@@ -117,6 +125,82 @@ export function otherPersonBadge(
       : (people.byId.get(personId)?.name ?? resolve(UNKNOWN_PERSON_NAME));
   return { name, initials: initialsOf(name, "") };
 }
+
+/** Someone the viewer can tag in a thread they started. */
+export interface MentionablePerson {
+  readonly person: HelpPerson;
+  readonly name: string;
+}
+
+/** Everyone else still on the environment; `ownerName` is what its owner asked to be called. */
+export function mentionablePeople(
+  people: EnvironmentPeople | null,
+  ownerName: string,
+  resolve: M = mFallback,
+): ReadonlyArray<MentionablePerson> {
+  if (people === null || !people.privateThreads) return [];
+  return [
+    ...(people.selfPersonId === undefined
+      ? []
+      : [{ person: null, name: ownerName.trim() || resolve(OWNER_NAME) }]),
+    ...activePeople(people).flatMap(({ personId, name }) =>
+      personId === people.selfPersonId ? [] : [{ person: personId, name }],
+    ),
+  ];
+}
+
+/** The people an `@` query could name, matched from the start of any word in their name. */
+export function matchMentionablePeople(
+  mentionable: ReadonlyArray<MentionablePerson>,
+  query: string,
+): ReadonlyArray<MentionablePerson> {
+  const key = mentionKey(query.trim());
+  return mentionable.filter(({ name }) =>
+    mentionKey(name)
+      .split(/\s+/u)
+      .some((_, index, words) => words.slice(index).join(" ").startsWith(key)),
+  );
+}
+
+const mentionKey = (text: string) => text.normalize("NFC").toLocaleLowerCase();
+
+/** What can follow a name without it being part of a longer word, path or address. */
+const ENDS_MENTION = /^(?![\p{L}\p{N}_@/\\-])(?!\.[\p{L}\p{N}])/u;
+
+/**
+ * The people a message names as `@Full Name`, or `@First` while only one of them has that first
+ * name. Code is skipped, so a pasted decorator or handle tags nobody.
+ */
+export function mentionedPeople(
+  text: string,
+  mentionable: ReadonlyArray<MentionablePerson>,
+): ReadonlyArray<MentionablePerson> {
+  if (mentionable.length === 0 || !text.includes("@")) return [];
+  const firstNames = mentionable.map(({ name }) => mentionKey(name).split(/\s+/u)[0]!);
+  const handles = mentionable
+    .flatMap((target, index) => {
+      const first = firstNames[index]!;
+      const unique = firstNames.filter((name) => name === first).length === 1;
+      return [mentionKey(target.name), ...(unique ? [first] : [])].map((key) => ({ key, target }));
+    })
+    .sort((left, right) => right.key.length - left.key.length);
+  const prose = mentionKey(text.replace(/```[\s\S]*?(?:```|$)|`[^`\n]*`/gu, " "));
+  const found = new Set<MentionablePerson>();
+  for (const match of prose.matchAll(/(?<=^|[\s(])@/gu)) {
+    const rest = prose.slice(match.index + 1);
+    const handle = handles.find(
+      ({ key }) => rest.startsWith(key) && ENDS_MENTION.test(rest.slice(key.length)),
+    );
+    if (handle !== undefined) found.add(handle.target);
+  }
+  return [...found];
+}
+
+/** Whether a composer's `@word` token is a person, not a file. */
+export const tokenNamesPerson = (
+  source: string,
+  mentionable: ReadonlyArray<MentionablePerson>,
+): boolean => source.startsWith("@") && mentionedPeople(source, mentionable).length > 0;
 
 /**
  * The server starts a fork of a thread that signs in as someone else on the forker's own instance.

@@ -69,15 +69,19 @@ const makeAuth = (
         awaitInvalidation,
       }),
       Layer.mock(People.People, {
-        allows: (_, targets) =>
+        allows: (viewer, targets) =>
           Effect.sync(
             () =>
-              (targets.operates ?? []).every((threadId) => threadId === "own-thread") &&
-              (sharing.shared?.() ?? true),
+              viewer === undefined ||
+              ((targets.operates ?? []).every((threadId) => threadId === "own-thread") &&
+                (sharing.shared?.() ?? true)),
           ),
         watchView: (viewer) =>
           Effect.succeed({
-            view: { personId: viewer, projectIds: new Set() },
+            view:
+              viewer === undefined
+                ? undefined
+                : { personId: viewer, projectIds: new Set(), tagged: new Set() },
             changes: sharing.changes ?? Stream.never,
           }),
       }),

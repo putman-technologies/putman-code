@@ -190,6 +190,7 @@ import * as ResourceTelemetry from "./resourceTelemetry/ResourceTelemetry.ts";
 import * as ReviewService from "./review/ReviewService.ts";
 import * as ScheduledTasks from "./scheduledTasks/ScheduledTaskService.ts";
 import * as People from "./people/People.ts";
+import { peopleReads } from "./people/People.testkit.ts";
 import * as Playbook from "./playbook/Playbook.ts";
 import * as Workflows from "./workflows/Workflows.ts";
 import * as WorkflowRuntime from "./workflows/WorkflowRuntime.ts";
@@ -1695,7 +1696,7 @@ const layerUnusedConfigRpcServices = Layer.mergeAll(
   Layer.mock(ReviewService.ReviewService)({}),
   Layer.mock(ScheduledTasks.ScheduledTaskService)({}),
   Layer.mock(Playbook.Playbook)({}),
-  Layer.mock(People.People)({}),
+  Layer.mock(People.People)(peopleReads()),
   Layer.mock(HelpRequests.HelpRequests)({}),
   Layer.mock(ShipEvents.ShipEvents)({}),
   Workflows.layerDisabled,
@@ -7201,7 +7202,11 @@ const memberFixture = (() => {
   const hidden = ProjectId.make("project:hidden");
   const sharedThread = ThreadId.make("thread:shared");
   const hiddenThread = ThreadId.make("thread:hidden");
-  const view: People.MemberView = { personId: sam, projectIds: new Set([shared]) };
+  const view: People.MemberView = {
+    personId: sam,
+    projectIds: new Set([shared]),
+    tagged: new Set([sharedThread]),
+  };
   const project = (id: ProjectId) =>
     ({
       id,
@@ -7415,23 +7420,16 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
         loaded: () => [],
         get: () => Effect.succeed({ fetchMedia: () => Effect.succeed(null) } as never),
       }),
-      Layer.mock(People.People)({
-        memberView: () => Effect.succeed(f.view),
-        viewFor: (personId) => Effect.succeed(personId === undefined ? undefined : f.view),
-        watchView: () => Effect.succeed({ view: f.view, changes: Stream.never }),
-        threadOwners: (threadIds) =>
-          Effect.succeed(
-            new Map(
-              threadIds.flatMap((id) =>
-                id === f.sharedThread
-                  ? [[id, { projectId: f.shared }] as const]
-                  : id === f.hiddenThread
-                    ? [[id, { projectId: f.hidden }] as const]
-                    : [],
-              ),
-            ),
-          ),
-      }),
+      Layer.mock(People.People)(
+        peopleReads({
+          shared: [f.shared],
+          tagged: [f.sharedThread],
+          threads: new Map([
+            [f.sharedThread, { projectId: f.shared }],
+            [f.hiddenThread, { projectId: f.hidden }],
+          ]),
+        }),
+      ),
       Layer.mock(IssueService.IssueService)({
         list: (input) =>
           Effect.sync(() => {
@@ -7887,7 +7885,10 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
     // Thread lists: search, archive, family, titles, links, worktrees and older settled.
     yield* owner[ORCHESTRATION_V2_WS_METHODS.searchThreads]({ query: "fix" });
     yield* member[ORCHESTRATION_V2_WS_METHODS.searchThreads]({ query: "fix" });
-    expect(asked.search).toEqual([{ query: "fix" }, { query: "fix", projectIds: [f.shared] }]);
+    expect(asked.search).toEqual([
+      { query: "fix" },
+      { query: "fix", projectIds: [f.shared], hiddenThreadIds: new Set([f.hiddenThread]) },
+    ]);
     const ownerArchive = yield* owner[ORCHESTRATION_V2_WS_METHODS.getArchivedShellSnapshot]({});
     const memberArchive = yield* member[ORCHESTRATION_V2_WS_METHODS.getArchivedShellSnapshot]({});
     expect(ids(ownerArchive.projects)).toEqual([f.shared, f.hidden]);
@@ -7926,7 +7927,14 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
     const older = { before: { settledAt: "2026-12-01T00:00:00.000Z" }, limit: 10 } as never;
     yield* owner[ORCHESTRATION_V2_WS_METHODS.getOlderSettledThreads](older);
     yield* member[ORCHESTRATION_V2_WS_METHODS.getOlderSettledThreads](older);
-    expect(asked.older).toEqual([older, { ...(older as object), projectIds: [f.shared] }]);
+    expect(asked.older).toEqual([
+      older,
+      {
+        ...(older as object),
+        projectIds: [f.shared],
+        hiddenThreadIds: new Set([f.hiddenThread]),
+      },
+    ]);
   }).pipe(Effect.provide(layerWorkflowRpcTest), Effect.scoped),
 );
 
@@ -7963,8 +7971,10 @@ it.effect(
           enqueueCommand: (effect) => effect,
         }),
         Layer.mock(People.People)({
-          allows: (_personId, targets) =>
-            Effect.succeed((targets.operates ?? []).every((id) => id === ownThread)),
+          allows: (personId, targets) =>
+            Effect.succeed(
+              (targets.operates ?? []).every((id) => (id === ownThread) === (personId === f.sam)),
+            ),
         }),
         Layer.mock(ThreadManagement.ThreadManagementService)({
           getThreadEventSequence: () => Effect.succeed(7),
@@ -8018,9 +8028,10 @@ it.effect(
       ).toEqual({ sequence: 7 });
       yield* member[ORCHESTRATION_V2_WS_METHODS.dispatchCommand](markUnread(f.sharedThread));
       expect(dispatched).toEqual([]);
-      // The member's own thread, and any thread the owner opens, are marked as before.
+      // Everyone's own threads are marked as before.
       yield* member[ORCHESTRATION_V2_WS_METHODS.dispatchCommand](visit(ownThread));
       const owner = yield* makeClient(undefined);
+      yield* owner[ORCHESTRATION_V2_WS_METHODS.dispatchCommand](visit(ownThread));
       yield* owner[ORCHESTRATION_V2_WS_METHODS.dispatchCommand](visit(f.sharedThread));
       expect(dispatched).toEqual([`thread.visit ${ownThread}`, `thread.visit ${f.sharedThread}`]);
     }).pipe(Effect.provide(layerWorkflowRpcTest), Effect.scoped),
@@ -8131,9 +8142,14 @@ it.effect("ends a member's thread stream once the thread is unshared or moved aw
     let threadProject = f.shared;
     let view = f.view;
     const people = {
-      memberView: () => Effect.sync(() => view),
+      viewFor: () => Effect.sync(() => view),
       threadOwners: (threadIds: ReadonlyArray<string>) =>
-        Effect.sync(() => new Map(threadIds.map((id) => [id, { projectId: threadProject }]))),
+        Effect.sync(
+          () =>
+            new Map(
+              threadIds.map((id) => [id, { projectId: threadProject, createdByPersonId: f.sam }]),
+            ),
+        ),
     };
     const synchronized = { kind: "synchronized" } as const;
     const moved = (sequence: number, projectId: ProjectId) =>
@@ -8174,7 +8190,7 @@ it.effect("ends a member's thread stream once the thread is unshared or moved aw
     assert.deepEqual(movedAway.seen, [synchronized]);
     assert.isTrue(notShared(movedAway.exit));
 
-    view = { personId: f.sam, projectIds: new Set() };
+    view = { personId: f.sam, projectIds: new Set(), tagged: new Set() };
     const revoked = yield* run(Stream.never, Stream.make("unshared"));
     assert.isTrue(notShared(revoked.exit));
 
@@ -8190,13 +8206,15 @@ it.effect("ends a member's terminal, output and setup streams once their thread 
     const f = memberFixture;
     let view = f.view;
     const people = {
-      memberView: () => Effect.sync(() => view),
+      viewFor: () => Effect.sync(() => view),
       threadOwners: (threadIds: ReadonlyArray<string>) =>
         Effect.sync(
           () =>
             new Map(
               threadIds.flatMap((id) =>
-                id === f.sharedThread ? [[id, { projectId: f.shared }] as const] : [],
+                id === f.sharedThread
+                  ? [[id, { projectId: f.shared, createdByPersonId: f.sam }] as const]
+                  : [],
               ),
             ),
         ),
@@ -8219,7 +8237,7 @@ it.effect("ends a member's terminal, output and setup streams once their thread 
       Predicate.isTagged(Cause.squash(exit.cause), "EnvironmentAuthorizationError");
 
     // Output flows while the thread is shared; unsharing ends the stream.
-    view = { personId: f.sam, projectIds: new Set() };
+    view = { personId: f.sam, projectIds: new Set(), tagged: new Set() };
     assert.isTrue(notShared(yield* run(f.sharedThread, Stream.make("unshared"))));
     // A thread not created yet is hidden unless the member opened its draft terminals.
     view = f.view;

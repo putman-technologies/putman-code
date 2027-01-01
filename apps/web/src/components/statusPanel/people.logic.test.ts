@@ -15,6 +15,7 @@ describe("projectPeopleRows", () => {
   it("shows the owner the members the project is shared with", () => {
     const people: EnvironmentPeople = {
       selfPersonId: undefined,
+      privateThreads: false,
       byId: new Map([
         [joelene, { personId: joelene, name: "Joelene", sharedProjectIds: [project] }],
         [sam, { personId: sam, name: "Sam", sharedProjectIds: [other] }],
@@ -38,6 +39,7 @@ describe("projectPeopleRows", () => {
   it("shows a member themself and the owner, unnamed", () => {
     const people: EnvironmentPeople = {
       selfPersonId: joelene,
+      privateThreads: false,
       byId: new Map([[joelene, { personId: joelene, name: "Joelene" }]]),
     };
     expect(projectPeopleRows(people, project)).toEqual([

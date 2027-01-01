@@ -1689,9 +1689,11 @@ const shellReads = new WeakMap<
 >();
 
 export interface MemberShellAccess {
-  readonly view: People.MemberView;
+  readonly view: People.ThreadView;
   /** Any element ends the stream with `snapshot-required`. */
   readonly changes: Stream.Stream<unknown>;
+  /** Left out of a snapshot before its rows are decoded and counted. */
+  readonly hiddenThreadIds?: (view: People.ThreadView) => Effect.Effect<ReadonlySet<string>>;
 }
 
 const narrowShellForMember = <E, R>(
@@ -1713,29 +1715,31 @@ const narrowShellForMember = <E, R>(
 };
 
 /**
- * Fails a member's stream about a thread once the thread leaves their view: unshared, moved or
- * gone. `moved` spots the stream's own news of a move; `unborn` answers for a thread not created
+ * Fails a viewer's stream about a thread once the thread leaves their view: untagged, unshared,
+ * moved or gone. `moved` spots the stream's own news of a move; `unborn` answers for a thread not created
  * yet, which is hidden unless it says otherwise.
  */
 export const endWhenThreadHidden = <A, E, R>(
   stream: Stream.Stream<A, E, R>,
   threadId: string,
   member: MemberShellAccess,
-  people: Pick<People.People["Service"], "memberView" | "threadOwners">,
+  people: Pick<People.People["Service"], "viewFor" | "threadOwners">,
   options: {
-    readonly moved?: (item: A, view: People.MemberView) => boolean;
+    readonly moved?: (item: A, view: People.ThreadView) => boolean;
     readonly unborn?: Effect.Effect<boolean>;
   } = {},
 ) => {
   let view = member.view;
+  const viewerId = view?.personId;
   const hidden = Effect.fnUntraced(function* () {
+    if (view === undefined) return false;
     const owner = (yield* people.threadOwners([threadId])).get(threadId);
     if (owner === undefined) return !(yield* options.unborn ?? Effect.succeed(false));
     return !canSeeThread(view, owner);
   });
   const revoked = member.changes.pipe(
     Stream.mapEffect(() =>
-      people.memberView(view.personId).pipe(
+      people.viewFor(viewerId).pipe(
         Effect.tap((next) => Effect.sync(() => (view = next))),
         Effect.andThen(hidden()),
       ),
@@ -1749,11 +1753,16 @@ export const endWhenThreadHidden = <A, E, R>(
     moved === undefined
       ? stream
       : stream.pipe(
-          Stream.mapEffect((item) =>
-            moved(item, view)
-              ? Effect.fail(RpcAuthorization.memberNotSharedError())
-              : Effect.succeed(item),
-          ),
+          // Whole arrays, so a replayed burst keeps its batching on the wire.
+          Stream.chunks,
+          Stream.flatMap((items) => {
+            const movedAt = items.findIndex((item) => moved(item, view));
+            return movedAt === -1
+              ? Stream.fromArray(items)
+              : Stream.fromArray(items.slice(0, movedAt)).pipe(
+                  Stream.concat(Stream.fail(RpcAuthorization.memberNotSharedError())),
+                );
+          }),
         );
   return Stream.unwrap(
     Effect.map(hidden(), (isHidden) =>
@@ -1769,7 +1778,7 @@ export const endThreadStreamWhenHidden = <E, R>(
   stream: Stream.Stream<OrchestrationV2ThreadStreamItem, E, R>,
   threadId: ThreadId,
   member: MemberShellAccess,
-  people: Pick<People.People["Service"], "memberView" | "threadOwners">,
+  people: Pick<People.People["Service"], "viewFor" | "threadOwners">,
 ) =>
   endWhenThreadHidden(stream, threadId, member, people, {
     moved: (item, view) =>
@@ -1794,8 +1803,10 @@ export const subscribeOrchestrationV2Shell = Effect.fn("ws.orchestrationV2.subsc
     },
     member?: MemberShellAccess,
   ) {
-    // A member's shares may have changed since the cursor, so members always start from a snapshot.
-    const afterSequence = member === undefined ? input.afterSequence : undefined;
+    const view = member?.view;
+    // Shares and tags may have changed since the cursor, so a narrowed viewer always starts from
+    // a snapshot.
+    const afterSequence = view === undefined ? input.afterSequence : undefined;
     const sql = yield* SqlClient.SqlClient;
     const threadManagement = yield* ThreadManagementService.ThreadManagementService;
     const applicationEvents = yield* OrchestrationEventStore.OrchestrationEventStore;
@@ -1837,6 +1848,9 @@ export const subscribeOrchestrationV2Shell = Effect.fn("ws.orchestrationV2.subsc
           omitIdleSubagents: input.omitIdleSubagents === true,
           omitOlderSettled: input.omitOlderSettled === true,
         },
+        ...(view === undefined || member?.hiddenThreadIds === undefined
+          ? {}
+          : { hiddenThreadIds: yield* member.hiddenThreadIds(view) }),
       });
       subagentThreadIds = forSubscriber.subagentThreadIds;
       const enriched = yield* enrichProjectShells(forSubscriber.snapshot.projects);
@@ -2200,8 +2214,7 @@ export const layerWsRpc = (
       // Read markers are the thread's, not each person's: a member's visit to a thread someone
       // else started would clear that person's unread state and the phone alerts held for them.
       const memberLeavesReadMarker = (command: OrchestrationV2Command) =>
-        memberId === undefined ||
-        (command.type !== "thread.visit" && command.type !== "thread.mark-unread")
+        command.type !== "thread.visit" && command.type !== "thread.mark-unread"
           ? Effect.succeedNone
           : people.allows(memberId, { operates: [command.threadId] }).pipe(
               Effect.flatMap((own) =>
@@ -2221,15 +2234,35 @@ export const layerWsRpc = (
                     ),
               ),
             );
-      const visibleThreadIds = Effect.fnUntraced(function* <Id extends string>(
-        view: People.MemberView,
-        threadIds: ReadonlyArray<Id>,
+      /** Other people's private threads, which no list, count or search may show this session. */
+      const hiddenThreadIds = people
+        .viewFor(memberId)
+        .pipe(
+          Effect.flatMap((view) =>
+            view === undefined ? Effect.undefined : people.hiddenThreadIds(view),
+          ),
+        );
+      const visibleIds = (threadIds: ReadonlyArray<ThreadId>) =>
+        people
+          .viewFor(memberId)
+          .pipe(Effect.flatMap((view) => people.visibleThreadIds(view, threadIds)));
+      const visibleAmong = (rows: ReadonlyArray<{ readonly threadId: ThreadId }>) =>
+        visibleIds([...new Set(rows.map(({ threadId }) => threadId))]).pipe(
+          Effect.map((threadIds) => {
+            const visible = new Set(threadIds);
+            return ({ threadId }: { readonly threadId: ThreadId }) => visible.has(threadId);
+          }),
+        );
+      const onlyVisible = Effect.fnUntraced(function* <T extends { readonly id: string }>(
+        threads: ReadonlyArray<T>,
       ) {
-        const owners = yield* people.threadOwners(threadIds);
-        return threadIds.filter((threadId) => {
-          const owner = owners.get(threadId);
-          return owner !== undefined && canSeeThread(view, owner);
-        });
+        const visible = new Set<string>(
+          yield* people.visibleThreadIds(
+            yield* people.viewFor(memberId),
+            threads.map((thread) => thread.id),
+          ),
+        );
+        return threads.filter((thread) => visible.has(thread.id));
       });
       const memberProjectIds = (
         view: People.MemberView,
@@ -2239,29 +2272,27 @@ export const layerWsRpc = (
           ? [...view.projectIds]
           : requested.filter((projectId) => canSeeProject(view, projectId));
       /** Re-read whenever the member's shares change, for streams that outlive one read. */
-      /** A member's stream about one thread, ended once the thread leaves their view. */
+      /** A stream about one thread, ended once the thread leaves the session's view. */
       const whileThreadVisible = <A, E, R>(
         threadId: string,
         stream: Stream.Stream<A, E, R>,
         unborn?: Effect.Effect<boolean>,
       ) =>
-        memberId === undefined
-          ? stream
-          : Stream.unwrap(
-              people
-                .watchView(memberId)
-                .pipe(
-                  Effect.map((member) =>
-                    endWhenThreadHidden(
-                      stream,
-                      threadId,
-                      member,
-                      people,
-                      unborn === undefined ? {} : { unborn },
-                    ),
-                  ),
+        Stream.unwrap(
+          people
+            .watchView(memberId)
+            .pipe(
+              Effect.map((member) =>
+                endWhenThreadHidden(
+                  stream,
+                  threadId,
+                  member,
+                  people,
+                  unborn === undefined ? {} : { unborn },
                 ),
-            );
+              ),
+            ),
+        );
       /** A draft's terminals stay visible to the member who opened them. */
       const openedDraft = (threadId: string) =>
         DraftTerminals.DraftTerminals.pipe(
@@ -2270,10 +2301,22 @@ export const layerWsRpc = (
         );
       const followMemberView = Effect.fnUntraced(function* (personId: PersonId) {
         const watched = yield* people.watchView(personId);
-        const current = yield* Ref.make(watched.view);
+        const current = yield* Ref.make(yield* people.memberView(personId));
         yield* watched.changes.pipe(
           Stream.runForEach(() =>
             people.memberView(personId).pipe(Effect.flatMap((view) => Ref.set(current, view))),
+          ),
+          Effect.forkScoped,
+        );
+        return Ref.get(current);
+      });
+      /** The session's view of threads, kept current for streams that outlive one read. */
+      const followThreadView = Effect.gen(function* () {
+        const watched = yield* people.watchView(memberId);
+        const current = yield* Ref.make(watched.view);
+        yield* watched.changes.pipe(
+          Stream.runForEach(() =>
+            people.viewFor(memberId).pipe(Effect.flatMap((view) => Ref.set(current, view))),
           ),
           Effect.forkScoped,
         );
@@ -2396,19 +2439,21 @@ export const layerWsRpc = (
               : Effect.void,
           ),
         );
-      /** A member sees the dev servers of threads they can read and of drafts they opened. */
+      /**
+       * A member sees the dev servers of threads they can read and of drafts they opened. The owner
+       * runs the machine, so they see every server, without naming a private thread.
+       */
       const discoveredForMember = Effect.fnUntraced(function* (
         servers: ReadonlyArray<DiscoveredLocalServer>,
       ) {
-        if (memberId === undefined) return servers;
+        const view = yield* people.viewFor(memberId);
+        if (view === undefined) return servers;
         const threadIds = servers.flatMap((server) =>
           [server.terminal?.threadId, server.agent?.threadId].filter(
             (threadId) => threadId !== undefined,
           ),
         );
-        const visible = new Set<string>(
-          yield* visibleThreadIds(yield* people.memberView(memberId), threadIds),
-        );
+        const visible = new Set<string>(yield* people.visibleThreadIds(view, threadIds));
         for (const threadId of threadIds) {
           if ((yield* draftTerminals.openerOf(threadId))?.personId === memberId) {
             visible.add(threadId);
@@ -2416,6 +2461,17 @@ export const layerWsRpc = (
         }
         return servers.flatMap((server) => {
           const threadId = server.terminal?.threadId ?? server.agent?.threadId;
+          if (memberId === undefined) {
+            const terminal = server.terminal;
+            return [
+              {
+                ...server,
+                terminal: terminal != null && visible.has(terminal.threadId) ? terminal : null,
+                agent:
+                  server.agent != null && visible.has(server.agent.threadId) ? server.agent : null,
+              },
+            ];
+          }
           if (threadId === undefined || !visible.has(threadId)) return [];
           // A server in a visible terminal may still name an agent thread the member cannot see.
           const agent = server.agent;
@@ -2961,7 +3017,10 @@ export const layerWsRpc = (
               view === undefined
                 ? enriched.projects
                 : enriched.projects.filter((project) => canSeeProject(view, project.id)),
-            threads: visibleThreads(view, threads.archivedThreads),
+            threads: visibleThreads(view, threads.archivedThreads, [
+              ...threads.threads,
+              ...threads.archivedThreads,
+            ]),
             ...(input.compactShell === true ? { compactShell: true as const } : {}),
             ...(input.compactIds === true ? { idTable: true as const } : {}),
           } as const;
@@ -3167,9 +3226,13 @@ export const layerWsRpc = (
               }),
             );
 
-      const searchThreads = (request: OrchestrationV2SearchThreadsInput) =>
-        ThreadSearch.searchThreadsWithOlderSettledRows({
+      const searchThreads = Effect.fnUntraced(function* (
+        request: OrchestrationV2SearchThreadsInput,
+      ) {
+        const hidden = yield* hiddenThreadIds;
+        return yield* ThreadSearch.searchThreadsWithOlderSettledRows({
           request,
+          ...(hidden === undefined ? {} : { hiddenThreadIds: hidden }),
           search: threadSearch.search,
           searchOlderSettled: threadSearch.searchOlderSettled,
           sql,
@@ -3185,6 +3248,7 @@ export const layerWsRpc = (
               }),
           ),
         );
+      });
 
       const handlers = ServerWsRpcGroup.of({
         [WS_METHODS.issuesList]: (input) =>
@@ -3207,12 +3271,9 @@ export const layerWsRpc = (
         [WS_METHODS.issuesTemplates]: (input) => issues.templates(input),
         [WS_METHODS.issuesCandidates]: (input) => issues.candidates(input),
         [WS_METHODS.issuesLinkedThreads]: (input) =>
-          asMember(
-            () => threadIssues.linkedThreads(input),
-            (view) =>
-              threadIssues
-                .linkedThreads(input)
-                .pipe(Effect.map((result) => ({ threads: visibleThreads(view, result.threads) }))),
+          threadIssues.linkedThreads(input).pipe(
+            Effect.flatMap((result) => onlyVisible(result.threads)),
+            Effect.map((threads) => ({ threads })),
           ),
         [WS_METHODS.issuesCreate]: (input) => issues.create(input),
         [WS_METHODS.issuesComment]: (input) => issues.comment(input),
@@ -3311,41 +3372,34 @@ export const layerWsRpc = (
               ),
           }),
         ),
-        // A member sees the requests and notes on threads in projects shared with them.
+        // Each session hears only of the tags, requests and notes on threads it sees.
+        // The view is read per send: a tag changes it just before its request is sent.
         [WS_METHODS.helpSubscribe]: () =>
-          memberId === undefined
-            ? helpRequests.stream
-            : Stream.unwrap(
-                Effect.map(followMemberView(memberId), (currentView) =>
-                  helpRequests.stream.pipe(
-                    Stream.mapEffect((help) =>
-                      Effect.map(currentView, (view) => ({
-                        ...help,
-                        entries: help.entries.filter((entry) =>
-                          canSeeProject(view, entry.projectId),
-                        ),
-                      })),
-                    ),
-                  ),
-                ),
-              ),
+          helpRequests.stream.pipe(
+            Stream.mapEffect(
+              Effect.fnUntraced(function* (help) {
+                const tags = help.tags ?? [];
+                const visible = yield* visibleAmong([...help.entries, ...tags]);
+                return {
+                  ...help,
+                  entries: help.entries.filter(visible),
+                  tags: tags.filter(visible),
+                };
+              }),
+            ),
+          ),
         [WS_METHODS.helpPost]: (post) =>
           helpRequests.post({ post, author: memberId, via: "person" }),
+        [WS_METHODS.helpUntag]: (tag) => helpRequests.untag({ tag, author: memberId }),
         [WS_METHODS.shipSubscribe]: () =>
-          memberId === undefined
-            ? shipEvents.stream
-            : Stream.unwrap(
-                Effect.map(followMemberView(memberId), (currentView) =>
-                  shipEvents.stream.pipe(
-                    Stream.mapEffect((ship) =>
-                      Effect.map(currentView, (view) => ({
-                        ...ship,
-                        events: ship.events.filter((event) => canSeeProject(view, event.projectId)),
-                      })),
-                    ),
-                  ),
-                ),
-              ),
+          shipEvents.stream.pipe(
+            Stream.mapEffect((ship) =>
+              Effect.map(visibleAmong(ship.events), (visible) => ({
+                ...ship,
+                events: ship.events.filter(visible),
+              })),
+            ),
+          ),
         [WS_METHODS.shipRecordMerge]: (input) => shipEvents.recordMerge({ input, actor: memberId }),
         [WS_METHODS.shipDeploy]: (input) => shipEvents.deploy({ input, actor: memberId }),
         [WS_METHODS.issueTrackersList]: () =>
@@ -3492,13 +3546,10 @@ export const layerWsRpc = (
             { location: "active", familyOf: input.threadId },
             "Failed to load the thread family",
           ).pipe(
-            Effect.flatMap((family) =>
-              asMember(
-                () => Effect.succeed(family),
-                (view) =>
-                  Effect.succeed({ ...family, threads: visibleThreads(view, family.threads) }),
-              ),
-            ),
+            Effect.zipWith(people.viewFor(memberId), (family, view) => ({
+              ...family,
+              threads: visibleThreads(view, family.threads),
+            })),
             Effect.map((family) => ({
               ...family,
               ...(input.compactShell === true ? { compactShell: true as const } : {}),
@@ -3506,10 +3557,8 @@ export const layerWsRpc = (
             })),
           ),
         [ORCHESTRATION_V2_WS_METHODS.getThreadLinkMetadata]: (input) =>
-          asMember(
-            () => Effect.succeed(input.threadIds),
-            (view) => visibleThreadIds(view, input.threadIds),
-          ).pipe(
+          people.viewFor(memberId).pipe(
+            Effect.flatMap((view) => people.visibleThreadIds(view, input.threadIds)),
             Effect.flatMap((threadIds) => threadManagement.getThreadLinkMetadata(threadIds)),
             Effect.mapError(
               (cause) =>
@@ -3520,10 +3569,8 @@ export const layerWsRpc = (
             ),
           ),
         [ORCHESTRATION_V2_WS_METHODS.getThreadTitles]: (input) =>
-          asMember(
-            () => Effect.succeed(input.threadIds),
-            (view) => visibleThreadIds(view, input.threadIds),
-          ).pipe(
+          people.viewFor(memberId).pipe(
+            Effect.flatMap((view) => people.visibleThreadIds(view, input.threadIds)),
             Effect.flatMap((threadIds) => threadManagement.getThreadTitles(threadIds)),
             Effect.mapError(
               (cause) =>
@@ -3539,10 +3586,14 @@ export const layerWsRpc = (
             (view) =>
               Effect.succeed({ ...input, projectIds: memberProjectIds(view, input.projectIds) }),
           ).pipe(
-            Effect.flatMap((request) =>
+            Effect.zip(hiddenThreadIds),
+            Effect.flatMap(([request, hidden]) =>
               loadOlderSettledThreadsPage({
                 sql,
-                listThreads: threadManagement.listOlderSettledThreads(request),
+                listThreads: threadManagement.listOlderSettledThreads({
+                  ...request,
+                  hiddenThreadIds: hidden,
+                }),
                 readThreads: (threadIds) =>
                   threadManagement.readShellSnapshot({ location: "active", threadIds }),
                 latestSequence: applicationEvents.latestApplicationSequence,
@@ -3564,10 +3615,9 @@ export const layerWsRpc = (
         [ORCHESTRATION_V2_WS_METHODS.getWorktreeThreadIds]: (input) =>
           taskFolders.worktreeThreadIds(input.worktreePath).pipe(
             Effect.flatMap((threadIds) =>
-              asMember(
-                () => Effect.succeed(threadIds),
-                (view) => visibleThreadIds(view, threadIds),
-              ),
+              people
+                .viewFor(memberId)
+                .pipe(Effect.flatMap((view) => people.visibleThreadIds(view, threadIds))),
             ),
             Effect.map((threadIds) => ({ threadIds })),
             Effect.mapError(
@@ -3855,13 +3905,16 @@ export const layerWsRpc = (
             ),
           ),
         [ORCHESTRATION_V2_WS_METHODS.subscribeShell]: (input) =>
-          memberId === undefined
-            ? Stream.unwrap(subscribeOrchestrationV2Shell(input))
-            : Stream.unwrap(
-                people
-                  .watchView(memberId)
-                  .pipe(Effect.flatMap((member) => subscribeOrchestrationV2Shell(input, member))),
+          Stream.unwrap(
+            people.watchView(memberId).pipe(
+              Effect.flatMap((member) =>
+                subscribeOrchestrationV2Shell(input, {
+                  ...member,
+                  hiddenThreadIds: people.hiddenThreadIds,
+                }),
               ),
+            ),
+          ),
         [ORCHESTRATION_V2_WS_METHODS.subscribeThread]: (input) => {
           const stream = Stream.unwrap(
             Effect.annotateCurrentSpan({ "orchestration_v2.thread_id": input.threadId }).pipe(
@@ -3869,17 +3922,15 @@ export const layerWsRpc = (
               Effect.andThen(subscribeOrchestrationV2Thread(input)),
             ),
           );
-          return memberId === undefined
-            ? stream
-            : Stream.unwrap(
-                people
-                  .watchView(memberId)
-                  .pipe(
-                    Effect.map((member) =>
-                      endThreadStreamWhenHidden(stream, input.threadId, member, people),
-                    ),
-                  ),
-              );
+          return Stream.unwrap(
+            people
+              .watchView(memberId)
+              .pipe(
+                Effect.map((member) =>
+                  endThreadStreamWhenHidden(stream, input.threadId, member, people),
+                ),
+              ),
+          );
         },
         [ORCHESTRATION_V2_WS_METHODS.subscribeCommandOutput]: (input) =>
           whileThreadVisible(
@@ -4241,7 +4292,23 @@ export const layerWsRpc = (
             return compactKeybindingsResult(yield* keybindings.removeKeybindingRule(rule), rule);
           }),
         [WS_METHODS.serverRunStorageCleanup]: () => storageCleanup.runNow,
-        [WS_METHODS.serverGetStorageCleanupReport]: () => storageCleanup.reports,
+        [WS_METHODS.serverGetStorageCleanupReport]: () =>
+          storageCleanup.reports.pipe(
+            Stream.mapEffect((report) =>
+              report === null
+                ? Effect.succeed(null)
+                : hiddenThreadIds.pipe(
+                    Effect.map((hidden) => ({
+                      ...report,
+                      entries: report.entries.map((entry) =>
+                        entry.threadId !== null && hidden?.has(entry.threadId) === true
+                          ? { ...entry, threadId: null, threadTitle: null }
+                          : entry,
+                      ),
+                    })),
+                  ),
+            ),
+          ),
         [WS_METHODS.serverGetDatabaseStorage]: () => databaseStorage.status,
         [WS_METHODS.serverReclaimDatabaseSpace]: () => databaseStorage.requestReclaim,
         [WS_METHODS.peerLinksList]: (_input) =>
@@ -4480,15 +4547,15 @@ export const layerWsRpc = (
                   ),
             ),
             Effect.flatMap((result) =>
-              asMember(
-                () => Effect.succeed(result),
-                (view) =>
-                  Effect.succeed(
+              people
+                .viewFor(memberId)
+                .pipe(
+                  Effect.flatMap((view) =>
                     canSeeProject(view, input.projectId)
-                      ? { threads: visibleThreads(view, result.threads) }
-                      : { threads: [] },
+                      ? Effect.map(onlyVisible(result.threads), (threads) => ({ threads }))
+                      : Effect.succeed({ threads: [] }),
                   ),
-              ),
+                ),
             ),
           ),
         [WS_METHODS.pullRequestsDetail]: (input) =>
@@ -4709,6 +4776,21 @@ export const layerWsRpc = (
             projectService,
             threadManagement,
             vcsStatusBroadcaster.getLocalStatus,
+          ).pipe(
+            Effect.flatMap((overlaps) =>
+              Effect.map(
+                visibleIds([
+                  ...new Set(overlaps.flatMap((row) => row.threads.map(({ id }) => id))),
+                ]),
+                (threadIds) => {
+                  const visible = new Set(threadIds);
+                  return overlaps.flatMap((overlap) => {
+                    const threads = overlap.threads.filter(({ id }) => visible.has(id));
+                    return threads.length > 1 ? [{ ...overlap, threads }] : [];
+                  });
+                },
+              ),
+            ),
           ),
         [WS_METHODS.projectsListEntries]: (input) =>
           workspaceEntries.list(input).pipe(
@@ -4943,6 +5025,7 @@ export const layerWsRpc = (
                     beforeCheckout: assertCheckoutIdle(
                       "GitWorkflowService.runStackedAction",
                       input.cwd,
+                      visibleIds,
                     ).pipe(Effect.provide(services)),
                   })
                   .pipe(asMemberGit),
@@ -4984,7 +5067,11 @@ export const layerWsRpc = (
         [WS_METHODS.gitResolvePullRequest]: (input) => gitWorkflow.resolvePullRequest(input),
         [WS_METHODS.gitPreparePullRequestThread]: (input) =>
           (input.mode === "local"
-            ? assertCheckoutIdle("GitWorkflowService.preparePullRequestThread", input.cwd)
+            ? assertCheckoutIdle(
+                "GitWorkflowService.preparePullRequestThread",
+                input.cwd,
+                visibleIds,
+              )
             : Effect.void
           ).pipe(
             Effect.andThen(gitWorkflow.preparePullRequestThread(input).pipe(asMemberGit)),
@@ -5039,7 +5126,7 @@ export const layerWsRpc = (
             ),
         [WS_METHODS.vcsCreateRef]: (input) =>
           (input.switchRef
-            ? assertCheckoutIdle("GitWorkflowService.createRef", input.cwd)
+            ? assertCheckoutIdle("GitWorkflowService.createRef", input.cwd, visibleIds)
             : Effect.void
           ).pipe(
             Effect.andThen(gitWorkflow.createRef(input).pipe(asMemberGit)),
@@ -5050,7 +5137,7 @@ export const layerWsRpc = (
             ),
           ),
         [WS_METHODS.vcsSwitchRef]: (input) =>
-          assertCheckoutIdle("GitWorkflowService.switchRef", input.cwd).pipe(
+          assertCheckoutIdle("GitWorkflowService.switchRef", input.cwd, visibleIds).pipe(
             Effect.andThen(gitWorkflow.switchRef(input).pipe(asMemberGit)),
             Effect.tap(() => vcsStatusBroadcaster.refreshAfterCheckout(input.cwd)),
           ),
@@ -5108,32 +5195,30 @@ export const layerWsRpc = (
               (unsubscribe) => Effect.sync(unsubscribe),
             ),
           );
-          return memberId === undefined
-            ? events
-            : Stream.unwrap(
-                Effect.map(followMemberView(memberId), (currentView) => {
-                  const forMember = makeMemberTerminalFilter();
-                  return events.pipe(
-                    Stream.mapEffect(
-                      Effect.fnUntraced(function* (event): Effect.fn.Return<
-                        TerminalMetadataStreamEvent | undefined
-                      > {
-                        const threadIds =
-                          event.type === "snapshot"
-                            ? event.terminals.map((terminal) => terminal.threadId)
-                            : event.type === "upsert"
-                              ? [event.terminal.threadId]
-                              : [];
-                        const visible = yield* visibleThreadIds(yield* currentView, threadIds);
-                        return forMember(event, new Set(visible));
-                      }),
-                    ),
-                    Stream.filter(
-                      (event): event is TerminalMetadataStreamEvent => event !== undefined,
-                    ),
-                  );
-                }),
+          return Stream.unwrap(
+            Effect.map(followThreadView, (currentView) => {
+              const forMember = makeMemberTerminalFilter();
+              return events.pipe(
+                Stream.mapEffect(
+                  Effect.fnUntraced(function* (event): Effect.fn.Return<
+                    TerminalMetadataStreamEvent | undefined
+                  > {
+                    const threadIds =
+                      event.type === "snapshot"
+                        ? event.terminals.map((terminal) => terminal.threadId)
+                        : event.type === "upsert"
+                          ? [event.terminal.threadId]
+                          : [];
+                    const view = yield* currentView;
+                    if (view === undefined) return event;
+                    const visible = yield* people.visibleThreadIds(view, threadIds);
+                    return forMember(event, new Set(visible));
+                  }),
+                ),
+                Stream.filter((event): event is TerminalMetadataStreamEvent => event !== undefined),
               );
+            }),
+          );
         },
         [WS_METHODS.previewOpen]: (input) => previewManager.open(input),
         [WS_METHODS.previewResize]: (input) => previewManager.resize(input),
@@ -5145,20 +5230,18 @@ export const layerWsRpc = (
         [WS_METHODS.previewReportProfiles]: (input) => reportProfiles(input),
         [WS_METHODS.previewReportStatus]: (input) => previewManager.reportStatus(input),
         [WS_METHODS.subscribePreviewEvents]: (_input) =>
-          memberId === undefined
-            ? previewManager.events
-            : Stream.unwrap(
-                Effect.map(followMemberView(memberId), (currentView) =>
-                  previewManager.events.pipe(
-                    Stream.filterEffect((event) =>
-                      currentView.pipe(
-                        Effect.flatMap((view) => visibleThreadIds(view, [event.threadId])),
-                        Effect.map((visible) => visible.length > 0),
-                      ),
-                    ),
+          Stream.unwrap(
+            Effect.map(followThreadView, (currentView) =>
+              previewManager.events.pipe(
+                Stream.filterEffect((event) =>
+                  currentView.pipe(
+                    Effect.flatMap((view) => people.visibleThreadIds(view, [event.threadId])),
+                    Effect.map((visible) => visible.length > 0),
                   ),
                 ),
               ),
+            ),
+          ),
         [WS_METHODS.subscribeHtmlPreviewTheme]: ({ threadId, theme }) =>
           threadViewers.watchPreviewTheme(threadId, theme),
         [WS_METHODS.deviceConfigure]: (input) => deviceService.configure(input),
@@ -5722,6 +5805,7 @@ export const layer = Layer.unwrap(
                           .pipe(Effect.ignore);
                   },
                   memberAccess,
+                  (targets) => people.allows(undefined, targets),
                 ),
                 RpcInstrumentation.makeRpcInstrumentationLayer({
                   userAgent: request.headers["user-agent"],

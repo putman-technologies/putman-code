@@ -56,6 +56,7 @@ import * as ServerSettings from "../serverSettings.ts";
 
 import * as OrchestrationEventStore from "../persistence/OrchestrationEventStore.ts";
 import * as People from "../people/People.ts";
+import { peopleReads } from "../people/People.testkit.ts";
 import { ProjectEnrichmentService } from "../project/ProjectEnrichmentService.ts";
 import * as OrchestrationHttp from "./http.ts";
 import { OrchestratorProjectionError } from "./Orchestrator.ts";
@@ -213,7 +214,9 @@ const serveOrchestrationHttp = (
         ),
       ),
       Layer.provide(Layer.mock(ProjectEnrichmentService)({})),
-      Layer.provide(Layer.mock(People.People)({})),
+      Layer.provide(
+        Layer.mock(People.People)({ ...peopleReads(), allows: () => Effect.succeed(true) }),
+      ),
       Layer.provide(HttpPlatform.layer),
       Layer.provide(Etag.layerWeak),
       Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layerDigest)),

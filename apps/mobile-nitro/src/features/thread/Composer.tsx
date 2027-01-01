@@ -1,3 +1,7 @@
+import { mentionedPeople } from "@t3tools/client-runtime/state/people";
+import { taggedMessage } from "@t3tools/client-runtime/state/help";
+import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+import { helpEnvironment, useMentionablePeople } from "../../state/help.ts";
 import { useAtomValue } from "@effect/atom-react";
 import { formatComposerModelMention } from "@t3tools/client-runtime/composer-model-mentions";
 import {
@@ -651,12 +655,14 @@ export function Composer(props: {
   );
   const locale = useFormattingLocale();
   const inlineTokens = useRef<ReadonlyArray<ComposerInlineToken>>([]);
+  const mentionablePeople = useMentionablePeople(props.threadRef.environmentId);
   const chipsFor = (text: string) => {
     const result = composerChips({
       text,
       records: readComposerDraft(composerKey).records,
       skillLabels,
       modelLabels,
+      mentionablePeople: props.onSend === undefined ? mentionablePeople : [],
       theme,
       previous: inlineTokens.current,
       resolve: m,
@@ -665,7 +671,7 @@ export function Composer(props: {
     inlineTokens.current = result.inlineTokens;
     return result.chips;
   };
-  const chipInputsKey = `${[...skillLabels].join()}\u0000${[...modelLabels].join()}`;
+  const chipInputsKey = `${[...skillLabels].join()}\u0000${[...modelLabels].join()}\u0000${mentionablePeople.map(({ name }) => name).join()}`;
   const latestChipsFor = useRef(chipsFor);
   useLayoutEffect(() => {
     latestChipsFor.current = chipsFor;
@@ -796,11 +802,16 @@ export function Composer(props: {
     keptAttachments.length > 0 ||
     (queuedEdit === null && reviewCommentCount > 0);
   const workspaceBlocked = props.workspaceMissing === true && queuedEdit === null;
+  // A message that tags someone goes to them, so an unusable model doesn't hold it.
+  const tagsPeople =
+    props.onSend === undefined &&
+    queuedEdit === null &&
+    mentionedPeople(draft, mentionablePeople).length > 0;
   const sendOpen =
     !workspaceBlocked &&
     attachmentBlock === null &&
     !operateDenied &&
-    !modelUnavailable &&
+    (!modelUnavailable || tagsPeople) &&
     !savingEdit &&
     !uploading &&
     !handingOff;
@@ -855,6 +866,45 @@ export function Composer(props: {
     const sending = attachments;
     const text = trimMessageText(draftRef.current);
     const records = composerDraftContext(composerKey, text);
+    const tagged =
+      queuedEdit !== null
+        ? null
+        : taggedMessage(
+            {
+              text,
+              mentionable: mentionablePeople,
+              threadStarted: props.onSend === undefined,
+              hasAttachmentsOrContext: sending.length > 0 || records.length > 0,
+            },
+            m,
+          );
+    if (tagged !== null) {
+      const { names } = tagged;
+      if (tagged.refusal !== null) {
+        void showAlert(m(msg`${{ names }} was not tagged`), tagged.refusal);
+        return;
+      }
+      clearDraft();
+      const posted = await runAtomCommand(
+        appAtomRegistry,
+        helpEnvironment.post,
+        {
+          environmentId,
+          input: {
+            kind: "request",
+            threadId: props.threadRef.threadId,
+            body: tagged.body,
+            to: tagged.to,
+          },
+        },
+        { reportFailure: false },
+      );
+      if (posted._tag === "Failure") {
+        setError(failureText(posted.cause));
+        restoreDraft(text, records);
+      }
+      return;
+    }
     const approvals = props.run?.approvals ?? [];
     // A redirect's text answers its approval, so a command there is that text.
     const threadCommand =

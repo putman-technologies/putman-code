@@ -164,7 +164,14 @@ import * as SecretRequests from "../secrets/SecretRequests.ts";
 import * as PeerForwarding from "../peer/PeerForwarding.ts";
 import * as OverflowRouting from "../peer/OverflowRouting.ts";
 import * as RemoteDelegation from "../peer/RemoteDelegation.ts";
-import { canSeeProject, memberAccess, memberRefused, projectNotShared } from "./memberAccess.ts";
+import {
+  canSeeProject,
+  canSeeThread,
+  memberAccess,
+  memberRefused,
+  projectNotShared,
+  visibleThreads,
+} from "./memberAccess.ts";
 import * as People from "../people/People.ts";
 
 const DEFAULT_SECRET_REQUEST_TIMEOUT_MS = 10 * 60 * 1_000;
@@ -1686,7 +1693,7 @@ const make = Effect.gen(function* () {
         `Thread ${threadId} was not found.`,
       );
     }
-    if (!canSeeProject(yield* memberAccess(scope), shell.projectId)) {
+    if (!(yield* canSeeThread(scope, shell))) {
       return yield* failure("thread_not_found", `Thread ${threadId} was not found.`);
     }
     // Keeps legacy import and project validation; callers read only the thread row.
@@ -1798,7 +1805,7 @@ const make = Effect.gen(function* () {
         `Thread ${threadId} is no longer available.`,
       );
     }
-    if (!canSeeProject(yield* memberAccess(scope), shell.projectId)) {
+    if (!(yield* canSeeThread(scope, shell))) {
       return yield* failure("thread_not_found", `Thread ${threadId} is no longer available.`);
     }
     const input = { projectId: shell.projectId, threadId: shell.id };
@@ -4094,7 +4101,6 @@ const make = Effect.gen(function* () {
       if (!input.allProjects && input.projectId !== undefined) {
         yield* requireVisibleProject(scope, input.projectId);
       }
-      const access = yield* memberAccess(scope);
       const listFailure = (error: unknown) =>
         failure("orchestration_error", `Unable to list threads: ${errorMessage(error)}`);
       const projectThreads = yield* threadManagement
@@ -4123,8 +4129,7 @@ const make = Effect.gen(function* () {
               ),
             )
           : null;
-      const candidates = projectThreads
-        .filter((thread) => canSeeProject(access, thread.projectId))
+      const candidates = (yield* visibleThreads(scope, projectThreads))
         .filter((thread) => mayBeLiveIds === null || mayBeLiveIds.has(thread.id))
         .filter(
           (thread) =>

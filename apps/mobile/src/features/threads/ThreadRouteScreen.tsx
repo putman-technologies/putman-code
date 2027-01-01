@@ -154,6 +154,7 @@ import { ThreadInspectorHeader, type ThreadInspectorPresentation } from "./threa
 import { InspectorContentScope, ThreadInspectorPreview } from "./thread-inspector-preview";
 import { useStartSideChat } from "./useStartSideChat";
 import { useThreadStatusAnnouncements } from "./useThreadStatusAnnouncements";
+import { useIsSharedWithViewer } from "../../state/help";
 import type { ThreadInspectorMode, ThreadInspectorTarget } from "./thread-inspector-navigation";
 import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspaceDetail";
 import {
@@ -724,10 +725,13 @@ function ThreadRouteContent(
     selectedEnvironmentConnection,
   } = useThreadSelection();
   useRememberThreadProject(selectedThreadProject);
-  const canOperateThread = useEnvironmentScope(
+  const sharedWithViewer = useIsSharedWithViewer(
     selectedThread?.environmentId ?? null,
-    AuthOrchestrationOperateScope,
+    selectedThread,
   );
+  const canOperateThread =
+    useEnvironmentScope(selectedThread?.environmentId ?? null, AuthOrchestrationOperateScope) &&
+    !sharedWithViewer;
   const canReadTerminal = useEnvironmentScope(
     selectedThread?.environmentId ?? null,
     AuthTerminalReadScope,

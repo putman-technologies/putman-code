@@ -2,9 +2,10 @@ import * as NodePlatformCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
   EnvironmentId,
+  type HelpError,
   helpThreadState,
   type PersonId,
-  type ProjectId,
+  ProjectId,
   ThreadId,
 } from "@t3tools/contracts";
 import { expect, it } from "@effect/vitest";
@@ -102,12 +103,21 @@ const setup = Effect.fn("test.setup")(function* (suffix: string) {
   alerts.length = 0;
   const people = yield* People.People;
   const help = yield* HelpRequests.HelpRequests;
-  const project = "project-1" as ProjectId;
+  const project = ProjectId.make(`project-${suffix}`);
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`INSERT INTO projection_projects ${sql.insert({
+    project_id: project,
+    title: project,
+    workspace_root: `/workspace/${project}`,
+    scripts_json: "[]",
+    created_at: CREATED_AT,
+    updated_at: CREATED_AT,
+  })}`;
   const joelene = (yield* people.mutate({ operation: "add", name: "Joelene" })).personId;
   const sam = (yield* people.mutate({ operation: "add", name: "Sam" })).personId;
   const hers = yield* insertThread(`thread-hers-${suffix}`, project, joelene);
   const owners = yield* insertThread(`thread-owners-${suffix}`, project);
-  return { help, joelene, sam, hers, owners };
+  return { people, project, help, joelene, sam, hers, owners };
 });
 
 it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))("HelpRequests", (it) => {
@@ -181,6 +191,83 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))("HelpRequ
     }).pipe(Effect.provide(layerHelp)),
   );
 
+  it.effect("shares the whole thread with whoever is tagged, until its starter untags them", () =>
+    Effect.gen(function* () {
+      const { people, project, help, joelene, sam, hers, owners } = yield* setup("c");
+      const sees = (threadId: ThreadId, viewer: PersonId | undefined) =>
+        people.allows(viewer, { threads: [threadId] });
+      const ask = (
+        threadId: ThreadId,
+        author: PersonId | undefined,
+        to: ReadonlyArray<PersonId | null>,
+      ) =>
+        help.post({ post: { kind: "request", threadId, body: "Look", to }, author, via: "person" });
+      const reason = <A, R>(effect: Effect.Effect<A, HelpError, R>) =>
+        effect.pipe(
+          Effect.flip,
+          Effect.map((error) => error.reason),
+        );
+
+      expect(yield* reason(ask(owners, undefined, [joelene]))).toBe("not_shared");
+      yield* people.share({ personId: joelene, projectId: project });
+      yield* people.share({ personId: sam, projectId: project });
+      expect(yield* sees(owners, joelene)).toBe(false);
+      yield* ask(owners, undefined, [joelene]);
+      yield* settle;
+      expect(alerts.map(({ title, to }) => [title, to])).toEqual([["Austin tagged you", joelene]]);
+      expect(yield* sees(owners, joelene)).toBe(true);
+      expect(yield* sees(owners, sam)).toBe(false);
+
+      // Someone tagged may answer, but neither share the thread further nor end the sharing.
+      yield* help.post({
+        post: { kind: "note", threadId: owners, body: "Looking" },
+        author: joelene,
+        via: "person",
+      });
+      expect(yield* reason(ask(owners, joelene, [sam]))).toBe("not_a_party");
+      expect(
+        yield* reason(help.untag({ tag: { threadId: owners, person: joelene }, author: joelene })),
+      ).toBe("not_a_party");
+
+      // Tagging again while a request is open adds a note and the new person.
+      expect((yield* ask(owners, undefined, [sam])).kind).toBe("note");
+      yield* settle;
+      expect(alerts.slice(1).map(({ title, to }) => [title, to])).toEqual([
+        ["Joelene replied", "owner"],
+        ["Austin added a note", joelene],
+        ["Austin tagged you", sam],
+      ]);
+      expect((yield* help.entries).tags).toEqual(
+        expect.arrayContaining([
+          { threadId: owners, person: joelene },
+          { threadId: owners, person: sam },
+        ]),
+      );
+
+      // Solving keeps the thread shared; only its starter's untag ends that.
+      yield* help.post({
+        post: { kind: "solved", threadId: owners },
+        author: undefined,
+        via: "person",
+      });
+      expect(yield* sees(owners, joelene)).toBe(true);
+      yield* help.untag({ tag: { threadId: owners, person: joelene }, author: undefined });
+      expect(yield* sees(owners, joelene)).toBe(false);
+      expect(yield* sees(owners, sam)).toBe(true);
+      yield* people.remove(sam);
+      expect((yield* help.entries).tags?.filter(({ threadId }) => threadId === owners)).toEqual([]);
+
+      // Asking the owner for help shares a member's thread with them.
+      expect(yield* sees(hers, undefined)).toBe(false);
+      yield* help.post({
+        post: { kind: "request", threadId: hers, body: "Stuck" },
+        author: joelene,
+        via: "agent",
+      });
+      expect(yield* sees(hers, undefined)).toBe(true);
+    }).pipe(Effect.provide(layerHelp)),
+  );
+
   it.effect("refuses what the thread's people may not do", () =>
     Effect.gen(function* () {
       const { help, joelene, sam, hers, owners } = yield* setup("b");
@@ -203,7 +290,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))("HelpRequ
         "not_a_party",
       );
       expect(yield* reason({ kind: "note", threadId: hers, body: "?" }, undefined)).toBe(
-        "not_open",
+        "not_a_party",
       );
       expect(yield* reason({ kind: "solved", threadId: hers }, joelene)).toBe("not_open");
       expect(

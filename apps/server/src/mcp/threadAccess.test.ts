@@ -12,6 +12,7 @@ import * as Layer from "effect/Layer";
 
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import * as People from "../people/People.ts";
+import { peopleReads } from "../people/People.testkit.ts";
 import * as McpInvocationContext from "./McpInvocationContext.ts";
 import { liveThreadShell } from "./McpToolAccess.testkit.ts";
 import {
@@ -119,11 +120,13 @@ it.effect("shows a teammate's agent only the threads and projects shared with th
     const memberThread = ThreadId.make("thread:member");
     const ownerShared = ThreadId.make("thread:owner-shared");
     const ownerPrivate = ThreadId.make("thread:owner-private");
+    const ownerUntagged = ThreadId.make("thread:owner-untagged");
     const privateProject = ProjectId.make("project:private");
     const shells = [
       { ...liveThreadShell(memberThread), createdByPersonId: joelene },
       liveThreadShell(ownerShared),
       { ...liveThreadShell(ownerPrivate), projectId: privateProject },
+      liveThreadShell(ownerUntagged),
     ];
     const read: Array<ThreadId> = [];
     const member: McpInvocationContext.McpInvocationScope = {
@@ -154,14 +157,13 @@ it.effect("shows a teammate's agent only the threads and projects shared with th
                 );
               },
             }),
-            Layer.mock(People.People)({
-              accessFor: () =>
-                Effect.succeed({
-                  kind: "member" as const,
-                  personId: joelene,
-                  sharedProjectIds: new Set([liveThreadShell(memberThread).projectId]),
-                }),
-            }),
+            Layer.mock(People.People)(
+              peopleReads({
+                shared: [liveThreadShell(memberThread).projectId],
+                tagged: [ownerShared],
+                threads: new Map(shells.map((shell) => [shell.id, shell])),
+              }),
+            ),
           ),
         ),
       );
@@ -169,7 +171,10 @@ it.effect("shows a teammate's agent only the threads and projects shared with th
     yield* provide(readThread(ownerShared).pipe(Effect.flip));
     const hidden = yield* provide(readThread(ownerPrivate).pipe(Effect.flip));
 
+    const untagged = yield* provide(readThread(ownerUntagged).pipe(Effect.flip));
+
     expect(read).toEqual([ownerShared]);
+    expect(untagged).toMatchObject({ code: "thread_not_found" });
     expect(hidden).toMatchObject({
       code: "thread_not_found",
       message: "The thread was not found.",

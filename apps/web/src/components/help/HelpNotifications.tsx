@@ -18,14 +18,14 @@ import {
   threadNotificationTag,
 } from "~/threadNotifications";
 import { toastManager } from "../ui/toast";
-import { helpAuthor, helpEntriesToAnnounce } from "./help.logic";
+import { helpAuthor } from "@t3tools/client-runtime/state/help";
+import { helpEntriesToAnnounce } from "./help.logic";
 
 // Entries made before the app started were sent to the phone; only later ones are announced here.
 const STARTUP_SKEW_MS = 5_000;
 
 /**
- * Tells the owner when a member asks for help or adds a note, and the member when the owner
- * answers. A toast while the app has focus, a desktop notification otherwise. App-lifetime.
+ * Tells everyone in a shared thread when another of them asks for help, tags them or adds a note. A toast while the app has focus, a desktop notification otherwise. App-lifetime.
  */
 export function startHelpNotifications(
   registry: AtomRegistry.AtomRegistry,
@@ -55,14 +55,20 @@ export function startHelpNotifications(
           ? name === ""
             ? m(msg("The owner marked your request solved"))
             : m(msg`${{ name }} marked your request solved`)
-          : name === ""
-            ? m(msg("The owner replied"))
-            : m(msg`${{ name }} replied`)
-        : entry.kind === "request"
-          ? author.kind === "person" && author.agent
-            ? m(msg`${{ name }}'s agent needs help`)
-            : m(msg`${{ name }} needs help`)
-          : m(msg`${{ name }} added a note`);
+          : entry.kind === "request"
+            ? name === ""
+              ? m(msg("The owner tagged you"))
+              : m(msg`${{ name }} tagged you`)
+            : name === ""
+              ? m(msg("The owner replied"))
+              : m(msg`${{ name }} replied`)
+        : entry.kind === "solved"
+          ? m(msg`${{ name }} marked your request solved`)
+          : entry.kind === "request"
+            ? author.kind === "person" && author.agent
+              ? m(msg`${{ name }}'s agent needs help`)
+              : m(msg`${{ name }} needs help`)
+            : m(msg`${{ name }} added a note`);
     const body = entry.kind === "solved" ? threadTitle : entry.body;
     const open = () => {
       window.focus();

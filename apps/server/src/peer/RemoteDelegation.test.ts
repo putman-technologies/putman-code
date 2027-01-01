@@ -69,6 +69,7 @@ import * as CommandReceiptStore from "../orchestration-v2/CommandReceiptStore.ts
 import * as SourceControlRepositoryService from "../sourceControl/SourceControlRepositoryService.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import * as People from "../people/People.ts";
+import { peopleReads } from "../people/People.testkit.ts";
 import * as PeerForwarding from "./PeerForwarding.ts";
 import * as PeerLinks from "./PeerLinks.ts";
 import { descriptorOf, layerLinkingEnvironment, linkTo, servePeer } from "./PeerLinks.testkit.ts";
@@ -274,12 +275,7 @@ const peopleLayer = (people: ReadonlyArray<PersonSummary>, shared: ReadonlyArray
           people.find((person) => person.personId === personId && person.removedAt === undefined),
         ),
       ),
-    accessFor: (personId) =>
-      Effect.succeed(
-        personId === undefined
-          ? { kind: "owner" as const }
-          : { kind: "member" as const, personId, sharedProjectIds: new Set(shared) },
-      ),
+    ...peopleReads({ shared }),
   });
 
 const boxRunId = RunId.make("run:box");

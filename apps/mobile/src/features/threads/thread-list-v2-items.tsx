@@ -1624,7 +1624,9 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
 
   const handleDelete = useCallback(() => onDeleteThread(thread), [onDeleteThread, thread]);
   const handleRename = useCallback(() => onRenameThread(thread), [onRenameThread, thread]);
-  const { canOperateThread, triageOnly, canShareWithGuest } = props;
+  const { canShareWithGuest } = props;
+  const canOperateThread = props.canOperateThread && ownsReadState;
+  const triageOnly = props.triageOnly && ownsReadState;
   const canContinueElsewhere = props.canMoveThreads && threadCanStartHandoff(thread.handoff);
   const canMoveWorkspace =
     useCanMoveThreadWorkspace(thread.environmentId) &&

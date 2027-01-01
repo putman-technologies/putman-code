@@ -17,7 +17,7 @@ import {
   UsageLimitSourceId,
 } from "@t3tools/contracts";
 
-import type { MemberView } from "./People.ts";
+import type { MemberView, ThreadView } from "./People.ts";
 import {
   canOperateThread,
   filterShellSnapshot,
@@ -27,17 +27,24 @@ import {
   refreshEventForMember,
   settingsForMember,
   usageLimitSourcesForMember,
+  visibleThreads,
 } from "./visibility.ts";
 
 const sam = PersonId.make("sam");
 const shared = ProjectId.make("shared");
 const hidden = ProjectId.make("hidden");
-const view: MemberView = { personId: sam, projectIds: new Set([shared]) };
+const view: MemberView = { personId: sam, projectIds: new Set([shared]), tagged: new Set() };
 
 const project = (id: ProjectId) =>
   ({ id, title: id, workspaceRoot: `/workspace/${id}` }) as unknown as OrchestrationProjectShell;
-const thread = (id: string, projectId: ProjectId) =>
-  ({ id: ThreadId.make(id), projectId, archivedAt: null }) as unknown as OrchestrationV2ThreadShell;
+const thread = (id: string, projectId: ProjectId, overrides: object = { createdByPersonId: sam }) =>
+  ({
+    id: ThreadId.make(id),
+    projectId,
+    archivedAt: null,
+    lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: id },
+    ...overrides,
+  }) as unknown as OrchestrationV2ThreadShell;
 const snapshot = (overrides: Partial<OrchestrationV2ShellSnapshot>) =>
   ({
     schemaVersion: 1,
@@ -121,6 +128,53 @@ describe("member shell filter", () => {
       snapshot: { projects: [project(shared)] },
       resolvedRepositoryIdentityRoots: ["/workspace/shared"],
     });
+  });
+});
+
+describe("private threads", () => {
+  const removed = PersonId.make("removed");
+  const subagentOf = (parentThreadId: string) => ({
+    lineage: { parentThreadId, relationshipToParent: "subagent", rootThreadId: "x" },
+  });
+  const threads = [
+    thread("owners", shared, {}),
+    thread("owners-tagged", shared, {}),
+    thread("owners-tagged-child", shared, subagentOf("owners-tagged")),
+    thread("owners-tagged-grandchild", shared, subagentOf("owners-tagged-child")),
+    thread("owners-tagged-fork", shared, {
+      lineage: {
+        parentThreadId: "owners-tagged",
+        relationshipToParent: "fork",
+        rootThreadId: "owners-tagged",
+      },
+    }),
+    thread("sams", shared),
+    thread("sams-tagged", shared),
+    thread("removeds", shared, { createdByPersonId: removed }),
+    thread("unshared-tagged", hidden, {}),
+  ];
+  const ids = (viewer: ThreadView) => visibleThreads(viewer, threads).map((row) => row.id);
+
+  it("shows a member their own threads and tagged ones with their subagents, not forks", () => {
+    expect(ids({ ...view, tagged: new Set(["owners-tagged", "unshared-tagged"]) })).toEqual([
+      "owners-tagged",
+      "owners-tagged-child",
+      "owners-tagged-grandchild",
+      "sams",
+      "sams-tagged",
+    ]);
+  });
+
+  it("shows the owner a member's thread only once tagged, or once the member is removed", () => {
+    const owner = {
+      personId: undefined,
+      members: new Set([sam]),
+      tagged: new Set(["sams-tagged"]),
+    };
+    expect(ids(owner)).toEqual(threads.map((row) => row.id).filter((id) => id !== "sams"));
+    expect(canOperateThread(owner, { projectId: shared, createdByPersonId: sam })).toBe(false);
+    expect(canOperateThread(owner, { projectId: shared, createdByPersonId: removed })).toBe(true);
+    expect(ids(undefined)).toHaveLength(threads.length);
   });
 });
 

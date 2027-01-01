@@ -33,7 +33,7 @@ import * as PeerLinks from "../peer/PeerLinks.ts";
 import { resolveInteractionMode, resolveRuntimeMode } from "./delegatedTaskModes.ts";
 import { fencingLinkOrigin } from "./linkOrigin.ts";
 import * as McpInvocationContext from "./McpInvocationContext.ts";
-import { canSeeProject, memberAccess, projectNotShared } from "./memberAccess.ts";
+import { canSeeProject, canSeeThread, memberAccess, projectNotShared } from "./memberAccess.ts";
 
 const delegatedTaskPrefix = "thread:delegated-task:";
 
@@ -366,7 +366,7 @@ export const readThread = Effect.fn("mcp.readThread")(function* <
       "The thread was not found.",
     );
   }
-  if (!canSeeProject(yield* memberAccess(context.scope), shell.projectId)) {
+  if (!(yield* canSeeThread(context.scope, shell))) {
     return yield* new OrchestratorMcpFailure({
       code: "thread_not_found",
       message: "The thread was not found.",

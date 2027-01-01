@@ -48,6 +48,7 @@ import * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
 import { OrchestratorToolkit } from "../mcp/toolkits/orchestrator/tools.ts";
 import { ProjectToolkit } from "../mcp/toolkits/project/tools.ts";
 import * as People from "../people/People.ts";
+import { peopleReads } from "../people/People.testkit.ts";
 import { liveThreadShell } from "../mcp/McpToolAccess.testkit.ts";
 import * as PeerForwarding from "./PeerForwarding.ts";
 import * as PeerLinks from "./PeerLinks.ts";
@@ -313,12 +314,7 @@ const peopleLayer = (people: ReadonlyArray<PersonSummary>, shared: ReadonlyArray
           people.find((person) => person.personId === personId && person.removedAt === undefined),
         ),
       ),
-    accessFor: (personId) =>
-      Effect.succeed(
-        personId === undefined
-          ? { kind: "owner" as const }
-          : { kind: "member" as const, personId, sharedProjectIds: new Set(shared) },
-      ),
+    ...peopleReads({ shared }),
   });
 
 /** Joelene and a teammate with no email, on the laptop. */

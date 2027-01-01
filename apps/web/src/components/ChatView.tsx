@@ -250,8 +250,10 @@ import {
 import { threadPullRequestPanelTarget } from "./pullRequest/pullRequestDetail.logic";
 import { LinkPullRequestDialogHost } from "./pullRequest/LinkPullRequestDialog";
 import { GuestPendingMessages } from "./chat/GuestShareControls";
-import { ThreadHelpCard } from "./help/ThreadHelp";
-import { useThreadHelp } from "../state/help";
+import { SharedThreadReply, ThreadHelpCard } from "./help/ThreadHelp";
+import { isSharedWithViewer } from "@t3tools/client-runtime/state/help";
+import { useEnvironmentPeople } from "~/state/people";
+import { useMentionablePeople, useThreadHelp } from "../state/help";
 import { useThreadShipEvents } from "../state/ship";
 import { ThreadShipCards } from "./ship/ShipCards";
 import {
@@ -634,7 +636,6 @@ export default function ChatView(props: ChatViewProps) {
   // only the main window's chat follows the app's route and takes app-wide actions.
   const poppedOut = !embedded && view !== window;
   const panelHostShell = useQuietThreadShell(parentPanel?.hostRef ?? null);
-  const canOperateThread = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const canOperateTerminal = useEnvironmentScope(environmentId, AuthTerminalOperateScope);
   const draftId = routeKind === "draft" ? props.draftId : null;
   const handleNewThread = useNewThreadHandler();
@@ -705,6 +706,13 @@ export default function ChatView(props: ChatViewProps) {
           updatedAt: fallbackUpdatedAt,
           lastVisitedAt: fallbackLastVisitedAt,
         });
+  const environmentPeople = useEnvironmentPeople(environmentId);
+  // A thread shared by a tag is read here and answered with notes; its agent is its starter's.
+  const sharedByStarter =
+    serverThread !== null && isSharedWithViewer(serverThread, environmentPeople);
+  const mentionablePeople = useMentionablePeople(environmentId);
+  const canOperateThread =
+    useEnvironmentScope(environmentId, AuthOrchestrationOperateScope) && !sharedByStarter;
   const promptRef = useRef("");
   const localComposerRef = useRef<ChatComposerHandle | null>(null);
   const composerRef = useComposerHandleContext() ?? localComposerRef;
@@ -2183,7 +2191,7 @@ export default function ChatView(props: ChatViewProps) {
     turnDiffSummaries.some((summary) => summary.repositories !== undefined);
   // Provider-native subagents cannot take messages; approvals and questions go to the top-level parent.
   const showProviderSubagentBar = isProviderSubagent;
-  const composerMounted = !showProviderSubagentBar;
+  const composerMounted = !showProviderSubagentBar && !sharedByStarter;
   const providerSubagentModels = selectedProviderEntry?.models ?? EMPTY_PROVIDER_MODELS;
   // Providers can report dated model ids or aliases.
   const providerSubagentModelSlug = selectedProviderEntry
@@ -3601,6 +3609,7 @@ export default function ChatView(props: ChatViewProps) {
     activeProjectDefaultModelSelection,
     activeMessageCount,
     isServerThread,
+    mentionablePeople,
     isLocalDraftThread,
     isGitRepo,
     knownIsGitRepo,
@@ -4523,6 +4532,14 @@ export default function ChatView(props: ChatViewProps) {
                                 }
                               />
                             ) : null}
+                            {sharedByStarter && !showProviderSubagentBar ? (
+                              <SharedThreadReply
+                                key={routeThreadKey}
+                                environmentId={environmentId}
+                                threadId={threadId}
+                                createdByPersonId={serverThread.createdByPersonId}
+                              />
+                            ) : null}
                             {!composerMounted ? null : (
                               <ChatComposer
                                 canOperateThread={canOperateThread}
@@ -4594,6 +4611,7 @@ export default function ChatView(props: ChatViewProps) {
                                 resumeCompactionTokens={resumeCompactionTokens}
                                 keepFullHistory={keepFullHistory}
                                 onToggleKeepFullHistory={toggleKeepFullHistoryStable}
+                                mentionablePeople={mentionablePeople}
                                 sideChatAvailable={sideChat.available}
                                 sideChatDisabledReason={sideChatDisabledReason}
                                 onFreshSession={

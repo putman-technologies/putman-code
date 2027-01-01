@@ -516,20 +516,27 @@ export interface ThreadSearchHit {
   readonly messageCreatedAt?: string | null;
 }
 
+interface HiddenThreads {
+  /** Other people's private threads, which the caller must not learn of. */
+  readonly hiddenThreadIds?: ReadonlySet<string> | undefined;
+}
+
 export class ThreadSearch extends Context.Service<
   ThreadSearch,
   {
     /** Message text matches, for clients that rank their own thread list. */
     readonly search: (
       input: OrchestrationSearchThreadsInput &
-        Pick<OrchestrationV2SearchThreadsInput, "projectIds">,
+        Pick<OrchestrationV2SearchThreadsInput, "projectIds"> &
+        HiddenThreads,
     ) => Effect.Effect<OrchestrationSearchThreadsResult, ThreadSearchError>;
     /**
      * Title, branch, pull request, and project matches ranked as the command
      * palette ranks them, then message matches for the remaining threads.
      */
     readonly searchThreads: (
-      input: OrchestrationSearchThreadsInput & { readonly projectId?: ProjectId | undefined },
+      input: OrchestrationSearchThreadsInput &
+        HiddenThreads & { readonly projectId?: ProjectId | undefined },
     ) => Effect.Effect<{ readonly matches: ReadonlyArray<ThreadSearchHit> }, ThreadSearchError>;
     /**
      * The settled threads before `before` that clients omitting older settled threads should
@@ -543,6 +550,7 @@ export class ThreadSearch extends Context.Service<
       /** The caller's name for this environment, which its palette also matches. */
       readonly environmentLabel?: string | undefined;
       readonly messageThreadIds: ReadonlyArray<ThreadId>;
+      readonly hiddenThreadIds?: ReadonlySet<string> | undefined;
     }) => Effect.Effect<ReadonlyArray<ThreadId>, ThreadSearchError>;
   }
 >()("t3/orchestration-v2/ThreadSearch") {}
@@ -703,7 +711,7 @@ export const make = Effect.gen(function* () {
     input: OrchestrationSearchThreadsInput & {
       readonly projectIds: ReadonlyArray<ProjectId> | null;
       /** Threads the caller already lists, which must not use up the limit. */
-      readonly excludedThreadIds?: ReadonlySet<ThreadId>;
+      readonly excludedThreadIds?: ReadonlySet<string>;
       /** Off for an agent's search, which has no use for the user's picks. */
       readonly picks?: boolean;
     },
@@ -814,7 +822,11 @@ export const make = Effect.gen(function* () {
   });
 
   const search: ThreadSearch["Service"]["search"] = (input) =>
-    searchMessages({ ...input, projectIds: input.projectIds ?? null });
+    searchMessages({
+      ...input,
+      projectIds: input.projectIds ?? null,
+      ...(input.hiddenThreadIds === undefined ? {} : { excludedThreadIds: input.hiddenThreadIds }),
+    });
 
   const emptyLatest = { latestUserMessageAt: null, hasAnyUserRoleMessage: 0 } as const;
   const rankTitles = Effect.fn("ThreadSearch.rankTitles")(function* <Row>(input: {
@@ -863,7 +875,9 @@ export const make = Effect.gen(function* () {
     const now = DateTime.toEpochMillis(yield* DateTime.now);
     // Agents call this rarely, and a project has hundreds of threads, not
     // millions, so ranking every active thread in memory stays cheap.
-    const candidates = yield* read(titleCandidates({ projectId: input.projectId ?? null }));
+    const candidates = (yield* read(
+      titleCandidates({ projectId: input.projectId ?? null }),
+    )).filter((row) => input.hiddenThreadIds?.has(row.thread.id) !== true);
     const titleById = new Map(candidates.map((row) => [row.thread.id, row.thread.title] as const));
     const titleRanked = yield* rankTitles({
       candidates,
@@ -905,7 +919,10 @@ export const make = Effect.gen(function* () {
     }));
     // The message slots are for threads the titles miss: a weaker title match
     // found again by its messages would push out a better one.
-    const shown = new Set(titleRanked.map(({ item }) => item.thread.id));
+    const shown = new Set([
+      ...titleRanked.map(({ item }) => item.thread.id),
+      ...(input.hiddenThreadIds ?? []),
+    ]);
     const { matches } = yield* searchMessages({
       query: input.query,
       limit: 50,
@@ -929,12 +946,12 @@ export const make = Effect.gen(function* () {
 
   const searchOlderSettled: ThreadSearch["Service"]["searchOlderSettled"] = Effect.fn(
     "ThreadSearch.searchOlderSettled",
-  )(function* ({ query, before, projectIds, environmentLabel, messageThreadIds }) {
+  )(function* ({ query, before, projectIds, environmentLabel, messageThreadIds, hiddenThreadIds }) {
     const normalizedQuery = foldSearchQuery(query);
     const now = DateTime.toEpochMillis(yield* DateTime.now);
-    const candidates = yield* read(
+    const candidates = (yield* read(
       olderSettledTitleCandidates({ before, projectIds: projectIds ?? null }),
-    );
+    )).filter((row) => hiddenThreadIds?.has(row.id) !== true);
     const ranked = yield* rankTitles({
       candidates,
       idOf: (row) => row.id,
@@ -1011,10 +1028,13 @@ export const searchThreadsWithOlderSettledRows = Effect.fn(
     threadIds: ReadonlyArray<ThreadId>,
   ) => Effect.Effect<Effect.Effect<OrchestrationV2ThreadShellSnapshot, E4>, E3>;
   readonly latestSequence: Effect.Effect<number, E5>;
+  readonly hiddenThreadIds?: ReadonlySet<string>;
 }) {
+  const hidden =
+    input.hiddenThreadIds === undefined ? {} : { hiddenThreadIds: input.hiddenThreadIds };
   const { olderSettledBefore, environmentLabel, titlesOnly, ...request } = input.request;
   const messages: OrchestrationV2SearchThreadsResult =
-    titlesOnly === true ? { matches: [] } : yield* input.search(request);
+    titlesOnly === true ? { matches: [] } : yield* input.search({ ...request, ...hidden });
   if (olderSettledBefore === undefined) return messages;
   // Ranked before the rows' transaction, so scoring never holds the shared reader.
   const threadIds = yield* input.searchOlderSettled({
@@ -1023,6 +1043,7 @@ export const searchThreadsWithOlderSettledRows = Effect.fn(
     projectIds: request.projectIds,
     environmentLabel,
     messageThreadIds: messages.matches.map((match) => match.threadId),
+    ...hidden,
   });
   const older = yield* loadOlderSettledThreadsPage({
     sql: input.sql,

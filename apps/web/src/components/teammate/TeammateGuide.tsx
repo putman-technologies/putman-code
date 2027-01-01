@@ -173,23 +173,27 @@ function teammateGuideSteps(gt: ReturnType<typeof useGT>, serverName: string): G
     {
       icon: EyeIcon,
       title: gt`Who sees what`,
-      description: gt`Everything in a shared project is visible to everyone it's shared with, the owner included.`,
+      description: gt`Your threads are private to you until you tag someone. The owner's are private to them.`,
       points: [
-        gt`That covers your threads, your agents' replies, terminal output and the files they change.`,
+        <T key="tag">
+          Type <strong>@</strong> and a name in a thread to tag someone. They get your message and
+          can read that whole thread. Your agent doesn't get it.
+        </T>,
         <T key="others">
-          Threads someone else started show their initials. You can read them, but you work only in
-          your own. To build on one, use <strong>Fork from this response</strong> or start a new
-          thread.
+          Threads someone tagged you in show their initials. You can read them and reply with notes,
+          but only they can message that agent.
         </T>,
-        <T key="mine">
-          Pick <strong>Mine</strong> at the top of Active Projects to see only your own threads.
+        <T key="stop">
+          To make a thread private again, click <strong>Shared with</strong> at the top of it and
+          remove the person.
         </T>,
+        gt`The project's files are shared, so others see what your agents change there. The owner runs this server, so private means private in the app.`,
       ],
     },
     {
       icon: LockKeyholeIcon,
       title: gt`Keep secrets out of chats`,
-      description: gt`Threads are shared, so treat every message as something the whole project can read.`,
+      description: gt`You may tag someone in a thread later, and they can then read all of it.`,
       points: [
         gt`Never paste a password, API key or token into a message, and don't ask an agent to print one.`,
         gt`When an agent needs a secret, it opens a private card. What you type there goes to the tool and never appears in the thread.`,
@@ -200,15 +204,15 @@ function teammateGuideSteps(gt: ReturnType<typeof useGT>, serverName: string): G
     {
       icon: Share2Icon,
       title: gt`Share with the project`,
-      description: gt`Your work in a shared project is already visible to the people on it. To hand something over:`,
+      description: gt`Your threads are private, but your code can be for everyone. To hand something over:`,
       points: [
         <T key="code">
           Code: use <strong>Commit & push</strong> at the top of the thread, then{" "}
           <strong>Create PR</strong> so it can be reviewed.
         </T>,
         <T key="thread">
-          A thread: right-click it in the sidebar, choose <strong>Copy link</strong> and send it.
-          Anyone on the project can open it.
+          A thread: type <strong>@</strong> and the person's name in it. They get an alert and can
+          open it.
         </T>,
         <T key="help">
           Stuck? Press the <strong>Ask for help</strong> button with the hand at the top of your

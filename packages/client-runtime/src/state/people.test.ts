@@ -7,6 +7,8 @@ import {
   environmentPeopleOf,
   forkStartModelSelection,
   isOwnThread,
+  mentionablePeople,
+  mentionedPeople,
   otherPersonBadge,
 } from "./people.ts";
 
@@ -45,6 +47,34 @@ describe("people", () => {
     expect(isOwnThread({ createdByPersonId: startedBy }, view)).toBe(own);
     expect(canActInThread({ createdByPersonId: startedBy }, view)).toBe(acts);
     expect(otherPersonBadge(startedBy, view)?.initials ?? null).toBe(badge);
+  });
+
+  it("lets nobody but its starter act in a private thread, and the owner in a removed member's", () => {
+    const owner = environmentPeopleOf({ revision: 3, people, privateThreads: true });
+    expect(canActInThread({}, owner)).toBe(true);
+    expect(canActInThread({ createdByPersonId: joelene }, owner)).toBe(false);
+    expect(canActInThread({ createdByPersonId: sam }, owner)).toBe(true);
+  });
+
+  it("finds the people a message tags", () => {
+    const ann = { personId: PersonId.make("person-ann"), name: "Ann Lee" };
+    const bob = { personId: PersonId.make("person-bob"), name: "Ann Reyes" };
+    const viewer = environmentPeopleOf({
+      revision: 3,
+      selfPersonId: joelene,
+      people: [...people, ann, bob],
+      privateThreads: true,
+    });
+    const mentionable = mentionablePeople(viewer, "Austin");
+    expect(mentionable.map(({ name }) => name)).toEqual(["Austin", "Ann Lee", "Ann Reyes"]);
+    const tagged = (text: string) => mentionedPeople(text, mentionable).map(({ name }) => name);
+    expect(tagged("@austin, can you look? (@Ann Reyes too)")).toEqual(["Austin", "Ann Reyes"]);
+    expect(tagged("Ask @Austin's advice.")).toEqual(["Austin"]);
+    // Ambiguous first names, paths, addresses, longer words and code name nobody.
+    expect(
+      tagged("@Ann @austin/web @austin.ts me@austin.dev @Austinite `@Austin`\n```\n@Austin\n```"),
+    ).toEqual([]);
+    expect(mentionablePeople(joeleneView, "Austin")).toEqual([]);
   });
 
   it("starts a side chat the server moved onto the forker's sign-ins on its own model", () => {

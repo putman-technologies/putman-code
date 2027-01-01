@@ -1,4 +1,5 @@
 import { collectComposerModelMentions } from "@t3tools/client-runtime/composer-model-mentions";
+import { type MentionablePerson, tokenNamesPerson } from "@t3tools/client-runtime/state/people";
 import { formatAttachmentSize } from "@t3tools/client-runtime/state/attachments";
 import type { ComposerContextRecord } from "@t3tools/contracts";
 import {
@@ -147,6 +148,8 @@ export interface ComposerChipInputs {
   readonly skillLabels: ReadonlyMap<string, string>;
   /** `model:` mention sources the composer can run, to their label. */
   readonly modelLabels: ReadonlyMap<string, string>;
+  /** People an `@name` may tag; their names stay plain text instead of file chips. */
+  readonly mentionablePeople?: ReadonlyArray<MentionablePerson>;
   readonly theme: Theme;
   /** The previous result's inline tokens, so a chip keeps while backspace removes its space. */
   readonly previous: ReadonlyArray<ComposerInlineToken>;
@@ -178,6 +181,7 @@ export function composerChips(input: ComposerChipInputs): {
   const inline = inlineTokens.filter(
     (token) =>
       // `$HOME` and other `$name` text that is not one of the provider's skills stays prose.
+      !tokenNamesPerson(token.source, input.mentionablePeople ?? []) &&
       (token.type !== "skill" || input.skillLabels.has(token.value)) &&
       !overlaps(token, references) &&
       !overlaps(token, citations),

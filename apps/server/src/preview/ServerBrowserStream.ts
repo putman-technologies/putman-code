@@ -95,7 +95,6 @@ const memberMay = Effect.fnUntraced(function* (
   threadId: string,
   operate: boolean,
 ) {
-  if (session.personId === undefined) return true;
   const people = yield* People.People;
   return yield* people.allows(
     session.personId,
@@ -105,7 +104,7 @@ const memberMay = Effect.fnUntraced(function* (
 
 /** Returns once a member may no longer watch the thread, as their other streams end on unsharing. */
 const memberLosesThread = Effect.fnUntraced(
-  function* (personId: PersonId, threadId: string) {
+  function* (personId: PersonId | undefined, threadId: string) {
     const people = yield* People.People;
     // Subscribed before the check, so a change between the two is not missed.
     const { changes } = yield* people.watchView(personId);

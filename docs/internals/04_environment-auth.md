@@ -194,8 +194,15 @@ is a row in `people`, and sees a project when `project_shares` names them for it
   turns and closes their terminals in its threads, and their draft terminals, which name no
   project; removing a person does that in all of their threads
   ([`MemberRevocation.ts`](../../apps/server/src/people/MemberRevocation.ts)).
-- **A member reads every thread in a shared project but acts only in their own.** In a thread
-  someone else started, the member's message would run on that person's sign-ins and tools.
+- **A thread is private to whoever started it, the owner's and members' alike.** A tag
+  (`thread_person_tags`) adds one person to the thread and its subagents, not to its forks, until
+  the starter removes them. Once anyone was ever added, the owner's own reads are filtered too: a
+  read that lists or names threads must go through `People`'s thread view for the owner as well as
+  for members. Delegated work another machine runs for a member is followed as that member, since
+  the owner cannot see it. A removed person's threads fall to the owner. This hides threads in the
+  app; it is no boundary against the owner, or against agents that share the server's login.
+- **A tagged person reads the whole thread but acts only in their own.** In a thread someone else
+  started, their message would run on that person's sign-ins and tools, so they leave notes.
   Forking is how a member continues such a thread: the fork moves to an instance the forker may
   use, same driver first, and the conversation goes with it as context. Opening another person's
   thread leaves its read state alone.
@@ -214,13 +221,13 @@ is a row in `people`, and sees a project when `project_shares` names them for it
   second would share the first's folder (and the owner's rules in it), and the new instance
   carries only its driver and the member, never a home, binary or environment. Installing,
   turning on and every other driver stay with the owner.
-- **A member can ask the owner for help.** `help.post` appends to `help_entries`: a `request`
-  only from the member who started the thread (or their agent, through the
-  `ask_owner_for_help` tool, offered only in members' threads), then `note`s from that member or
-  the owner, until either posts `solved`. The notes are for people; no agent reads them. A
-  request alerts the owner's phones and a note or solve from the owner alerts the member's, at
-  once, even while they are at a computer. `help.subscribe` sends members only the entries on
-  threads in their projects. The owner sets the name members see (`ownerName`, Sharing &
+- **Tagging and asking for help are one record.** `help.post` appends to `help_entries`: a
+  `request` naming the people it tags (none named is a member asking the owner, or a member's
+  agent doing so through the `ask_owner_for_help` tool, offered only in members' threads), then
+  `note`s from anyone in the thread, until one posts `solved`. Solving closes the conversation and
+  keeps the tags. The notes are for people; no agent reads them, and a message that tags someone
+  never reaches the thread's agent. Each entry alerts the others' phones at once, even while they
+  are at a computer. `help.subscribe` sends only the entries on threads its caller can read. The owner sets the name members see (`ownerName`, Sharing &
   access); unset, they see "the owner". See
   [`HelpRequests.ts`](../../apps/server/src/help/HelpRequests.ts).
 - **Merge and Deploy on a chat.** The chat header's Merge button merges the thread's pull

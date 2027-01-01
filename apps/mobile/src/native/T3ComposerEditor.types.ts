@@ -1,4 +1,5 @@
 import type { SelectableMarkdownModel } from "./SelectableMarkdownText.types";
+import type { MentionablePerson } from "@t3tools/client-runtime/state/people";
 import type { OrchestrationMessageContext, ServerProviderSkill } from "@t3tools/contracts";
 import type { Ref } from "react";
 import type { StyleProp, TextStyle, ViewStyle } from "react-native";
@@ -46,6 +47,8 @@ export interface ComposerEditorProps {
       Partial<Pick<ServerProviderSkill, "path">>
   >;
   readonly models?: ReadonlyArray<SelectableMarkdownModel>;
+  /** People an `@name` may tag; their names stay plain text instead of file chips. */
+  readonly mentionablePeople?: ReadonlyArray<MentionablePerson>;
   readonly selection?: ComposerEditorSelection;
   readonly placeholder?: string;
   /** Follows the placeholder, dimmed; the placeholder then wraps to show whole. */

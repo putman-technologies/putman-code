@@ -105,7 +105,7 @@ export const layer = HttpApiBuilder.group(
         readonly compactShell: boolean;
         readonly compactIds: boolean;
       },
-      view: People.MemberView | undefined,
+      view: People.ThreadView,
     ) {
       const { snapshot: loaded } = yield* loadSubscriberShellSnapshot({
         sql,
@@ -118,8 +118,9 @@ export const layer = HttpApiBuilder.group(
         listProjects: projectStore.listShells(),
         latestSequence: applicationEvents.latestApplicationSequence,
         options,
+        ...(view === undefined ? {} : { hiddenThreadIds: yield* people.hiddenThreadIds(view) }),
       });
-      const snapshot = view === undefined ? loaded : filterShellSnapshot(view, loaded);
+      const snapshot = filterShellSnapshot(view, loaded);
       const projects = yield* enrichProjectShells(snapshot.projects);
       return {
         ...snapshot,
@@ -139,7 +140,7 @@ export const layer = HttpApiBuilder.group(
         readonly compactShell?: string;
         readonly compactIds?: string;
       }) {
-        // Members never resume: their socket always starts from a snapshot.
+        // A narrowed viewer never resumes: their socket always starts from a snapshot.
         const view = yield* requestMemberView(people);
         const resumeFrom =
           query.resumeFrom === undefined || view !== undefined

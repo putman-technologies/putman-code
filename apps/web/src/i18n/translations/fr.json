@@ -3000,6 +3000,7 @@
   "9dbe8b76006179c9": "Échec de la connexion",
   "d6cc08524015978e": "En attente d’approbation",
   "1519e7e4a83d00bb": "Échec de la connexion. Reconnexion...",
+  "5936ffa09729fd61": "This server runs an older runtime",
   "884eb058180441ea": [
     "An older Stoke desktop app started the upstream open-source server ",
     ["version"],
@@ -3508,6 +3509,13 @@
       }
     ]
   ],
+  "82e51b23022c7c0d": "Owner",
+  "889977c14ee9b7df": "Someone",
+  "ed43484613789db4": "Your agent",
+  "a00f498285a4db3d": [["name"], "'s agent"],
+  "18f0f7524f22e469": ["Start the thread first, then tag ", ["names"], " in it."],
+  "a68483e1ef57b0e3": "A message that tags someone carries text only. Remove the attachments.",
+  "aa1b80d53eadaf1f": ["A message that tags someone can have up to ", ["count"], " characters."],
   "12ebc88b678d7a97": "Les tickets de cet hôte ne peuvent pas encore être consultés.",
   "bee6095ec0820dd2": "Non connecté. Ajoutez votre clé d’API personnelle pour lister ses tickets.",
   "6c9e9697e0097edd": "Non connecté. Ajoutez votre jeton d’API pour lister ses tickets.",
@@ -9840,13 +9848,6 @@
   "984c25ffcae69300": "Ajouter le backend",
   "08570ee0982df89d": "Appairage...",
   "3bbae7c96b6cbfc3": "Ouvrir l’app",
-  "32579446d2d58b56": "Afficher sur la carte",
-  "9e7efc7aa9e65225": "Assistant",
-  "5eb8c8980296dbfb": "Suivant",
-  "a375dcd0b23c850d": "Aperçu",
-  "b7e0bbe9d6a4b296": "ce serveur",
-  "b80b9f86f2172c46": "Tous les projets",
-  "c269e209043238c5": "Afficher plus",
   "4ece402ab42212cd": [["seconds"], " s"],
   "8e4c1631604e90ae": [["minutes"], " min ", ["seconds"], " s"],
   "bd43ef78050fc7b2": [["hours"], " h ", ["minutes"], " min"],
@@ -10936,6 +10937,7 @@
   "3156457de567e2e3": "Vitesse de lecture à voix haute",
   "88e63f144acff25e": "Arrêter la lecture",
   "912fdb97fe4427d7": "Annuler la génération vocale",
+  "c269e209043238c5": "Afficher plus",
   "a86da6f7fa1b42b8": [
     {
       "t": "span",
@@ -12099,6 +12101,7 @@
   "da42facd035a4101": "Le téléchargement depuis la source a échoué.",
   "0eb20c05c6f7254f": "La limite de pièces jointes est atteinte.",
   "ee0fa654072fd5eb": "Le brouillon a refusé cette pièce jointe (doublon ou limite de pièces jointes atteinte).",
+  "04af133adef8bcc9": "Share this thread and send them this message",
   "9b9e4718603d7ee4": "Changer le modèle de réponse de ce fil",
   "7622fc5f36567f48": "Poser une question annexe dans une nouvelle discussion annexe",
   "fc03ea4f0b8998b7": "Identique à /side",
@@ -12111,6 +12114,9 @@
   "a43cf2a1a5360b1d": ["Aucune pull request ne correspond à ", ["query"], "."],
   "44de1e00d6788061": "Aucune pull request trouvée dans ce dépôt.",
   "3dfea5720723bed0": "Impossible de reprendre le fil.",
+  "9ae50ea295d0a972": [["names"], " was not tagged"],
+  "05667f8281901a49": ["Sent to ", ["names"]],
+  "913acd3fb6a3caf6": "They can read this whole thread until you stop sharing it.",
   "6d933a30db34b594": "Annotation jointe au brouillon",
   "e6df81b10404ce9e": "L’envoi est indisponible pour le moment. Terminez l’action en cours, puis envoyez.",
   "02da35530eecabd3": "Envoi de votre message précédent en cours.",
@@ -13399,6 +13405,8 @@
   "4ac4425e9c5460e8": "Impossible de charger cet élément.",
   "30b44eaecd30fd43": "The owner marked your request solved",
   "f4b8298e9d9eb77b": [["name"], " marked your request solved"],
+  "a633fa49f2b628ce": "The owner tagged you",
+  "ff4f855b6bf70d5f": [["name"], " tagged you"],
   "3b747b4a4a0018ee": "The owner replied",
   "d668bdb80a1cd0d3": [["name"], " replied"],
   "4edea754e36a719c": [["name"], "'s agent needs help"],
@@ -13407,6 +13415,15 @@
   "72a4f75433b9bbb9": "Ask the owner for help",
   "e7e66d83bde64692": ["Ask ", ["name"], " for help"],
   "dab24f4a9c9af7c8": "Help requested",
+  "619a7c0fe738f8cc": ["Shared with ", ["name"]],
+  "32ad2ccb9f8535ea": ["Shared with ", ["count"], " people"],
+  "41ec5d61088ba242": ["Stop sharing with ", ["name"]],
+  "f67e3bc321c6dc1f": ["Reply to ", ["name"]],
+  "6192786094c5d780": [
+    ["name"],
+    " shared this thread with you. Replies go to people, not the agent."
+  ],
+  "3c1b66a2c683daa3": "Send",
   "8e5632a2f5c0fdb5": "The owner gets an alert on their phone and computer, and answers with notes in this thread. Your agent doesn't see any of it.",
   "2588d2bbe06b64a6": [
     ["name"],
@@ -13415,23 +13432,23 @@
   "57a0e9604e686983": "Send to the owner",
   "0acd6ee8b3fb042c": ["Send to ", ["name"]],
   "28d0c4eb3a133a84": "Your agent asked for help",
-  "6a740532e198dec3": "You asked for help",
-  "58cc53fa148fd682": "The owner asked for help",
-  "ce27e098d0dd51ec": [["name"], " asked for help"],
+  "daae57d051e8c38a": "You asked",
+  "12b240eb0f308c33": "The owner asked you",
+  "7e06a271cd526a2a": [["name"], " asked you"],
   "24f04c4f58d6ca29": [["name"], "'s agent asked for help"],
-  "ed43484613789db4": "Your agent",
-  "82e51b23022c7c0d": "Owner",
-  "a00f498285a4db3d": [["name"], "'s agent"],
+  "ce27e098d0dd51ec": [["name"], " asked for help"],
   "1cd0964881556cf2": "Help request",
   "9c4a5ee2e14d4420": ["Solved by ", ["name"]],
   "46aeb6f4cdfa83ae": "Hide the request",
   "132c30775822118a": "Show the request",
   "b506ac441d03826c": "Add a note",
   "017b3a45db7c6b6e": "Add a note. Only people read it, not the agent.",
-  "9aebf61b3e832f2d": "Add a note for the owner. Your agent doesn't read it.",
+  "5b11aa1854cdac75": "Add a note. Your agent doesn't read it.",
   "ae9d54ae70cb24f7": "Marking solved…",
   "48ef0e94a7ec634f": "Mark solved",
   "0f1cf0d6e93cc59d": "Add note",
+  "edc8101326434c3c": "They can read this whole thread and leave notes. They can't message your agent.",
+  "111a44209dc6e701": "Supprimer",
   "c26bc92d55a3bbf8": "What do you need help with?",
   "2cb2eecce7ed4cbf": "Only the person who started this thread and the owner can answer here.",
   "bbb158c9f8808458": "Le commentaire n’a pas pu être publié",
@@ -13505,6 +13522,7 @@
   "9d82ebf35bfb4043": "Rien ne s’est encore passé ici.",
   "72676bb6ee0259c2": "État",
   "b41dac24853bef0c": "Participation",
+  "b80b9f86f2172c46": "Tous les projets",
   "5bcb1854d06fdb27": [["hidden"], " masqués"],
   "e339f34bb2e4ad66": "Tous",
   "2b234896c0ffea22": [
@@ -14569,6 +14587,7 @@
   "3ae309aab70a2e88": "Ajoutez un projet dans cet environnement pour y exécuter des prompts du playbook.",
   "cd92730c85967805": "Voici le prompt complet du playbook, en texte brut. Lisez-le avant de continuer.",
   "d1fffb474ff53bff": "Ce prompt n’a aucun espace réservé à remplir.",
+  "a375dcd0b23c850d": "Aperçu",
   "e4ecb6bce417c5ac": "Où placer le prompt",
   "811636e929f5c96f": "Choisissez le modèle dans le sélecteur de la zone de saisie. Le prompt n’est pas envoyé tant que vous ne l’envoyez pas.",
   "ea3dc778a1738b74": "Précédent",
@@ -17579,7 +17598,6 @@
   "6e765eac0592f13a": "InstaBox met l’ordinateur cloud en pause quand aucun agent ne l’a utilisé pendant cette durée, et le réveille à la prochaine utilisation. Il ne coûte rien en pause.",
   "e0896d0901d3e11d": "Mettre en pause après une inactivité de",
   "c29443cf02d905d6": "Obtenir une clé",
-  "111a44209dc6e701": "Supprimer",
   "73076e4b1abe7154": "Modèle OpenRouter",
   "3dd684fce2f7fd48": "Rechercher des modèles de transcription",
   "d6a83a50104ff552": "Impossible d’enregistrer cette modification. Vérifiez votre connexion et réessayez.",
@@ -18535,6 +18553,7 @@
   ],
   "fce3c612dd8fcf83": "Aucune association",
   "cf9b02151c1da7f2": "Replier",
+  "32579446d2d58b56": "Afficher sur la carte",
   "5bd3710d01a7adb0": "Filtrer ces machines par nom",
   "e8d82adfda357fd2": "Filtrer par nom",
   "636887a1984f3fcf": [["shown"], " sur ", ["count"]],
@@ -18902,6 +18921,9 @@
   "bfe8496c33b2169d": "Compactage en arrière-plan",
   "3348ebd13692e7c2": "Les agents accèdent aux serveurs MCP HTTP via Stoke, qui s'y connecte et garde la connexion hors de la configuration de l'agent. Les serveurs connectés ailleurs se reconnectent ici. Les fils ouverts basculent au redémarrage de leur agent.",
   "889c35cc22f62748": "Passerelle MCP",
+  "3488f3cdc2e79dcc": "Un dossier de notes Markdown, comme un coffre Obsidian. Vos agents y font des recherches, y enregistrent des décisions et un journal quotidien, et Stoke ajoute un résumé quand vous clôturez une discussion. Les discussions ouvertes l’utilisent au redémarrage de leur agent. Laissez vide pour désactiver.",
+  "f578f0064b86adee": "Désactiver le coffre de notes",
+  "8f676d3c71ae32bf": "Dossier du coffre de notes",
   "a9a30551ce8c448f": "Hôtes d’appareils Simlock",
   "53bca442dd62d770": "Sur Mac, clone les nouveaux worktrees depuis une copie en cache dans le dossier Stoke home au lieu d’écrire chaque fichier. Utilise le checkout Git normal quand ce n’est pas possible. La désactivation supprime le cache.",
   "eaa192350a5a77de": "Checkout rapide des worktrees",
@@ -19511,7 +19533,7 @@
   "6776ca527dd2a19f": "Réinitialiser l’icône du projet à la valeur par défaut",
   "5529e66f8d55eb10": "Choisir une icône de projet",
   "93e0eb836924340b": "Choisir un fichier d’icône de projet",
-  "5f29a1e780504b90": "People you added who see this project and every thread in it.",
+  "82cca55c02ed9def": "People you added who can work in this project. Threads stay private until someone is tagged.",
   "107ff5d9c23c6c12": "Épingler",
   "d2c450be66287f70": "Les projets épinglés apparaissent en premier dans les sélecteurs de projet.",
   "3da73251e71a30f9": "Archives",
@@ -19955,6 +19977,7 @@
   "f995e720af47adf2": "Rechercher dans les sauvegardes",
   "d3b610ed7cb9f736": "Aucune sauvegarde de chat pour l’instant. Les chats sont sauvegardés après chaque tour terminé.",
   "4364a643179c14c6": "Aucune sauvegarde ne correspond à votre recherche.",
+  "9e7efc7aa9e65225": "Assistant",
   "16fa938101ab7dd1": "Fichier modifié",
   "921e608e5fef7ef6": "Erreur",
   "e57c7148fbe70011": "Affiché dans la barre latérale à la place de votre e-mail, sur chaque appareil où vous êtes connecté.",
@@ -22966,6 +22989,8 @@
   "ad9c3407cab83d7a": "workflow historique rétention supprimer anciennes exécutions ignorées webhook history retention skipped runs",
   "ab8f35e31aabf233": "bêta compacter compactage contexte fenêtre de contexte résumer pause codex claude pi opencode",
   "68cb5aca87d53d1d": "bêta mcp serveur passerelle gateway connexion oauth jeton claude codex connecteur proxy",
+  "00fd6407ff9680e4": "Coffre de notes",
+  "6a20dc169b0edf7b": "bêta obsidian markdown notes coffre vault dossier mémoire journal quotidien discussion résumé clore synchronisation sync",
   "6c09c8eca7fa5da8": "Hôtes d’appareils Simlock (alpha)",
   "f64cfb78d6194173": "bêta alpha simlock callstack simulateur émulateur ios android pool bail passerelle",
   "53893f6abff70b43": "bêta rapide worktree extraction clone apfs copie sur écriture cache macos vitesse",
@@ -23928,6 +23953,8 @@
   "76e2fbdd0af19a6b": [["free"], " free"],
   "6db3c5e7a9623a2c": "NET",
   "256148f1a73c1d67": "Thread status",
+  "b7e0bbe9d6a4b296": "ce serveur",
+  "5eb8c8980296dbfb": "Suivant",
   "a7dac2de3c748aab": ["Welcome to ", ["server"]],
   "9d6f0c01ef59c259": "You're a teammate here. The owner shares projects with you, and you see only those: no other projects, no settings, and nobody else's keys.",
   "ce593ef05ed7c62a": "Your agents, your accounts",
@@ -23936,16 +23963,16 @@
   "61f2a9faa0818b30": "If a new thread says no provider can run it, add your own Claude or ChatGPT in Settings → Providers, then sign in to it.",
   "3bc3b7645a333cf1": "Your commits and pushes go out under your own name and GitHub account.",
   "e3da6a2d25623735": "Who sees what",
-  "64666979b54d6d79": "Everything in a shared project is visible to everyone it's shared with, the owner included.",
-  "d68b9727046bca0e": "That covers your threads, your agents' replies, terminal output and the files they change.",
+  "9552e53b6e0811fc": "Your threads are private to you until you tag someone. The owner's are private to them.",
+  "64bd2cf1cc83265e": "The project's files are shared, so others see what your agents change there. The owner runs this server, so private means private in the app.",
   "0696fef792f29a0f": "Keep secrets out of chats",
-  "a3b13fa5c176741f": "Threads are shared, so treat every message as something the whole project can read.",
+  "ed4ad40f0bbcfda9": "You may tag someone in a thread later, and they can then read all of it.",
   "0aa56353e1af36fc": "Never paste a password, API key or token into a message, and don't ask an agent to print one.",
   "e9396efa2945d1c5": "When an agent needs a secret, it opens a private card. What you type there goes to the tool and never appears in the thread.",
   "62c69f54b6eedcf6": "Your keys live in a private settings file on this server. To add or change one, ask the owner.",
   "27cc4a62f4e8fbba": "Keep each project's code and data inside that project, out of other projects and personal accounts.",
   "3d86a836326adaa3": "Share with the project",
-  "0b5c8f2b2306d255": "Your work in a shared project is already visible to the people on it. To hand something over:",
+  "04d268a0cc7d4c2e": "Your threads are private, but your code can be for everyone. To hand something over:",
   "b92d0dd7b95bc6c7": [
     "Open this guide again from the command palette: ",
     {
@@ -23974,23 +24001,24 @@
     },
     " to see every chat again."
   ],
-  "53b54b326869e89b": [
-    "Threads someone else started show their initials. You can read them, but you work only in your own. To build on one, use ",
+  "ca44edf1e9ff8c9e": [
+    "Type ",
     {
       "t": "strong",
       "i": 1,
-      "c": "Fork from this response"
+      "c": "@"
     },
-    " or start a new thread."
+    " and a name in a thread to tag someone. They get your message and can read that whole thread. Your agent doesn't get it."
   ],
-  "6d3982c2c621fa70": [
-    "Pick ",
+  "808719bfacf301b5": "Threads someone tagged you in show their initials. You can read them and reply with notes, but only they can message that agent.",
+  "183ea674693e552f": [
+    "To make a thread private again, click ",
     {
       "t": "strong",
       "i": 1,
-      "c": "Mine"
+      "c": "Shared with"
     },
-    " at the top of Active Projects to see only your own threads."
+    " at the top of it and remove the person."
   ],
   "b5e1d8a5d919b210": [
     "Code: use ",
@@ -24008,14 +24036,14 @@
     },
     " so it can be reviewed."
   ],
-  "7dcdfb1de59d6b34": [
-    "A thread: right-click it in the sidebar, choose ",
+  "5df357e4ec3bfb19": [
+    "A thread: type ",
     {
       "t": "strong",
       "i": 1,
-      "c": "Copy link"
+      "c": "@"
     },
-    " and send it. Anyone on the project can open it."
+    " and the person's name in it. They get an alert and can open it."
   ],
   "e0383d7dd5c27688": [
     "Stuck? Press the ",
@@ -24993,11 +25021,5 @@
   "8a7fde7c3ead39fc": "Guide de revue prêt",
   "6d7f7e9d1c304fbf": "Échec du guide de revue",
   "3c0251c48f1b09b1": "Ouvrir le guide",
-  "f105ebba00bd4f07": "Impossible de démarrer un guide de revue",
-  "5936ffa09729fd61": "This server runs an older runtime",
-  "3488f3cdc2e79dcc": "Un dossier de notes Markdown, comme un coffre Obsidian. Vos agents y font des recherches, y enregistrent des décisions et un journal quotidien, et Stoke ajoute un résumé quand vous clôturez une discussion. Les discussions ouvertes l’utilisent au redémarrage de leur agent. Laissez vide pour désactiver.",
-  "f578f0064b86adee": "Désactiver le coffre de notes",
-  "8f676d3c71ae32bf": "Dossier du coffre de notes",
-  "00fd6407ff9680e4": "Coffre de notes",
-  "6a20dc169b0edf7b": "bêta obsidian markdown notes coffre vault dossier mémoire journal quotidien discussion résumé clore synchronisation sync"
+  "f105ebba00bd4f07": "Impossible de démarrer un guide de revue"
 }

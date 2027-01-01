@@ -133,7 +133,7 @@ import {
 import { pickSnoozePreset, resolveSnoozePresets, type SnoozePreset } from "../Sidebar.snooze";
 import { useThreadShell } from "../../state/entities";
 import { useEnvironmentPeople } from "../../state/people";
-import { otherPersonBadge } from "@t3tools/client-runtime/state/people";
+import { canActInThread, otherPersonBadge } from "@t3tools/client-runtime/state/people";
 import { PersonInitials } from "../PersonInitials";
 import { ProjectFavicon, type ProjectFaviconProject } from "../ProjectFavicon";
 import { ThreadSearchMatchExcerpt } from "../ThreadSearchMatch";
@@ -988,15 +988,15 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     startedBy === null ? null : (
       <PersonInitials badge={startedBy} label={gt`Started by ${{ name: startedBy.name }}`} />
     );
-  // Slate rows badge what waits on the viewer; a help tag waits only on the environment's owner.
+  // Slate rows badge what waits on the viewer; a help tag waits only on the people it asked.
   const helpTagOpen = useThreadHelpOpen(thread.environmentId, thread.id);
-  const helpWaitsOnViewer = helpTagOpen && viewerAnswersHelp(environmentPeople);
+  const helpWaitsOnViewer = helpTagOpen && viewerAnswersHelp(environmentPeople, thread);
   const requestCount = variant === "line" ? threadRequestCount(thread, helpWaitsOnViewer) : 0;
-  const canOperateThread = useEnvironmentScope(thread.environmentId, AuthOrchestrationOperateScope);
-  const canTriageThread = !useEnvironmentScopeDenied(
-    thread.environmentId,
-    AuthOrchestrationOperateScope,
-  );
+  const actsHere = canActInThread(thread, environmentPeople);
+  const canOperateThread =
+    useEnvironmentScope(thread.environmentId, AuthOrchestrationOperateScope) && actsHere;
+  const canTriageThread =
+    !useEnvironmentScopeDenied(thread.environmentId, AuthOrchestrationOperateScope) && actsHere;
   const pendingSync = useAtomValue(
     threadEnvironment.pendingSyncAtom(thread.environmentId),
     (threads) => threads.has(thread.id),

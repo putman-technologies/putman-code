@@ -467,13 +467,18 @@ export const loadSubscriberShellSnapshot = Effect.fn("ShellStream.loadSubscriber
     readonly listProjects: Effect.Effect<ReadonlyArray<OrchestrationProjectShell>, E4>;
     readonly latestSequence: Effect.Effect<number, E5>;
     readonly options: ShellSubscriberOptions;
+    /** Other people's private threads, left out before the trims count and pick rows. */
+    readonly hiddenThreadIds?: ReadonlySet<string>;
   }) {
+    const hidden = input.hiddenThreadIds;
+    const withoutHidden = <T extends { readonly id: string }>(rows: ReadonlyArray<T>) =>
+      hidden === undefined || hidden.size === 0 ? rows : rows.filter((row) => !hidden.has(row.id));
     const trims = input.options.omitIdleSubagents || input.options.omitOlderSettled;
     const read = yield* input.sql
       .withTransaction(
         Effect.gen(function* () {
           const selection = trims
-            ? selectSubscriberThreads(yield* input.listShellIndex, input.options)
+            ? selectSubscriberThreads(withoutHidden(yield* input.listShellIndex), input.options)
             : undefined;
           return {
             facts: selection?.facts,

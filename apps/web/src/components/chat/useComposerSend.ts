@@ -1,4 +1,6 @@
 import { environmentPresentationLabel } from "@t3tools/client-runtime/connection";
+import { taggedMessage } from "@t3tools/client-runtime/state/help";
+import type { MentionablePerson } from "@t3tools/client-runtime/state/people";
 import * as Equal from "effect/Equal";
 import { msg } from "gt-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
@@ -110,6 +112,7 @@ import {
 import { environmentServerConfigsAtom, serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { threadEnvironment } from "../../state/threads";
+import { helpEnvironment } from "../../state/help";
 import { vcsEnvironment } from "../../state/vcs";
 import { runMobileComposerTransition } from "./draftHeroTransition";
 import { useClientSettingsHydrated } from "../../hooks/useSettings";
@@ -241,6 +244,7 @@ interface ComposerSendInput {
   readonly activeProjectDefaultModelSelection: ModelSelection | null;
   readonly activeMessageCount: number;
   readonly isServerThread: boolean;
+  readonly mentionablePeople: ReadonlyArray<MentionablePerson>;
   readonly isLocalDraftThread: boolean;
   readonly isGitRepo: boolean;
   /** Undefined until the project folder's Git status has loaded. */
@@ -347,6 +351,7 @@ export function useComposerSend(input: ComposerSendInput) {
     activeProjectDefaultModelSelection,
     activeMessageCount,
     isServerThread,
+    mentionablePeople,
     isLocalDraftThread,
     isGitRepo,
     knownIsGitRepo,
@@ -413,6 +418,8 @@ export function useComposerSend(input: ComposerSendInput) {
   const handleNewThread = useNewThreadHandler();
   const navigate = useNavigate();
   const clientSettingsHydrated = useClientSettingsHydrated();
+  const postToPeople = useAtomCommand(helpEnvironment.post, { label: "tag people" });
+  const taggingRef = useRef(false);
   const startThreadTurn = useOrchestrationCommand(threadEnvironment.startTurn, {
     reportFailure: false,
   });
@@ -508,6 +515,63 @@ export function useComposerSend(input: ComposerSendInput) {
       if (readEnvironmentScope(environmentId, AuthOrchestrationOperateScope) && activeThread) {
         onAdvanceActivePendingUserInput();
       }
+      return;
+    }
+
+    const tagged =
+      directAnnotation || queuedRunEdit.isEditing
+        ? null
+        : taggedMessage(
+            {
+              text: promptAtSend,
+              mentionable: mentionablePeople,
+              threadStarted: isServerThread && Boolean(activeThread),
+              hasAttachmentsOrContext:
+                draftHasNonPromptContent(composerDraftTarget) ||
+                countPreparingComposerImages(composerTargetKey(composerDraftTarget)) > 0,
+            },
+            m,
+          );
+    if (tagged !== null) {
+      const { names } = tagged;
+      if (tagged.refusal !== null) {
+        toastManager.add(
+          stackedThreadToast({
+            type: "warning",
+            title: m(msg`${{ names }} was not tagged`),
+            description: tagged.refusal,
+          }),
+        );
+        return;
+      }
+      if (taggingRef.current) return;
+      taggingRef.current = true;
+      const posted = await postToPeople({
+        environmentId,
+        input: {
+          kind: "request",
+          threadId: activeThread!.id,
+          body: tagged.body,
+          to: tagged.to,
+        },
+      });
+      taggingRef.current = false;
+      if (posted._tag !== "Success") return;
+      const draft = useComposerDraftStore.getState().getComposerDraft(composerDraftTarget);
+      if (draft?.prompt === promptAtSend) {
+        setComposerDraftPrompt(composerDraftTarget, "");
+        if (currentRouteThreadKeyRef.current === routeThreadKey) {
+          promptRef.current = "";
+          composerRef.current?.resetCursorState();
+        }
+      }
+      toastManager.add(
+        stackedThreadToast({
+          type: "success",
+          title: m(msg`Sent to ${{ names }}`),
+          description: m(msg("They can read this whole thread until you stop sharing it.")),
+        }),
+      );
       return;
     }
 

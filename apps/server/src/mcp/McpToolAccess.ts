@@ -35,7 +35,7 @@ import {
 } from "./linkOrigin.ts";
 import * as McpInvocationContext from "./McpInvocationContext.ts";
 import { resolveInteractionMode, resolveRuntimeMode } from "./delegatedTaskModes.ts";
-import { canOperateThread, memberAccess, memberRefused, notOperable } from "./memberAccess.ts";
+import { canOperateThread, memberRefused, notOperable } from "./memberAccess.ts";
 import {
   assertBroadestAccess,
   assertFullAccess,
@@ -332,14 +332,15 @@ export const writesThreads = <P, A, E, R>(
     (params: P) =>
       Effect.gen(function* () {
         const caller = yield* writingCaller;
-        const access = yield* memberAccess(caller.scope);
         for (const threadId of threads(params)) {
           if (threadId === undefined || threadId === caller.scope.thread?.threadId) continue;
           const target = yield* caller.threads
             .getThreadShell(threadId)
             .pipe(Effect.mapError(unavailable));
           if (target !== null && target.deletedAt === null) {
-            if (!canOperateThread(access, target)) return yield* notOperable(threadId);
+            if (!(yield* canOperateThread(caller.scope, target))) {
+              return yield* notOperable(threadId);
+            }
             yield* assertTargetWithinLimits(caller.limits, target, caller.scope.client);
             yield* assertSameLink(caller, target);
           }

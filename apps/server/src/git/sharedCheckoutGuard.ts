@@ -2,6 +2,7 @@ import {
   GitCommandError,
   type OrchestrationV2ThreadShell,
   type ProjectId,
+  type ThreadId,
 } from "@t3tools/contracts";
 import { workspaceRelativeFilePath } from "@t3tools/shared/path";
 import * as Effect from "effect/Effect";
@@ -39,8 +40,9 @@ export function busyThreadsInCheckout<T extends CheckoutThread>(input: {
   });
 }
 
-function describeBusyCheckout(titles: ReadonlyArray<string>): string {
-  const quoted = titles.map((title) => `'${title}'`);
+/** An undefined title is a chat the reader may not know of. */
+function describeBusyCheckout(titles: ReadonlyArray<string | undefined>): string {
+  const quoted = titles.map((title) => (title === undefined ? "a private chat" : `'${title}'`));
   const names =
     quoted.length <= 2
       ? quoted.join(" and ")
@@ -52,6 +54,9 @@ function describeBusyCheckout(titles: ReadonlyArray<string>): string {
 export const assertCheckoutIdle = Effect.fn("sharedCheckoutGuard.assertCheckoutIdle")(function* (
   operation: string,
   cwd: string,
+  visibleAmong: (
+    threadIds: ReadonlyArray<ThreadId>,
+  ) => Effect.Effect<ReadonlyArray<ThreadId>> = Effect.succeed,
 ) {
   const gitWorkflow = yield* GitWorkflowService.GitWorkflowService;
   const projectService = yield* ProjectService.ProjectService;
@@ -117,12 +122,15 @@ export const assertCheckoutIdle = Effect.fn("sharedCheckoutGuard.assertCheckoutI
     projectIds,
     threads: snapshots.flatMap((snapshot) => [...snapshot.threads, ...snapshot.archivedThreads]),
   });
-  const titles = [...new Map(busy.map((thread) => [thread.id, thread.title])).values()];
-  if (titles.length === 0) return;
+  const titles = new Map(busy.map((thread) => [thread.id, thread.title]));
+  if (titles.size === 0) return;
+  const visible = new Set(yield* visibleAmong([...titles.keys()]));
   return yield* new GitCommandError({
     operation,
     command: "git checkout",
     cwd,
-    detail: describeBusyCheckout(titles),
+    detail: describeBusyCheckout(
+      [...titles].map(([id, title]) => (visible.has(id) ? title : undefined)),
+    ),
   });
 });

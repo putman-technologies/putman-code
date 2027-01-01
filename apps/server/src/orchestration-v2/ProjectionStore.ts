@@ -699,6 +699,8 @@ export interface OlderSettledThreadsQuery {
   readonly before: OrchestrationV2OlderSettledCursor;
   readonly projectIds?: ReadonlyArray<ProjectId> | undefined;
   readonly limit: number;
+  /** Other people's private threads, neither listed nor counted. */
+  readonly hiddenThreadIds?: ReadonlySet<string> | undefined;
 }
 
 export interface OlderSettledThreadsListing {
@@ -12405,7 +12407,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
 
     const listOlderSettledThreads: ProjectionStoreV2Shape["listOlderSettledThreads"] = Effect.fn(
       "ProjectionStore.listOlderSettledThreads",
-    )(function* ({ before, projectIds, limit }) {
+    )(function* ({ before, projectIds, limit, hiddenThreadIds }) {
       // GROUP BY favors the project index. Use it for project lookups, but filter global reads
       // in the active index before checking delegatedFrom in the payload.
       const index =
@@ -12432,6 +12434,11 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
           AND ${field("$.lineage.sideChat")} IS NOT 1
           AND ${field("$.settledOverride")} = 'settled'
           ${projectIds === undefined ? sql`` : sql`AND t.project_id IN ${sql.in(projectIds)}`}
+          ${
+            hiddenThreadIds === undefined || hiddenThreadIds.size === 0
+              ? sql``
+              : sql`AND t.thread_id NOT IN (SELECT value FROM json_each(${encodeIdList([...hiddenThreadIds])}))`
+          }
       `;
       const belowCursor =
         before.threadId === undefined

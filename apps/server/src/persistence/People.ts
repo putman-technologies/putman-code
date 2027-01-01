@@ -54,8 +54,17 @@ const ThreadOwnerRecord = Schema.Struct({
   threadId: ThreadId,
   projectId: ProjectId,
   createdByPersonId: Schema.NullOr(PersonId),
+  /** The thread a subagent works for; null for every other thread. */
+  subagentOf: Schema.NullOr(ThreadId),
 });
 export type ThreadOwnerRecord = typeof ThreadOwnerRecord.Type;
+
+const ThreadTagRecord = Schema.Struct({ threadId: ThreadId, viewer: Schema.String });
+const TagInput = Schema.Struct({
+  threadId: ThreadId,
+  viewer: Schema.String,
+  createdAt: Schema.DateTimeUtcFromString,
+});
 
 /** The auth tables whose rows say which person a session or invite is for. */
 const PERSON_COLUMN_TABLES = ["auth_sessions", "auth_pairing_links"] as const;
@@ -98,6 +107,19 @@ export class PeopleRepository extends Context.Service<
     readonly threadsCreatedBy: (
       personId: PersonId,
     ) => Effect.Effect<ReadonlyArray<ThreadOwnerRecord>, PeopleRepositoryError>;
+    /** Every thread that is not deleted and was not started by `personId` (null: the owner). */
+    readonly threadsOfOthers: (
+      personId: PersonId | null,
+    ) => Effect.Effect<ReadonlyArray<ThreadOwnerRecord>, PeopleRepositoryError>;
+    readonly listTags: Effect.Effect<
+      ReadonlyArray<typeof ThreadTagRecord.Type>,
+      PeopleRepositoryError
+    >;
+    /** Tagging twice is not an error. */
+    readonly tag: (input: typeof TagInput.Type) => Effect.Effect<void, PeopleRepositoryError>;
+    readonly untag: (
+      input: typeof ThreadTagRecord.Type,
+    ) => Effect.Effect<void, PeopleRepositoryError>;
     /**
      * Auth tables missing their `person_id` column. An upstream migration that rebuilds one would
      * drop it, and every member would then sign in as the owner.
@@ -208,6 +230,33 @@ const make = Effect.gen(function* () {
     `,
   });
 
+  const deleteTagsOfPerson = SqlSchema.void({
+    Request: Schema.Struct({ personId: PersonId }),
+    execute: ({ personId }) => sql`DELETE FROM thread_person_tags WHERE viewer = ${personId}`,
+  });
+
+  const listTagRows = SqlSchema.findAll({
+    Request: Schema.Void,
+    Result: ThreadTagRecord,
+    execute: () => sql`SELECT thread_id AS "threadId", viewer AS "viewer" FROM thread_person_tags`,
+  });
+
+  const tagRow = SqlSchema.void({
+    Request: TagInput,
+    execute: ({ threadId, viewer, createdAt }) => sql`
+      INSERT INTO thread_person_tags (thread_id, viewer, created_at)
+      VALUES (${threadId}, ${viewer}, ${createdAt})
+      ON CONFLICT (thread_id, viewer) DO NOTHING
+    `,
+  });
+
+  const untagRow = SqlSchema.void({
+    Request: ThreadTagRecord,
+    execute: ({ threadId, viewer }) => sql`
+      DELETE FROM thread_person_tags WHERE thread_id = ${threadId} AND viewer = ${viewer}
+    `,
+  });
+
   const liveProjectRows = SqlSchema.findAll({
     Request: Schema.Array(Schema.String),
     Result: Schema.Struct({ projectId: ProjectId }),
@@ -217,14 +266,19 @@ const make = Effect.gen(function* () {
     `,
   });
 
+  const ownerColumns = sql.literal(`
+    thread_id AS "threadId",
+    project_id AS "projectId",
+    json_extract(payload_json, '$.createdByPersonId') AS "createdByPersonId",
+    CASE WHEN json_extract(payload_json, '$.lineage.relationshipToParent') = 'subagent'
+      THEN json_extract(payload_json, '$.lineage.parentThreadId') END AS "subagentOf"
+  `);
+
   const threadOwnerRows = SqlSchema.findAll({
     Request: Schema.Array(Schema.String),
     Result: ThreadOwnerRecord,
     execute: (threadIds) => sql`
-      SELECT
-        thread_id AS "threadId",
-        project_id AS "projectId",
-        json_extract(payload_json, '$.createdByPersonId') AS "createdByPersonId"
+      SELECT ${ownerColumns}
       FROM orchestration_v2_projection_threads
       WHERE thread_id IN ${sql.in(threadIds)}
     `,
@@ -234,13 +288,21 @@ const make = Effect.gen(function* () {
     Request: PersonId,
     Result: ThreadOwnerRecord,
     execute: (personId) => sql`
-      SELECT
-        thread_id AS "threadId",
-        project_id AS "projectId",
-        json_extract(payload_json, '$.createdByPersonId') AS "createdByPersonId"
+      SELECT ${ownerColumns}
       FROM orchestration_v2_projection_threads
       WHERE deleted_at IS NULL
         AND json_extract(payload_json, '$.createdByPersonId') = ${personId}
+    `,
+  });
+
+  const othersRows = SqlSchema.findAll({
+    Request: Schema.NullOr(PersonId),
+    Result: ThreadOwnerRecord,
+    execute: (personId) => sql`
+      SELECT ${ownerColumns}
+      FROM orchestration_v2_projection_threads
+      WHERE deleted_at IS NULL
+        AND json_extract(payload_json, '$.createdByPersonId') IS NOT ${personId}
     `,
   });
 
@@ -265,7 +327,12 @@ const make = Effect.gen(function* () {
       .withTransaction(
         removeRows(input).pipe(
           Effect.tap((rows) =>
-            rows.length > 0 ? deleteSharesOfPerson({ personId: input.personId }) : Effect.void,
+            rows.length > 0
+              ? Effect.andThen(
+                  deleteSharesOfPerson({ personId: input.personId }),
+                  deleteTagsOfPerson({ personId: input.personId }),
+                )
+              : Effect.void,
           ),
         ),
       )
@@ -323,6 +390,22 @@ const make = Effect.gen(function* () {
         NodeSqliteClient.readOnly,
         Effect.mapError(toSqlOrDecodeError("threadsCreatedBy")),
       );
+    }),
+    threadsOfOthers: Effect.fn("PeopleRepository.threadsOfOthers")(function* (personId) {
+      return yield* othersRows(personId).pipe(
+        NodeSqliteClient.readOnly,
+        Effect.mapError(toSqlOrDecodeError("threadsOfOthers")),
+      );
+    }),
+    listTags: listTagRows(undefined).pipe(
+      NodeSqliteClient.readOnly,
+      Effect.mapError(toSqlOrDecodeError("listTags")),
+    ),
+    tag: Effect.fn("PeopleRepository.tag")(function* (input) {
+      return yield* tagRow(input).pipe(Effect.mapError(toSqlOrDecodeError("tag")));
+    }),
+    untag: Effect.fn("PeopleRepository.untag")(function* (input) {
+      return yield* untagRow(input).pipe(Effect.mapError(toSqlOrDecodeError("untag")));
     }),
     tablesMissingPersonColumn: Effect.forEach(PERSON_COLUMN_TABLES, (table) =>
       personColumnRows({ table }).pipe(Effect.map((rows) => (rows.length > 0 ? [] : [table]))),

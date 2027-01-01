@@ -1169,12 +1169,12 @@ function ThreadListRowView(props: ThreadRowData) {
   const { thread, variant } = item.item;
   const snoozedRow = item.item.snoozed;
   const project = context.project;
-  const canOperate = context.canOperate;
-  const denied = context.operateDenied;
-  // Until the host answers, only settle, snooze and their undo are offered: they can queue.
-  const triageOnly = !denied && !canOperate;
   const people = useEnvironmentPeople(thread.environmentId);
   const ownsReadState = canActInThread(thread, people);
+  const canOperate = context.canOperate && ownsReadState;
+  const denied = context.operateDenied || !ownsReadState;
+  // Until the host answers, only settle, snooze and their undo are offered: they can queue.
+  const triageOnly = !denied && !canOperate;
 
   const regenerating = thread.titleRegeneration != null;
 

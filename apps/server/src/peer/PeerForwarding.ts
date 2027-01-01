@@ -102,6 +102,9 @@ const isRuntimeMode = Schema.is(RuntimeMode);
 const linkStorageFailure = (error: PeerLinkError) =>
   new OrchestratorMcpFailure({ code: "orchestration_error", message: error.message });
 
+/** Names the scope in which this environment itself watches and stops a task it sent to a link. */
+export const REMOTE_TASK_NAMESPACE = "remote-task:";
+
 /** The linked environment a call names, or nothing when it names this one. */
 export const remoteTarget = (scope: Scope, environmentId: EnvironmentId | undefined) =>
   environmentId === scope.environmentId ? undefined : environmentId;
@@ -131,12 +134,17 @@ const make = Effect.gen(function* () {
   /**
    * The email a teammate's call names the person by there, where their id means nothing. The
    * owner's calls name nobody; a teammate without an email is refused, never sent as the owner.
+   * A removed teammate's running task is still followed in their name, or it could not be stopped.
    */
   const actingPersonOf = Effect.fn("PeerForwarding.actingPersonOf")(function* (scope: Scope) {
     if (scope.person === undefined) return undefined;
     const active = Option.isNone(people)
       ? Option.none<PersonSummary>()
-      : yield* people.value.active(scope.person);
+      : scope.requestNamespace.startsWith(REMOTE_TASK_NAMESPACE)
+        ? Option.fromUndefinedOr(
+            (yield* people.value.list).find(({ personId }) => personId === scope.person),
+          )
+        : yield* people.value.active(scope.person);
     const email = Option.flatMap(active, (person) => Option.fromNullishOr(person.email));
     if (Option.isNone(email)) return yield* teammateWithoutEmail;
     return email.value;

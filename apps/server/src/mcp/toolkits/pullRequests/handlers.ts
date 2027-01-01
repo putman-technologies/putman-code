@@ -57,7 +57,7 @@ import * as WorkspaceFolders from "../../../workspace/WorkspaceFolders.ts";
 import * as McpClientInput from "../../McpClientInput.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
-import { canSeeProject, memberAccess } from "../../memberAccess.ts";
+import { canSeeProject, canSeeThread, memberAccess } from "../../memberAccess.ts";
 import { threadNotFound } from "../../threadAccess.ts";
 import {
   type ListThreadPullRequestsResult,
@@ -492,7 +492,7 @@ const make = Effect.gen(function* () {
     if (
       Option.isNone(thread) ||
       thread.value.deletedAt !== null ||
-      !canSeeProject(yield* access, thread.value.projectId)
+      !(yield* canSeeThread(scope, thread.value))
     ) {
       return yield* threadNotFound(engine, scope, threadId, `Thread ${threadId} was not found.`);
     }

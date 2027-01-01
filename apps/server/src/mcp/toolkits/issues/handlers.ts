@@ -16,7 +16,7 @@ import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
 import * as ThreadIssueService from "../../../orchestration-v2/ThreadIssueService.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
-import { canSeeProject, memberAccess } from "../../memberAccess.ts";
+import { canSeeProject, canSeeThread, memberAccess } from "../../memberAccess.ts";
 import {
   IssueLinkFailedError,
   IssueProjectNotFoundError,
@@ -89,7 +89,7 @@ const make = Effect.gen(function* () {
     if (
       Option.isNone(thread) ||
       thread.value.deletedAt !== null ||
-      !canSeeProject(yield* access, thread.value.projectId)
+      !(yield* canSeeThread(scope, thread.value))
     ) {
       return yield* new IssueThreadNotFoundError({ threadId });
     }

@@ -154,6 +154,8 @@ import {
   type ThreadInspectorPreviewTarget,
 } from "./threadInspectorContext.ts";
 import { BackgroundWorkLine } from "./ThreadBackgroundWorkScreen.tsx";
+import { SharedThreadReply, ThreadPeopleBar } from "./ThreadPeople.tsx";
+import { useIsSharedWithViewer } from "../../state/help.ts";
 import { ThreadGuestShareBar, useThreadGuestShare } from "./ThreadGuestShareBar.tsx";
 import { useCanShareWithGuest } from "./ThreadGuestShareScreen.tsx";
 import { ThreadHandoffCard } from "./ThreadHandoffCard.tsx";
@@ -420,7 +422,9 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
     error: historyError,
   } = useAtomValue(environmentThreadDetails.historyAtom(threadRef));
   const requests = useAtomValue(environmentThreadDetails.pendingRequestsAtom(threadRef));
-  const canOperate = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
+  const sharedWithViewer = useIsSharedWithViewer(environmentId, shell);
+  const canOperate =
+    useEnvironmentScope(environmentId, AuthOrchestrationOperateScope) && !sharedWithViewer;
   const approval = requests?.approvals[0] ?? null;
   const userInput = requests?.userInputs[0] ?? null;
   const runControls = useThreadRunControls(threadRef);
@@ -711,7 +715,7 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
   const sideChats = useAtomValue(environmentThreadShells.sideChatsAtom(threadRef));
   const pendingSideChats = sideChats.filter(resolveThreadRequest);
   const backgroundTasks = shell?.pendingBackgroundTasks ?? [];
-  const hasComposer = !isProviderSubagent && !handoffClosesComposer;
+  const hasComposer = !isProviderSubagent && !handoffClosesComposer && !sharedWithViewer;
   const backgroundNeedsAction = backgroundWorkNeedsUserAction(backgroundTasks);
   const canShowBackground = hasComposer && backgroundTasks.length > 0 && !backgroundNeedsAction;
   const canShowSideChats = hasComposer && sideChats.length > pendingSideChats.length;
@@ -1684,6 +1688,22 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
                 }
               />
             </View>
+          ) : sharedWithViewer && shell ? (
+            <View
+              layout={{
+                position: "absolute",
+                left: contentSides.left + 12,
+                right: contentSides.right + 12,
+                bottom: insets.bottom + 8,
+                gap: 6,
+              }}
+            >
+              <ThreadPeopleBar threadRef={threadRef} createdByPersonId={shell.createdByPersonId} />
+              <SharedThreadReply
+                threadRef={threadRef}
+                createdByPersonId={shell.createdByPersonId}
+              />
+            </View>
           ) : handoffClosesComposer && shell ? (
             <View
               layout={{
@@ -1724,6 +1744,12 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
                   ) : null}
                   <ChildThreadApprovals threadRef={threadRef} />
                   <ThreadGuestShareBar threadRef={threadRef} canOperateThread={canOperate} />
+                  {shell ? (
+                    <ThreadPeopleBar
+                      threadRef={threadRef}
+                      createdByPersonId={shell.createdByPersonId}
+                    />
+                  ) : null}
                   <ThreadSideChatsRow
                     sideChats={accessory === "side-chats" ? sideChats : pendingSideChats}
                     onClose={accessory === "side-chats" ? hideAccessory : null}

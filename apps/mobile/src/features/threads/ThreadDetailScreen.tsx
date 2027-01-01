@@ -239,6 +239,8 @@ import { useThreadHasSubagents } from "./ThreadAgentsSheet";
 import { ComposerQueuedEditBanner } from "./ComposerQueuedEdit";
 import { useThreadQueuedCount } from "./ThreadQueueControl";
 import { ThreadGuestShareBar } from "./ThreadGuestShareBar";
+import { SharedThreadReply, ThreadPeopleBar } from "./ThreadPeople";
+import { useIsSharedWithViewer } from "../../state/help";
 import { ThreadSideChatsRow } from "./ThreadSideChatsRow";
 import { ReadAloudBar } from "../read-aloud/ReadAloudBar";
 import type { ThreadContentPresentation } from "./threadContentPresentation";
@@ -1108,10 +1110,16 @@ function ThreadDetailBody(
   } | null>(null);
   const activeUserInputRequestId = props.activePendingUserInput?.requestId ?? null;
   const questionInFlow = Platform.OS === "android" && activeUserInputRequestId !== null;
+  const sharedWithViewer = useIsSharedWithViewer(
+    props.draftMode ? null : props.environmentId,
+    props.selectedThread,
+  );
+  // A tagged reader answers the thread's people, so the agent's own questions don't close that.
   const composerSlotHidden =
-    activeUserInputRequestId !== null ||
-    props.creationState?.kind === "failed" ||
-    threadHandoffClosesComposer(props.selectedThread.handoff);
+    !sharedWithViewer &&
+    (activeUserInputRequestId !== null ||
+      props.creationState?.kind === "failed" ||
+      threadHandoffClosesComposer(props.selectedThread.handoff));
   const pendingMessageEditBlocked =
     composerSlotHidden ||
     queuedRunEditBlockedReason(
@@ -1935,6 +1943,14 @@ function ThreadDetailBody(
                       threadRef={props.selectedThreadDetailRef}
                       canOperateThread={props.canOperateThread}
                     />
+                    {props.draftMode ? null : (
+                      <ThreadPeopleBar
+                        key={selectedThreadKey}
+                        environmentId={props.environmentId}
+                        threadId={props.selectedThread.id}
+                        createdByPersonId={props.selectedThread.createdByPersonId}
+                      />
+                    )}
                     {props.sideChats?.length ? (
                       <ThreadSideChatsRow
                         sideChats={props.sideChats}
@@ -2021,7 +2037,7 @@ function ThreadDetailBody(
                       <Animated.View
                         className="shrink-0 gap-3 px-4 pb-3"
                         style={
-                          activeUserInputRequestId !== null
+                          activeUserInputRequestId !== null && composerSlotHidden
                             ? { paddingBottom: composerBottomInset }
                             : undefined
                         }
@@ -2120,6 +2136,23 @@ function ThreadDetailBody(
                                   threadId: String(props.selectedThread.lineage.parentThreadId),
                                 })
                         }
+                      />
+                    </View>
+                  ) : sharedWithViewer ? (
+                    <View
+                      className="self-center px-3 pt-1.5"
+                      style={{
+                        width: "100%",
+                        maxWidth: contentMaxWidth,
+                        paddingBottom: composerBottomInset + 6,
+                      }}
+                    >
+                      <SharedThreadReply
+                        key={selectedThreadKey}
+                        environmentId={props.environmentId}
+                        threadId={props.selectedThread.id}
+                        createdByPersonId={props.selectedThread.createdByPersonId}
+                        onFocusChange={handleOwnedInputFocusChange}
                       />
                     </View>
                   ) : (

@@ -148,14 +148,16 @@ Add a teammate to an environment so they can work in the projects you choose, on
 2. Tick the projects to share under their name, or use **Shared with** in a project's settings.
 3. Click **Invite link** and send it to them. They pair with it like any pairing link, and their devices show under their name.
 
-- **What they see**: Only the projects you share, with every thread in them, yours included. You see their threads too. Initials show who started each thread and sent each message, and the sidebar's **Show only my chats** (**My threads** on mobile) hides everyone else's.
-- **What they can do**: Start threads, work in them and answer their agents' approvals. A thread someone else started is read-only for them; they can fork it to carry on in a thread of their own. They cannot change settings, manage access or providers, or use scheduled tasks, workflows, linked environments, computer use or passwords.
+- **What they see**: Only the projects you share, and in them only their own threads. Yours stay private from them, and theirs from you, until someone is tagged.
+- **Tag someone**: Type `@` and a person's name in a thread and send the message. It goes to that person, not to the agent: they get an alert, and the whole thread, past and future, appears in their sidebar. They can read it and reply with notes, but cannot message your agent. Tagged messages carry text only. An agent in a teammate's thread can also tag you when it needs help.
+- **Stop sharing a thread**: Click **Shared with** at the top of the thread and remove the person (on mobile, tap **Manage** or **View notes** above the message box). Marking notes solved does not remove anyone.
+- **What they can do**: Start threads, work in them and answer their agents' approvals. A thread they were tagged in is read-only for them; they can fork it to carry on in a thread of their own. They cannot change settings, manage access or providers, or use scheduled tasks, workflows, linked environments, computer use or passwords.
 - **Their sign-ins**: Their threads run only on Claude or Codex instances that belong to them. Add one and set **Belongs to** (see [Settings and project overrides](./project-settings.md#share-projects-and-provider-instances)), then they sign in from a terminal in one of their threads (`claude`, then `/login`, or `codex login`). For cloud keys, save a dotenv file at the **Env file** path People settings shows under their name (copy it with the button next to it), and `chmod 600` it. Their agents and terminals get those values and none of yours, and `gh`, `aws`, `gcloud`, `az`, `kubectl` and `docker` keep their sign-ins in that person's folder.
 - **Pull requests and issues**: They can read the repositories and trackers of the projects you share. To merge, comment, review or open a pull request, put their own `GH_TOKEN` in their env file; without one those actions are refused, and they never use your GitHub sign-in.
 - **Browser**: Tabs in their threads use their own browser profiles, never yours.
-- **Phone alerts**: Everyone gets alerts only for the threads they started, on their own phones.
-- **Remove**: **Remove…** signs out their devices and stops their invite links. Their threads stay.
-- **Trust**: Their agents and terminals run as the same user on that machine as yours, so they can open the same files. Share an environment only with people you would trust with it.
+- **Phone alerts**: Everyone gets alerts for the threads they started, and when someone tags them or replies with a note, on their own phones.
+- **Remove**: **Remove…** signs out their devices and stops their invite links. Their threads stay and become visible to you.
+- **Trust**: Private threads are hidden in Stoke, not locked away: whoever runs the machine can read its data. Their agents and terminals run as the same user on that machine as yours, so they can open the same files. Share an environment only with people you would trust with it.
 
 ## Manage or revoke access
 

@@ -18,6 +18,7 @@ import {
   ProviderDriverKind,
   type RepositoryIdentity,
   type RunId,
+  type PersonId,
   type ThreadId,
 } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
@@ -585,9 +586,11 @@ const make = Effect.gen(function* () {
           // A crash between the launch and this record still leaves it running there
           // until a retry with the same clientRequestId records it.
           Effect.tapError(() =>
-            stopThere(followScope(scope.thread, remoteChild), remoteChild, "stop").pipe(
-              Effect.ignoreCause({ log: true }),
-            ),
+            stopThere(
+              followScope(scope.thread, remoteChild, scope.person),
+              remoteChild,
+              "stop",
+            ).pipe(Effect.ignoreCause({ log: true })),
           ),
         );
       const taskEvent = recorded.storedEvents.find(
@@ -745,9 +748,12 @@ const make = Effect.gen(function* () {
   const followScope = (
     parent: { readonly threadId: ThreadId; readonly providerInstanceId: ProviderInstanceId },
     remote: OrchestrationV2RemoteTaskChild,
+    // A teammate's thread there is hidden from the owner, so their task is reached as them.
+    person: PersonId | undefined,
   ): ThreadScope => ({
+    ...(person === undefined ? {} : { person }),
     environmentId: hereId,
-    requestNamespace: `remote-task:${parent.threadId}`,
+    requestNamespace: `${PeerForwarding.REMOTE_TASK_NAMESPACE}${parent.threadId}`,
     thread: {
       threadId: parent.threadId,
       providerSessionId: `remote-task:${remote.threadId}`,
@@ -1001,6 +1007,7 @@ const make = Effect.gen(function* () {
     const scope = followScope(
       { threadId: parentThreadId, providerInstanceId: thread.providerInstanceId },
       remote,
+      thread.createdByPersonId,
     );
     // Ended here, maybe while this follower backed off from an unreachable
     // machine or before a restart: it still has to be stopped there. So
@@ -1210,7 +1217,7 @@ const make = Effect.gen(function* () {
         });
       }
       const { reason } = input;
-      const there = followScope(scope.thread, remote);
+      const there = followScope(scope.thread, remote, scope.person);
       // A later cancel stops what started there since; a retry of this one, nothing new.
       const key = `cancel:${encodeURIComponent(scope.requestNamespace)}:${
         input.clientRequestId ?? (yield* random.uuidV4())
@@ -1278,7 +1285,7 @@ const make = Effect.gen(function* () {
       const remote = task.remoteChild;
       if (remote?.runId === undefined) return null;
       const read = yield* forwarding.readThread(
-        followScope(scope.thread, remote),
+        followScope(scope.thread, remote, scope.person),
         remote.environmentId,
         { threadId: remote.threadId, limit: 1, runLimit: 50 },
       );

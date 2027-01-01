@@ -150,6 +150,7 @@ import * as DatabaseStorage from "../src/persistence/DatabaseStorage.ts";
 import * as OrchestrationEventStore from "../src/persistence/OrchestrationEventStore.ts";
 import * as SqlitePersistence from "../src/persistence/Sqlite.ts";
 import * as People from "../src/people/People.ts";
+import { peopleReads } from "../src/people/People.testkit.ts";
 import * as HelpRequests from "../src/help/HelpRequests.ts";
 import * as ShipEvents from "../src/ship/ShipEvents.ts";
 import * as Playbook from "../src/playbook/Playbook.ts";
@@ -1350,7 +1351,7 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
         Layer.mock(PairingGrantStore.PairingGrantStore)({}),
         Layer.mock(PeerLinks.PeerLinks)({}),
         Layer.mock(Playbook.Playbook)({}),
-        Layer.mock(People.People)({}),
+        Layer.mock(People.People)({ ...peopleReads(), allows: () => Effect.succeed(true) }),
         Layer.mock(HelpRequests.HelpRequests)({}),
         Layer.mock(ShipEvents.ShipEvents)({}),
         Layer.mock(PeerLinkRequests.PeerLinkRequests)({}),

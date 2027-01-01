@@ -210,6 +210,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.peopleOwnAgent]: "people",
   [WS_METHODS.helpSubscribe]: "help",
   [WS_METHODS.helpPost]: "help",
+  [WS_METHODS.helpUntag]: "help",
   [WS_METHODS.shipSubscribe]: "ship",
   [WS_METHODS.shipRecordMerge]: "ship",
   [WS_METHODS.shipDeploy]: "ship",

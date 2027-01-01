@@ -10,6 +10,8 @@ export interface ComposerContextActions {
   openFile: (fileId: string) => void;
   retryFileUpload?: (fileId: string) => void;
   openMention: (path: string) => void;
+  /** Whether an `@word` token is a person rather than a file. */
+  namesPerson?: (source: string) => boolean;
   openPullRequest: (event: MouseEvent<HTMLElement>, url: string) => void;
 }
 

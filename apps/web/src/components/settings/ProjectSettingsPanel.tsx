@@ -657,7 +657,7 @@ function ProjectDetail({
               description={
                 group.memberProjects.length > 1
                   ? member.workspaceRoot
-                  : gt`People you added who see this project and every thread in it.`
+                  : gt`People you added who can work in this project. Threads stay private until someone is tagged.`
               }
             />
           ))}

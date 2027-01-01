@@ -9,7 +9,7 @@ import { useQuietThreadShell } from "~/state/entities";
 import { useOwnerName } from "~/state/help";
 import { useEnvironmentPeople } from "~/state/people";
 import { cn } from "~/lib/utils";
-import { type HelpAuthor, helpAuthor } from "../help/help.logic";
+import { type HelpAuthor, helpAuthor } from "@t3tools/client-runtime/state/help";
 import { writeHandoffToComposer } from "../pullRequest/usePullRequestActions";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 import { RelativeTime } from "../RelativeTime";

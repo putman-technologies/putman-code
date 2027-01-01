@@ -40,6 +40,7 @@ import {
 } from "../../../orchestration-v2/testkit/pullRequestFixtures.ts";
 import * as ActingMember from "../../../people/ActingMember.ts";
 import * as People from "../../../people/People.ts";
+import { peopleReads } from "../../../people/People.testkit.ts";
 import * as ProjectService from "../../../project/ProjectService.ts";
 import * as PullRequestWatchService from "../../../pullRequest/PullRequestWatchService.ts";
 import * as PullRequestReviewGuideService from "../../../pullRequest/PullRequestReviewGuideService.ts";
@@ -243,14 +244,14 @@ const makeHarness = Effect.fn("makePullRequestsToolkitHarness")(function* (
           extraRoots: [],
         }),
     }),
-    Layer.mock(People.People)({
-      accessFor: (personId) =>
-        Effect.succeed({
-          kind: "member" as const,
-          personId: personId ?? PersonId.make("member"),
-          sharedProjectIds: new Set(options.sharedProjectIds ?? []),
-        }),
-    }),
+    Layer.mock(People.People)(
+      peopleReads({
+        shared: options.sharedProjectIds ?? [],
+        ...(thread === null
+          ? {}
+          : { tagged: [thread.id], threads: new Map([[thread.id, thread]]) }),
+      }),
+    ),
     Layer.succeed(SecureRandom.SecureRandom, testCrypto),
     NodeServices.layer,
     ServerSettings.layerTest({}, options.managedPolicy),

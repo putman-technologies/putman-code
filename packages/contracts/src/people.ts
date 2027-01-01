@@ -36,6 +36,11 @@ export const PeopleDirectory = Schema.Struct({
   /** The member this session is signed in as. Absent: the owner. */
   selfPersonId: Schema.optionalKey(PersonId),
   people: Schema.Array(PersonSummary),
+  /**
+   * Threads are private to whoever started them until they tag someone: `to` on a help request,
+   * `tags` on `help.subscribe`, and `help.untag`. Absent: everyone on a shared project sees them.
+   */
+  privateThreads: Schema.optionalKey(Schema.Boolean),
 });
 export type PeopleDirectory = typeof PeopleDirectory.Type;
 

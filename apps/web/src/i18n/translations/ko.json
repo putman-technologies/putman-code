@@ -2636,6 +2636,7 @@
   "9dbe8b76006179c9": "연결 실패",
   "d6cc08524015978e": "승인 대기 중",
   "1519e7e4a83d00bb": "연결하지 못했습니다. 다시 연결하는 중...",
+  "5936ffa09729fd61": "This server runs an older runtime",
   "884eb058180441ea": [
     "An older Stoke desktop app started the upstream open-source server ",
     ["version"],
@@ -3099,6 +3100,13 @@
       }
     ]
   ],
+  "82e51b23022c7c0d": "Owner",
+  "889977c14ee9b7df": "Someone",
+  "ed43484613789db4": "Your agent",
+  "a00f498285a4db3d": [["name"], "'s agent"],
+  "18f0f7524f22e469": ["Start the thread first, then tag ", ["names"], " in it."],
+  "a68483e1ef57b0e3": "A message that tags someone carries text only. Remove the attachments.",
+  "aa1b80d53eadaf1f": ["A message that tags someone can have up to ", ["count"], " characters."],
   "12ebc88b678d7a97": "이 호스트의 이슈는 아직 탐색할 수 없습니다.",
   "bee6095ec0820dd2": "연결되지 않았습니다. 이슈 목록을 보려면 개인 API 키를 추가하세요.",
   "6c9e9697e0097edd": "연결되지 않았습니다. 이슈 목록을 보려면 API 토큰을 추가하세요.",
@@ -9173,13 +9181,6 @@
   "984c25ffcae69300": "백엔드 추가",
   "08570ee0982df89d": "페어링하는 중...",
   "3bbae7c96b6cbfc3": "앱 열기",
-  "32579446d2d58b56": "지도에 표시",
-  "9e7efc7aa9e65225": "어시스턴트",
-  "5eb8c8980296dbfb": "다음",
-  "a375dcd0b23c850d": "미리 보기",
-  "b7e0bbe9d6a4b296": "이 서버",
-  "b80b9f86f2172c46": "모든 프로젝트",
-  "c269e209043238c5": "더 보기",
   "4ece402ab42212cd": [["seconds"], "초"],
   "8e4c1631604e90ae": [["minutes"], "분 ", ["seconds"], "초"],
   "bd43ef78050fc7b2": [["hours"], "시간 ", ["minutes"], "분"],
@@ -10222,6 +10223,7 @@
   "3156457de567e2e3": "소리 내어 읽기 속도",
   "88e63f144acff25e": "읽기 중지",
   "912fdb97fe4427d7": "음성 생성 취소",
+  "c269e209043238c5": "더 보기",
   "a86da6f7fa1b42b8": [
     {
       "t": "span",
@@ -11334,6 +11336,7 @@
   "da42facd035a4101": "원본에서 다운로드하지 못했습니다.",
   "0eb20c05c6f7254f": "첨부 파일 한도에 도달했습니다.",
   "ee0fa654072fd5eb": "초안에서 이 첨부 파일을 거부했습니다(중복 또는 첨부 파일 한도 도달).",
+  "04af133adef8bcc9": "Share this thread and send them this message",
   "9b9e4718603d7ee4": "이 스레드의 응답 모델 전환",
   "7622fc5f36567f48": "새 사이드 채팅에서 곁가지 질문하기",
   "fc03ea4f0b8998b7": "/side와 같음",
@@ -11346,6 +11349,9 @@
   "a43cf2a1a5360b1d": [["query"], "와(과) 일치하는 풀 리퀘스트가 없습니다."],
   "44de1e00d6788061": "이 저장소에서 풀 리퀘스트를 찾을 수 없습니다.",
   "3dfea5720723bed0": "스레드를 재개할 수 없습니다.",
+  "9ae50ea295d0a972": [["names"], " was not tagged"],
+  "05667f8281901a49": ["Sent to ", ["names"]],
+  "913acd3fb6a3caf6": "They can read this whole thread until you stop sharing it.",
   "6d933a30db34b594": "초안에 주석이 첨부됨",
   "e6df81b10404ce9e": "지금은 보낼 수 없습니다. 현재 작업을 마친 후 보내세요.",
   "02da35530eecabd3": "이전 메시지를 아직 보내는 중입니다.",
@@ -12602,6 +12608,8 @@
   "4ac4425e9c5460e8": "이 항목을 불러올 수 없습니다.",
   "30b44eaecd30fd43": "The owner marked your request solved",
   "f4b8298e9d9eb77b": [["name"], " marked your request solved"],
+  "a633fa49f2b628ce": "The owner tagged you",
+  "ff4f855b6bf70d5f": [["name"], " tagged you"],
   "3b747b4a4a0018ee": "The owner replied",
   "d668bdb80a1cd0d3": [["name"], " replied"],
   "4edea754e36a719c": [["name"], "'s agent needs help"],
@@ -12610,6 +12618,15 @@
   "72a4f75433b9bbb9": "Ask the owner for help",
   "e7e66d83bde64692": ["Ask ", ["name"], " for help"],
   "dab24f4a9c9af7c8": "Help requested",
+  "619a7c0fe738f8cc": ["Shared with ", ["name"]],
+  "32ad2ccb9f8535ea": ["Shared with ", ["count"], " people"],
+  "41ec5d61088ba242": ["Stop sharing with ", ["name"]],
+  "f67e3bc321c6dc1f": ["Reply to ", ["name"]],
+  "6192786094c5d780": [
+    ["name"],
+    " shared this thread with you. Replies go to people, not the agent."
+  ],
+  "3c1b66a2c683daa3": "Send",
   "8e5632a2f5c0fdb5": "The owner gets an alert on their phone and computer, and answers with notes in this thread. Your agent doesn't see any of it.",
   "2588d2bbe06b64a6": [
     ["name"],
@@ -12618,23 +12635,23 @@
   "57a0e9604e686983": "Send to the owner",
   "0acd6ee8b3fb042c": ["Send to ", ["name"]],
   "28d0c4eb3a133a84": "Your agent asked for help",
-  "6a740532e198dec3": "You asked for help",
-  "58cc53fa148fd682": "The owner asked for help",
-  "ce27e098d0dd51ec": [["name"], " asked for help"],
+  "daae57d051e8c38a": "You asked",
+  "12b240eb0f308c33": "The owner asked you",
+  "7e06a271cd526a2a": [["name"], " asked you"],
   "24f04c4f58d6ca29": [["name"], "'s agent asked for help"],
-  "ed43484613789db4": "Your agent",
-  "82e51b23022c7c0d": "Owner",
-  "a00f498285a4db3d": [["name"], "'s agent"],
+  "ce27e098d0dd51ec": [["name"], " asked for help"],
   "1cd0964881556cf2": "Help request",
   "9c4a5ee2e14d4420": ["Solved by ", ["name"]],
   "46aeb6f4cdfa83ae": "Hide the request",
   "132c30775822118a": "Show the request",
   "b506ac441d03826c": "Add a note",
   "017b3a45db7c6b6e": "Add a note. Only people read it, not the agent.",
-  "9aebf61b3e832f2d": "Add a note for the owner. Your agent doesn't read it.",
+  "5b11aa1854cdac75": "Add a note. Your agent doesn't read it.",
   "ae9d54ae70cb24f7": "Marking solved…",
   "48ef0e94a7ec634f": "Mark solved",
   "0f1cf0d6e93cc59d": "Add note",
+  "edc8101326434c3c": "They can read this whole thread and leave notes. They can't message your agent.",
+  "111a44209dc6e701": "제거",
   "c26bc92d55a3bbf8": "What do you need help with?",
   "2cb2eecce7ed4cbf": "Only the person who started this thread and the owner can answer here.",
   "bbb158c9f8808458": "댓글을 게시할 수 없습니다",
@@ -12708,6 +12725,7 @@
   "9d82ebf35bfb4043": "아직 활동이 없습니다.",
   "72676bb6ee0259c2": "상태",
   "b41dac24853bef0c": "참여",
+  "b80b9f86f2172c46": "모든 프로젝트",
   "5bcb1854d06fdb27": [["hidden"], "개 숨김"],
   "e339f34bb2e4ad66": "전체",
   "2b234896c0ffea22": [
@@ -13717,6 +13735,7 @@
   "3ae309aab70a2e88": "플레이북 프롬프트를 실행하려면 이 환경에 프로젝트를 추가하세요.",
   "cd92730c85967805": "플레이북의 전체 프롬프트를 일반 텍스트로 표시한 것입니다. 계속하기 전에 읽어 보세요.",
   "d1fffb474ff53bff": "이 프롬프트에는 채울 자리 표시자가 없습니다.",
+  "a375dcd0b23c850d": "미리 보기",
   "e4ecb6bce417c5ac": "프롬프트를 넣을 위치",
   "811636e929f5c96f": "입력창의 선택기에서 모델을 선택하세요. 직접 보내기 전까지 프롬프트는 전송되지 않습니다.",
   "ea3dc778a1738b74": "뒤로",
@@ -16537,7 +16556,6 @@
   "6e765eac0592f13a": "이 시간 동안 에이전트가 사용하지 않으면 InstaBox가 클라우드 컴퓨터를 일시 정지하고, 다음에 사용할 때 다시 깨웁니다. 일시 정지 중에는 비용이 들지 않습니다.",
   "e0896d0901d3e11d": "유휴 후 일시 정지",
   "c29443cf02d905d6": "키 받기",
-  "111a44209dc6e701": "제거",
   "73076e4b1abe7154": "OpenRouter 모델",
   "3dd684fce2f7fd48": "받아쓰기 모델 검색",
   "d6a83a50104ff552": "이 변경 사항을 저장할 수 없습니다. 연결을 확인하고 다시 시도하세요.",
@@ -17454,6 +17472,7 @@
   ],
   "fce3c612dd8fcf83": "링크 없음",
   "cf9b02151c1da7f2": "접기",
+  "32579446d2d58b56": "지도에 표시",
   "5bd3710d01a7adb0": "이 머신들을 이름으로 필터링",
   "e8d82adfda357fd2": "이름으로 필터링",
   "636887a1984f3fcf": [["count"], "개 중 ", ["shown"], "개"],
@@ -17821,6 +17840,9 @@
   "bfe8496c33b2169d": "백그라운드 압축",
   "3348ebd13692e7c2": "에이전트가 Stoke를 거쳐 HTTP MCP 서버에 연결합니다. Stoke가 로그인하고 로그인 정보를 에이전트 설정에 남기지 않습니다. 다른 곳에서 로그인한 서버는 여기서 다시 로그인합니다. 열려 있는 스레드는 에이전트가 다시 시작될 때 전환됩니다.",
   "889c35cc22f62748": "MCP 게이트웨이",
+  "3488f3cdc2e79dcc": "Obsidian 보관소 같은 Markdown 노트 폴더입니다. 에이전트가 이 폴더를 검색하고 결정 사항과 일일 로그를 저장하며, 채팅을 완료하면 Stoke가 요약을 추가합니다. 열려 있는 채팅은 에이전트가 다시 시작될 때 사용하기 시작합니다. 비워 두면 꺼집니다.",
+  "f578f0064b86adee": "노트 보관소 끄기",
+  "8f676d3c71ae32bf": "노트 보관소 폴더",
   "a9a30551ce8c448f": "Simlock 기기 호스트",
   "53bca442dd62d770": "Mac에서 모든 파일을 쓰는 대신 Stoke 홈 폴더에 캐시된 체크아웃에서 새 워크트리를 복제합니다. 불가능하면 Git의 일반 체크아웃을 사용합니다. 끄면 캐시가 삭제됩니다.",
   "eaa192350a5a77de": "빠른 워크트리 체크아웃",
@@ -18409,7 +18431,7 @@
   "6776ca527dd2a19f": "프로젝트 아이콘 기본값으로 재설정",
   "5529e66f8d55eb10": "프로젝트 아이콘 선택",
   "93e0eb836924340b": "프로젝트 아이콘 파일 선택",
-  "5f29a1e780504b90": "People you added who see this project and every thread in it.",
+  "82cca55c02ed9def": "People you added who can work in this project. Threads stay private until someone is tagged.",
   "107ff5d9c23c6c12": "고정",
   "d2c450be66287f70": "고정된 프로젝트는 프로젝트 선택기에서 맨 앞에 표시됩니다.",
   "3da73251e71a30f9": "보관",
@@ -18834,6 +18856,7 @@
   "f995e720af47adf2": "채팅 백업 검색",
   "d3b610ed7cb9f736": "아직 채팅 백업이 없습니다. 채팅은 턴이 끝날 때마다 백업됩니다.",
   "4364a643179c14c6": "검색과 일치하는 백업이 없습니다.",
+  "9e7efc7aa9e65225": "어시스턴트",
   "16fa938101ab7dd1": "변경된 파일",
   "921e608e5fef7ef6": "오류",
   "e57c7148fbe70011": "이메일 대신 사이드바에 표시되며, 로그인한 모든 기기에 적용됩니다.",
@@ -21729,6 +21752,8 @@
   "ad9c3407cab83d7a": "워크플로 기록 보관 삭제 오래된 건너뛴 실행 webhook workflow history retention skipped runs",
   "ab8f35e31aabf233": "베타 압축 컨텍스트 컨텍스트 창 요약 멈춤 Codex Claude Pi OpenCode",
   "68cb5aca87d53d1d": "베타 mcp 서버 게이트웨이 로그인 oauth 토큰 claude codex 커넥터 프록시",
+  "00fd6407ff9680e4": "노트 보관소",
+  "6a20dc169b0edf7b": "베타 obsidian markdown 노트 보관소 vault 폴더 메모리 일일 로그 채팅 요약 완료 동기화 sync",
   "6c09c8eca7fa5da8": "Simlock 기기 호스트(알파)",
   "f64cfb78d6194173": "베타 알파 simlock callstack 시뮬레이터 에뮬레이터 iOS Android 풀 임대 게이트웨이",
   "53893f6abff70b43": "베타 빠른 워크트리 체크아웃 복제 apfs copy-on-write 캐시 macOS 속도",
@@ -22645,6 +22670,8 @@
   "76e2fbdd0af19a6b": [["free"], " free"],
   "6db3c5e7a9623a2c": "NET",
   "256148f1a73c1d67": "Thread status",
+  "b7e0bbe9d6a4b296": "이 서버",
+  "5eb8c8980296dbfb": "다음",
   "a7dac2de3c748aab": ["Welcome to ", ["server"]],
   "9d6f0c01ef59c259": "You're a teammate here. The owner shares projects with you, and you see only those: no other projects, no settings, and nobody else's keys.",
   "ce593ef05ed7c62a": "Your agents, your accounts",
@@ -22653,16 +22680,16 @@
   "61f2a9faa0818b30": "If a new thread says no provider can run it, add your own Claude or ChatGPT in Settings → Providers, then sign in to it.",
   "3bc3b7645a333cf1": "Your commits and pushes go out under your own name and GitHub account.",
   "e3da6a2d25623735": "Who sees what",
-  "64666979b54d6d79": "Everything in a shared project is visible to everyone it's shared with, the owner included.",
-  "d68b9727046bca0e": "That covers your threads, your agents' replies, terminal output and the files they change.",
+  "9552e53b6e0811fc": "Your threads are private to you until you tag someone. The owner's are private to them.",
+  "64bd2cf1cc83265e": "The project's files are shared, so others see what your agents change there. The owner runs this server, so private means private in the app.",
   "0696fef792f29a0f": "Keep secrets out of chats",
-  "a3b13fa5c176741f": "Threads are shared, so treat every message as something the whole project can read.",
+  "ed4ad40f0bbcfda9": "You may tag someone in a thread later, and they can then read all of it.",
   "0aa56353e1af36fc": "Never paste a password, API key or token into a message, and don't ask an agent to print one.",
   "e9396efa2945d1c5": "When an agent needs a secret, it opens a private card. What you type there goes to the tool and never appears in the thread.",
   "62c69f54b6eedcf6": "Your keys live in a private settings file on this server. To add or change one, ask the owner.",
   "27cc4a62f4e8fbba": "Keep each project's code and data inside that project, out of other projects and personal accounts.",
   "3d86a836326adaa3": "Share with the project",
-  "0b5c8f2b2306d255": "Your work in a shared project is already visible to the people on it. To hand something over:",
+  "04d268a0cc7d4c2e": "Your threads are private, but your code can be for everyone. To hand something over:",
   "b92d0dd7b95bc6c7": [
     "Open this guide again from the command palette: ",
     {
@@ -22691,23 +22718,24 @@
     },
     " to see every chat again."
   ],
-  "53b54b326869e89b": [
-    "Threads someone else started show their initials. You can read them, but you work only in your own. To build on one, use ",
+  "ca44edf1e9ff8c9e": [
+    "Type ",
     {
       "t": "strong",
       "i": 1,
-      "c": "Fork from this response"
+      "c": "@"
     },
-    " or start a new thread."
+    " and a name in a thread to tag someone. They get your message and can read that whole thread. Your agent doesn't get it."
   ],
-  "6d3982c2c621fa70": [
-    "Pick ",
+  "808719bfacf301b5": "Threads someone tagged you in show their initials. You can read them and reply with notes, but only they can message that agent.",
+  "183ea674693e552f": [
+    "To make a thread private again, click ",
     {
       "t": "strong",
       "i": 1,
-      "c": "Mine"
+      "c": "Shared with"
     },
-    " at the top of Active Projects to see only your own threads."
+    " at the top of it and remove the person."
   ],
   "b5e1d8a5d919b210": [
     "Code: use ",
@@ -22725,14 +22753,14 @@
     },
     " so it can be reviewed."
   ],
-  "7dcdfb1de59d6b34": [
-    "A thread: right-click it in the sidebar, choose ",
+  "5df357e4ec3bfb19": [
+    "A thread: type ",
     {
       "t": "strong",
       "i": 1,
-      "c": "Copy link"
+      "c": "@"
     },
-    " and send it. Anyone on the project can open it."
+    " and the person's name in it. They get an alert and can open it."
   ],
   "e0383d7dd5c27688": [
     "Stuck? Press the ",
@@ -23633,11 +23661,5 @@
   "8a7fde7c3ead39fc": "검토 가이드 준비됨",
   "6d7f7e9d1c304fbf": "검토 가이드 실패",
   "3c0251c48f1b09b1": "가이드 열기",
-  "f105ebba00bd4f07": "검토 가이드를 시작할 수 없습니다",
-  "5936ffa09729fd61": "This server runs an older runtime",
-  "3488f3cdc2e79dcc": "Obsidian 보관소 같은 Markdown 노트 폴더입니다. 에이전트가 이 폴더를 검색하고 결정 사항과 일일 로그를 저장하며, 채팅을 완료하면 Stoke가 요약을 추가합니다. 열려 있는 채팅은 에이전트가 다시 시작될 때 사용하기 시작합니다. 비워 두면 꺼집니다.",
-  "f578f0064b86adee": "노트 보관소 끄기",
-  "8f676d3c71ae32bf": "노트 보관소 폴더",
-  "00fd6407ff9680e4": "노트 보관소",
-  "6a20dc169b0edf7b": "베타 obsidian markdown 노트 보관소 vault 폴더 메모리 일일 로그 채팅 요약 완료 동기화 sync"
+  "f105ebba00bd4f07": "검토 가이드를 시작할 수 없습니다"
 }

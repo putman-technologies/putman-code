@@ -1,3 +1,7 @@
+import { mentionedPeople } from "@t3tools/client-runtime/state/people";
+import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { taggedMessage, type TaggedMessage } from "@t3tools/client-runtime/state/help";
+import { helpEnvironment, useMentionablePeople } from "../../state/help";
 import { Button } from "../../components/ui/Button";
 import * as Dialog from "../../components/ui/Dialog";
 import type { ComposerTextPaste } from "../../native/T3ComposerEditor.types";
@@ -342,6 +346,12 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
       states: uploadStates,
     });
   const currentModelSelection = props.selectedThread.modelSelection;
+  const mentionablePeople = useMentionablePeople(props.environmentId);
+  // A message that tags someone goes to them, so an unusable model doesn't hold it.
+  const tagsPeople =
+    !props.isDraft &&
+    queuedEdit === null &&
+    mentionedPeople(draftMessage, mentionablePeople).length > 0;
   const modelUnavailable =
     props.connectionState === "connected" &&
     isModelSelectionUnavailable(
@@ -430,7 +440,9 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     undefined,
     props.selectedThread.projectId,
   );
+  const postToPeople = useAtomCommand(helpEnvironment.post, "tag people");
   const composerMenu = useComposerCommandMenu({
+    mentionablePeople: props.isDraft ? [] : mentionablePeople,
     projects,
     draftMessage: draftMessage,
     ownerKey: composerDraftKey,
@@ -533,7 +545,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     props.interactionLocked !== true &&
     queuedEdit?.saving !== true &&
     sendBlockedReason === null &&
-    !modelUnavailable;
+    (!modelUnavailable || tagsPeople);
   const canSend = canSendAfterDictation && hasContent && !isSubmissionLocked;
   const canTapSend = isRecordingDictation
     ? canSendAfterDictation && !voiceInput.sendPending
@@ -583,6 +595,30 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     settingsSheetPresentation.onEditorFocusChange(false);
     onEditorFocusChange?.(false);
   };
+  const sendToPeople = async (tagged: TaggedMessage, stillSendable: () => boolean) => {
+    const { names } = tagged;
+    if (tagged.refusal !== null) {
+      Dialog.alert(gt`${{ names }} was not tagged`, tagged.refusal);
+      return;
+    }
+    const posted = await postToPeople({
+      environmentId: props.environmentId,
+      input: {
+        kind: "request",
+        threadId: props.selectedThread.id,
+        body: tagged.body,
+        to: tagged.to,
+      },
+    });
+    if (AsyncResult.isFailure(posted)) {
+      Dialog.alert(
+        gt`${{ names }} was not tagged`,
+        errorDisplayMessage(squashAtomCommandFailure(posted), messages) ?? gt`Try again.`,
+      );
+      return;
+    }
+    if (stillSendable()) onChangeDraftMessage("");
+  };
   const handleSend = async (followUp?: ActiveTurnComposerAction) => {
     if (isSubmissionLocked || sendBlockedReason !== null) return;
     // Sending now would leave a still-converting pasted image out of the turn, so wait for it.
@@ -609,6 +645,25 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
         )
       );
     };
+    const tagged =
+      queuedEdit !== null
+        ? null
+        : taggedMessage(
+            {
+              text: draftAtSend.text,
+              mentionable: mentionablePeople,
+              threadStarted: !props.isDraft,
+              hasAttachmentsOrContext:
+                draftAtSend.attachments.length > 0 ||
+                (draftAtSend.context?.records.length ?? 0) > 0,
+            },
+            messages,
+          );
+    if (tagged !== null) {
+      await sendToPeople(tagged, stillSendable);
+      inFlightThreadIdsRef.current.delete(threadKey);
+      return;
+    }
     const sent = await settlePromise(() => onSendMessage(followUp, stillSendable));
     inFlightThreadIdsRef.current.delete(threadKey);
     if (AsyncResult.isFailure(sent)) {
@@ -981,6 +1036,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                     // The save uses a draft snapshot; further typing would be discarded on success.
                     readOnly={isSubmissionLocked}
                     skills={composerMenu.skills}
+                    mentionablePeople={props.isDraft ? undefined : mentionablePeople}
                     selection={composerMenu.selection}
                     onChangeText={(text) => {
                       perfProbe?.key();

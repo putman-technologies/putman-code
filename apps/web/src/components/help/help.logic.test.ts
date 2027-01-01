@@ -1,12 +1,14 @@
+import { helpAuthor, helpRole } from "@t3tools/client-runtime/state/help";
 import type { EnvironmentPeople } from "@t3tools/client-runtime/state/people";
 import { type HelpEntry, PersonId, ProjectId, ThreadId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { helpAuthor, helpEntriesToAnnounce, helpRole } from "./help.logic";
+import { helpEntriesToAnnounce } from "./help.logic";
 
 const joelene = PersonId.make("person-joelene");
 const sam = PersonId.make("person-sam");
-const people = (self: PersonId | undefined): EnvironmentPeople => ({
+const people = (self: PersonId | undefined, privateThreads = false): EnvironmentPeople => ({
+  privateThreads,
   selfPersonId: self,
   byId: new Map([
     [joelene, { personId: joelene, name: "Joelene" }],
@@ -36,12 +38,16 @@ const entry = (
 
 describe("helpRole", () => {
   it("lets the owner answer, the thread's member ask, and others read", () => {
-    expect(helpRole(asOwner, joelene)).toBe("owner");
+    expect(helpRole(asOwner, joelene)).toBe("answerer");
     expect(helpRole(asJoelene, joelene)).toBe("requester");
     expect(helpRole(asSam, joelene)).toBe("reader");
     // The owner's own threads and servers without people have no help.
     expect(helpRole(asOwner, undefined)).toBeNull();
     expect(helpRole(null, joelene)).toBeNull();
+    // Only the people tagged see a private thread, so each of them may answer.
+    expect(helpRole(people(undefined, true), undefined)).toBe("requester");
+    expect(helpRole(people(joelene, true), undefined)).toBe("answerer");
+    expect(helpRole(people(undefined, true), joelene)).toBe("answerer");
   });
 });
 
@@ -79,6 +85,13 @@ describe("helpEntriesToAnnounce", () => {
   it("tells a member only about the owner's answers on their own threads", () => {
     expect(ids(asJoelene)).toEqual(["owner-note"]);
     expect(ids(asSam)).toEqual(["owner-on-sams"]);
+  });
+
+  it("tells everyone in a private thread what the others wrote, and its asker of a solve", () => {
+    expect(ids(people(undefined, true))).toEqual(
+      ["ask", "her-note", "her-solve", "sam-ask"].filter((id) => id !== "her-solve"),
+    );
+    expect(ids(people(joelene, true))).toEqual(["owner-note", "sam-ask", "owner-on-sams"]);
   });
 
   it("skips what was announced or came before the app started", () => {

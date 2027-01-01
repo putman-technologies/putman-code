@@ -2581,6 +2581,7 @@
   "9dbe8b76006179c9": "连接失败",
   "d6cc08524015978e": "等待批准",
   "1519e7e4a83d00bb": "连接失败，正在重新连接…",
+  "5936ffa09729fd61": "This server runs an older runtime",
   "884eb058180441ea": [
     "An older Stoke desktop app started the upstream open-source server ",
     ["version"],
@@ -2990,6 +2991,13 @@
       }
     ]
   ],
+  "82e51b23022c7c0d": "Owner",
+  "889977c14ee9b7df": "Someone",
+  "ed43484613789db4": "Your agent",
+  "a00f498285a4db3d": [["name"], "'s agent"],
+  "18f0f7524f22e469": ["Start the thread first, then tag ", ["names"], " in it."],
+  "a68483e1ef57b0e3": "A message that tags someone carries text only. Remove the attachments.",
+  "aa1b80d53eadaf1f": ["A message that tags someone can have up to ", ["count"], " characters."],
   "12ebc88b678d7a97": "暂时无法浏览此托管平台的 issue。",
   "bee6095ec0820dd2": "未连接。添加你的个人 API 密钥即可列出其 issue。",
   "6c9e9697e0097edd": "未连接。添加你的 API 令牌即可列出其 issue。",
@@ -8967,13 +8975,6 @@
   "984c25ffcae69300": "添加后端",
   "08570ee0982df89d": "正在配对…",
   "3bbae7c96b6cbfc3": "打开应用",
-  "32579446d2d58b56": "在地图上显示",
-  "9e7efc7aa9e65225": "助手",
-  "5eb8c8980296dbfb": "下一步",
-  "a375dcd0b23c850d": "预览",
-  "b7e0bbe9d6a4b296": "此服务器",
-  "b80b9f86f2172c46": "所有项目",
-  "c269e209043238c5": "显示更多",
   "4ece402ab42212cd": [["seconds"], " 秒"],
   "8e4c1631604e90ae": [["minutes"], " 分 ", ["seconds"], " 秒"],
   "bd43ef78050fc7b2": [["hours"], " 小时 ", ["minutes"], " 分钟"],
@@ -10013,6 +10014,7 @@
   "3156457de567e2e3": "朗读语速",
   "88e63f144acff25e": "停止朗读",
   "912fdb97fe4427d7": "取消语音生成",
+  "c269e209043238c5": "显示更多",
   "a86da6f7fa1b42b8": [
     {
       "t": "span",
@@ -11107,6 +11109,7 @@
   "da42facd035a4101": "从来源下载失败。",
   "0eb20c05c6f7254f": "已达到附件数量上限。",
   "ee0fa654072fd5eb": "草稿拒绝了这个附件（重复或已达到附件上限）。",
+  "04af133adef8bcc9": "Share this thread and send them this message",
   "9b9e4718603d7ee4": "切换这个会话使用的回复模型",
   "7622fc5f36567f48": "在新的侧聊中问一个旁支问题",
   "fc03ea4f0b8998b7": "与 /side 相同",
@@ -11119,6 +11122,9 @@
   "a43cf2a1a5360b1d": ["没有匹配 ", ["query"], " 的 pull request。"],
   "44de1e00d6788061": "这个仓库中没有 pull request。",
   "3dfea5720723bed0": "无法继续会话。",
+  "9ae50ea295d0a972": [["names"], " was not tagged"],
+  "05667f8281901a49": ["Sent to ", ["names"]],
+  "913acd3fb6a3caf6": "They can read this whole thread until you stop sharing it.",
   "6d933a30db34b594": "标注已附加到草稿",
   "e6df81b10404ce9e": "现在无法发送。请先完成当前操作再发送。",
   "02da35530eecabd3": "仍在发送上一条消息。",
@@ -12343,6 +12349,8 @@
   "4ac4425e9c5460e8": "无法加载此项。",
   "30b44eaecd30fd43": "The owner marked your request solved",
   "f4b8298e9d9eb77b": [["name"], " marked your request solved"],
+  "a633fa49f2b628ce": "The owner tagged you",
+  "ff4f855b6bf70d5f": [["name"], " tagged you"],
   "3b747b4a4a0018ee": "The owner replied",
   "d668bdb80a1cd0d3": [["name"], " replied"],
   "4edea754e36a719c": [["name"], "'s agent needs help"],
@@ -12351,6 +12359,15 @@
   "72a4f75433b9bbb9": "Ask the owner for help",
   "e7e66d83bde64692": ["Ask ", ["name"], " for help"],
   "dab24f4a9c9af7c8": "Help requested",
+  "619a7c0fe738f8cc": ["Shared with ", ["name"]],
+  "32ad2ccb9f8535ea": ["Shared with ", ["count"], " people"],
+  "41ec5d61088ba242": ["Stop sharing with ", ["name"]],
+  "f67e3bc321c6dc1f": ["Reply to ", ["name"]],
+  "6192786094c5d780": [
+    ["name"],
+    " shared this thread with you. Replies go to people, not the agent."
+  ],
+  "3c1b66a2c683daa3": "Send",
   "8e5632a2f5c0fdb5": "The owner gets an alert on their phone and computer, and answers with notes in this thread. Your agent doesn't see any of it.",
   "2588d2bbe06b64a6": [
     ["name"],
@@ -12359,23 +12376,23 @@
   "57a0e9604e686983": "Send to the owner",
   "0acd6ee8b3fb042c": ["Send to ", ["name"]],
   "28d0c4eb3a133a84": "Your agent asked for help",
-  "6a740532e198dec3": "You asked for help",
-  "58cc53fa148fd682": "The owner asked for help",
-  "ce27e098d0dd51ec": [["name"], " asked for help"],
+  "daae57d051e8c38a": "You asked",
+  "12b240eb0f308c33": "The owner asked you",
+  "7e06a271cd526a2a": [["name"], " asked you"],
   "24f04c4f58d6ca29": [["name"], "'s agent asked for help"],
-  "ed43484613789db4": "Your agent",
-  "82e51b23022c7c0d": "Owner",
-  "a00f498285a4db3d": [["name"], "'s agent"],
+  "ce27e098d0dd51ec": [["name"], " asked for help"],
   "1cd0964881556cf2": "Help request",
   "9c4a5ee2e14d4420": ["Solved by ", ["name"]],
   "46aeb6f4cdfa83ae": "Hide the request",
   "132c30775822118a": "Show the request",
   "b506ac441d03826c": "Add a note",
   "017b3a45db7c6b6e": "Add a note. Only people read it, not the agent.",
-  "9aebf61b3e832f2d": "Add a note for the owner. Your agent doesn't read it.",
+  "5b11aa1854cdac75": "Add a note. Your agent doesn't read it.",
   "ae9d54ae70cb24f7": "Marking solved…",
   "48ef0e94a7ec634f": "Mark solved",
   "0f1cf0d6e93cc59d": "Add note",
+  "edc8101326434c3c": "They can read this whole thread and leave notes. They can't message your agent.",
+  "111a44209dc6e701": "移除",
   "c26bc92d55a3bbf8": "What do you need help with?",
   "2cb2eecce7ed4cbf": "Only the person who started this thread and the owner can answer here.",
   "bbb158c9f8808458": "无法发布评论",
@@ -12449,6 +12466,7 @@
   "9d82ebf35bfb4043": "这里还没有任何动态。",
   "72676bb6ee0259c2": "状态",
   "b41dac24853bef0c": "参与方式",
+  "b80b9f86f2172c46": "所有项目",
   "5bcb1854d06fdb27": ["已隐藏 ", ["hidden"], " 个"],
   "e339f34bb2e4ad66": "任意",
   "2b234896c0ffea22": [
@@ -13453,6 +13471,7 @@
   "3ae309aab70a2e88": "请在此环境中添加一个项目，以便在其中运行 Playbook 提示词。",
   "cd92730c85967805": "这是来自 Playbook 的完整提示词（纯文本）。继续之前请先阅读。",
   "d1fffb474ff53bff": "此提示词没有需要填写的占位符。",
+  "a375dcd0b23c850d": "预览",
   "e4ecb6bce417c5ac": "提示词放置位置",
   "811636e929f5c96f": "请在输入框的选择器中选择模型。在你发送之前，提示词不会被发送。",
   "ea3dc778a1738b74": "返回",
@@ -16265,7 +16284,6 @@
   "6e765eac0592f13a": "如果这段时间内没有智能体使用，InstaBox 会暂停云电脑，并在下次使用时唤醒它。暂停期间不产生费用。",
   "e0896d0901d3e11d": "空闲多久后暂停",
   "c29443cf02d905d6": "获取密钥",
-  "111a44209dc6e701": "移除",
   "73076e4b1abe7154": "OpenRouter 模型",
   "3dd684fce2f7fd48": "搜索转写模型",
   "d6a83a50104ff552": "无法保存此更改，请检查连接后重试。",
@@ -17163,6 +17181,7 @@
   ],
   "fce3c612dd8fcf83": "没有关联",
   "cf9b02151c1da7f2": "折叠",
+  "32579446d2d58b56": "在地图上显示",
   "5bd3710d01a7adb0": "按名称筛选这些机器",
   "e8d82adfda357fd2": "按名称筛选",
   "636887a1984f3fcf": [["shown"], " / ", ["count"]],
@@ -17523,6 +17542,9 @@
   "bfe8496c33b2169d": "后台压缩",
   "3348ebd13692e7c2": "智能体通过 Stoke 访问 HTTP MCP 服务器，由 Stoke 登录，并且不把登录信息放进智能体的配置。在别处登录过的服务器需要在这里重新登录。已打开的会话会在其智能体重启后切换。",
   "889c35cc22f62748": "MCP 网关",
+  "3488f3cdc2e79dcc": "一个 Markdown 笔记文件夹，例如 Obsidian 仓库。你的智能体会搜索它，并在其中保存决策和每日日志；你结束对话时，Stoke 会添加一份总结。已打开的对话会在其智能体重启后开始使用它。留空则关闭。",
+  "f578f0064b86adee": "关闭笔记仓库",
+  "8f676d3c71ae32bf": "笔记仓库文件夹",
   "a9a30551ce8c448f": "Simlock 设备主机",
   "53bca442dd62d770": "在 Mac 上，从缓存在 Stoke 主目录中的工作副本克隆新的工作树，无需逐个写入每个文件。无法使用时改为 Git 的常规检出。关闭后会删除缓存。",
   "eaa192350a5a77de": "快速创建工作树",
@@ -18106,7 +18128,7 @@
   "6776ca527dd2a19f": "重置项目图标为默认值",
   "5529e66f8d55eb10": "选择项目图标",
   "93e0eb836924340b": "选择项目图标文件",
-  "5f29a1e780504b90": "People you added who see this project and every thread in it.",
+  "82cca55c02ed9def": "People you added who can work in this project. Threads stay private until someone is tagged.",
   "107ff5d9c23c6c12": "置顶",
   "d2c450be66287f70": "置顶项目会优先显示在项目选择器中。",
   "3da73251e71a30f9": "归档",
@@ -18530,6 +18552,7 @@
   "f995e720af47adf2": "搜索聊天备份",
   "d3b610ed7cb9f736": "还没有聊天备份。每完成一轮后会备份聊天。",
   "4364a643179c14c6": "没有与搜索匹配的备份。",
+  "9e7efc7aa9e65225": "助手",
   "16fa938101ab7dd1": "已更改的文件",
   "921e608e5fef7ef6": "错误",
   "e57c7148fbe70011": "在侧边栏中代替你的邮箱显示，并同步到你登录的所有设备。",
@@ -21388,6 +21411,8 @@
   "ad9c3407cab83d7a": "工作流 历史 保留 删除 旧的 已跳过 运行 webhook workflow history retention skipped runs",
   "ab8f35e31aabf233": "测试版 压缩 上下文 上下文窗口 摘要 停顿 compact codex claude pi opencode",
   "68cb5aca87d53d1d": "测试版 mcp 服务器 网关 gateway 登录 oauth 令牌 claude codex 连接器 代理",
+  "00fd6407ff9680e4": "笔记仓库",
+  "6a20dc169b0edf7b": "测试版 obsidian markdown 笔记 仓库 vault 文件夹 记忆 每日日志 对话 总结 结束 同步 sync",
   "6c09c8eca7fa5da8": "Simlock 设备主机（早期测试）",
   "f64cfb78d6194173": "测试版 alpha simlock callstack 模拟器 ios android 池 租用 网关",
   "53893f6abff70b43": "测试版 快速工作树检出 克隆 apfs 写时复制 缓存 macos 速度",
@@ -22280,6 +22305,8 @@
   "76e2fbdd0af19a6b": [["free"], " free"],
   "6db3c5e7a9623a2c": "NET",
   "256148f1a73c1d67": "Thread status",
+  "b7e0bbe9d6a4b296": "此服务器",
+  "5eb8c8980296dbfb": "下一步",
   "a7dac2de3c748aab": ["Welcome to ", ["server"]],
   "9d6f0c01ef59c259": "You're a teammate here. The owner shares projects with you, and you see only those: no other projects, no settings, and nobody else's keys.",
   "ce593ef05ed7c62a": "Your agents, your accounts",
@@ -22288,16 +22315,16 @@
   "61f2a9faa0818b30": "If a new thread says no provider can run it, add your own Claude or ChatGPT in Settings → Providers, then sign in to it.",
   "3bc3b7645a333cf1": "Your commits and pushes go out under your own name and GitHub account.",
   "e3da6a2d25623735": "Who sees what",
-  "64666979b54d6d79": "Everything in a shared project is visible to everyone it's shared with, the owner included.",
-  "d68b9727046bca0e": "That covers your threads, your agents' replies, terminal output and the files they change.",
+  "9552e53b6e0811fc": "Your threads are private to you until you tag someone. The owner's are private to them.",
+  "64bd2cf1cc83265e": "The project's files are shared, so others see what your agents change there. The owner runs this server, so private means private in the app.",
   "0696fef792f29a0f": "Keep secrets out of chats",
-  "a3b13fa5c176741f": "Threads are shared, so treat every message as something the whole project can read.",
+  "ed4ad40f0bbcfda9": "You may tag someone in a thread later, and they can then read all of it.",
   "0aa56353e1af36fc": "Never paste a password, API key or token into a message, and don't ask an agent to print one.",
   "e9396efa2945d1c5": "When an agent needs a secret, it opens a private card. What you type there goes to the tool and never appears in the thread.",
   "62c69f54b6eedcf6": "Your keys live in a private settings file on this server. To add or change one, ask the owner.",
   "27cc4a62f4e8fbba": "Keep each project's code and data inside that project, out of other projects and personal accounts.",
   "3d86a836326adaa3": "Share with the project",
-  "0b5c8f2b2306d255": "Your work in a shared project is already visible to the people on it. To hand something over:",
+  "04d268a0cc7d4c2e": "Your threads are private, but your code can be for everyone. To hand something over:",
   "b92d0dd7b95bc6c7": [
     "Open this guide again from the command palette: ",
     {
@@ -22326,23 +22353,24 @@
     },
     " to see every chat again."
   ],
-  "53b54b326869e89b": [
-    "Threads someone else started show their initials. You can read them, but you work only in your own. To build on one, use ",
+  "ca44edf1e9ff8c9e": [
+    "Type ",
     {
       "t": "strong",
       "i": 1,
-      "c": "Fork from this response"
+      "c": "@"
     },
-    " or start a new thread."
+    " and a name in a thread to tag someone. They get your message and can read that whole thread. Your agent doesn't get it."
   ],
-  "6d3982c2c621fa70": [
-    "Pick ",
+  "808719bfacf301b5": "Threads someone tagged you in show their initials. You can read them and reply with notes, but only they can message that agent.",
+  "183ea674693e552f": [
+    "To make a thread private again, click ",
     {
       "t": "strong",
       "i": 1,
-      "c": "Mine"
+      "c": "Shared with"
     },
-    " at the top of Active Projects to see only your own threads."
+    " at the top of it and remove the person."
   ],
   "b5e1d8a5d919b210": [
     "Code: use ",
@@ -22360,14 +22388,14 @@
     },
     " so it can be reviewed."
   ],
-  "7dcdfb1de59d6b34": [
-    "A thread: right-click it in the sidebar, choose ",
+  "5df357e4ec3bfb19": [
+    "A thread: type ",
     {
       "t": "strong",
       "i": 1,
-      "c": "Copy link"
+      "c": "@"
     },
-    " and send it. Anyone on the project can open it."
+    " and the person's name in it. They get an alert and can open it."
   ],
   "e0383d7dd5c27688": [
     "Stuck? Press the ",
@@ -23258,11 +23286,5 @@
   "8a7fde7c3ead39fc": "审查导览已就绪",
   "6d7f7e9d1c304fbf": "审查导览生成失败",
   "3c0251c48f1b09b1": "打开导览",
-  "f105ebba00bd4f07": "无法开始生成审查导览",
-  "5936ffa09729fd61": "This server runs an older runtime",
-  "3488f3cdc2e79dcc": "一个 Markdown 笔记文件夹，例如 Obsidian 仓库。你的智能体会搜索它，并在其中保存决策和每日日志；你结束对话时，Stoke 会添加一份总结。已打开的对话会在其智能体重启后开始使用它。留空则关闭。",
-  "f578f0064b86adee": "关闭笔记仓库",
-  "8f676d3c71ae32bf": "笔记仓库文件夹",
-  "00fd6407ff9680e4": "笔记仓库",
-  "6a20dc169b0edf7b": "测试版 obsidian markdown 笔记 仓库 vault 文件夹 记忆 每日日志 对话 总结 结束 同步 sync"
+  "f105ebba00bd4f07": "无法开始生成审查导览"
 }

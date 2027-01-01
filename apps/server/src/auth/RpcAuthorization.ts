@@ -45,6 +45,7 @@ import {
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Layer from "effect/Layer";
+import * as Predicate from "effect/Predicate";
 import type * as Rpc from "effect/rpc/Rpc";
 import type * as RpcGroup from "effect/rpc/RpcGroup";
 import { isProviderSignOutPrompt } from "../orchestration-v2/CommandPolicy.ts";
@@ -71,6 +72,7 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.peopleSubscribe]: AuthOrchestrationReadScope,
   [WS_METHODS.helpSubscribe]: AuthOrchestrationReadScope,
   [WS_METHODS.helpPost]: AuthOrchestrationOperateScope,
+  [WS_METHODS.helpUntag]: AuthOrchestrationOperateScope,
   [WS_METHODS.shipSubscribe]: AuthOrchestrationReadScope,
   // Merging and deploying write to the forge, as the pull request actions do.
   [WS_METHODS.shipRecordMerge]: AuthSourceControlWriteScope,
@@ -524,11 +526,12 @@ export const RPC_PERSON_ACCESS = {
   [WS_METHODS.peopleSubscribe]: "any",
   [WS_METHODS.peopleMutate]: "owner",
   [WS_METHODS.peopleOwnAgent]: managesOwnAgent,
-  // Entries on threads in the member's projects only.
+  // Entries on threads the member sees only.
   [WS_METHODS.helpSubscribe]: "filtered",
-  // A member asks and writes notes on their own threads; the service checks the rest.
-  [WS_METHODS.helpPost]: operatesThread,
-  // Events on threads in the member's projects only.
+  // Anyone the thread is shared with may write; the service decides who may ask or tag.
+  [WS_METHODS.helpPost]: readsThread,
+  [WS_METHODS.helpUntag]: operatesThread,
+  // Events on threads the member sees only.
   [WS_METHODS.shipSubscribe]: "filtered",
   // Their own threads; the service checks the thread's creator too.
   [WS_METHODS.shipRecordMerge]: operatesThread,
@@ -932,6 +935,34 @@ const authorizeMember = Effect.fnUntraced(function* (
   }
 });
 
+/**
+ * The owner may call everything, but reads a member's thread only once tagged in it and never acts
+ * in one. Owner-only methods have no targets, so a local thread they name is checked here.
+ */
+const authorizeOwner = Effect.fnUntraced(function* (
+  allows: (targets: PersonTargets) => Effect.Effect<boolean>,
+  method: string,
+  payload: unknown,
+) {
+  const rule = (
+    Object.hasOwn(RPC_PERSON_ACCESS, method) ? RPC_PERSON_ACCESS[method as WsRpcMethod] : undefined
+  ) as PersonRule<unknown> | undefined;
+  if (rule === undefined || rule === "any" || rule === "filtered") return;
+  const targets = rule === "owner" ? "owner" : rule(payload);
+  const named =
+    targets !== "owner"
+      ? { threads: targets.threads, operates: targets.operates, creates: targets.creates }
+      : Predicate.hasProperty(payload, "threadId") && typeof payload.threadId === "string"
+        ? { operates: [payload.threadId] }
+        : {};
+  const ids = [named.threads, named.operates, named.creates].flatMap((list) => list ?? []);
+  if (ids.every((id) => id === undefined)) return;
+  const defined = Object.fromEntries(
+    Object.entries(named).filter(([, list]) => list !== undefined),
+  ) as PersonTargets;
+  if (!(yield* allows(defined))) return yield* memberNotSharedError();
+});
+
 export function requiredScopeForRpcMethod(method: string): AuthEnvironmentScope {
   if (!Object.hasOwn(RPC_REQUIRED_SCOPES, method)) {
     throw new Error(`RPC method ${method} has no declared authorization scope.`);
@@ -1045,12 +1076,13 @@ const requiredScopesForRpcCall = (
  * `onAuthorized` runs once after an authorized request succeeds; for a stream
  * RPC, that is when the stream completes. Every RPC passes through here, so it
  * is the one place to observe requests without wrapping each handler. `member`
- * is set only for a member's session; the owner's calls never reach its check.
+ * is set only for a member's session; `ownerAllows` keeps the owner's out of private threads.
  */
 export const layer = (
   scopes: ReadonlyArray<AuthEnvironmentScope>,
   onAuthorized?: (method: string, payload: unknown) => Effect.Effect<void>,
   member?: MemberAccess,
+  ownerAllows?: (targets: PersonTargets) => Effect.Effect<boolean>,
 ) =>
   Layer.succeed(RpcScopeAuthorization)((effect, { rpc, payload }) => {
     const requiredScopes = requiredScopesForRpcCall(rpc._tag, payload);
@@ -1064,12 +1096,15 @@ export const layer = (
       onAuthorized === undefined
         ? effect
         : Effect.tap(effect, () => onAuthorized(rpc._tag, payload));
-    return member === undefined
-      ? authorized
-      : Effect.andThen(
-          authorizeMember(member, rpc._tag, payload),
-          Effect.provideService(authorized, ActingMember.ActingMember, member.acting),
-        );
+    if (member === undefined) {
+      return ownerAllows === undefined
+        ? authorized
+        : Effect.andThen(authorizeOwner(ownerAllows, rpc._tag, payload), authorized);
+    }
+    return Effect.andThen(
+      authorizeMember(member, rpc._tag, payload),
+      Effect.provideService(authorized, ActingMember.ActingMember, member.acting),
+    );
   });
 
 /** Retrying can install or restart tools even though ordinary listing is readable. */

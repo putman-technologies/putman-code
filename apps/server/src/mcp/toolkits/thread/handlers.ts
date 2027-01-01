@@ -16,7 +16,12 @@ import { topOfPinnedRunOrderKey } from "@t3tools/shared/pinOrderKey";
 
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
-import { canSeeProject, memberAccess, projectNotShared } from "../../memberAccess.ts";
+import {
+  canSeeProject,
+  hiddenThreadIds,
+  memberAccess,
+  projectNotShared,
+} from "../../memberAccess.ts";
 import {
   dispatchFailure,
   newCommandId,
@@ -238,7 +243,7 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
         return yield* projectNotShared(projectId);
       const threadSearch = yield* ThreadSearch.ThreadSearch;
       const { matches } = yield* threadSearch
-        .searchThreads({ ...input, projectId })
+        .searchThreads({ ...input, projectId, hiddenThreadIds: yield* hiddenThreadIds(scope) })
         .pipe(Effect.mapError(unavailable));
       return {
         currentThreadId: scope.thread?.threadId ?? null,

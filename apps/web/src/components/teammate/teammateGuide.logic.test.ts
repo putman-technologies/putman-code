@@ -9,8 +9,16 @@ const putman01 = EnvironmentId.make("env-putman-01");
 const putman02 = EnvironmentId.make("env-putman-02");
 const joelene = PersonId.make("person-joelene");
 
-const asOwner: EnvironmentPeople = { selfPersonId: undefined, byId: new Map() };
-const asJoelene: EnvironmentPeople = { selfPersonId: joelene, byId: new Map() };
+const asOwner: EnvironmentPeople = {
+  selfPersonId: undefined,
+  byId: new Map(),
+  privateThreads: false,
+};
+const asJoelene: EnvironmentPeople = {
+  selfPersonId: joelene,
+  byId: new Map(),
+  privateThreads: false,
+};
 
 describe("teammate guide", () => {
   it("covers only the servers this app signs in to as a teammate", () => {

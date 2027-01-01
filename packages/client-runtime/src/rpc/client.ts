@@ -8,6 +8,7 @@ import {
   withI18nMessage,
 } from "../errors/translatable.ts";
 import {
+  AuthAccessWriteScope,
   EnvironmentAuthorizationError,
   clientRpcRequiredScopes,
   authScopeRequiredResponse,
@@ -148,6 +149,18 @@ export function scopeRequiredError(scope: AuthEnvironmentScope): EnvironmentAuth
 export const isAuthorizationFailure = (cause: Cause.Cause<unknown>) =>
   cause.reasons.some(
     (reason) => reason._tag === "Fail" && isEnvironmentAuthorizationError(reason.error),
+  );
+
+/**
+ * A call that needs only `orchestration:read` refused for another permission: the server answers
+ * so, and only so, when the person calling may not see what it names.
+ */
+export const isNotSharedFailure = (cause: Cause.Cause<unknown>) =>
+  cause.reasons.some(
+    (reason) =>
+      reason._tag === "Fail" &&
+      isEnvironmentAuthorizationError(reason.error) &&
+      reason.error.requiredPermission === AuthAccessWriteScope,
   );
 
 const MAX_EXPECTED_FAILURE_RETRY_DELAY_MS = 30_000;

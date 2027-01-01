@@ -8,6 +8,10 @@ import {
   matchComposerProjectItems,
   matchComposerThreadItems,
 } from "@t3tools/client-runtime/composerThreadItems";
+import {
+  matchMentionablePeople,
+  type MentionablePerson,
+} from "@t3tools/client-runtime/state/people";
 import { useAtomValue } from "@effect/atom-react";
 import { useState } from "react";
 import type {
@@ -86,6 +90,7 @@ export function useComposerMenuItems({
   workspaceSkillsScanning,
   questionAttachmentTarget,
   modelMentions,
+  mentionablePeople,
 }: {
   readonly composerTrigger: ComposerTrigger | null;
   readonly environmentId: EnvironmentId;
@@ -106,6 +111,8 @@ export function useComposerMenuItems({
   readonly showSkillsInSlashMenu: boolean;
   readonly workspaceSkillsScanning: boolean;
   readonly questionAttachmentTarget: DraftId | null;
+  /** Empty where a tag could not share the thread, such as a new one. */
+  readonly mentionablePeople: ReadonlyArray<MentionablePerson>;
   readonly modelMentions: {
     readonly instanceEntries: ReadonlyArray<ProviderInstanceEntry>;
     readonly modelOptionsByInstance: ReadonlyMap<ProviderInstanceId, ReadonlyArray<ModelEsque>>;
@@ -217,6 +224,14 @@ export function useComposerMenuItems({
     if (!composerTrigger) return [];
     if (composerTrigger.kind === "path") {
       return [
+        ...matchMentionablePeople(mentionablePeople, composerTrigger.query).map(
+          ({ person, name }) => ({
+            id: `person:${person ?? "owner"}`,
+            type: "person" as const,
+            label: name,
+            description: gt`Share this thread and send them this message`,
+          }),
+        ),
         ...matchComposerThreadItems(
           {
             shells: environmentThreadShells,

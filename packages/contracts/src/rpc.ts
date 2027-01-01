@@ -31,7 +31,7 @@ import {
   PeopleMutation,
   PersonSummary,
 } from "./people.ts";
-import { HelpEntries, HelpEntry, HelpError, HelpPost } from "./help.ts";
+import { HelpEntries, HelpEntry, HelpError, HelpPost, HelpUntag } from "./help.ts";
 import {
   ShipDeployInput,
   ShipDeployResult,
@@ -855,6 +855,7 @@ export const WS_METHODS = {
   peopleOwnAgent: "people.ownAgent",
   helpSubscribe: "help.subscribe",
   helpPost: "help.post",
+  helpUntag: "help.untag",
   shipSubscribe: "ship.subscribe",
   shipRecordMerge: "ship.recordMerge",
   shipDeploy: "ship.deploy",
@@ -1824,6 +1825,11 @@ const WsHelpSubscribeRpc = Rpc.make(WS_METHODS.helpSubscribe, {
 const WsHelpPostRpc = Rpc.make(WS_METHODS.helpPost, {
   payload: HelpPost,
   success: HelpEntry,
+  error: helpErrors,
+});
+/** The thread's starter stops sharing it with someone they tagged. */
+const WsHelpUntagRpc = Rpc.make(WS_METHODS.helpUntag, {
+  payload: HelpUntag,
   error: helpErrors,
 });
 const shipErrors = Schema.Union([ShipError, EnvironmentAuthorizationError]);
@@ -3009,6 +3015,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsPeopleOwnAgentRpc,
   WsHelpSubscribeRpc,
   WsHelpPostRpc,
+  WsHelpUntagRpc,
   WsShipSubscribeRpc,
   WsShipRecordMergeRpc,
   WsShipDeployRpc,

@@ -1,18 +1,27 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
+  type HelpAuthor,
+  helpAuthor,
+  helpAuthorName,
+  helpPersonName,
+  helpRole,
+} from "@t3tools/client-runtime/state/help";
+import {
   type EnvironmentId,
   HELP_BODY_MAX_LENGTH,
   type HelpEntry,
+  type HelpPerson,
   type HelpPost,
   type HelpThreadState,
+  type PersonId,
   type ThreadId,
 } from "@t3tools/contracts";
-import { T, useGT } from "gt-react";
-import { CheckIcon, ChevronDownIcon, HandIcon } from "lucide-react";
+import { T, useGT, useMessages } from "gt-react";
+import { CheckIcon, ChevronDownIcon, HandIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
 
 import { useQuietThreadShell } from "~/state/entities";
-import { helpEnvironment, useOwnerName, useThreadHelp } from "~/state/help";
+import { helpEnvironment, useOwnerName, useThreadHelp, useThreadSharedWith } from "~/state/help";
 import { useEnvironmentPeople } from "~/state/people";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { cn } from "~/lib/utils";
@@ -27,8 +36,8 @@ import {
   DialogPopup,
   DialogTitle,
 } from "../ui/dialog";
+import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { Textarea } from "../ui/textarea";
-import { type HelpAuthor, helpAuthor, helpRole } from "./help.logic";
 
 /** Sends one help entry; a failure shows its own toast. Resolves true once it is saved. */
 function useHelpPost(environmentId: EnvironmentId) {
@@ -50,20 +59,26 @@ function useAskLabel(environmentId: EnvironmentId) {
 }
 
 /**
- * In a member's own thread: the way to ask the owner for help, or that it was asked. The owner
- * sees that a member asked.
+ * In the viewer's own thread: who it is shared with, and for a member the way to ask the owner for
+ * help. Everyone in it sees that help was asked for.
  */
 export function ThreadHelpHeaderControl(props: {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
 }) {
   const gt = useGT();
-  const { role } = useHelpRole(props.environmentId, props.threadId);
+  const { people, role } = useHelpRole(props.environmentId, props.threadId);
   const help = useThreadHelp(props.environmentId, props.threadId);
+  const sharedWith = useThreadSharedWith(props.environmentId, props.threadId);
   const askLabel = useAskLabel(props.environmentId);
   const [asking, setAsking] = useState(false);
   if (role === null || role === "reader") return null;
+  const shared =
+    role === "requester" && sharedWith.length > 0 ? (
+      <ThreadSharedWith {...props} sharedWith={sharedWith} />
+    ) : null;
   if (help?.open === true) {
+    if (shared !== null) return shared;
     return (
       <span
         data-testid="thread-help-requested"
@@ -74,9 +89,11 @@ export function ThreadHelpHeaderControl(props: {
       </span>
     );
   }
-  if (role !== "requester") return null;
+  // The owner has no one to ask by default; they tag people from the message box.
+  if (role !== "requester" || people?.selfPersonId === undefined) return shared;
   return (
     <>
+      {shared}
       <Button
         size="xs"
         variant="ghost-muted"
@@ -93,6 +110,124 @@ export function ThreadHelpHeaderControl(props: {
         onClose={() => setAsking(false)}
       />
     </>
+  );
+}
+
+/** Names who a tag shared this thread with, and lets its starter make it private from them again. */
+function ThreadSharedWith(props: {
+  readonly environmentId: EnvironmentId;
+  readonly threadId: ThreadId;
+  readonly sharedWith: ReadonlyArray<HelpPerson>;
+}) {
+  const gt = useGT();
+  const m = useMessages();
+  const people = useEnvironmentPeople(props.environmentId);
+  const ownerName = useOwnerName(props.environmentId);
+  const untag = useAtomCommand(helpEnvironment.untag, { label: "stop sharing a thread" });
+  const [removing, setRemoving] = useState(false);
+  const shared = props.sharedWith.map((person) => ({
+    person,
+    name: helpPersonName(person, people, ownerName, m),
+  }));
+  const remove = async (person: HelpPerson) => {
+    setRemoving(true);
+    await untag({
+      environmentId: props.environmentId,
+      input: { threadId: props.threadId, person },
+    });
+    setRemoving(false);
+  };
+  return (
+    <Popover>
+      <PopoverTrigger
+        render={<Button size="xs" variant="ghost-muted" data-testid="thread-shared-with" />}
+      >
+        <UsersIcon aria-hidden className="size-3.5" />
+        {shared.length === 1
+          ? gt`Shared with ${{ name: shared[0]!.name }}`
+          : gt`Shared with ${{ count: shared.length }} people`}
+      </PopoverTrigger>
+      <PopoverPopup align="end" className="w-72">
+        <div className="flex flex-col gap-2">
+          <p className="text-xs text-muted-foreground">
+            <T>They can read this whole thread and leave notes. They can't message your agent.</T>
+          </p>
+          <ul className="flex flex-col gap-1">
+            {shared.map(({ person, name }) => (
+              <li key={person ?? "owner"} className="flex min-w-0 items-center gap-2">
+                <span className="min-w-0 flex-1 truncate text-sm">{name}</span>
+                <Button
+                  size="xs"
+                  variant="ghost-muted"
+                  disabled={removing}
+                  aria-label={gt`Stop sharing with ${{ name }}`}
+                  onClick={() => void remove(person)}
+                >
+                  <T>Remove</T>
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </PopoverPopup>
+    </Popover>
+  );
+}
+
+/**
+ * Takes the message box's place in a thread someone else started and tagged the viewer in. What
+ * they write reaches the thread's people as a note, never the agent, which is its starter's.
+ */
+export function SharedThreadReply(props: {
+  readonly environmentId: EnvironmentId;
+  readonly threadId: ThreadId;
+  readonly createdByPersonId: PersonId | undefined;
+}) {
+  const gt = useGT();
+  const m = useMessages();
+  const people = useEnvironmentPeople(props.environmentId);
+  const ownerName = useOwnerName(props.environmentId);
+  const post = useHelpPost(props.environmentId);
+  const [body, setBody] = useState("");
+  const [sending, setSending] = useState(false);
+  const starter = helpPersonName(props.createdByPersonId, people, ownerName, m);
+  const trimmed = body.trim();
+  const canSend = trimmed !== "" && !sending;
+  const send = async () => {
+    if (!canSend) return;
+    setSending(true);
+    // `to` lets this open a new request or join the open one.
+    if (await post({ kind: "request", threadId: props.threadId, body: trimmed, to: [] })) {
+      setBody("");
+    }
+    setSending(false);
+  };
+  return (
+    <div className="flex min-w-0 flex-col gap-2 p-3" data-testid="shared-thread-reply">
+      <Textarea
+        value={body}
+        onChange={(event) => setBody(event.target.value)}
+        rows={2}
+        dir="auto"
+        maxLength={HELP_BODY_MAX_LENGTH}
+        disabled={sending}
+        aria-label={gt`Reply to ${{ name: starter }}`}
+        placeholder={gt`Reply to ${{ name: starter }}`}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+          event.preventDefault();
+          void send();
+        }}
+      />
+      <div className="flex min-w-0 items-center gap-2">
+        <p className="min-w-0 flex-1 text-xs text-muted-foreground">
+          {gt`${{ name: starter }} shared this thread with you. Replies go to people, not the agent.`}
+        </p>
+        <Button size="sm" disabled={!canSend} onClick={() => void send()}>
+          {sending ? gt`Sending…` : gt`Send`}
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -178,31 +313,23 @@ function AskForHelpDialog(props: {
 
 function useAuthorLabels() {
   const gt = useGT();
+  const m = useMessages();
   return {
     asked: (author: HelpAuthor) => {
       switch (author.kind) {
         case "you":
-          return author.agent ? gt`Your agent asked for help` : gt`You asked for help`;
+          return author.agent ? gt`Your agent asked for help` : gt`You asked`;
         case "owner":
           return author.name === ""
-            ? gt`The owner asked for help`
-            : gt`${{ name: author.name }} asked for help`;
+            ? gt`The owner asked you`
+            : gt`${{ name: author.name }} asked you`;
         case "person":
           return author.agent
             ? gt`${{ name: author.name }}'s agent asked for help`
             : gt`${{ name: author.name }} asked for help`;
       }
     },
-    name: (author: HelpAuthor) => {
-      switch (author.kind) {
-        case "you":
-          return author.agent ? gt`Your agent` : gt`You`;
-        case "owner":
-          return author.name === "" ? gt`Owner` : author.name;
-        case "person":
-          return author.agent ? gt`${{ name: author.name }}'s agent` : author.name;
-      }
-    },
+    name: (author: HelpAuthor) => helpAuthorName(author, m),
   };
 }
 
@@ -222,7 +349,7 @@ export function ThreadHelpCard(props: {
   const [expanded, setExpanded] = useState(false);
   const { help } = props;
   const author = (entry: HelpEntry) => helpAuthor(entry, people, ownerName);
-  const canWrite = help.open && (role === "owner" || role === "requester");
+  const canWrite = help.open && (role === "answerer" || role === "requester");
   const showBody = help.open || expanded;
   return (
     <section
@@ -289,6 +416,8 @@ export function ThreadHelpCard(props: {
               environmentId={props.environmentId}
               threadId={props.threadId}
               role={role}
+              // Someone tagged here writes in the message box's place instead.
+              writesBelow={role === "answerer" && people?.privateThreads === true}
             />
           ) : help.open ? (
             <p className="px-1 text-xs text-muted-foreground">
@@ -304,7 +433,8 @@ export function ThreadHelpCard(props: {
 function HelpNoteComposer(props: {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
-  readonly role: "owner" | "requester";
+  readonly role: "answerer" | "requester";
+  readonly writesBelow: boolean;
 }) {
   const gt = useGT();
   const post = useHelpPost(props.environmentId);
@@ -328,25 +458,27 @@ function HelpNoteComposer(props: {
   };
   return (
     <div className="flex min-w-0 flex-col gap-2 px-1">
-      <Textarea
-        value={body}
-        onChange={(event) => setBody(event.target.value)}
-        rows={2}
-        dir="auto"
-        maxLength={HELP_BODY_MAX_LENGTH}
-        disabled={sending !== null}
-        aria-label={gt`Add a note`}
-        placeholder={
-          props.role === "owner"
-            ? gt`Add a note. Only people read it, not the agent.`
-            : gt`Add a note for the owner. Your agent doesn't read it.`
-        }
-        onKeyDown={(event) => {
-          if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey)) return;
-          event.preventDefault();
-          void addNote();
-        }}
-      />
+      {props.writesBelow ? null : (
+        <Textarea
+          value={body}
+          onChange={(event) => setBody(event.target.value)}
+          rows={2}
+          dir="auto"
+          maxLength={HELP_BODY_MAX_LENGTH}
+          disabled={sending !== null}
+          aria-label={gt`Add a note`}
+          placeholder={
+            props.role === "answerer"
+              ? gt`Add a note. Only people read it, not the agent.`
+              : gt`Add a note. Your agent doesn't read it.`
+          }
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey)) return;
+            event.preventDefault();
+            void addNote();
+          }}
+        />
+      )}
       <div className="flex flex-wrap items-center justify-end gap-1">
         <Button
           type="button"
@@ -357,13 +489,15 @@ function HelpNoteComposer(props: {
           <CheckIcon aria-hidden className="size-3.5" />
           {sending === "solved" ? gt`Marking solved…` : gt`Mark solved`}
         </Button>
-        <Button
-          type="button"
-          disabled={trimmed === "" || sending !== null}
-          onClick={() => void addNote()}
-        >
-          {sending === "note" ? gt`Adding…` : gt`Add note`}
-        </Button>
+        {props.writesBelow ? null : (
+          <Button
+            type="button"
+            disabled={trimmed === "" || sending !== null}
+            onClick={() => void addNote()}
+          >
+            {sending === "note" ? gt`Adding…` : gt`Add note`}
+          </Button>
+        )}
       </div>
     </div>
   );

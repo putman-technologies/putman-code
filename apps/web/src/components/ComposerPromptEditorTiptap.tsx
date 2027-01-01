@@ -388,6 +388,9 @@ function ComposerMentionNodeView({ node }: NodeViewProps) {
   const nativeDrag = useNativeFileDrag(actions.environmentId, () =>
     resolvePathLinkTarget(path, actions.cwd ?? ""),
   );
+  if (actions.namesPerson?.(`@${path}`)) {
+    return <NodeViewWrapper as="span">@{path}</NodeViewWrapper>;
+  }
   const chip = (
     <ContextChip
       {...nativeDrag}

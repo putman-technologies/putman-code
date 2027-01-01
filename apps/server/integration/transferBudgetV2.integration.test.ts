@@ -58,6 +58,7 @@ import * as ThreadManagementService from "../src/orchestration-v2/ThreadManageme
 import * as ProjectStore from "../src/orchestration-v2/ProjectStore.ts";
 import * as ProjectService from "../src/project/ProjectService.ts";
 import * as People from "../src/people/People.ts";
+import { peopleReads } from "../src/people/People.testkit.ts";
 import * as ProjectEnrichmentService from "../src/project/ProjectEnrichmentService.ts";
 import * as OrchestrationHttp from "../src/orchestration-v2/http.ts";
 import * as ServerHttp from "../src/http.ts";
@@ -227,7 +228,9 @@ const layerServices = layerManagement.pipe(
   ),
   Layer.provideMerge(ProjectStore.layer),
   Layer.provideMerge(Layer.mock(ProjectService.ProjectService)({})),
-  Layer.provideMerge(Layer.mock(People.People)({})),
+  Layer.provideMerge(
+    Layer.mock(People.People)({ ...peopleReads(), allows: () => Effect.succeed(true) }),
+  ),
   Layer.provideMerge(layerEnrichment),
   Layer.provideMerge(layerPersistence),
 );

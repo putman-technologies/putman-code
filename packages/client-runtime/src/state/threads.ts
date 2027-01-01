@@ -42,6 +42,7 @@ import { runCachePersistence } from "./cachePersistence.ts";
 import * as ManagedRelay from "../relay/managedRelay.ts";
 import {
   isAuthorizationFailure,
+  isNotSharedFailure,
   request,
   subscribeDynamicWithInput,
   subscriptionRetryDelay,
@@ -1663,6 +1664,16 @@ export const makeEnvironmentThreadState = Effect.fn("EnvironmentThreadState.make
           yield* Queue.offer(resubscribes, undefined);
         }),
         onExpectedFailure: Effect.fn("EnvironmentThreadState.onExpectedFailure")(function* (cause) {
+          // Its starter stopped sharing it, so no copy stays here, on screen or on disk.
+          if (
+            isNotSharedFailure(cause) &&
+            Option.isSome((yield* SubscriptionRef.get(state)).data)
+          ) {
+            yield* setDeleted();
+            // Shared again, it opens as new.
+            if (resumeCache?.owner === owner) resumeCache.snapshot = undefined;
+            return;
+          }
           const retryOverHttp = !isAuthorizationFailure(cause) && (yield* failedSocketOnlyOpen);
           if (!retryOverHttp) yield* setStreamError(formatThreadError(cause));
         }),

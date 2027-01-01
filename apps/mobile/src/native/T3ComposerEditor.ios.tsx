@@ -1,4 +1,5 @@
 import { PASTED_TEXT_ATTACHMENT_THRESHOLD_BYTES } from "@t3tools/client-runtime/text-paste";
+import { tokenNamesPerson } from "@t3tools/client-runtime/state/people";
 import { PROVIDER_SEND_TURN_MAX_INPUT_CHARS } from "@t3tools/contracts";
 import { collectComposerInlineTokens } from "@t3tools/shared/composerInlineTokens";
 import { markdownMathRanges } from "@t3tools/shared/markdownMath";
@@ -47,6 +48,7 @@ import type { ComposerEditorProps, ComposerEditorSelection } from "./T3ComposerE
 const NATIVE_MODULE_NAME = "T3ComposerEditor";
 const EMPTY_SKILLS: NonNullable<ComposerEditorProps["skills"]> = [];
 const EMPTY_MODELS: NonNullable<ComposerEditorProps["models"]> = [];
+const NO_PEOPLE: NonNullable<ComposerEditorProps["mentionablePeople"]> = [];
 const NO_RESET = () => 0;
 
 type NativeEditorEvent = NativeSyntheticEvent<{
@@ -144,6 +146,7 @@ export function ComposerEditor({
   ref,
   skills = EMPTY_SKILLS,
   models = EMPTY_MODELS,
+  mentionablePeople = NO_PEOPLE,
   selection,
   style,
   textStyle,
@@ -194,7 +197,12 @@ export function ComposerEditor({
   const chipTextColor = createNativeComposerTheme(theme).text;
   const tokensJson = useMemo(() => {
     return JSON.stringify(
-      composerContextEditorTokens(props.value, tokens, skillLabels, modelTokens).map((token) => {
+      composerContextEditorTokens(
+        props.value,
+        tokens.filter((token) => !tokenNamesPerson(token.source, mentionablePeople)),
+        skillLabels,
+        modelTokens,
+      ).map((token) => {
         const model = token.type === "model" ? modelsBySource.get(token.source) : undefined;
         const record =
           token.type === "context"
@@ -237,6 +245,7 @@ export function ComposerEditor({
   }, [
     props.value,
     tokens,
+    mentionablePeople,
     props.context,
     skillLabels,
     modelsBySource,

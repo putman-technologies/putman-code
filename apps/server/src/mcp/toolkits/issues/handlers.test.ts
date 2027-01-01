@@ -26,6 +26,7 @@ import * as IssueService from "../../../issue/IssueService.ts";
 import * as IssueTrackerRegistry from "../../../issue/IssueTrackerRegistry.ts";
 import * as ActingMember from "../../../people/ActingMember.ts";
 import * as People from "../../../people/People.ts";
+import { peopleReads } from "../../../people/People.testkit.ts";
 import * as Orchestrator from "../../../orchestration-v2/Orchestrator.ts";
 import * as ThreadIssueService from "../../../orchestration-v2/ThreadIssueService.ts";
 import { v2PullRequestThread } from "../../../orchestration-v2/testkit/pullRequestFixtures.ts";
@@ -172,14 +173,7 @@ const makeHarness = Effect.fn("makeIssuesToolkitHarness")(function* (
               : null,
         ),
     }),
-    Layer.mock(People.People)({
-      accessFor: (personId) =>
-        Effect.succeed({
-          kind: "member" as const,
-          personId: personId ?? MEMBER,
-          sharedProjectIds: new Set([PROJECT_ID]),
-        }),
-    }),
+    Layer.mock(People.People)(peopleReads({ shared: [PROJECT_ID] })),
     issueLayer ??
       Layer.mock(IssueService.IssueService)({
         detail: () => Effect.succeed(detail),

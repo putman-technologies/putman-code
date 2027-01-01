@@ -7,6 +7,7 @@ import {
 } from "@t3tools/client-runtime/composerThreadItems";
 import { offersLinkedEnvironments } from "@t3tools/client-runtime/link-request";
 import { pullRequestComposerContext } from "@t3tools/client-runtime/pull-request-agent-tasks";
+import { matchMentionablePeople } from "@t3tools/client-runtime/state/people";
 import { threadPullRequestKeyOf } from "@t3tools/client-runtime/thread-pull-requests";
 import {
   formatComposerModelMention,
@@ -80,6 +81,7 @@ import { randomUUID } from "../../platform/native.ts";
 import { addComposerDraftRecord, setFreshSessionPending } from "../../state/composerDrafts.ts";
 import { environmentPresentations } from "../../state/environments.ts";
 import { pullRequests } from "../../state/forge.ts";
+import { useMentionablePeople } from "../../state/help.ts";
 import { peerLinkEnvironment } from "../../state/peerLinks.ts";
 import { projectEnvironment } from "../../state/projects.ts";
 import { providerWorkspaceSnapshotRefresh } from "../../state/providerWorkspace.ts";
@@ -142,6 +144,12 @@ type CommandItem =
       readonly id: string;
       readonly type: "model";
       readonly option: ModelOption;
+      readonly label: string;
+      readonly description: string;
+    }
+  | {
+      readonly id: string;
+      readonly type: "person";
       readonly label: string;
       readonly description: string;
     }
@@ -450,6 +458,8 @@ function replacementFor(item: CommandItem): string {
       return `${serializeComposerFileLink(item.path)} `;
     case "skill":
       return `$${item.skill.name} `;
+    case "person":
+      return `@${item.label} `;
     case "provider-slash-command":
       return `/${item.command.name} `;
     case "model":
@@ -586,6 +596,9 @@ function ItemIcon(props: { readonly item: CommandItem; readonly theme: Theme }) 
     return <Icon name={status.icon} size={14} color={toneColor(theme, status.tone)} />;
   }
   if (item.type === "thread") return <Icon name="text.bubble" size={14} color={theme.iconSubtle} />;
+  if (item.type === "person") {
+    return <Icon name="person.crop.circle" size={14} color={theme.iconSubtle} />;
+  }
   if (item.type === "environment") {
     return <Icon name={MACHINE_SYMBOLS[item.machine]} size={14} color={theme.iconSubtle} />;
   }
@@ -726,6 +739,7 @@ function MenuPopover(props: {
     links: threadShell?.pullRequests ?? [],
     query: trigger.kind === "pull-request" ? trigger.query : null,
   });
+  const mentionablePeople = useMentionablePeople(environmentId);
   // Thread mentions rank by recency as of when the menu opened.
   const [now] = useState(() => Date.now());
   const shells = useAtomValue(
@@ -795,6 +809,16 @@ function MenuPopover(props: {
               }${entry.title}`,
             }))
           : [
+              // A new chat has no thread to share yet.
+              ...(props.hasThread
+                ? matchMentionablePeople(mentionablePeople, trigger.query)
+                : []
+              ).map(({ person, name }): CommandItem => ({
+                id: `person:${person ?? "owner"}`,
+                type: "person",
+                label: name,
+                description: m(msg("Share this thread and send them this message")),
+              })),
               ...matchComposerThreadItems(
                 {
                   shells,

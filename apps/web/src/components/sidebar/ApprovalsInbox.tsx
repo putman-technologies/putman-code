@@ -51,17 +51,15 @@ export interface ApprovalsInboxItem {
 interface ViewerThreads {
   readonly threads: readonly EnvironmentThreadShell[];
   readonly peopleByEnvironment: ReadonlyMap<EnvironmentId, EnvironmentPeople>;
-  /** Threads whose open help tag waits on this viewer, by environment. */
+  /** Threads with an open help tag, by environment. */
   readonly openHelp: ReadonlyMap<EnvironmentId, ReadonlySet<string>>;
 }
 
 function openHelpThreadIds(
   helpByEnvironment: ReadonlyMap<EnvironmentId, ReadonlyArray<HelpEntry>>,
-  peopleByEnvironment: ReadonlyMap<EnvironmentId, EnvironmentPeople>,
 ): ReadonlyMap<EnvironmentId, ReadonlySet<string>> {
   const open = new Map<EnvironmentId, ReadonlySet<string>>();
   for (const [environmentId, entries] of helpByEnvironment) {
-    if (!viewerAnswersHelp(peopleByEnvironment.get(environmentId) ?? null)) continue;
     open.set(environmentId, new Set(openHelpRequests(entries).map((entry) => entry.threadId)));
   }
   return open;
@@ -75,7 +73,7 @@ const viewerThreadsAtom = Atom.make((get): ViewerThreads => {
       delegatedUnderParent: get(environmentThreadShells.delegatedUnderParentAtom),
     }),
     peopleByEnvironment,
-    openHelp: openHelpThreadIds(get(helpByEnvironmentAtom), peopleByEnvironment),
+    openHelp: openHelpThreadIds(get(helpByEnvironmentAtom)),
   };
 }).pipe(Atom.withLabel("approvals-inbox:viewer-threads"));
 
@@ -102,12 +100,16 @@ function sameItems(
 const approvalsInboxAtom = Atom.make((get): readonly ApprovalsInboxItem[] => {
   const { threads, peopleByEnvironment, openHelp } = get(viewerThreadsAtom);
   const waiting = threads.flatMap((thread) => {
-    // A request in a thread the viewer cannot act in is someone else's to answer.
-    if (!canActInThread(thread, peopleByEnvironment.get(thread.environmentId) ?? null)) return [];
-    const kinds = threadRequestKinds(
-      thread,
-      openHelp.get(thread.environmentId)?.has(thread.id) ?? false,
-    );
+    const people = peopleByEnvironment.get(thread.environmentId) ?? null;
+    const helpWaits =
+      openHelp.get(thread.environmentId)?.has(thread.id) === true &&
+      viewerAnswersHelp(people, thread);
+    // An agent's request in a thread the viewer cannot act in is someone else's to answer.
+    const kinds = canActInThread(thread, people)
+      ? threadRequestKinds(thread, helpWaits)
+      : helpWaits
+        ? (["help"] as const)
+        : [];
     return kinds.length === 0 ? [] : [{ thread, kinds }];
   });
   waiting.sort(

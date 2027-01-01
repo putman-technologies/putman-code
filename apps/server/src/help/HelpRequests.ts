@@ -3,9 +3,12 @@ import {
   type HelpEntry,
   HelpError,
   type HelpEntryVia,
+  type HelpPerson,
   type HelpPost,
+  type HelpUntag,
   helpThreadState,
   type PersonId,
+  type ThreadId,
 } from "@t3tools/contracts";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -26,8 +29,8 @@ import { helpAlert } from "../push/pushAlerts.ts";
 import { ServerSettingsService } from "../serverSettings.ts";
 
 /**
- * Help requests on members' threads (see `help.ts` in contracts). Only the member who started a
- * thread, their agents there, and the owner take part; anyone who can see the thread sees them.
+ * Help requests and the tags they make (see `help.ts` in contracts). The thread's starter, their
+ * agents there, and the people tagged take part; nobody else sees the thread.
  */
 export class HelpRequests extends Context.Service<
   HelpRequests,
@@ -35,12 +38,17 @@ export class HelpRequests extends Context.Service<
     readonly entries: Effect.Effect<HelpEntries>;
     /** The whole list now, then again on every change. */
     readonly stream: Stream.Stream<HelpEntries>;
-    /** `author` absent: the owner. Alerts the other side's phones. */
+    /** `author` absent: the owner. Alerts the others' phones. */
     readonly post: (input: {
       readonly post: HelpPost;
       readonly author: PersonId | undefined;
       readonly via: HelpEntryVia;
     }) => Effect.Effect<HelpEntry, HelpError>;
+    /** Makes the thread private from someone again. Only its starter may. */
+    readonly untag: (input: {
+      readonly tag: HelpUntag;
+      readonly author: PersonId | undefined;
+    }) => Effect.Effect<void, HelpError>;
   }
 >()("t3/help/HelpRequests") {}
 
@@ -71,7 +79,21 @@ const make = Effect.gen(function* () {
   const changes = yield* PubSub.unbounded<number>();
   const writeLock = yield* Semaphore.make(1);
 
-  const entries: HelpRequests["Service"]["entries"] = Ref.get(stateRef);
+  const entries: HelpRequests["Service"]["entries"] = Effect.zipWith(
+    Ref.get(stateRef),
+    people.tags,
+    (state, tags) => ({
+      ...state,
+      tags: [...tags].flatMap(([threadId, viewers]) =>
+        viewers.map((viewer) => ({ threadId, person: viewer ?? null })),
+      ),
+    }),
+  );
+  const changed = (added: ReadonlyArray<HelpEntry>) =>
+    Ref.modify(stateRef, (state) => {
+      const next = { revision: state.revision + 1, entries: [...state.entries, ...added] };
+      return [next.revision, next] as const;
+    }).pipe(Effect.flatMap((revision) => PubSub.publish(changes, revision)));
 
   const stream: HelpRequests["Service"]["stream"] = Stream.unwrap(
     Effect.gen(function* () {
@@ -102,41 +124,53 @@ const make = Effect.gen(function* () {
     Effect.orElseSucceed(() => ""),
   );
 
-  /** Tells the other side, on their phones. A failure is logged and never fails the post. */
-  const alert = Effect.fnUntraced(function* (
-    entry: HelpEntry,
-    thread: HelpEntriesRepository.HelpThreadRecord,
-    member: PersonId,
-  ) {
-    const environmentId = yield* environment.getEnvironmentId;
-    const send = (title: string, body: string, personId: PersonId | undefined) =>
-      directPush.sendAlert({
-        alert: helpAlert({ environmentId, threadId: entry.threadId, title, body }),
-        personId,
-      });
-    if (entry.authorPersonId !== undefined) {
-      const name = (yield* personName(member)) || "Your teammate";
+  /** Tells the others, on their phones. A failure is logged and never fails the post. */
+  const alert = Effect.fnUntraced(function* (input: {
+    readonly entry: HelpEntry;
+    readonly title: string;
+    readonly starter: PersonId | undefined;
+    readonly tagged: ReadonlyArray<HelpPerson>;
+    readonly named: ReadonlyArray<HelpPerson>;
+  }) {
+    const { entry, starter, tagged, named } = input;
+    const author = entry.authorPersonId;
+    const isStarter = author === starter;
+    if (entry.kind === "solved" && isStarter) return;
+    const name =
+      (author === undefined ? yield* ownerName : yield* personName(author)) ||
+      (author === undefined ? "The owner" : "Your teammate");
+    const headline = (person: HelpPerson) => {
+      if (entry.kind === "solved") return `${name} marked it solved`;
+      if (named.includes(person)) return `${name} tagged you`;
       if (entry.kind === "request") {
-        const who = entry.via === "agent" ? `${name}'s agent` : name;
-        return yield* send(`${who} needs help`, `${thread.title}: ${entry.body}`, undefined);
+        return `${entry.via === "agent" ? `${name}'s agent` : name} needs help`;
       }
-      if (entry.kind === "note") {
-        return yield* send(`${name} added a note`, `${thread.title}: ${entry.body}`, undefined);
-      }
-      return;
-    }
-    const owner = (yield* ownerName) || "The owner";
-    if (entry.kind === "note") {
-      return yield* send(`${owner} replied`, `${thread.title}: ${entry.body}`, member);
-    }
-    if (entry.kind === "solved") {
-      return yield* send(`${owner} marked it solved`, thread.title, member);
-    }
+      return isStarter ? `${name} added a note` : `${name} replied`;
+    };
+    const environmentId = yield* environment.getEnvironmentId;
+    const body = entry.kind === "solved" ? input.title : `${input.title}: ${entry.body}`;
+    const others =
+      entry.kind === "solved"
+        ? [starter ?? null]
+        : [...new Set([starter ?? null, ...tagged])].filter(
+            (person) => person !== (author ?? null),
+          );
+    yield* Effect.forEach(others, (person) =>
+      directPush.sendAlert({
+        alert: helpAlert({
+          environmentId,
+          threadId: entry.threadId,
+          title: headline(person),
+          body,
+        }),
+        personId: person ?? undefined,
+      }),
+    );
   });
 
-  const post: HelpRequests["Service"]["post"] = Effect.fn("HelpRequests.post")(function* (input) {
-    const { post, author, via } = input;
-    const thread = yield* repository.thread(post.threadId).pipe(
+  /** The thread, who acts in it, and the one whose tags cover it. */
+  const threadFor = Effect.fnUntraced(function* (threadId: ThreadId) {
+    const thread = yield* repository.thread(threadId).pipe(
       Effect.mapError(unavailable),
       Effect.flatMap(
         Option.match({
@@ -146,47 +180,83 @@ const make = Effect.gen(function* () {
       ),
     );
     const member = thread.createdByPersonId;
-    if (member === null) return yield* new HelpError({ reason: "owner_thread" });
-    // Agents write only as the member, in the member's own thread.
-    if (author !== undefined && author !== member) {
-      return yield* new HelpError({ reason: "not_a_party" });
-    }
-    if (post.kind === "request" && author === undefined) {
-      return yield* new HelpError({ reason: "not_a_party" });
-    }
+    // A removed member's threads are the owner's.
+    const starter =
+      member !== null && Option.isSome(yield* people.active(member)) ? member : undefined;
+    const tagRoot = ((yield* people.threadOwners([threadId])).get(threadId)?.tagRootId ??
+      threadId) as ThreadId;
+    const tagged = ((yield* people.tags).get(tagRoot) ?? []).map(
+      (viewer): HelpPerson => viewer ?? null,
+    );
+    return { thread, starter, tagRoot, tagged };
+  });
 
-    const entry = yield* writeLock.withPermits(1)(
+  const post: HelpRequests["Service"]["post"] = Effect.fn("HelpRequests.post")(function* (input) {
+    const { post, author, via } = input;
+    const { entry, ...told } = yield* writeLock.withPermits(1)(
       Effect.gen(function* () {
-        const current = helpThreadState((yield* Ref.get(stateRef)).entries, post.threadId);
-        const open = current?.open === true;
-        if (post.kind === "request" && open) {
+        const { thread, starter, tagRoot, tagged } = yield* threadFor(post.threadId);
+        const isStarter = author === starter;
+        if (!isStarter && !tagged.includes(author ?? null)) {
+          return yield* new HelpError({ reason: "not_a_party" });
+        }
+        const open =
+          helpThreadState((yield* Ref.get(stateRef)).entries, post.threadId)?.open === true;
+        const named = post.kind === "request" ? post.to : undefined;
+        if (post.kind === "request" && open && named === undefined) {
           return yield* new HelpError({ reason: "already_open" });
         }
         if (post.kind !== "request" && !open) return yield* new HelpError({ reason: "not_open" });
+
+        // Asking without naming anyone asks the owner, unless the owner is the one asking.
+        const wanted = named ?? (starter === undefined || post.kind !== "request" ? [] : [null]);
+        const added = [...new Set(wanted)].filter(
+          (person) => person !== (starter ?? null) && !tagged.includes(person),
+        );
+        // Only the starter decides who reads the thread.
+        if (added.length > 0 && !isStarter) {
+          return yield* new HelpError({ reason: "not_a_party" });
+        }
+        if (isStarter && added.length === 0 && tagged.length === 0) {
+          return yield* new HelpError({ reason: "owner_thread" });
+        }
+        for (const person of added) {
+          if (person === null) continue;
+          const access = yield* people.accessFor(person);
+          if (access.kind !== "member" || !access.sharedProjectIds.has(thread.projectId)) {
+            return yield* new HelpError({ reason: "not_shared" });
+          }
+        }
+
         const entryId = yield* random.uuidV4().pipe(Effect.mapError(unavailable));
         const createdAt = DateTime.formatIso(yield* DateTime.now);
         const entry: HelpEntry = {
           entryId,
           threadId: post.threadId,
           projectId: thread.projectId,
-          kind: post.kind,
+          kind: post.kind === "request" && open ? "note" : post.kind,
           ...(author === undefined ? {} : { authorPersonId: author }),
           via,
           body: post.kind === "solved" ? "" : post.body,
           createdAt,
         };
+        yield* Effect.forEach(added, (person) => people.tag(tagRoot, person ?? undefined)).pipe(
+          Effect.mapError(unavailable),
+        );
         yield* repository
           .insert({ ...entry, authorPersonId: author ?? null })
           .pipe(Effect.mapError(unavailable));
-        const revision = yield* Ref.modify(stateRef, (state) => {
-          const next = { revision: state.revision + 1, entries: [...state.entries, entry] };
-          return [next.revision, next] as const;
-        });
-        yield* PubSub.publish(changes, revision);
-        return entry;
+        yield* changed([entry]);
+        return {
+          entry,
+          title: thread.title,
+          starter,
+          tagged: [...tagged, ...added],
+          named: named ?? [],
+        };
       }),
     );
-    yield* alert(entry, thread, member).pipe(
+    yield* alert({ entry, ...told }).pipe(
       Effect.catchCause((cause) =>
         Effect.logWarning("Could not send a help alert", { threadId: entry.threadId, cause }),
       ),
@@ -195,7 +265,28 @@ const make = Effect.gen(function* () {
     return entry;
   });
 
-  return HelpRequests.of({ entries, stream, post });
+  const untag: HelpRequests["Service"]["untag"] = Effect.fn("HelpRequests.untag")(function* ({
+    tag,
+    author,
+  }) {
+    yield* writeLock.withPermits(1)(
+      Effect.gen(function* () {
+        const { starter, tagRoot } = yield* threadFor(tag.threadId);
+        if (author !== starter) return yield* new HelpError({ reason: "not_a_party" });
+        yield* people.untag(tagRoot, tag.person ?? undefined).pipe(Effect.mapError(unavailable));
+        yield* changed([]);
+      }),
+    );
+  });
+
+  // A removed person loses their tags without a post here.
+  yield* people.changes.pipe(
+    Stream.filter((change) => change.type === "removed"),
+    Stream.runForEach(() => changed([])),
+    Effect.forkScoped,
+  );
+
+  return HelpRequests.of({ entries, stream, post, untag });
 });
 
 export const layer = Layer.effect(HelpRequests, make).pipe(

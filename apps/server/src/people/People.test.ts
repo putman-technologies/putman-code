@@ -1,6 +1,6 @@
 import * as NodePlatformCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { PersonId, ProjectId } from "@t3tools/contracts";
+import { PersonId, ProjectId, ThreadId } from "@t3tools/contracts";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -109,6 +109,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))("People",
       ]);
       expect(yield* people.directory(sam.personId)).toEqual({
         revision: 4,
+        privateThreads: true,
         selfPersonId: sam.personId,
         people: [
           { personId: sam.personId, name: "Sam" },
@@ -187,7 +188,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))("People",
       yield* insertThread("thread-sam", alpha, sam.personId);
       yield* insertThread("thread-hidden", hidden);
 
-      expect(yield* people.viewFor(undefined)).toBeUndefined();
+      expect(yield* people.viewFor(undefined)).toMatchObject({ members: new Set([sam.personId]) });
       expect([...(yield* people.memberView(sam.personId)).projectIds].toSorted()).toEqual([
         alpha,
         beta,
@@ -201,8 +202,12 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))("People",
           yield* people.threadOwners(["thread-owner", "thread-sam", "thread-missing"]),
         ),
       ).toEqual({
-        "thread-owner": { projectId: alpha },
-        "thread-sam": { projectId: alpha, createdByPersonId: sam.personId },
+        "thread-owner": { projectId: alpha, tagRootId: "thread-owner" },
+        "thread-sam": {
+          projectId: alpha,
+          createdByPersonId: sam.personId,
+          tagRootId: "thread-sam",
+        },
       });
       yield* insertThread("thread-sam-gone", alpha, sam.personId);
       yield* sql`UPDATE orchestration_v2_projection_threads SET deleted_at = ${DELETED_AT} WHERE thread_id = 'thread-sam-gone'`;
@@ -213,7 +218,18 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))("People",
       const allows = (targets: People.PersonTargets) => people.allows(sam.personId, targets);
       expect(yield* allows({ projects: [alpha, undefined] })).toBe(true);
       expect(yield* allows({ projects: [beta] })).toBe(false);
+      expect(yield* allows({ threads: ["thread-owner"] })).toBe(false);
+      expect(yield* people.allows(undefined, { threads: ["thread-sam"] })).toBe(false);
+      expect([...(yield* people.hiddenThreadIds(yield* people.viewFor(undefined)))]).toEqual([
+        "thread-sam",
+      ]);
+      yield* people.tag(ThreadId.make("thread-owner"), sam.personId);
+      yield* people.tag(ThreadId.make("thread-sam"), undefined);
       expect(yield* allows({ threads: ["thread-owner", "thread-sam"] })).toBe(true);
+      expect(yield* people.allows(undefined, { threads: ["thread-sam"] })).toBe(true);
+      expect(yield* people.allows(undefined, { operates: ["thread-sam"] })).toBe(false);
+      yield* people.untag(ThreadId.make("thread-sam"), undefined);
+      expect(yield* people.allows(undefined, { threads: ["thread-sam"] })).toBe(false);
       expect(yield* allows({ threads: ["thread-hidden"] })).toBe(false);
       expect(yield* allows({ threads: ["thread-missing"] })).toBe(false);
       expect(yield* allows({ operates: ["thread-sam", undefined] })).toBe(true);
@@ -230,7 +246,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))("People",
       const sam = yield* people.add({ name: "Sam" });
       const ada = yield* people.add({ name: "Ada" });
       const watched = yield* people.watchView(sam.personId);
-      expect(watched.view.projectIds.size).toBe(0);
+      expect(watched.view).toMatchObject({ projectIds: new Set() });
 
       yield* people.rename({ personId: sam.personId, name: "Samuel" });
       yield* people.share({ personId: ada.personId, projectId: alpha });

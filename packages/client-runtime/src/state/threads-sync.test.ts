@@ -720,6 +720,27 @@ describe("EnvironmentThreads", () => {
       }),
   );
 
+  it.effect("drops its copy of a thread once its starter stops sharing it", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeHarness({ cached: BASE_PROJECTION });
+      yield* awaitThreadState(harness.observed, (value) => Option.isSome(value.data));
+      yield* Queue.offer(
+        harness.inputs,
+        new EnvironmentAuthorizationError({
+          message: "Not shared",
+          requiredScope: "orchestration:read",
+          requiredPermission: "access:write",
+        }),
+      );
+      const state = yield* awaitThreadState(
+        harness.observed,
+        (value) => value.status === "deleted",
+      );
+      expect(Option.isNone(state.data)).toBe(true);
+      expect(yield* Ref.get(harness.removedThreads)).toEqual([THREAD_ID]);
+    }),
+  );
+
   it.effect("resumes a warm cache via afterSequence without an HTTP fetch", () =>
     Effect.gen(function* () {
       const harness = yield* makeHarness({ cached: BASE_PROJECTION });

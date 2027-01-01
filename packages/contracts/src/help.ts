@@ -11,10 +11,9 @@ import {
 } from "./baseSchemas.ts";
 
 /**
- * Help requests: a member asks the owner for help on one of their own threads, or their agent
- * does. The owner and the member then leave notes there until one of them marks it solved. The
- * notes are for people: no agent reads them. Each thread keeps its entries in order; a request
- * is open until a later `solved` entry.
+ * Help requests and tags: a thread's starter, or a member's agent, asks people for help on it. That
+ * tags them, which shares the private thread until its starter untags them. They leave notes, which
+ * no agent reads. A request is open until a later `solved` entry.
  */
 export const HELP_BODY_MAX_LENGTH = 2000;
 export const HelpBody = TrimmedNonEmptyString.check(Schema.isMaxLength(HELP_BODY_MAX_LENGTH));
@@ -45,25 +44,48 @@ export const HelpEntry = Schema.Struct({
 });
 export type HelpEntry = typeof HelpEntry.Type;
 
+/** Null: the owner. */
+export const HelpPerson = Schema.NullOr(PersonId);
+export type HelpPerson = typeof HelpPerson.Type;
+
+/** Someone a thread is shared with. Subagents' threads are covered by the tag of the top one. */
+export const HelpTag = Schema.Struct({ threadId: ThreadId, person: HelpPerson });
+export type HelpTag = typeof HelpTag.Type;
+
 /** Every entry the session may see, sent again on each change. */
 export const HelpEntries = Schema.Struct({
   revision: NonNegativeInt,
   entries: Schema.Array(HelpEntry),
+  /** Absent on servers without private threads. */
+  tags: Schema.optionalKey(Schema.Array(HelpTag)),
 });
 export type HelpEntries = typeof HelpEntries.Type;
 
 export const HelpPost = Schema.Union([
-  Schema.Struct({ kind: Schema.Literal("request"), threadId: ThreadId, body: HelpBody }),
+  Schema.Struct({
+    kind: Schema.Literal("request"),
+    threadId: ThreadId,
+    body: HelpBody,
+    /**
+     * Who to tag. With a request already open this adds a note and the tags instead of failing.
+     * Absent: the owner, as before tags.
+     */
+    to: Schema.optionalKey(Schema.Array(HelpPerson)),
+  }),
   Schema.Struct({ kind: Schema.Literal("note"), threadId: ThreadId, body: HelpBody }),
   Schema.Struct({ kind: Schema.Literal("solved"), threadId: ThreadId }),
 ]);
 export type HelpPost = typeof HelpPost.Type;
+
+export const HelpUntag = HelpTag;
+export type HelpUntag = typeof HelpUntag.Type;
 
 export class HelpError extends Schema.TaggedError<HelpError>()("HelpError", {
   reason: Schema.Literals([
     "unknown_thread",
     "owner_thread",
     "not_a_party",
+    "not_shared",
     "already_open",
     "not_open",
     "unavailable",
@@ -76,7 +98,9 @@ export class HelpError extends Schema.TaggedError<HelpError>()("HelpError", {
       case "owner_thread":
         return "This is the owner's own thread, so there is no one to ask.";
       case "not_a_party":
-        return "Only the person who started this thread and the owner can do this.";
+        return "Only the person who started this thread and the people tagged in it can do this.";
+      case "not_shared":
+        return "That person is not on this environment, or this project is not shared with them.";
       case "already_open":
         return "Help was already asked for on this thread. Add a note instead.";
       case "not_open":

@@ -259,22 +259,20 @@ export const requireEnvironmentScope = Effect.fn("environment.auth.requireScope"
   return session;
 });
 
-/** What the request's session sees: undefined for the owner, who never reads People. */
+/** What the request's session sees: undefined on a server with no people. */
 export const requestMemberView = Effect.fn("environment.auth.requestMemberView")(function* (
   people: People.People["Service"],
 ) {
   const session = yield* EnvironmentAuthenticatedPrincipal;
-  if (session.personId === undefined) return undefined;
-  return yield* people.memberView(session.personId);
+  return yield* people.viewFor(session.personId);
 });
 
-/** A thread outside a member's shared projects answers as if it did not exist. */
+/** A thread hidden from the session answers as if it did not exist. */
 export const requireThreadVisible = Effect.fn("environment.auth.requireThreadVisible")(function* (
   people: People.People["Service"],
   threadId: string,
 ) {
   const session = yield* EnvironmentAuthenticatedPrincipal;
-  if (session.personId === undefined) return;
   if (!(yield* people.allows(session.personId, { threads: [threadId] }))) {
     return yield* failEnvironmentNotFound("thread_not_found");
   }

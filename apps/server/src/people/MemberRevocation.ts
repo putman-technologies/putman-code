@@ -89,14 +89,14 @@ export const start = Effect.gen(function* () {
 
   yield* people.changes.pipe(
     Stream.filter((change) => change.type === "removed" || change.type === "unshared"),
-    Stream.runForEach((change) =>
-      stopLostWork(change.personId).pipe(
-        Effect.catchCause(
-          logFailure("could not stop a member's work after losing access", {
-            personId: change.personId,
-          }),
-        ),
-      ),
+    Stream.runForEach(({ personId }) =>
+      personId === undefined
+        ? Effect.void
+        : stopLostWork(personId).pipe(
+            Effect.catchCause(
+              logFailure("could not stop a member's work after losing access", { personId }),
+            ),
+          ),
     ),
     // Subscribed before `start` returns, so no change after it is missed.
     Effect.forkScoped({ startImmediately: true }),

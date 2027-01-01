@@ -72,6 +72,7 @@ import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import { buildUnavailableProviderSnapshot } from "../provider/unavailableProviderSnapshot.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as People from "../people/People.ts";
+import { peopleReads } from "../people/People.testkit.ts";
 import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as SecretRequests from "../secrets/SecretRequests.ts";
@@ -2681,20 +2682,7 @@ describe("OrchestratorMcpService provider resolution", () => {
           OrchestratorMcpService.layer.pipe(
             Layer.provide(dependencies),
             // Merged: a member's checks read the directory when they run.
-            Layer.provideMerge(
-              Layer.mock(People.People)({
-                accessFor: (personId) =>
-                  Effect.succeed(
-                    personId === undefined
-                      ? { kind: "owner" as const }
-                      : {
-                          kind: "member" as const,
-                          personId,
-                          sharedProjectIds: new Set([projectId]),
-                        },
-                  ),
-              }),
-            ),
+            Layer.provideMerge(Layer.mock(People.People)(peopleReads({ shared: [projectId] }))),
           ),
         ),
       );
@@ -4666,7 +4654,7 @@ describe("OrchestratorMcpService thread list", () => {
     }).pipe(Effect.provide(service)),
   );
 
-  it.effect("lists a teammate's agent only the projects shared with them", () =>
+  it.effect("lists a teammate's agent only the threads tagged to them in shared projects", () =>
     Effect.gen(function* () {
       const mcp = yield* OrchestratorMcpService.OrchestratorMcpService;
       const joelene = PersonId.make("person:joelene");
@@ -4677,28 +4665,23 @@ describe("OrchestratorMcpService thread list", () => {
         .pipe(Effect.flip);
 
       assert.deepStrictEqual(
-        listed.threads.map((thread) => thread.projectId),
-        ["project:a", "project:a", "project:a"],
+        listed.threads.map((thread) => thread.threadId),
+        ["thread:a-awake"],
       );
-      assert.equal(listed.total, 3);
+      assert.equal(listed.total, 1);
       assert.deepStrictEqual(
         [refused.code, refused.message],
         ["invalid_request", "Project project:b was not found."],
       );
     }).pipe(
       Effect.provide(
-        Layer.mock(People.People)({
-          accessFor: (personId) =>
-            Effect.succeed(
-              personId === undefined
-                ? { kind: "owner" as const }
-                : {
-                    kind: "member" as const,
-                    personId,
-                    sharedProjectIds: new Set([ProjectId.make("project:a")]),
-                  },
-            ),
-        }).pipe(Layer.merge(service)),
+        Layer.mock(People.People)(
+          peopleReads({
+            shared: [ProjectId.make("project:a")],
+            tagged: [ThreadId.make("thread:a-awake"), ThreadId.make("thread:b-snoozed")],
+            threads: new Map(shells.map((thread) => [thread.id, thread])),
+          }),
+        ).pipe(Layer.merge(service)),
       ),
     ),
   );
