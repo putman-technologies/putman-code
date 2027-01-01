@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   cliArchiveTarCommand,
   cliReleaseAssetUrl,
+  cliReleaseDownloadBaseUrl,
   desktopUpdateFeedChannel,
   newestCliReleaseVersion,
   parseChecksums,
@@ -52,6 +53,16 @@ describe("cliRelease", () => {
     expect(desktopUpdateFeedChannel("latest", "1.0.1", true)).toBe("beta");
     expect(desktopUpdateFeedChannel("latest", "1.0.1-beta.2", false)).toBe("latest");
     expect(desktopUpdateFeedChannel("nightly", "1.0.1-nightly.20261225.1", true)).toBe("nightly");
+  });
+
+  it("drops trailing slashes from a base address", () => {
+    const slashes = "/".repeat(3);
+    expect(cliReleaseDownloadBaseUrl("1.2.3", `https://mirror.test/stoke${slashes}`)).toBe(
+      "https://mirror.test/stoke/v1.2.3",
+    );
+    expect(cliReleaseAssetUrl("1.2.3", "a.zip", `https://mirror.test/stoke${slashes}?t=1`)).toBe(
+      "https://mirror.test/stoke/v1.2.3/a.zip?t=1",
+    );
   });
 
   it("downloads from the public downloads home, where betas are the newest builds", () => {

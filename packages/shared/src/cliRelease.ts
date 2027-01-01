@@ -45,17 +45,26 @@ export function cliArchiveFileName(version: string, platformKey: CliArchivePlatf
   return `t3-${version}-${platformKey}.${platformKey.startsWith("win32") ? "zip" : "tar.gz"}`;
 }
 
+/** A loop, because `/\/+$/` takes quadratic time on a long run of slashes. */
+function withoutTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (value[end - 1] === "/") end -= 1;
+  return value.slice(0, end);
+}
+
 export function cliReleaseDownloadBaseUrl(
   version: string,
   baseUrl: string | undefined = STOKE_DOWNLOADS_URL,
 ): string {
-  return `${(baseUrl?.trim() || STOKE_DOWNLOADS_URL).replace(/\/+$/, "")}/v${version}`;
+  return `${withoutTrailingSlashes(baseUrl?.trim() || STOKE_DOWNLOADS_URL)}/v${version}`;
 }
 
 /** `segments` added to `baseUrl`'s path, keeping its query, such as a signed mirror URL's token. */
 export function releaseAssetUrl(baseUrl: string, ...segments: ReadonlyArray<string>): string {
   const url = new URL(baseUrl);
-  url.pathname = [url.pathname.replace(/\/+$/, ""), ...segments.map(encodeURIComponent)].join("/");
+  url.pathname = [withoutTrailingSlashes(url.pathname), ...segments.map(encodeURIComponent)].join(
+    "/",
+  );
   return url.toString();
 }
 
