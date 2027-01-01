@@ -151,7 +151,7 @@ import {
   SidebarThreadHostPressureLine,
 } from "./SidebarThreadHostPressure";
 import { SidebarThreadHelpIcon } from "./SidebarThreadHelpIcon";
-import { useThreadHelpOpen } from "../../state/help";
+import { useOwnerName, useThreadHelpOpen } from "../../state/help";
 import {
   shortEnvironmentLabel,
   threadRequestCount,
@@ -983,7 +983,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   const threadKey = scopedThreadKey(threadRef);
   // PutmanCode: a chat someone else started carries their initials; owners without people see none.
   const environmentPeople = useEnvironmentPeople(thread.environmentId);
-  const startedBy = otherPersonBadge(thread.createdByPersonId, environmentPeople, messages);
+  const ownerName = useOwnerName(thread.environmentId);
+  const startedBy = otherPersonBadge(
+    thread.createdByPersonId,
+    environmentPeople,
+    ownerName,
+    messages,
+  );
   const startedByInitials =
     startedBy === null ? null : (
       <PersonInitials badge={startedBy} label={gt`Started by ${{ name: startedBy.name }}`} />

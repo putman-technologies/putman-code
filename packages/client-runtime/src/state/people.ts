@@ -4,6 +4,7 @@ import {
   type PeopleDirectory,
   type PersonId,
   type PersonSummary,
+  type ProviderInstanceConfig,
   type ServerConfig,
   WS_METHODS,
 } from "@t3tools/contracts";
@@ -80,6 +81,12 @@ export const activePeople = (people: EnvironmentPeople | null): ReadonlyArray<Pe
         .filter((person) => person.removedAt === undefined)
         .sort((a, b) => a.name.localeCompare(b.name));
 
+/** A member signs in to the agents bound to them without managing the environment's providers. */
+export const isOwnAgent = (
+  instance: Pick<ProviderInstanceConfig, "personId"> | undefined,
+  people: Pick<EnvironmentPeople, "selfPersonId"> | null,
+): boolean => people?.selfPersonId !== undefined && instance?.personId === people.selfPersonId;
+
 /** A thread is the viewer's when they started it; a thread without a person is the owner's. */
 export const isOwnThread = (
   thread: { readonly createdByPersonId?: PersonId | undefined },
@@ -111,17 +118,18 @@ const UNKNOWN_PERSON_NAME = msg({
 
 /**
  * Who started a thread or typed a message, when that was someone other than the viewer.
- * `personId` absent means the owner.
+ * `personId` absent means the owner, and `ownerName` is what they asked to be called.
  */
 export function otherPersonBadge(
   personId: PersonId | undefined,
   people: EnvironmentPeople | null,
+  ownerName: string,
   resolve: M = mFallback,
 ): PersonBadge | null {
   if (people === null || personId === people.selfPersonId) return null;
   const name =
     personId === undefined
-      ? resolve(OWNER_NAME)
+      ? ownerName.trim() || resolve(OWNER_NAME)
       : (people.byId.get(personId)?.name ?? resolve(UNKNOWN_PERSON_NAME));
   return { name, initials: initialsOf(name, "") };
 }

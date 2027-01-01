@@ -19,6 +19,7 @@ import { RowPressable } from "../../components/ui/RowPressable";
 import { CustomSnoozeSheet } from "./CustomSnoozeSheet";
 import { appAtomRegistry } from "../../state/atom-registry";
 import { threadArrangementOpenAtom } from "../../state/thread-order";
+import { useOwnerName } from "../../state/help";
 import { useEnvironmentPeople } from "../../state/people";
 import { staleThreadRowEnvironmentIdsAtom, threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -1550,7 +1551,8 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
   const liveHostPressure = useThreadHostPressureNote(thread.environmentId, thread.id);
   const hostPressure = props.preview ? null : liveHostPressure;
   const people = useEnvironmentPeople(props.preview ? null : thread.environmentId);
-  const creator = otherPersonBadge(thread.createdByPersonId, people, m);
+  const ownerName = useOwnerName(thread.environmentId);
+  const creator = otherPersonBadge(thread.createdByPersonId, people, ownerName, m);
   const ownsReadState = canActInThread(thread, people);
   const firstIssue = thread.issues?.[0];
   const issueCount = thread.issues?.length ?? 0;

@@ -1,5 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { isOwnAgent } from "@t3tools/client-runtime/state/people";
 import {
   isAtomCommandInterrupted,
   runAtomCommand,
@@ -22,6 +23,7 @@ import { Text, View } from "nitro-ui-renderer";
 import { useMessages } from "../../i18n/messages.ts";
 
 import { environmentPresentations } from "../../state/environments.ts";
+import { useEnvironmentPeople } from "../../state/people.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { serverEnvironment, useEnvironmentScope } from "../../state/server.ts";
 import { GroupedRow, GroupedSection } from "../../ui/Grouped.tsx";
@@ -67,16 +69,23 @@ function EnvironmentProviders(props: {
 }) {
   const m = useMessages();
   const canManage = useEnvironmentScope(props.target.environmentId, AuthProvidersManageScope);
-  const accounts = props.providers.filter(canManageProvider);
+  const people = useEnvironmentPeople(props.target.environmentId);
+  const accounts = props.providers.filter(
+    (provider) =>
+      canManageProvider(provider) &&
+      (canManage ||
+        isOwnAgent(
+          props.target.serverConfig.settings.providerInstances[provider.instanceId],
+          people,
+        )),
+  );
   // Claude on an older server has no in-app sign-in; each account is its own instance on a signed-in config folder.
   const claudeAccounts = props.providers.filter(
-    (provider) => provider.driver === CLAUDE_DRIVER && !canManageProvider(provider),
+    (provider) => canManage && provider.driver === CLAUDE_DRIVER && !canManageProvider(provider),
   );
-  const canAddClaude = isManagedDriverAllowed(
-    props.target.serverConfig.managedPolicy,
-    CLAUDE_DRIVER,
-  );
-  if (!canManage) {
+  const canAddClaude =
+    canManage && isManagedDriverAllowed(props.target.serverConfig.managedPolicy, CLAUDE_DRIVER);
+  if (!canManage && people?.selfPersonId === undefined) {
     return (
       <GroupedSection title={props.target.label}>
         <TextBlock

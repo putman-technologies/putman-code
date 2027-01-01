@@ -4,6 +4,7 @@ import { useGT } from "gt-react";
 
 import { useClientSettings } from "~/hooks/useSettings";
 import { cn } from "~/lib/utils";
+import { useOwnerName } from "~/state/help";
 import { useEnvironmentPeople } from "~/state/people";
 import { projectPeopleRows } from "./people.logic";
 import { StatusPanelParts } from "./StatusPanelParts";
@@ -15,6 +16,7 @@ export function StatusPeopleCard(props: {
 }) {
   const gt = useGT();
   const people = useEnvironmentPeople(props.environmentId);
+  const ownerName = useOwnerName(props.environmentId);
   const accountName = useClientSettings((settings) => settings.accountDisplayName.trim());
   const rows = people === null ? [] : projectPeopleRows(people, props.projectId);
   // The viewer alone is not a shared project.
@@ -33,7 +35,7 @@ export function StatusPeopleCard(props: {
             (row.role === "owner"
               ? row.self && accountName
                 ? accountName
-                : gt`Owner`
+                : ownerName || gt`Owner`
               : gt`Member`);
           const detail =
             row.role === "owner"

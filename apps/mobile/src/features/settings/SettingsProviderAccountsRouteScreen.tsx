@@ -13,6 +13,7 @@ import {
   type ProviderAuthResponse,
   type ServerProvider,
 } from "@t3tools/contracts";
+import { type EnvironmentPeople, isOwnAgent } from "@t3tools/client-runtime/state/people";
 import { useAtomValue } from "@effect/atom-react";
 import { useRef, useState } from "react";
 import { Pressable, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
@@ -29,6 +30,7 @@ import { ControlPill } from "../../components/ui/ControlPill";
 import { Menu } from "../../components/ui/Menu";
 import { ScreenScrollView } from "../../components/ui/ScreenScrollView";
 import { environmentPresentations } from "../../state/presentation";
+import { peopleByEnvironmentAtom } from "../../state/people";
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { useEnvironmentsWithScope } from "../../state/session";
@@ -45,6 +47,7 @@ export function SettingsProviderAccountsRouteScreen() {
   const gt = useGT();
   const environmentMenu = useSettingsEnvironmentMenu();
   const { selectedTargets } = useSettingsEnvironmentFilter();
+  const people = useAtomValue(peopleByEnvironmentAtom);
   const permittedEnvironments = useEnvironmentsWithScope(selectedTargets, AuthProvidersManageScope);
   const providersByEnvironment = useAtomValue(environmentPresentations.providersByEnvironmentAtom);
   const insets = useSafeAreaInsets();
@@ -63,7 +66,8 @@ export function SettingsProviderAccountsRouteScreen() {
         ) : (
           selectedTargets.map((environment) => (
             <SettingsSection key={environment.environmentId} title={environment.label}>
-              {!permittedEnvironments.has(environment.environmentId) ? (
+              {!permittedEnvironments.has(environment.environmentId) &&
+              people.get(environment.environmentId)?.selfPersonId === undefined ? (
                 <View className="gap-1 p-4">
                   <Text className="text-base text-foreground">
                     <T>Limited permissions</T>
@@ -76,6 +80,11 @@ export function SettingsProviderAccountsRouteScreen() {
                 <EnvironmentProviders
                   environment={environment}
                   providers={managedProviders(environment, providersByEnvironment)}
+                  teammate={
+                    permittedEnvironments.has(environment.environmentId)
+                      ? null
+                      : (people.get(environment.environmentId) ?? null)
+                  }
                 />
               )}
             </SettingsSection>
@@ -89,19 +98,30 @@ export function SettingsProviderAccountsRouteScreen() {
 function EnvironmentProviders({
   environment,
   providers,
+  teammate,
 }: {
   readonly environment: SettingsTarget;
   readonly providers: ReadonlyArray<ServerProvider>;
+  /** Set when the viewer may sign in only to the agents bound to them. */
+  readonly teammate: EnvironmentPeople | null;
 }) {
-  const accounts = providers.filter(canManageProvider);
+  const accounts = providers.filter(
+    (provider) =>
+      canManageProvider(provider) &&
+      (teammate === null ||
+        isOwnAgent(
+          environment.serverConfig.settings.providerInstances[provider.instanceId],
+          teammate,
+        )),
+  );
   // Claude on an older server has no in-app sign-in; each account is its own instance on a signed-in config folder.
   const claudeAccounts = providers.filter(
-    (provider) => provider.driver === CLAUDE_DRIVER && !canManageProvider(provider),
+    (provider) =>
+      teammate === null && provider.driver === CLAUDE_DRIVER && !canManageProvider(provider),
   );
-  const canAddClaude = isManagedDriverAllowed(
-    environment.serverConfig.managedPolicy,
-    CLAUDE_DRIVER,
-  );
+  const canAddClaude =
+    teammate === null &&
+    isManagedDriverAllowed(environment.serverConfig.managedPolicy, CLAUDE_DRIVER);
   return (
     <>
       {accounts.map((provider, index) => (

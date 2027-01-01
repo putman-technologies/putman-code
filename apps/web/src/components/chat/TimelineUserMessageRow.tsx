@@ -69,6 +69,7 @@ import {
 } from "./SnapShotAttachmentDetails";
 import { GuestMessageName, guestBubbleClassName } from "./guestMessageStyle";
 import { otherPersonBadge } from "@t3tools/client-runtime/state/people";
+import { useOwnerName } from "../../state/help";
 import { useEnvironmentPeople } from "../../state/people";
 import { PersonInitials } from "../PersonInitials";
 import { MessageCopyButton } from "./MessageCopyButton";
@@ -618,9 +619,10 @@ function UserTimelineRow({
   const userMessage = resolveUserMessagePresentation(row.message);
   // PutmanCode: on an environment shared with people, a message someone else typed carries their name.
   const environmentPeople = useEnvironmentPeople(ctx.activeThreadEnvironmentId);
+  const ownerName = useOwnerName(ctx.activeThreadEnvironmentId);
   const sender =
     userMessage.attribution === null
-      ? otherPersonBadge(row.message.senderPersonId, environmentPeople, m)
+      ? otherPersonBadge(row.message.senderPersonId, environmentPeople, ownerName, m)
       : null;
   const ownAuthorLabel = sender?.name ?? gt({ context: "author of the user's own message" })`You`;
   // Messages from other agents fold to one line so the user's own messages stay easy to find.

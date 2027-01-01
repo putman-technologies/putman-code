@@ -69,6 +69,7 @@ import { selectSplitDetail, useSplitRole } from "../../navigation/splitView.ts";
 import type { DetailRoutes } from "../../routes.ts";
 import { beginNewChat, updateNewChat } from "../../state/newChat.ts";
 import { threadHandoffEnvironment } from "../../state/peerLinks.ts";
+import { useOwnerName } from "../../state/help.ts";
 import { useEnvironmentPeople } from "../../state/people.ts";
 import { projectEnvironment } from "../../state/projects.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
@@ -1449,7 +1450,8 @@ function ThreadListRowView(props: ThreadRowData) {
   ) : null;
 
   const hostPressure = useThreadHostPressureNote(thread.environmentId, thread.id);
-  const creator = otherPersonBadge(thread.createdByPersonId, people, m);
+  const ownerName = useOwnerName(thread.environmentId);
+  const creator = otherPersonBadge(thread.createdByPersonId, people, ownerName, m);
   const projectTitle = project?.title ?? "";
   const openThread = () => {
     rememberActiveThreadSearch();

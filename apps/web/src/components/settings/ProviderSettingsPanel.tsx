@@ -8,6 +8,7 @@ import {
 import { useEnvironmentScope, readEnvironmentScope } from "../../state/session";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { connectionErrorText, connectionStatusTitle } from "@t3tools/client-runtime/connection";
+import { isOwnAgent } from "@t3tools/client-runtime/state/people";
 import {
   errorDisplayMessage,
   safeErrorLogAttributes,
@@ -73,6 +74,7 @@ import {
 } from "../../state/server";
 import { useEnvironmentSessionState } from "../../state/session";
 import { useProjects } from "../../state/entities";
+import { useEnvironmentPeople } from "../../state/people";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useRelativeTimeState } from "../../hooks/useRelativeTimeState";
 import {
@@ -582,6 +584,8 @@ export function EnvironmentProviderSettings({
   const registry = useContext(RegistryContext);
   const settings = useEnvironmentSettings(environmentId);
   const managedPolicy = useManagedPolicy(environmentId);
+  const people = useEnvironmentPeople(environmentId);
+  const isTeammate = people?.selfPersonId !== undefined;
   // A policy that allows no provider leaves nothing to add.
   const canAddProvider =
     !readOnly && managedPolicy?.limits?.providers?.allowedDrivers?.length !== 0;
@@ -765,7 +769,7 @@ export function EnvironmentProviderSettings({
     instancesByDriver.set(driver, list);
   }
 
-  const rows: InstanceRow[] = [];
+  const allRows: InstanceRow[] = [];
   const visibleDriverKinds = new Set<ProviderDriverKind>(
     visibleProviderSettings.map((providerSettings) => providerSettings.provider),
   );
@@ -788,7 +792,7 @@ export function EnvironmentProviderSettings({
         resolveProviderInstanceEnabled(explicitInstance ?? { driver }) ||
         defaultInstanceId === targetInstanceId)
     ) {
-      rows.push({
+      allRows.push({
         instanceId: defaultInstanceId,
         explicitInstance,
         driver,
@@ -798,7 +802,7 @@ export function EnvironmentProviderSettings({
     }
     for (const [id, instance] of instancesByDriver.get(providerSettings.provider) ?? []) {
       if (id === defaultInstanceId) continue;
-      rows.push({
+      allRows.push({
         instanceId: id,
         explicitInstance: instance,
         driver: instance.driver,
@@ -809,7 +813,7 @@ export function EnvironmentProviderSettings({
   for (const [driver, list] of instancesByDriver) {
     if (visibleDriverKinds.has(driver)) continue;
     for (const [id, instance] of list) {
-      rows.push({
+      allRows.push({
         instanceId: id,
         explicitInstance: instance,
         driver: instance.driver,
@@ -818,6 +822,10 @@ export function EnvironmentProviderSettings({
     }
   }
 
+  // The server tells a teammate nothing about the owner's agents, so those rows would never load.
+  const rows = isTeammate
+    ? allRows.filter((row) => isOwnAgent(row.explicitInstance, people))
+    : allRows;
   const targetInstanceMissing =
     targetInstanceId !== undefined &&
     selectedInstanceId === targetInstanceId &&
@@ -1103,7 +1111,7 @@ export function EnvironmentProviderSettings({
         {deviceTabs ? (
           <div className="flex min-h-11 min-w-0 items-center gap-2 px-3 sm:px-4">{deviceTabs}</div>
         ) : null}
-        {readOnly ? (
+        {readOnly && !isTeammate ? (
           <SettingsGroup divided={false} className="overflow-hidden">
             <SettingsRow
               title={gt`Limited permissions`}
@@ -1352,6 +1360,8 @@ function ProviderInstanceRow({
       ? allProjects.filter((project) => project.environmentId === environmentId)
       : undefined;
   const instance = explicitInstance ?? { driver };
+  const people = useEnvironmentPeople(environmentId);
+  const canSignIn = !readOnly || isOwnAgent(instance, people);
   const driverOption = providerClients.get(driver);
   const updateCandidate =
     liveProvider !== undefined &&
@@ -1461,7 +1471,7 @@ function ProviderInstanceRow({
             displayName={driverOption?.label ?? liveProvider.displayName ?? String(driver)}
           />
         ) : mode === "editor" &&
-          !readOnly &&
+          canSignIn &&
           liveProvider &&
           (liveProvider.setup?.canAuthenticate ||
             (liveProvider.driver === "acpRegistry" && liveProvider.installed)) ? (
@@ -1471,7 +1481,7 @@ function ProviderInstanceRow({
             environmentLabel={environmentLabel}
             instanceId={instanceId}
             provider={liveProvider}
-            readOnly={readOnly}
+            readOnly={!canSignIn}
           />
         ) : mode === "editor" &&
           !readOnly &&

@@ -6,6 +6,7 @@ import {
   type ServerProvider,
 } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
+import { isOwnAgent } from "@t3tools/client-runtime/state/people";
 import { useNavigate } from "@tanstack/react-router";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { memo, useRef, useState, useSyncExternalStore } from "react";
@@ -14,9 +15,11 @@ import { Alert, AlertAction, AlertDescription, AlertTitle } from "../ui/alert";
 import { Button, InlineButton } from "../ui/button";
 import { m, type MessageResolver } from "../../i18n/messages";
 import { welcomeGuidesInstance } from "../../onboarding/welcomePage.logic";
+import { useEnvironmentSettings } from "../../hooks/useSettings";
 import { formatProviderDriverKindLabel } from "../../providerModels";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { useEnvironments } from "../../state/environments";
+import { useEnvironmentPeople } from "../../state/people";
 import { serverEnvironment } from "../../state/server";
 import { useEnvironmentScope } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -168,8 +171,12 @@ export const ProviderStatusBanner = memo(function ProviderStatusBanner({
   const navigate = useNavigate();
   const { environments } = useEnvironments();
   const canRefresh = useAtomValue(serverEnvironment.refreshProviders.permissionAtom(environmentId));
-  // Welcome refuses Set up without this, so the banner offers it only with it.
+  // Welcome sets up with this, or for a teammate's own agent, so the banner offers it only then.
   const canManageProviders = useEnvironmentScope(environmentId, AuthProvidersManageScope);
+  const people = useEnvironmentPeople(environmentId);
+  const instance = useEnvironmentSettings(environmentId, (settings) =>
+    status ? settings.providerInstances[status.instanceId] : undefined,
+  );
   const refreshProviders = useAtomCommand(serverEnvironment.refreshProviders, {
     label: "Refresh provider status",
   });
@@ -193,7 +200,7 @@ export const ProviderStatusBanner = memo(function ProviderStatusBanner({
   }
 
   const providerName = status.displayName?.trim() || formatProviderDriverKindLabel(status.driver);
-  const setup = canManageProviders ? welcomeSetupFor(status) : null;
+  const setup = canManageProviders || isOwnAgent(instance, people) ? welcomeSetupFor(status) : null;
   // Welcome sets up only its first-class rows; another instance opens its own provider settings.
   const openSetup = () => {
     const policy = appAtomRegistry.get(

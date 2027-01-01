@@ -2,6 +2,7 @@ import { RegistryContext } from "@effect/atom-react";
 import {
   DEFAULT_UNIFIED_SETTINGS,
   EnvironmentId,
+  PersonId,
   ProviderDriverKind,
   ProviderInstanceId,
   type ProviderAuthState,
@@ -24,6 +25,7 @@ const state = vi.hoisted(() => ({
   canManageProviders: true,
   canWriteSettings: true,
   searchTargetId: null as string | null,
+  selfPersonId: undefined as string | undefined,
   readEnvironmentIds: [] as string[],
   updateEnvironmentIds: [] as string[],
   mutationEnvironmentIds: [] as string[],
@@ -99,9 +101,12 @@ vi.mock(import("../../state/query"), async (original) => ({
 }));
 vi.mock(import("../../hooks/useSettings"), async (original) => ({
   ...(await original()),
-  useEnvironmentSettings: ((environmentId: string) => {
+  useEnvironmentSettings: ((
+    environmentId: string,
+    select: (settings: UnifiedSettings) => unknown = (settings) => settings,
+  ) => {
     state.readEnvironmentIds.push(environmentId);
-    return state.settings;
+    return select(state.settings);
   }) as never,
   useUpdateEnvironmentSettings: ((environmentId: string) => {
     state.updateEnvironmentIds.push(environmentId);
@@ -128,6 +133,13 @@ vi.mock(import("../../state/session"), async (original) => {
     readEnvironmentScope: scope as never,
   };
 });
+vi.mock(import("../../state/people"), async (original) => ({
+  ...(await original()),
+  useEnvironmentPeople: (() =>
+    state.selfPersonId === undefined
+      ? null
+      : { selfPersonId: state.selfPersonId, byId: new Map(), privateThreads: true }) as never,
+}));
 vi.mock(import("../../state/entities"), async (original) => ({
   ...(await original()),
   useProjects: (() => []) as never,
@@ -232,6 +244,7 @@ async function setup() {
   state.canManageProviders = true;
   state.canWriteSettings = true;
   state.searchTargetId = null;
+  state.selfPersonId = undefined;
   state.providerAuth = null;
   state.readEnvironmentIds = [];
   state.updateEnvironmentIds = [];
@@ -349,6 +362,40 @@ describe("EnvironmentProviderSettings routing", () => {
       .toBeVisible();
 
     expect(page.getByRole("switch", { name: "Enable Antigravity" }).elements()).toHaveLength(1);
+  });
+
+  it("opens a teammate's own agent, ready to sign in, and hides the owner's", async () => {
+    await setup();
+    const codex = ProviderDriverKind.make("codex");
+    const self = PersonId.make("teammate");
+    state.canManageProviders = false;
+    state.canWriteSettings = false;
+    state.selfPersonId = self;
+    state.settings = {
+      ...DEFAULT_UNIFIED_SETTINGS,
+      providerInstances: {
+        [codexId]: { driver: codex },
+        [customId]: { driver: codex, personId: self },
+      },
+    };
+    state.providerAuth = {
+      instanceId: customId,
+      phase: "idle",
+      flowId: null,
+      authorizationUrl: null,
+      expiresAt: null,
+      message: null,
+    };
+    const signedOut: ServerProvider = {
+      ...provider(),
+      auth: { status: "unauthenticated" },
+      setup: { canAuthenticate: true, canInstall: true },
+    };
+    await setProviders([signedOut, { ...signedOut, instanceId: customId }]);
+    await using _screen = await render(panel({ readOnly: true }));
+    await expect.element(page.getByRole("button", { name: "Sign in", exact: true })).toBeEnabled();
+    await expect.element(page.getByText("Limited permissions")).not.toBeInTheDocument();
+    expect(page.getByRole("button", { name: "Select Codex" }).elements()).toHaveLength(1);
   });
 
   it("lets a signed-out managed Codex account switch to the existing CLI", async () => {

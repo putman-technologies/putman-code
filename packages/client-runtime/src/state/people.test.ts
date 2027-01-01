@@ -26,7 +26,7 @@ describe("people", () => {
     const empty = environmentPeopleOf({ revision: 0, people: [] });
     expect(empty).toBeNull();
     expect(isOwnThread({ createdByPersonId: joelene }, empty)).toBe(true);
-    expect(otherPersonBadge(joelene, empty)).toBeNull();
+    expect(otherPersonBadge(joelene, empty, "")).toBeNull();
   });
 
   it.each([
@@ -41,12 +41,12 @@ describe("people", () => {
       startedBy: undefined,
       own: false,
       acts: false,
-      badge: "OW",
+      badge: "AU",
     },
   ])("$viewer viewing a thread started by $startedBy", ({ view, startedBy, own, acts, badge }) => {
     expect(isOwnThread({ createdByPersonId: startedBy }, view)).toBe(own);
     expect(canActInThread({ createdByPersonId: startedBy }, view)).toBe(acts);
-    expect(otherPersonBadge(startedBy, view)?.initials ?? null).toBe(badge);
+    expect(otherPersonBadge(startedBy, view, "Austin")?.initials ?? null).toBe(badge);
   });
 
   it("lets nobody but its starter act in a private thread, and the owner in a removed member's", () => {
