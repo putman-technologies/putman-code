@@ -214,10 +214,15 @@ jobs:
           mkdir "$RUNNER_TEMP/compare"
           for v in "$PREVIOUS_VERSION" "$VERSION"; do
             image="feed/Stoke-$v-macOS-arm64.dmg"; [[ -f "$image" ]] || image="feed/previous/Stoke-$v-macOS-arm64.dmg"
-            hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/compare/mnt-$v" "$image" >/dev/null
+            # An image can be attached only once, and the installed version's already is.
+            from="$mount"
+            if [[ "$v" != "$INSTALLED" ]]; then
+              from="$RUNNER_TEMP/compare/mnt-$v"
+              hdiutil attach -nobrowse -readonly -mountpoint "$from" "$image" >/dev/null
+            fi
             copy="$RUNNER_TEMP/compare/$v/Stoke.app"; mkdir "$RUNNER_TEMP/compare/$v"
-            ditto "$RUNNER_TEMP/compare/mnt-$v/Stoke.app" "$copy"
-            hdiutil detach "$RUNNER_TEMP/compare/mnt-$v" -force >/dev/null
+            ditto "$from/Stoke.app" "$copy"
+            [[ "$from" == "$mount" ]] || hdiutil detach "$from" -force >/dev/null
             echo "== $v as copied from its disk image, before any launch"
             xattr -lx "$copy" || true
             echo "other files with FinderInfo or resource forks: $(xattr -r "$copy" | grep -v "^$copy: " | grep -cE 'FinderInfo|ResourceFork' || true)"
