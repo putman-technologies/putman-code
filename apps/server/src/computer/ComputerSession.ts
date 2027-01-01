@@ -44,6 +44,7 @@ export interface ComputerUse {
   readonly reaches: string | null;
   /** Input rather than looking. Only input takes the lock. */
   readonly input: boolean;
+  readonly requireFree?: boolean;
 }
 
 export class ComputerSession extends Context.Service<
@@ -161,7 +162,7 @@ const make = Effect.gen(function* () {
         reason: `The user lets agents use only apps they allow, and ${app} isn't one. This Mac can't ask them now. Ask the user to allow ${app} in Stoke's Settings → Devices → Computer use.`,
       });
     }
-    const key = fold(app);
+    const key = `${agent.key}\u0000${fold(app)}`;
     const existing = asking.get(key);
     if (existing !== undefined) return yield* Deferred.await(existing);
     const answer = yield* Deferred.make<ComputerAppAnswer>();
@@ -169,18 +170,21 @@ const make = Effect.gen(function* () {
     const requestId = `computer-app-${yield* Clock.currentTimeMillis}-${questions}`;
     asking.set(key, answer);
     answers.set(requestId, answer);
-    yield* desktop.send({ type: "askApp", requestId, agent: agent.label, app });
-    const result = yield* Deferred.await(answer).pipe(
+    const result = yield* desktop.send({ type: "askApp", requestId, agent: agent.label, app }).pipe(
+      Effect.andThen(Deferred.await(answer)),
       Effect.timeoutOption(ASK_TIMEOUT),
       Effect.ensuring(
-        Effect.sync(() => {
+        Effect.gen(function* () {
           asking.delete(key);
           answers.delete(requestId);
+          // An interrupted or expired question must also release any same-chat waiters.
+          if (yield* Deferred.succeed(answer, "deny")) {
+            yield* desktop.send({ type: "cancelAsk", requestId });
+          }
         }),
       ),
     );
     if (Option.isNone(result)) {
-      yield* desktop.send({ type: "cancelAsk", requestId });
       return yield* new ComputerToolError({
         code: "app_not_allowed",
         reason: `The Mac asked the user whether you may use ${app}, and nobody answered. Ask the user to answer on the Mac, or to allow ${app} in Stoke's Settings → Devices → Computer use.`,
@@ -240,7 +244,7 @@ const make = Effect.gen(function* () {
     const now = yield* Clock.currentTimeMillis;
     if (now < stoppedUntil) return yield* stoppedError(now);
     if (use.reaches !== null) yield* checkApp(agent, use.reaches);
-    if (!use.input) return;
+    if (!use.input && !use.requireFree) return;
     const held = conflict(agent, use.app, now);
     if (held !== undefined) {
       return yield* new ComputerToolError({
@@ -248,6 +252,7 @@ const make = Effect.gen(function* () {
         reason: `Another agent ("${held.agent.label}") is using ${held.app ?? "the whole screen"} on this Mac. Wait a minute and try again${use.app === null ? "" : ", or work in a different app"}.`,
       });
     }
+    if (!use.input) return;
     leases.set(agent.key, { agent, app: use.app, at: now });
     yield* show(agent, use.app, null);
   });

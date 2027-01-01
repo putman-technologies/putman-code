@@ -1,5 +1,8 @@
 import { describe, expect, it } from "@effect/vitest";
 import type { ComputerAction } from "@t3tools/contracts";
+import * as HostProcess from "@t3tools/shared/HostProcess";
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- exercise the generated Linux shell script.
+import * as NodeChildProcess from "node:child_process";
 import * as Result from "effect/Result";
 
 import {
@@ -7,7 +10,6 @@ import {
   desktopActionCommand,
   desktopStepsCommand,
   parseDesktopReport,
-  screenshotCommand,
   xKeyCombo,
 } from "./linuxDesktop.ts";
 
@@ -17,7 +19,10 @@ const command = (action: ComputerAction) => {
   return planned.success;
 };
 
-const firstLine = (action: ComputerAction) => command(action).script.split("\n")[0];
+const firstLine = (action: ComputerAction) =>
+  command(action)
+    .script.split("\n")[1]
+    ?.replace(/ \|\| return 1$/, "");
 
 const refusal = (action: ComputerAction) => {
   const planned = desktopActionCommand(action, CLOUD_SCREEN);
@@ -48,19 +53,19 @@ describe("desktopActionCommand", () => {
     expect(
       firstLine({ action: "click", x: 100.4, y: 50.6, clickCount: 2, modifiers: ["shift", "cmd"] }),
     ).toBe(
-      "xdotool mousemove --sync 100 51 keydown shift ctrl click --repeat 2 --delay 80 1 keyup ctrl shift",
+      "xdotool mousemove 100 51 keydown shift ctrl click --repeat 2 --delay 80 1 keyup ctrl shift",
     );
   });
 
   it("right-clicks with button 3", () => {
     expect(firstLine({ action: "click", x: 1, y: 1, button: "right" })).toBe(
-      "xdotool mousemove --sync 1 1 click --repeat 1 --delay 80 3",
+      "xdotool mousemove 1 1 click --repeat 1 --delay 80 3",
     );
   });
 
   it("scrolls down and left with the wheel buttons", () => {
     expect(firstLine({ action: "scroll", x: 640, y: 400, deltaY: 3, deltaX: -2 })).toBe(
-      "xdotool mousemove --sync 640 400 click --repeat 3 --delay 20 5 click --repeat 2 --delay 20 6",
+      "xdotool mousemove 640 400 click --repeat 3 --delay 20 5 click --repeat 2 --delay 20 6",
     );
     expect(firstLine({ action: "scroll", deltaY: -1 })).toBe(
       "xdotool click --repeat 1 --delay 20 4",
@@ -69,14 +74,14 @@ describe("desktopActionCommand", () => {
 
   it("drags in steps with the button held", () => {
     const line = firstLine({ action: "drag", x: 0, y: 0, toX: 120, toY: 60 });
-    expect(line).toMatch(/^xdotool mousemove --sync 0 0 mousedown 1 sleep 0\.05 mousemove 10 5 /);
+    expect(line).toMatch(/^xdotool mousemove 0 0 mousedown 1 sleep 0\.05 mousemove 10 5 /);
     expect(line).toMatch(/mousemove 120 60 sleep 0\.01 mouseup 1$/);
   });
 
   it("types from stdin, never from the script", () => {
     const typed = command({ action: "type", text: "it's $(rm -rf /)\r\nnext" });
-    expect(typed.script.split("\n")[0]).toBe(
-      "IFS= read -r t; printf '%s' \"$t\" | base64 -d | xdotool type --delay 8 --file -",
+    expect(firstLine({ action: "type", text: "example" })).toBe(
+      "IFS= read -r t && printf '%s' \"$t\" | base64 -d | xdotool type --delay 8 --file -",
     );
     expect(typed.script).not.toContain("rm -rf");
     expect(Buffer.from(typed.stdin!.trimEnd(), "base64").toString("utf8")).toBe(
@@ -93,12 +98,6 @@ describe("desktopActionCommand", () => {
     const opened = command({ action: "open", url: "https://example.com/a?b=$(c)" });
     expect(opened.script).not.toContain("example.com");
     expect(opened.stdin).toBe("https://example.com/a?b=$(c)\n");
-  });
-
-  it("ends every action with a settle and a screenshot", () => {
-    expect(command({ action: "key", keys: "ctrl+l" }).script).toBe(
-      `xdotool key --clearmodifiers ctrl+l\nsleep 0.5\n${screenshotCommand.script}`,
-    );
   });
 
   it.each([
@@ -129,16 +128,16 @@ describe("desktopStepsCommand", () => {
     );
     if (Result.isFailure(planned)) throw new Error(planned.failure);
     const lines = planned.success.script.split("\n");
-    expect(lines.slice(0, 7)).toEqual([
-      "xdotool mousemove --sync 10 20 click --repeat 1 --delay 80 1",
+    expect(lines.slice(1, 8)).toEqual([
+      "xdotool mousemove 10 20 click --repeat 1 --delay 80 1 || return 1",
       "sleep 0.12",
       expect.stringContaining("xdotool type"),
       "sleep 0.12",
       expect.stringContaining("xdotool type"),
       "sleep 0.12",
-      "xdotool key --clearmodifiers Return",
+      "xdotool key --clearmodifiers Return || return 4",
     ]);
-    expect(planned.success.script.endsWith(screenshotCommand.script)).toBe(true);
+
     // One stdin line per typed text, so a newline inside the text can't spill into the next step.
     const typed = planned.success.stdin!.trimEnd().split("\n");
     expect(typed.map((line) => Buffer.from(line, "base64").toString("utf8"))).toEqual([
@@ -146,6 +145,48 @@ describe("desktopStepsCommand", () => {
       "two\nlines",
     ]);
   });
+
+  it.runIf(HostProcess.Platform.defaultValue() === "linux")(
+    "stops before Return when typing fails and shows the resulting screen",
+    () => {
+      const steps = [
+        { action: "click", x: 10, y: 20 },
+        { action: "type", text: "draft" },
+        { action: "key", keys: "return" },
+      ] as const;
+      const planned = desktopStepsCommand(steps, CLOUD_SCREEN);
+      if (Result.isFailure(planned)) throw new Error(planned.failure);
+      const stdout = NodeChildProcess.execFileSync(
+        "sh",
+        [
+          "-ec",
+          `
+      sleep() { :; }
+      xdotool() {
+        case "$1" in
+          type) return 1 ;;
+          key) echo unexpected-submit ;;
+          getdisplaygeometry) echo '1280 800' ;;
+        esac
+      }
+      scrot() { printf '%0100d' 0 > "$4"; }
+      ${planned.success.script}
+    `,
+        ],
+        { input: planned.success.stdin, encoding: "utf8" },
+      );
+      expect(stdout).not.toContain("unexpected-submit");
+      expect(parseDesktopReport(stdout, steps)).toEqual(
+        Result.succeed({
+          window: undefined,
+          size: CLOUD_SCREEN,
+          done: ["1. click"],
+          note: expect.stringContaining("Step 2 (type) failed"),
+          jpegBase64: expect.any(String),
+        }),
+      );
+    },
+  );
 
   it("names the step that can't run and runs none", () => {
     expect(

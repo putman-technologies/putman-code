@@ -21,13 +21,13 @@ export const ComputerScreenshot = Schema.Struct({
 export type ComputerScreenshot = typeof ComputerScreenshot.Type;
 
 /** `mac` is the user's Mac; `cloud` is PutmanCode's cloud computer, a Linux desktop of its own. */
-export const ComputerTarget = Schema.Literals(["mac", "cloud"]);
+export const ComputerTarget = Schema.Literals(["mac", "cloud", "auto", "linux", "windows"]);
 export type ComputerTarget = typeof ComputerTarget.Type;
 
 const computerTarget = Schema.optional(
   ComputerTarget.annotate({
     description:
-      "mac (default), or cloud: a Linux desktop with a browser, for web work that needn't use the Mac.",
+      "Omit for automatic selection. auto retries the Mac, then configured Linux and Windows desktops. Pin mac, linux or windows, or use cloud for InstaBox.",
   }),
 );
 
@@ -144,6 +144,7 @@ export type ComputerToolActInput = typeof ComputerToolActInput.Type;
 export type ComputerAction = ComputerStep;
 
 export const ComputerToolResult = Schema.Struct({
+  computer: Schema.optional(ComputerTarget),
   screenshot: ComputerScreenshot,
   frontmostApp: Schema.optional(Schema.String),
   /** The title of the window the screenshot shows, in background mode and on the cloud computer. */

@@ -24,7 +24,7 @@ const ComputerToolFailure = Schema.Union([ComputerToolError, OrchestratorMcpFail
 
 export const ComputerScreenshotTool = Tool.make("computer_screenshot", {
   description:
-    "See the user's Mac, or one app's window with `app` (prefer it: the user keeps working), or the cloud computer. On the Mac it also returns `elements`: the window's controls and text, each with a ref (e12), role, name, state and center pixel (@x,y), and in a browser the page's links, buttons and fields. `zoom` shows part of the screenshot at full detail. From another machine, such as a server, pass the Mac's `environmentId` from `t3_environment_links`; leave it out for `computer: cloud`, whose `watchUrl` the user can open to watch.",
+    "See the user's Mac, or one app's window with `app` (prefer it: the user keeps working), or the cloud computer. On the Mac it also returns `elements`: the window's controls and text, each with a ref (e12), role, name, state and center pixel (@x,y), and in a browser the page's links, buttons and fields. `zoom` shows part of the screenshot at full detail. For portable work omit environmentId and computer: configured hosts prefer the Mac and fall back to Linux or Windows when busy or offline. Follow the returned computer. For a specific linked Mac pass its environmentId. cloud uses InstaBox.",
   parameters: ComputerToolScreenshotInput,
   success: ComputerToolResult,
   failure: ComputerToolFailure,

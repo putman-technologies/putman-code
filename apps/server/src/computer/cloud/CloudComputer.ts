@@ -253,7 +253,10 @@ const make = Effect.gen(function* () {
     return Option.some(link.value.url);
   });
 
-  const run = Effect.fn("CloudComputer.run")(function* (command: LinuxDesktop.DesktopCommand) {
+  const run = Effect.fn("CloudComputer.run")(function* (
+    command: LinuxDesktop.DesktopCommand,
+    steps: ReadonlyArray<ComputerAction> = [],
+  ) {
     const current = yield* config;
     const exec = (machine: string) =>
       current.client.exec(machine, { ...command, timeoutSeconds: EXEC_TIMEOUT_SECONDS });
@@ -270,12 +273,17 @@ const make = Effect.gen(function* () {
           }),
       ),
     );
+    if (output.timedOut || output.truncated) {
+      return yield* failed(
+        "The cloud computer returned an incomplete result. Take a screenshot before retrying any actions.",
+      );
+    }
     if (output.exitCode !== 0) {
       return yield* failed(
         `The cloud computer could not do that (exit ${output.exitCode}): ${output.stderr.trim().slice(0, 500) || "no details"}`,
       );
     }
-    const report = LinuxDesktop.parseDesktopReport(output.stdout);
+    const report = LinuxDesktop.parseDesktopReport(output.stdout, steps);
     if (Result.isFailure(report)) return yield* failed(report.failure);
     const link = yield* watchUrl(current.client, machine);
     const size = report.success.size ?? LinuxDesktop.CLOUD_SCREEN;
@@ -287,6 +295,8 @@ const make = Effect.gen(function* () {
         width: size.width,
         height: size.height,
       },
+      ...(report.success.done === undefined ? {} : { done: report.success.done }),
+      ...(report.success.note === undefined ? {} : { note: report.success.note }),
       ...(report.success.window === undefined ? {} : { window: report.success.window }),
       ...(Option.isSome(link) ? { watchUrl: link.value } : {}),
     } satisfies ComputerToolResult;
@@ -306,10 +316,7 @@ const make = Effect.gen(function* () {
     if (Result.isFailure(command)) {
       return yield* new ComputerToolError({ code: "invalid_action", reason: command.failure });
     }
-    const result = yield* guarded(run(command.success));
-    return steps.length > 1
-      ? { ...result, done: steps.map((step, index) => `${index + 1}. ${step.action}`) }
-      : result;
+    return yield* guarded(run(command.success, steps));
   });
 
   return CloudComputer.of({ screenshot, act });

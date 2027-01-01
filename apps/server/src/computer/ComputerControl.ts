@@ -18,6 +18,7 @@ import * as Schema from "effect/Schema";
 import * as ProcessRunner from "../processRunner.ts";
 import type { ComputerAgent } from "./ComputerSession.ts";
 import * as ComputerSession from "./ComputerSession.ts";
+import * as DesktopPool from "./DesktopPool.ts";
 import * as MacosBackground from "./macosBackground.ts";
 import * as MacosBrowser from "./macosBrowser.ts";
 import * as MacosComputer from "./macosComputer.ts";
@@ -32,6 +33,7 @@ export interface ComputerTargetOptions {
 
 export interface ComputerScreenshotRequest extends ComputerTargetOptions {
   readonly zoom?: ComputerRegion | undefined;
+  readonly automatic?: boolean;
 }
 
 export interface ComputerActRequest extends ComputerTargetOptions {
@@ -42,6 +44,7 @@ export interface ComputerActRequest extends ComputerTargetOptions {
 export class ComputerControl extends Context.Service<
   ComputerControl,
   {
+    readonly pool?: Effect.Success<typeof DesktopPool.make>;
     readonly screenshot: (
       request: ComputerScreenshotRequest,
       agent: ComputerAgent,
@@ -67,6 +70,7 @@ const DisplayState = Schema.Struct({
     }),
   ),
   locked: Schema.Boolean,
+  userActive: Schema.Boolean,
   onConsole: Schema.Boolean,
   asleep: Schema.Boolean,
   accessibility: Schema.Boolean,
@@ -141,6 +145,7 @@ const fold = (app: string) =>
 type View =
   | {
       readonly kind: "screen";
+      readonly frontmostPid: number | null;
       readonly index: number;
       readonly frame: MacosComputer.DisplayFrame;
       readonly size: MacosComputer.DisplayPoints;
@@ -428,7 +433,13 @@ const make = Effect.gen(function* () {
         `This Mac has ${displays.length} display${displays.length === 1 ? "" : "s"}; display is 1${displays.length > 1 ? ` to ${displays.length}` : ""}.`,
       );
     }
-    const view: View = { kind: "screen", index, frame, size: MacosComputer.screenshotSize(frame) };
+    const view: View = {
+      kind: "screen",
+      frontmostPid: state.frontmostPid,
+      index,
+      frame,
+      size: MacosComputer.screenshotSize(frame),
+    };
     return { view, listing: undefined };
   });
 
@@ -698,7 +709,16 @@ const make = Effect.gen(function* () {
   ) {
     const planned = MacosComputer.planAction(step, view.frame);
     if (Result.isFailure(planned)) return yield* invalid(planned.failure);
-    yield* jxa(MacosComputer.actionScript(planned.success));
+    if (
+      view.frontmostPid === null ||
+      (yield* jxa(MacosComputer.actionScript(planned.success, view.frontmostPid))) !== "ok"
+    ) {
+      return yield* new ComputerToolError({
+        code: "front_app_changed",
+        reason:
+          "The foreground app changed or could not be confirmed. Input stopped and may be partial. Take a new screenshot before continuing.",
+      });
+    }
     const point =
       step.x !== undefined && step.y !== undefined ? fromPixel(view, step.x, step.y) : null;
     return outcome(step.action, point);
@@ -720,7 +740,7 @@ const make = Effect.gen(function* () {
     );
     if (report.typeFrom !== undefined) {
       const rest = MacosBackground.remainingTypeSteps(steps.success, report.typeFrom);
-      yield* jxa(MacosComputer.typeScript(rest, window.pid));
+      yield* jxa(MacosComputer.backgroundTypeScript(rest, window.pid));
     }
     const view: View = {
       kind: "window",
@@ -1072,7 +1092,15 @@ const make = Effect.gen(function* () {
       app: request.app ?? null,
       reaches: request.app ?? state.frontmostApp,
       input: false,
+      requireFree: request.automatic === true,
     });
+    if (request.automatic && state.userActive) {
+      return yield* new ComputerToolError({
+        code: "busy",
+        reason:
+          "The Mac has recent keyboard or pointer activity. Try again when idle or use a background app.",
+      });
+    }
     if (request.zoom !== undefined) return yield* zoomed(request, state, request.zoom);
     const result = yield* look(request, state, agent);
     if (request.app === undefined) yield* session.sawFront(agent, state.frontmostApp);
@@ -1095,6 +1123,16 @@ const make = Effect.gen(function* () {
     });
     if (request.app === undefined && !onlyOpens)
       yield* session.checkFront(agent, state.frontmostApp);
+    const refresh = Effect.fn("ComputerControl.refresh")(function* (
+      previous: DisplayState,
+      needsInput: boolean,
+    ) {
+      const next = yield* ready(needsInput);
+      if (request.app === undefined && next.frontmostApp !== previous.frontmostApp) {
+        yield* session.begin(agent, { app: null, reaches: next.frontmostApp, input: false });
+      }
+      return next;
+    });
     const done: string[] = [];
     const notes: string[] = [];
     let stoppedAt: { readonly index: number; readonly error: ComputerToolError } | undefined;
@@ -1103,7 +1141,9 @@ const make = Effect.gen(function* () {
     for (const [index, step] of steps.entries()) {
       if (index > 0) {
         yield* Effect.sleep(STEP_GAP);
-        if (steps[index - 1]!.action === "open") state = yield* ready(!onlyOpens);
+        if (steps[index - 1]!.action === "open") {
+          state = yield* refresh(state, !onlyOpens);
+        }
       }
       const result = yield* runStep(step, request, state, agent).pipe(Effect.result);
       if (Result.isFailure(result)) {
@@ -1113,6 +1153,7 @@ const make = Effect.gen(function* () {
         stoppedAt = { index, error: result.failure };
         break;
       }
+      if (step.action === "open") seen.delete(seenKey(agent, request));
       done.push(
         `${index + 1}. ${step.action}${step.ref === undefined ? "" : ` ${step.ref}`}: ${result.success.done}`,
       );
@@ -1121,12 +1162,12 @@ const make = Effect.gen(function* () {
       long ||= step.action === "open";
       yield* session.working(agent, request.app ?? null, result.success.point);
     }
-    const settledState = yield* ready(false);
+    const settledState = yield* refresh(state, false);
     const { view } = yield* viewFor(request, settledState).pipe(
       Effect.orElseSucceed(() => ({ view: undefined })),
     );
     if (view !== undefined) yield* settle(view, load, long);
-    const after = yield* ready(false);
+    const after = yield* refresh(settledState, false);
     const result = yield* look(request, after, agent);
     if (request.app === undefined) yield* session.sawFront(agent, after.frontmostApp);
     if (stoppedAt !== undefined) {
@@ -1143,7 +1184,7 @@ const make = Effect.gen(function* () {
   }, session.guard);
 
   // Stop on the Mac interrupts either at once.
-  return ComputerControl.of({ screenshot, act });
+  return ComputerControl.of({ screenshot, act, pool: yield* DesktopPool.make });
 });
 
 export const layer = Layer.effect(ComputerControl, make);

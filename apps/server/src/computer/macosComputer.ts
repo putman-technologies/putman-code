@@ -440,10 +440,13 @@ try {
     });
   }
 } catch (e) {}
+let userActive = false;
+try { userActive = Number($.CGEventSourceSecondsSinceLastEventType(1, 0xffffffff)) < 8; } catch (e) {}
 JSON.stringify({
   width: Number(bounds.size.width),
   height: Number(bounds.size.height),
   displays,
+  userActive,
   locked: session.CGSSessionScreenIsLocked === true,
   onConsole: session.kCGSSessionOnConsoleKey !== false,
   asleep: Number($.CGDisplayIsAsleep(id)) !== 0,
@@ -465,6 +468,7 @@ $.CGRequestScreenCaptureAccess();
 // JXA's CoreGraphics bridge takes structs such as CGPoint, but not the UniChar buffer that
 // CGEventKeyboardSetUnicodeString reads, so typing binds the C functions itself instead.
 const eventScript = (events: ReadonlyArray<InputEvent>) => `ObjC.import('CoreGraphics');
+if (!stillInFront()) return 'front-changed';
 for (const ev of ${JSON.stringify(events)}) {
   let event;
   if (ev.kind === 'wait') { delay(ev.seconds); continue; }
@@ -479,14 +483,10 @@ for (const ev of ${JSON.stringify(events)}) {
     event = $.CGEventCreateScrollWheelEvent2(null, 1, 2, ev.lines, ev.columns, 0);
   }
   $.CGEventPost(0, event);
-}
-'ok';`;
+}`;
 
 /** Types the steps for the front app, or with `pid` posts them to that process alone. */
-export const typeScript = (
-  steps: ReadonlyArray<TypeStep>,
-  pid?: number,
-) => `ObjC.import('Foundation');
+const typeEvents = (steps: ReadonlyArray<TypeStep>, pid?: number) => `ObjC.import('Foundation');
 ObjC.bindFunction('CGEventCreateKeyboardEvent', ['void *', ['void *', 'unsigned short', 'bool']]);
 ObjC.bindFunction('CGEventKeyboardSetUnicodeString', ['void', ['void *', 'unsigned long', 'void *']]);
 ObjC.bindFunction('CGEventSetFlags', ['void', ['void *', 'unsigned long long']]);
@@ -508,10 +508,24 @@ function press(code, text) {
   }
 }
 for (const step of ${JSON.stringify(steps)}) {
+  ${pid === undefined ? "if (!stillInFront()) return 'front-changed';" : ""}
   if ('keyCode' in step) press(step.keyCode); else press(0, step.text);
   delay(0.01);
-}
+}`;
+
+export const backgroundTypeScript = (steps: ReadonlyArray<TypeStep>, pid: number) =>
+  `${typeEvents(steps, pid)}
 'ok';`;
 
-export const actionScript = (planned: PlannedAction): string =>
-  planned.kind === "type" ? typeScript(planned.steps) : eventScript(planned.events);
+// Check inside the posting process so focus changes during waits and long pastes stop input.
+// Always finish a key-down/up pair or drag once started.
+export const actionScript = (planned: PlannedAction, expectedPid: number) => `ObjC.import('AppKit');
+function stillInFront() {
+  const app = $.NSWorkspace.sharedWorkspace.frontmostApplication;
+  return !app.isNil() && Number(app.processIdentifier) === ${JSON.stringify(expectedPid)};
+}
+function runInput() {
+  ${planned.kind === "type" ? typeEvents(planned.steps) : eventScript(planned.events)}
+  return 'ok';
+}
+runInput();`;

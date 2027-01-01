@@ -346,14 +346,14 @@ export const backgroundNotes = (report: BackgroundReport): ReadonlyArray<string>
 
 /**
  * What `backgroundScript` did: how each step went and, when the focused element took no inserted
- * text, the step to go on typing from with `typeScript` (JXA can't send text in this script).
+ * text, the step to go on typing from with `backgroundTypeScript` (JXA can't send text in this script).
  */
 export interface BackgroundReport {
   readonly done: ReadonlyArray<string>;
   readonly typeFrom?: number;
 }
 
-/** The steps left to type from `from`, for `typeScript`. A typed action holds only text and keys. */
+/** The steps left to type from `from`, for `backgroundTypeScript`. A typed action holds only text and keys. */
 export const remainingTypeSteps = (
   steps: ReadonlyArray<BackgroundStep>,
   from: number,

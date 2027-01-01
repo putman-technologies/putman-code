@@ -108,19 +108,30 @@ const BUTTONS = { left: 1, middle: 2, right: 3 } as const;
 const MAX_SCROLL_LINES = 100;
 const DRAG_STEPS = 12;
 
-/** Where the screenshot was taken, and the window in front. Printed before the image. */
-const REPORT = [
-  "printf 'WINDOW:%s\\n' \"$(xdotool getactivewindow getwindowname 2>/dev/null | head -c 300 | tr -d '\\n')\"",
-  "printf 'SIZE:%s\\n' \"$(xdotool getdisplaygeometry 2>/dev/null)\"",
-  'f="$(mktemp --suffix=.jpg)"',
-  'scrot -o -q 70 "$f" && base64 -w0 "$f"',
-  'status=$?; rm -f "$f"; exit "$status"',
-].join("\n");
+// Compare frames on the desktop so even a changing page sends only one image over the wire.
+const report = (settle: boolean) =>
+  [
+    'dir="$(mktemp -d)" || exit 1',
+    'trap \'rm -f "$dir/current.jpg" "$dir/previous.jpg"; rmdir "$dir"\' EXIT',
+    'capture() { scrot -o -q 70 "$dir/current.jpg" || exit 1; }',
+    ...(settle
+      ? [
+          "sleep 0.15",
+          "capture",
+          "for i in 1 2 3 4 5 6 7 8 9 10; do",
+          '  mv "$dir/current.jpg" "$dir/previous.jpg" || exit 1',
+          "  sleep 0.15",
+          "  capture",
+          '  if cmp -s "$dir/previous.jpg" "$dir/current.jpg"; then break; fi',
+          "done",
+        ]
+      : ["capture"]),
+    "printf 'WINDOW:%s\\n' \"$(xdotool getactivewindow getwindowname 2>/dev/null | head -c 300 | tr -d '\\n')\"",
+    "printf 'SIZE:%s\\n' \"$(xdotool getdisplaygeometry 2>/dev/null)\"",
+    'base64 -w0 "$dir/current.jpg"',
+  ].join("\n");
 
-/** Lets a click's menu or page change draw before the screenshot, as on the Mac. */
-const SETTLE = "sleep 0.5";
-
-export const screenshotCommand: DesktopCommand = { script: REPORT };
+export const screenshotCommand: DesktopCommand = { script: report(false) };
 
 const holdKeys = (modifiers: ReadonlyArray<string>) =>
   modifiers.length === 0 ? "" : ` keydown ${modifiers.join(" ")}`;
@@ -148,7 +159,7 @@ interface DesktopInput {
 
 // Typed text travels on stdin as one base64 line per type step, so several fit in one call.
 const TYPE_FROM_STDIN =
-  "IFS= read -r t; printf '%s' \"$t\" | base64 -d | xdotool type --delay 8 --file -";
+  "IFS= read -r t && printf '%s' \"$t\" | base64 -d | xdotool type --delay 8 --file -";
 
 const DESKTOP_WAIT_MAX_SECONDS = 10;
 
@@ -175,10 +186,11 @@ const desktopInput = (
   const input = (script: string, stdin: ReadonlyArray<string> = []) =>
     Result.succeed<DesktopInput>({ script, stdin });
 
+  // xdotool --sync waits for motion even when the pointer is already at the target.
   switch (action.action) {
     case "move":
       return Result.flatMap(point(action.x, action.y, "x and y"), (at) =>
-        input(`xdotool mousemove --sync ${at}`),
+        input(`xdotool mousemove ${at}`),
       );
     case "click": {
       const clickCount = action.clickCount ?? 1;
@@ -189,7 +201,7 @@ const desktopInput = (
       const button = BUTTONS[action.button ?? "left"];
       return Result.flatMap(point(action.x, action.y, "x and y"), (at) =>
         input(
-          `xdotool mousemove --sync ${at}${holdKeys(modifiers)} click --repeat ${clickCount} --delay 80 ${button}${releaseKeys(modifiers)}`,
+          `xdotool mousemove ${at}${holdKeys(modifiers)} click --repeat ${clickCount} --delay 80 ${button}${releaseKeys(modifiers)}`,
         ),
       );
     }
@@ -205,7 +217,7 @@ const desktopInput = (
             return `mousemove ${Math.round(x0 + ((x1 - x0) * step) / DRAG_STEPS)} ${Math.round(y0 + ((y1 - y0) * step) / DRAG_STEPS)} sleep 0.01`;
           }).join(" ");
           return input(
-            `xdotool mousemove --sync ${from}${holdKeys(modifiers)} mousedown 1 sleep 0.05 ${path} mouseup 1${releaseKeys(modifiers)}`,
+            `xdotool mousemove ${from}${holdKeys(modifiers)} mousedown 1 sleep 0.05 ${path} mouseup 1${releaseKeys(modifiers)}`,
           );
         }),
       );
@@ -227,7 +239,7 @@ const desktopInput = (
       ].join("");
       if (action.x === undefined && action.y === undefined) return input(`xdotool${wheel}`);
       return Result.flatMap(point(action.x, action.y, "both x and y, or neither"), (at) =>
-        input(`xdotool mousemove --sync ${at}${wheel}`),
+        input(`xdotool mousemove ${at}${wheel}`),
       );
     }
     case "type": {
@@ -255,7 +267,7 @@ const desktopInput = (
       }
       // Waits for the page to start drawing before the screenshot.
       return input(
-        'IFS= read -r url; setsid -f xdg-open "$url" >/dev/null 2>&1 </dev/null; sleep 2',
+        'IFS= read -r url && setsid -f xdg-open "$url" >/dev/null 2>&1 </dev/null && sleep 2',
         [new URL(url).href],
       );
     }
@@ -288,11 +300,19 @@ export const desktopStepsCommand = (
       );
     }
     if (index > 0) scripts.push("sleep 0.12");
-    scripts.push(input.success.script);
+    scripts.push(`${input.success.script} || return ${index + 1}`);
     stdin.push(...input.success.stdin);
   }
   return Result.succeed({
-    script: `${scripts.join("\n")}\n${SETTLE}\n${REPORT}`,
+    script: [
+      "run_steps() {",
+      ...scripts,
+      "}",
+      "failed=0",
+      "run_steps || failed=$?",
+      'printf "FAILED:%s\\n" "$failed"',
+      report(true),
+    ].join("\n"),
     ...(stdin.length === 0 ? {} : { stdin: `${stdin.join("\n")}\n` }),
   });
 };
@@ -300,11 +320,16 @@ export const desktopStepsCommand = (
 export interface DesktopReport {
   readonly window: string | undefined;
   readonly size: ScreenSize | undefined;
+  readonly done?: readonly string[];
+  readonly note?: string;
   readonly jpegBase64: string;
 }
 
-/** Reads what `REPORT` prints: the window and size lines, then the image. */
-export const parseDesktopReport = (stdout: string): Result.Result<DesktopReport, string> => {
+/** Reads the step status, window and size lines, then the image. */
+export const parseDesktopReport = (
+  stdout: string,
+  steps: ReadonlyArray<ComputerAction> = [],
+): Result.Result<DesktopReport, string> => {
   const lines = stdout.trimEnd().split("\n");
   const image = lines.at(-1)?.trim() ?? "";
   if (!/^[A-Za-z0-9+/]+={0,2}$/.test(image) || image.length < 100) {
@@ -312,11 +337,29 @@ export const parseDesktopReport = (stdout: string): Result.Result<DesktopReport,
   }
   const field = (name: string) =>
     lines.find((line) => line.startsWith(`${name}:`))?.slice(name.length + 1);
+  const failedStep = steps.length === 0 ? 0 : Number(field("FAILED"));
+  if (
+    steps.length > 0 &&
+    (!Number.isInteger(failedStep) || failedStep < 0 || failedStep > steps.length)
+  ) {
+    return Result.fail(
+      "The cloud computer did not confirm which steps ran. Check the screen before retrying.",
+    );
+  }
+  const completed = failedStep > 0 ? steps.slice(0, failedStep - 1) : steps;
   const window = field("WINDOW")?.trim();
   const geometry = /^(\d+) (\d+)$/.exec(field("SIZE")?.trim() ?? "");
   return Result.succeed({
     window: window === undefined || window === "" ? undefined : window,
     size: geometry ? { width: Number(geometry[1]), height: Number(geometry[2]) } : undefined,
+    ...(steps.length > 1
+      ? { done: completed.map((step, index) => `${index + 1}. ${step.action}`) }
+      : {}),
+    ...(failedStep > 0
+      ? {
+          note: `Step ${failedStep} (${steps[failedStep - 1]!.action}) failed. ${failedStep < steps.length ? "Later steps were skipped. " : ""}Check the screenshot before retrying.`,
+        }
+      : {}),
     jpegBase64: image,
   });
 };

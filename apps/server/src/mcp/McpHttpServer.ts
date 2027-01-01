@@ -48,6 +48,7 @@ import * as CloudComputer from "../computer/cloud/CloudComputer.ts";
 import * as DeviceService from "../device/DeviceService.ts";
 import * as HtmlRender from "../htmlRender/HtmlRender.ts";
 import * as MilestoneEvents from "../milestones/MilestoneEvents.ts";
+import * as PeerForwarding from "../peer/PeerForwarding.ts";
 import * as People from "../people/People.ts";
 import * as ThreadCommandExecutor from "../orchestration-v2/ThreadCommandExecutor.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
@@ -1169,6 +1170,7 @@ const registerComputerTool = Effect.fn("McpHttpServer.registerComputerTool")(fun
   const computer = yield* ComputerControl.ComputerControl;
   const cloudComputer = yield* CloudComputer.CloudComputer;
   const threads = yield* ThreadManagementService.ThreadManagementService;
+  const forwarding = yield* Effect.serviceOption(PeerForwarding.PeerForwarding);
   const built = yield* decodeAsAdvertised(ComputerToolkit);
   yield* registerImageTool(
     tool,
@@ -1178,6 +1180,10 @@ const registerComputerTool = Effect.fn("McpHttpServer.registerComputerTool")(fun
         .pipe(Stream.unwrap, Stream.run(Sink.last()), Effect.flatMap(Effect.fromOption)),
     (effect) =>
       effect.pipe(
+        (run) =>
+          Option.isSome(forwarding)
+            ? Effect.provideService(run, PeerForwarding.PeerForwarding, forwarding.value)
+            : run,
         Effect.provideService(ComputerControl.ComputerControl, computer),
         Effect.provideService(CloudComputer.CloudComputer, cloudComputer),
         Effect.provideService(ThreadManagementService.ThreadManagementService, threads),

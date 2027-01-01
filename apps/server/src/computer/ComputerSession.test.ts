@@ -97,6 +97,13 @@ describe("ComputerSession", () => {
         const busy = yield* session.begin(notes, screenInput).pipe(Effect.exit);
         expect(failureCode(busy)).toBe("busy");
         yield* session.begin(notes, { ...screenInput, input: false });
+        expect(
+          failureCode(
+            yield* session
+              .begin(notes, { ...screenInput, input: false, requireFree: true })
+              .pipe(Effect.exit),
+          ),
+        ).toBe("busy");
         // The same agent keeps going.
         yield* session.begin(mail, screenInput);
       }),
@@ -225,6 +232,33 @@ describe("ComputerSession", () => {
         }),
       { computerUse: { appAccess: "ask" } },
     ),
+  );
+
+  it.effect(
+    "keeps simultaneous Allow once prompts separate and dismisses pending prompts on Stop",
+    () =>
+      withSession(
+        ({ session, sent, press }) =>
+          Effect.gen(function* () {
+            const look = (agent: ComputerAgent) =>
+              session
+                .guard(session.begin(agent, { ...screenInput, input: false }))
+                .pipe(Effect.exit, Effect.forkChild);
+            const first = yield* look(mail);
+            const second = yield* look(notes);
+            yield* settleFibers;
+            const questions = sent.filter((command) => command.type === "askApp");
+            expect(questions).toHaveLength(2);
+            const mailAsk = questions.find((question) => question.agent === mail.label)!;
+            const notesAsk = questions.find((question) => question.agent === notes.label)!;
+            yield* press({ type: "appAnswer", requestId: mailAsk.requestId, answer: "once" });
+            expect(Exit.isSuccess(yield* Fiber.join(first))).toBe(true);
+            yield* press({ type: "stop" });
+            expect(failureCode(yield* Fiber.join(second))).toBe("stopped");
+            expect(sent).toContainEqual({ type: "cancelAsk", requestId: notesAsk.requestId });
+          }),
+        { computerUse: { appAccess: "ask" } },
+      ),
   );
 
   it.effect("holds back whole-screen input after the user brings another app forward", () =>

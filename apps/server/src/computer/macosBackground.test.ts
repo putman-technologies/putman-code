@@ -21,7 +21,7 @@ import {
   windowPoint,
   windowScreenshotSize,
 } from "./macosBackground.ts";
-import { CLICK_HOLD_SECONDS, typeScript } from "./macosComputer.ts";
+import { backgroundTypeScript, CLICK_HOLD_SECONDS } from "./macosComputer.ts";
 
 // A Safari window on a second display to the right, bigger than one screenshot.
 const safari: AppWindow = {
@@ -425,10 +425,8 @@ describe("background clicks", () => {
 
 describe("typeScript to one process", () => {
   it("posts to the pid instead of the session", () => {
-    const script = typeScript([{ text: "hi" }], 812);
+    const script = backgroundTypeScript([{ text: "hi" }], 812);
     expect(script).toContain("$.CGEventPostToPid(812, event)");
     expect(script).not.toContain("$.CGEventPost(0");
-    expect(typeScript([{ text: "hi" }])).toContain("$.CGEventPost(0, event)");
-    expect(typeScript([{ text: "hi" }])).not.toContain("CGEventPostToPid");
   });
 });

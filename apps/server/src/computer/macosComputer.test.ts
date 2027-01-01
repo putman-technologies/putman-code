@@ -1,8 +1,11 @@
+import * as NodeVM from "node:vm";
+
 import { describe, expect, it } from "@effect/vitest";
 import type { ComputerAction } from "@t3tools/contracts";
 import * as Result from "effect/Result";
 
 import {
+  actionScript,
   CLICK_GAP_SECONDS,
   CLICK_HOLD_SECONDS,
   parseKeyCombo,
@@ -65,6 +68,40 @@ describe("parseKeyCombo", () => {
   ])("refuses %s", (keys, message) => {
     const parsed = parseKeyCombo(keys);
     expect(Result.isFailure(parsed) && parsed.failure).toMatch(message);
+  });
+});
+
+describe("foreground input", () => {
+  it("stops typing between chunks when focus changes and refuses the next click", () => {
+    let pid = 812;
+    const posted: boolean[] = [];
+    const context = {
+      ObjC: { import() {}, bindFunction() {} },
+      $: Object.assign(() => ({ dataUsingEncoding: () => ({ bytes: [] }) }), {
+        NSWorkspace: {
+          sharedWorkspace: {
+            get frontmostApplication() {
+              return { isNil: () => false, processIdentifier: pid };
+            },
+          },
+        },
+        CGEventCreateKeyboardEvent: (_source: unknown, _code: number, down: boolean) => down,
+        CGEventSetFlags() {},
+        CGEventKeyboardSetUnicodeString() {},
+        CGEventPost: (_tap: number, down: boolean) => posted.push(down),
+      }),
+      delay: () => {
+        pid = 920;
+      },
+    };
+    const run = (action: ComputerAction) => {
+      const planned = planAction(action, display);
+      if (Result.isFailure(planned)) throw new Error(planned.failure);
+      return NodeVM.runInNewContext(actionScript(planned.success, 812), context);
+    };
+    expect(run({ action: "type", text: "a".repeat(40) })).toBe("front-changed");
+    expect(posted).toEqual([true, false]);
+    expect(run({ action: "click", x: 1, y: 1 })).toBe("front-changed");
   });
 });
 
