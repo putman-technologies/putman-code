@@ -3,8 +3,6 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   cliArchiveTarCommand,
   cliReleaseAssetUrl,
-  cliReleaseIndexPageUrl,
-  cliReleaseLatestPageCovers,
   desktopUpdateFeedChannel,
   newestCliReleaseVersion,
   parseChecksums,
@@ -43,9 +41,6 @@ describe("cliRelease", () => {
       { tag_name: "v1.2.3-nightly.20260911.2" },
     ];
     expect(newestCliReleaseVersion(releases, "preview")).toBe("1.2.4-preview.20260912.8");
-    expect(newestCliReleaseVersion(releases, "preview", { includeDrafts: true })).toBe(
-      "1.2.4-preview.20260912.9",
-    );
     expect(newestCliReleaseVersion(releases, "nightly")).toBe("1.2.4-nightly.20260912.7");
     expect(newestCliReleaseVersion(releases, "stable")).toBe("1.2.3");
     expect(newestCliReleaseVersion([{ tag_name: "v1.2.3" }], "preview")).toBeUndefined();
@@ -59,12 +54,9 @@ describe("cliRelease", () => {
     expect(desktopUpdateFeedChannel("nightly", "1.0.1-nightly.20261225.1", true)).toBe("nightly");
   });
 
-  it("updates from PutmanCode's releases, where betas are the newest builds", () => {
+  it("downloads from the public downloads home, where betas are the newest builds", () => {
     expect(cliReleaseAssetUrl("1.0.0-beta.35", "SHA256SUMS")).toBe(
-      "https://github.com/putman-technologies/stoke/releases/download/v1.0.0-beta.35/SHA256SUMS",
-    );
-    expect(cliReleaseIndexPageUrl(2)).toBe(
-      "https://api.github.com/repos/putman-technologies/stoke/releases?per_page=100&page=2",
+      "https://downloads.putmantech.com/stoke/v1.0.0-beta.35/SHA256SUMS",
     );
     // Android builds share the release list but are not server releases.
     expect(
@@ -73,9 +65,8 @@ describe("cliRelease", () => {
         "stable",
       ),
     ).toBe("1.0.0-beta.35");
-    // GitHub's latest-release page skips prereleases, so betas read the feed.
-    expect(cliReleaseLatestPageCovers("1.0.0")).toBe(true);
-    expect(cliReleaseLatestPageCovers("1.0.0-beta.34")).toBe(false);
-    expect(cliReleaseLatestPageCovers("1.0.0-nightly.20260101.1")).toBe(false);
+    const betaFirst = [{ tag_name: "v2.1.0-beta.1" }, { tag_name: "v2.0.4" }];
+    expect(newestCliReleaseVersion(betaFirst, "stable")).toBe("2.1.0-beta.1");
+    expect(newestCliReleaseVersion(betaFirst, "stable", { skipBetas: true })).toBe("2.0.4");
   });
 });

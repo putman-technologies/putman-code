@@ -50,26 +50,30 @@ const unrelatedLsof = ProcessRunner.ProcessRunner.of({
 
 afterEach(() => vi.restoreAllMocks());
 
-it.effect("authenticates each release page until the requested channel is found", () =>
+it.effect("lists releases from the downloads home without sending a GitHub token", () =>
   Effect.gen(function* () {
-    const pages: string[] = [];
     const httpClient = HttpClient.make((request) => {
-      const url = new URL(request.url);
-      assert.equal(url.origin, "https://api.github.com");
-      assert.equal(url.pathname, "/repos/putman-technologies/stoke/releases");
-      assert.equal(request.headers.accept, "application/vnd.github+json");
-      assert.equal(request.headers.authorization, "Bearer gh-token");
-      const page = url.searchParams.get("page") ?? "";
-      pages.push(page);
-      const tag_name = page === "1" ? "v1.2.4-preview.20260101.1" : "v1.2.3";
-      return Effect.succeed(HttpClientResponse.fromWeb(request, Response.json([{ tag_name }])));
+      assert.equal(request.url, "https://downloads.putmantech.com/stoke/releases.json");
+      assert.isUndefined(request.headers.authorization);
+      return Effect.succeed(
+        HttpClientResponse.fromWeb(
+          request,
+          Response.json([
+            { tag_name: "android-v2.0.5" },
+            { tag_name: "v1.2.4-preview.20260101.1" },
+            { tag_name: "v1.2.3" },
+          ]),
+        ),
+      );
     });
-    const version = yield* resolveNewestVersion("stable").pipe(
-      Effect.provideService(HostProcess.Environment, { GH_TOKEN: "gh-token" }),
-      Effect.provideService(HttpClient.HttpClient, httpClient),
-    );
-    assert.equal(version, "1.2.3");
-    assert.deepStrictEqual(pages, ["1", "2"]);
+    const resolve = (channel: "stable" | "nightly") =>
+      resolveNewestVersion(channel).pipe(
+        Effect.provideService(HostProcess.Environment, { GH_TOKEN: "gh-token" }),
+        Effect.provideService(HttpClient.HttpClient, httpClient),
+      );
+    assert.equal(yield* resolve("stable"), "1.2.3");
+    const missing = yield* Effect.flip(resolve("nightly"));
+    assert.equal(missing.message, "No published nightly release was found.");
   }),
 );
 

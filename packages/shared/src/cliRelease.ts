@@ -1,9 +1,13 @@
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-/** Where `t3 update`, server self-updates and the apps' update checks find PutmanCode releases. */
-export const CLI_RELEASE_REPOSITORY = "putman-technologies/stoke";
-export const CLI_RELEASES_PAGE_URL = `https://github.com/${CLI_RELEASE_REPOSITORY}/releases`;
+/**
+ * The public home of Stoke's releases (`infra/downloads`): the desktop update feed at its root,
+ * each release's files under `v<version>/`, and a download page at every folder.
+ */
+export const STOKE_DOWNLOADS_URL = "https://downloads.putmantech.com/stoke";
+/** Every published release, newest first, in the shape of GitHub's release list. */
+export const CLI_RELEASE_INDEX_URL = `${STOKE_DOWNLOADS_URL}/releases.json`;
 export const CLI_RELEASE_CHECKSUMS_FILE = "SHA256SUMS";
 export const CLI_RELEASE_BASE_URL_ENV = "T3CODE_RELEASE_BASE_URL";
 
@@ -41,13 +45,11 @@ export function cliArchiveFileName(version: string, platformKey: CliArchivePlatf
   return `t3-${version}-${platformKey}.${platformKey.startsWith("win32") ? "zip" : "tar.gz"}`;
 }
 
-const CLI_RELEASE_DEFAULT_BASE_URL = `https://github.com/${CLI_RELEASE_REPOSITORY}/releases/download`;
-
 export function cliReleaseDownloadBaseUrl(
   version: string,
-  baseUrl: string | undefined = CLI_RELEASE_DEFAULT_BASE_URL,
+  baseUrl: string | undefined = STOKE_DOWNLOADS_URL,
 ): string {
-  return `${(baseUrl?.trim() || CLI_RELEASE_DEFAULT_BASE_URL).replace(/\/+$/, "")}/v${version}`;
+  return `${(baseUrl?.trim() || STOKE_DOWNLOADS_URL).replace(/\/+$/, "")}/v${version}`;
 }
 
 /** `segments` added to `baseUrl`'s path, keeping its query, such as a signed mirror URL's token. */
@@ -57,13 +59,18 @@ export function releaseAssetUrl(baseUrl: string, ...segments: ReadonlyArray<stri
   return url.toString();
 }
 
+/** The download page of release `version`. */
+export function stokeReleasePageUrl(version: string): string {
+  return `${STOKE_DOWNLOADS_URL}/v${encodeURIComponent(version)}/`;
+}
+
 /** A file of release `version`, from `baseUrl` laid out as GitHub's release downloads. */
 export function cliReleaseAssetUrl(
   version: string,
   fileName: string,
-  baseUrl: string | undefined = CLI_RELEASE_DEFAULT_BASE_URL,
+  baseUrl: string | undefined = STOKE_DOWNLOADS_URL,
 ): string {
-  return releaseAssetUrl(baseUrl?.trim() || CLI_RELEASE_DEFAULT_BASE_URL, `v${version}`, fileName);
+  return releaseAssetUrl(baseUrl?.trim() || STOKE_DOWNLOADS_URL, `v${version}`, fileName);
 }
 
 export function parseChecksums(text: string): ReadonlyMap<string, string> {
@@ -95,14 +102,6 @@ export function crossesReleaseTrack(fromVersion: string, toVersion: string): boo
   const from = cliReleaseChannelOf(fromVersion);
   const to = cliReleaseChannelOf(toVersion);
   return from !== to && from !== "preview" && to !== "preview";
-}
-
-/**
- * Whether GitHub's latest-release page can name `version`'s newest release. That page skips
- * prereleases, so beta builds, like nightlies and previews, read the release feed instead.
- */
-export function cliReleaseLatestPageCovers(version: string): boolean {
-  return cliReleaseChannelOf(version) === "stable" && !version.includes("-");
 }
 
 /** The desktop update track a build belongs to. Preview builds have no feed and read as Stable. */
@@ -144,24 +143,20 @@ export function updateFeedFileName(
   return `${channel}.yml`;
 }
 
-/** Page until the channel matches; nightlies can push preview/stable releases past the first page. */
-export function cliReleaseIndexPageUrl(page: number): string {
-  return `https://api.github.com/repos/${CLI_RELEASE_REPOSITORY}/releases?per_page=100&page=${page}`;
-}
-
-/** Draft assets are not publicly downloadable; include them only when authenticated. */
+/** The newest release on `channel` in a newest-first list. Betas are on the stable channel. */
 export function newestCliReleaseVersion(
   releases: ReadonlyArray<{
     readonly tag_name: string;
     readonly draft?: boolean | undefined;
   }>,
   channel: CliReleaseChannel,
-  options?: { readonly includeDrafts?: boolean },
+  options?: { readonly skipBetas?: boolean },
 ): string | undefined {
   for (const release of releases) {
-    if (release.draft && options?.includeDrafts !== true) continue;
+    if (release.draft) continue;
     const version = /^v(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/.exec(release.tag_name)?.[1];
     if (version === undefined) continue;
+    if (options?.skipBetas === true && isBetaVersion(version)) continue;
     if (cliReleaseChannelOf(version) === channel) return version;
   }
   return undefined;

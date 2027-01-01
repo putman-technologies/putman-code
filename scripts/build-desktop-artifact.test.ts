@@ -315,7 +315,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       }),
   );
 
-  it.effect("points signed PutmanCode builds to the fork and requires a signing identity", () =>
+  it.effect("points signed builds to the downloads home and requires a signing identity", () =>
     Effect.gen(function* () {
       const build = yield* createBuildConfig(
         "mac",
@@ -329,10 +329,9 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       assert.isTrue(build.forceCodeSigning);
       assert.deepStrictEqual(build.publish, [
         {
-          provider: "github",
-          owner: "putman-technologies",
-          repo: "stoke",
-          releaseType: "release",
+          provider: "generic",
+          url: "https://downloads.putmantech.com/stoke",
+          useMultipleRangeRequest: false,
         },
       ]);
     }).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} })))),
@@ -373,16 +372,17 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       assert.isNull(previewChannel.publish);
       assert.deepStrictEqual(release.publish, [
         {
-          provider: "github",
-          owner: "pingdotgg",
-          repo: "t3code",
-          releaseType: "release",
+          provider: "generic",
+          url: "https://downloads.example.com/stoke",
+          useMultipleRangeRequest: false,
         },
       ]);
     }).pipe(
       Effect.provide(
         ConfigProvider.layer(
-          ConfigProvider.fromEnv({ env: { GITHUB_REPOSITORY: "pingdotgg/t3code" } }),
+          ConfigProvider.fromEnv({
+            env: { T3CODE_DESKTOP_UPDATE_URL: "https://downloads.example.com/stoke" },
+          }),
         ),
       ),
     ),
@@ -432,7 +432,9 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     }).pipe(
       Effect.provide(
         ConfigProvider.layer(
-          ConfigProvider.fromEnv({ env: { GITHUB_REPOSITORY: "pingdotgg/t3code" } }),
+          ConfigProvider.fromEnv({
+            env: { T3CODE_DESKTOP_UPDATE_URL: "https://downloads.example.com/stoke" },
+          }),
         ),
       ),
     ),

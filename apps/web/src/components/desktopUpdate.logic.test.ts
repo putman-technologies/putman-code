@@ -5,8 +5,6 @@ import {
   getDesktopUpdateButtonTooltip,
   getDesktopUpdateActionError,
   getDesktopUpdateManualInstall,
-  getDesktopUpdateReleaseHistoryUrl,
-  getDesktopUpdateReleaseUrl,
   installDesktopUpdate,
   resolveDesktopUpdateButtonAction,
 } from "./desktopUpdate.logic";
@@ -95,18 +93,6 @@ describe("desktop update button state", () => {
 });
 
 describe("desktop update UI helpers", () => {
-  it.each(["owner/repo/extra", "owner#notes/repo", "owner/repo?tab=notes"])(
-    "falls back to upstream for an invalid configured repository: %s",
-    (repository) => {
-      expect(getDesktopUpdateReleaseHistoryUrl(repository)).toBe(
-        "https://github.com/putman-technologies/stoke/releases",
-      );
-      expect(getDesktopUpdateReleaseUrl("1.2.3", repository)).toBe(
-        "https://github.com/putman-technologies/stoke/releases/tag/v1.2.3",
-      );
-    },
-  );
-
   it("sends an update retrying cannot install to its installer, or to every release", () => {
     expect(getDesktopUpdateManualInstall(baseState)).toBeNull();
     const signature: DesktopUpdateState = {
@@ -118,7 +104,7 @@ describe("desktop update UI helpers", () => {
     };
     expect(getDesktopUpdateManualInstall(signature)).toMatchObject({
       title: "Update 1.0.0-beta.16 needs its installer",
-      url: "https://github.com/putman-technologies/stoke/releases/tag/v1.0.0-beta.16",
+      url: "https://downloads.putmantech.com/stoke/v1.0.0-beta.16/",
     });
     expect(getDesktopUpdateButtonTooltip(signature)).toBe(
       "Update 1.0.0-beta.16 needs its installer\nClick to download the installer.",
@@ -129,7 +115,7 @@ describe("desktop update UI helpers", () => {
       }),
     ).toMatchObject({
       title: "Update needs its installer",
-      url: "https://github.com/putman-technologies/stoke/releases",
+      url: "https://downloads.putmantech.com/stoke/",
     });
   });
 });

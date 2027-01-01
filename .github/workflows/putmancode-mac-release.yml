@@ -28,7 +28,7 @@ jobs:
           NOTARY_KEY: ${{ secrets.APPLE_API_KEY }}
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-          T3CODE_DESKTOP_UPDATE_REPOSITORY: putman-technologies/stoke
+          T3CODE_DESKTOP_UPDATE_URL: https://downloads.putmantech.com/stoke
         run: |
           set -euo pipefail
           : "${CSC_LINK:?Missing Developer ID certificate}" "${CSC_KEY_PASSWORD:?Missing certificate password}"

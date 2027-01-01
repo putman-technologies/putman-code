@@ -10,6 +10,8 @@ permissions:
 
 env:
   RELEASE_VERSION: 2.0.6
+  # The Mac app is signed later, on the release Mac, so its build can't tell it is a release.
+  T3CODE_DESKTOP_UPDATE_URL: https://downloads.putmantech.com/stoke
 
 jobs:
   monitor:
