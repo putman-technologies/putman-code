@@ -14,6 +14,7 @@ import { useNewThreadHandler } from "~/hooks/useHandleNewThread";
 import { useScratchProject } from "~/hooks/useScratchProject";
 import { useThreadRouteTarget } from "~/hooks/useThreadRouteTarget";
 import { readProject, readThreadShell, useProjects } from "~/state/entities";
+import { useEnvironmentPeople } from "~/state/people";
 import { useEnvironmentScope } from "~/state/session";
 import { buildThreadRouteParams, type ThreadRouteTarget } from "~/threadRoutes";
 import { cn } from "~/lib/utils";
@@ -67,8 +68,10 @@ export function ChatModeSwitch({
   const chat = project?.isScratch === true;
   const environmentId = scratch.scratchEnvironmentId(project?.environmentId ?? null);
   const canStart = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
+  // The server opens Chat's folder for its owner only.
+  const isTeammate = useEnvironmentPeople(environmentId)?.selfPersonId !== undefined;
   const [pending, setPending] = useState(false);
-  if (!chat && (!environmentId || !canStart)) return null;
+  if (!chat && (!environmentId || !canStart || isTeammate)) return null;
 
   async function switchMode() {
     const previous = returnTargets.get(router);

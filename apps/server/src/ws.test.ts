@@ -7509,7 +7509,12 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
           ).pipe(Effect.as(() => undefined)),
       }),
       Layer.mock(PreviewManager.PreviewManager)({
-        events: Stream.make(preview(f.sharedThread), preview(f.hiddenThread)),
+        events: Stream.make(
+          preview(f.sharedThread),
+          preview(f.hiddenThread),
+          preview(ThreadId.make("draft:sam")),
+          preview(ThreadId.make("draft:owner")),
+        ),
       }),
       Layer.mock(PortScanner.PortDiscovery)({
         trackAgent: () => () => undefined,
@@ -7855,9 +7860,10 @@ it.effect("filters every handler a member's session reads, and leaves the owner'
     ]);
     expect(
       yield* owner[WS_METHODS.subscribePreviewEvents]({}).pipe(Stream.runCollect),
-    ).toHaveLength(2);
+    ).toHaveLength(4);
     expect(yield* member[WS_METHODS.subscribePreviewEvents]({}).pipe(Stream.runCollect)).toEqual([
       preview(f.sharedThread),
+      preview(ThreadId.make("draft:sam")),
     ]);
     const firstServers = (client: typeof owner) =>
       client[WS_METHODS.subscribeDiscoveredLocalServers]({}).pipe(

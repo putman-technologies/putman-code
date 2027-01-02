@@ -1,5 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import {
+  isAtomCommandInterrupted,
+  runAtomCommand,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
 import { readRefExists } from "@t3tools/client-runtime/state/vcs";
 import { type EnvironmentId, resolveEnvironmentMachineKind } from "@t3tools/contracts";
 import { msg } from "gt-i18n";
@@ -14,6 +19,7 @@ import { projectEnvironment } from "../../state/projects.ts";
 import { environmentServerConfigsAtom } from "../../state/threadList.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { vcsEnvironment } from "../../state/vcs.ts";
+import { alert } from "../../ui/uikit.ts";
 import { Button } from "../../ui/Button.tsx";
 import { GroupedSection } from "../../ui/Grouped.tsx";
 import { Icon } from "../../ui/Icon.tsx";
@@ -183,12 +189,17 @@ function EnvironmentPicker(props: { readonly draft: NewChatDraft }) {
         input: {},
       });
       opening.current = false;
-      if (
-        result._tag === "Failure" ||
-        !navigation.isFocused() ||
-        appAtomRegistry.get(newChatDraftAtom) !== props.draft
-      )
+      if (result._tag === "Failure") {
+        if (!isAtomCommandInterrupted(result)) {
+          alert(
+            m(msg("Could not start without a project")),
+            errorDisplayMessage(squashAtomCommandFailure(result), m) ??
+              m(msg("The folder for threads without a project could not be created.")),
+          );
+        }
         return;
+      }
+      if (!navigation.isFocused() || appAtomRegistry.get(newChatDraftAtom) !== props.draft) return;
       updateNewChat({
         environmentId: chosen,
         projectId: result.value.id,

@@ -152,6 +152,8 @@ const TITLE_MAX_CHARS = 80;
 
 // Windows refuses these in names, and the vault syncs to every device the user has.
 const UNSAFE_NAME = /[\\/:*?"<>|\p{Cc}]/u;
+// Obsidian on Mac and Linux allows these in names, so existing notes may have them.
+const UNSAFE_EXISTING_NAME = /[\\/:\p{Cc}]/u;
 const UNSAFE_NAME_ALL = /[\\/:*?"<>|\p{Cc}]/gu;
 
 /** The note's path parts with ".md" added, or null. "v1.2" has no extension; "notes.txt" does. */
@@ -167,7 +169,7 @@ const noteSegments = (notePath: string): ReadonlyArray<string> | null => {
       segment.trim() === segment &&
       segment.length > 0 &&
       !segment.startsWith(".") &&
-      !UNSAFE_NAME.test(segment),
+      !UNSAFE_EXISTING_NAME.test(segment),
   )
     ? named
     : null;
@@ -301,6 +303,7 @@ const make = Effect.gen(function* () {
       if (depth === segments.length && entry.value.type !== "File") return yield* refused;
       const real = yield* fileSystem.realPath(candidate).pipe(Effect.mapError(() => refused));
       if (!insideVault(root, real)) return yield* refused;
+      if (segments.slice(depth).some((segment) => UNSAFE_NAME.test(segment))) return yield* refused;
       return {
         relative,
         target: path.join(root, ...segments),

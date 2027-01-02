@@ -289,6 +289,7 @@ import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarWorkspaceCard } from "./sidebar/SidebarWorkspaceCard";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
+import { SidebarShelfMenu } from "./sidebar/SidebarShelfMenu";
 import {
   composerDraftHasUserContent,
   DraftId,
@@ -3839,6 +3840,32 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       ? shortcutLabelForCommand(keybindings, "chat.newLocal")
       : undefined);
   const newThreadInProjectShortcutLabel = shortcutLabelForCommand(keybindings, "chat.newLocal");
+  const shelfToggles = {
+    snoozedToggle: {
+      expanded: snoozedShelfExpanded,
+      count: snoozedThreads.length,
+      onToggle: toggleSnoozedShelf,
+    },
+    settledToggle: {
+      expanded: settledShelfExpanded,
+      count: settledCount,
+      onToggle: toggleSettledShelf,
+    },
+    factoryToggle: {
+      expanded: factoryShelfExpanded,
+      count: factoryThreads.length,
+      onToggle: toggleFactoryShelf,
+    },
+    ...(showsPeople
+      ? {
+          othersToggle: {
+            expanded: !mineOnly,
+            count: othersThreadCount,
+            onToggle: () => setMineOnly(!mineOnly),
+          },
+        }
+      : {}),
+  };
   const projectScopeMenu = (
     <SidebarProjectScopeMenu
       scopeGroups={scopeGroups}
@@ -3852,30 +3879,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       onToggleProjectScopeKey={toggleProjectScopeKey}
       onOpenProjectSettings={openProjectSettings}
       onOpenAddProject={openAddProjectCommandPalette}
-      snoozedToggle={{
-        expanded: snoozedShelfExpanded,
-        count: snoozedThreads.length,
-        onToggle: toggleSnoozedShelf,
-      }}
-      settledToggle={{
-        expanded: settledShelfExpanded,
-        count: settledCount,
-        onToggle: toggleSettledShelf,
-      }}
-      factoryToggle={{
-        expanded: factoryShelfExpanded,
-        count: factoryThreads.length,
-        onToggle: toggleFactoryShelf,
-      }}
-      {...(showsPeople
-        ? {
-            othersToggle: {
-              expanded: !mineOnly,
-              count: othersThreadCount,
-              onToggle: () => setMineOnly(!mineOnly),
-            },
-          }
-        : {})}
+      {...shelfToggles}
     />
   );
   const otherProjectKeys = new Set(projectTiles.others?.map((group) => group.projectKey));
@@ -3918,9 +3922,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             <SidebarWorkspaceCard />
             <SidebarThreadHeader
               projectScope={
-                !chatMode && projectGroups.length > 0 && !boringSidebarEnabled
-                  ? projectScopeMenu
-                  : null
+                chatMode ? (
+                  <SidebarShelfMenu {...shelfToggles} />
+                ) : projectGroups.length > 0 && !boringSidebarEnabled ? (
+                  projectScopeMenu
+                ) : null
               }
               navigation={
                 <>

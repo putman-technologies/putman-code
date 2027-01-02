@@ -15,6 +15,7 @@ import { useMessages } from "../../i18n/messages.ts";
 import { environmentCatalog } from "../../state/environments.ts";
 import { filesystemEnvironment } from "../../state/filesystem.ts";
 import { defaultWorkspaceMode, type NewChatDraft, projectSettingsOf } from "../../state/newChat.ts";
+import { peopleByEnvironmentAtom } from "../../state/people.ts";
 import { preferencesAtom } from "../../state/preferences.ts";
 import { appAtomRegistry } from "../../state/registry.ts";
 import { serverEnvironment, useEnvironmentScope } from "../../state/server.ts";
@@ -150,7 +151,11 @@ export function useNewChatContext(draft: NewChatDraft) {
             (ref) => ref.environmentId === project.environmentId && ref.projectId === project.id,
           ),
         )?.title ?? project.title);
-  const scratchOffered = (config?.scratchWorkspaceRoot ?? null) !== null;
+  const peopleByEnvironment = useAtomValue(peopleByEnvironmentAtom);
+  // The server opens Chat's folder for its owner only.
+  const isTeammate =
+    environmentId !== null && peopleByEnvironment.get(environmentId)?.selfPersonId !== undefined;
+  const scratchOffered = !isTeammate && (config?.scratchWorkspaceRoot ?? null) !== null;
   const scratchReady = scratchOffered && target?.connected === true;
 
   const branchesResult = useAtomValue(

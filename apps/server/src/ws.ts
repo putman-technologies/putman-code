@@ -2440,6 +2440,20 @@ export const layerWsRpc = (
               : Effect.void,
           ),
         );
+      /** Threads the session sees, and threads not created yet whose draft it opened. */
+      const visibleOrDraftThreadIds = Effect.fnUntraced(function* (
+        view: People.ThreadView,
+        threadIds: ReadonlyArray<string>,
+      ) {
+        const visible = new Set(yield* people.visibleThreadIds(view, threadIds));
+        const unseen = threadIds.filter((threadId) => !visible.has(threadId));
+        if (unseen.length === 0) return visible;
+        const created = yield* people.threadOwners(unseen);
+        for (const threadId of unseen) {
+          if (!created.has(threadId) && (yield* openedDraft(threadId))) visible.add(threadId);
+        }
+        return visible;
+      });
       /**
        * A member sees the dev servers of threads they can read and of drafts they opened. The owner
        * runs the machine, so they see every server, without naming a private thread.
@@ -5174,21 +5188,28 @@ export const layerWsRpc = (
             ),
           ),
         [WS_METHODS.terminalAttach]: (input, metadata) =>
-          whileThreadVisible(
-            input.threadId,
-            Stream.unwrap(
-              claimDraftTerminals(input.threadId).pipe(
-                Effect.andThen(prepareTerminalLaunch(input)),
-                Effect.map((launch) =>
-                  terminalManager
-                    .attachOutputStream(launch.input, terminalViewerId(metadata))
-                    .pipe(
-                      Stream.provideService(TerminalManager.TerminalCwdRecovery, launch.recover),
+          // Claimed before the visibility check, which hides a draft nobody has claimed since a restart.
+          Stream.unwrap(
+            claimDraftTerminals(input.threadId).pipe(
+              Effect.as(
+                whileThreadVisible(
+                  input.threadId,
+                  Stream.unwrap(
+                    Effect.map(prepareTerminalLaunch(input), (launch) =>
+                      terminalManager
+                        .attachOutputStream(launch.input, terminalViewerId(metadata))
+                        .pipe(
+                          Stream.provideService(
+                            TerminalManager.TerminalCwdRecovery,
+                            launch.recover,
+                          ),
+                        ),
                     ),
+                  ),
+                  openedDraft(input.threadId),
                 ),
               ),
             ),
-            openedDraft(input.threadId),
           ),
         [WS_METHODS.terminalWrite]: (input, metadata) =>
           terminalManager.write(input, terminalViewerId(metadata)),
@@ -5229,8 +5250,7 @@ export const layerWsRpc = (
                           : [];
                     const view = yield* currentView;
                     if (view === undefined) return event;
-                    const visible = yield* people.visibleThreadIds(view, threadIds);
-                    return forMember(event, new Set(visible));
+                    return forMember(event, yield* visibleOrDraftThreadIds(view, threadIds));
                   }),
                 ),
                 Stream.filter((event): event is TerminalMetadataStreamEvent => event !== undefined),
@@ -5238,7 +5258,11 @@ export const layerWsRpc = (
             }),
           );
         },
-        [WS_METHODS.previewOpen]: (input) => previewManager.open(input),
+        [WS_METHODS.previewOpen]: (input) =>
+          claimDraftTerminals(input.threadId).pipe(
+            Effect.orDie,
+            Effect.andThen(previewManager.open(input)),
+          ),
         [WS_METHODS.previewResize]: (input) => previewManager.resize(input),
         [WS_METHODS.previewAdjust]: (input) => previewManager.adjust(input),
         [WS_METHODS.previewClose]: (input) => previewManager.close(input),
@@ -5253,8 +5277,8 @@ export const layerWsRpc = (
               previewManager.events.pipe(
                 Stream.filterEffect((event) =>
                   currentView.pipe(
-                    Effect.flatMap((view) => people.visibleThreadIds(view, [event.threadId])),
-                    Effect.map((visible) => visible.length > 0),
+                    Effect.flatMap((view) => visibleOrDraftThreadIds(view, [event.threadId])),
+                    Effect.map((visible) => visible.size > 0),
                   ),
                 ),
               ),

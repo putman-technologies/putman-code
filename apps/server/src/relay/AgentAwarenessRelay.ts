@@ -56,6 +56,7 @@ import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import { isSnoozed } from "../orchestration-v2/ThreadSettlementService.ts";
 import * as ProjectService from "../project/ProjectService.ts";
+import * as People from "../people/People.ts";
 import * as DirectPush from "../push/DirectPush.ts";
 import { forkParked } from "../serverActivation.ts";
 
@@ -446,6 +447,7 @@ export const make = Effect.gen(function* () {
   const random = yield* SecureRandom.SecureRandom;
   const signingKey = yield* EnvironmentSigningKey;
   const directPush = yield* DirectPush.DirectPush;
+  const people = yield* People.People;
   const scope = yield* Effect.scope;
   const startedAt = (yield* DateTime.now).epochMilliseconds;
   const catchUpRequests = yield* Queue.dropping<void>(1);
@@ -687,6 +689,10 @@ export const make = Effect.gen(function* () {
       threadShell === null || threadShell.archivedAt !== null || threadShell.factoryAt != null
         ? Option.none<AgentAwarenessThread>()
         : Option.some(threadShell);
+    const starter = threadShell?.createdByPersonId;
+    // A removed member's threads are the owner's, and so are their alerts.
+    const recipient =
+      starter !== undefined && Option.isSome(yield* people.active(starter)) ? starter : undefined;
     const project = Option.isSome(thread)
       ? yield* projects.getById(thread.value.projectId)
       : Option.none<Project>();
@@ -775,7 +781,7 @@ export const make = Effect.gen(function* () {
           projectId: unsettled.projectId,
           state: completion,
           reason: unsettled.reason,
-          personId: threadShell?.createdByPersonId,
+          personId: recipient,
         }).pipe(withRelayClientTracing);
         heldCompletions.delete(threadId);
         publishedWaitByThread.delete(threadId);
@@ -826,7 +832,7 @@ export const make = Effect.gen(function* () {
       projectId: snapshot.projectId,
       state,
       reason: snapshot.reason,
-      personId: threadShell?.createdByPersonId,
+      personId: recipient,
     }).pipe(withRelayClientTracing);
     if (state !== null && childRequestId !== undefined) {
       childAlertByThread.set(threadId, { requestId: childRequestId, updatedAt: state.updatedAt });

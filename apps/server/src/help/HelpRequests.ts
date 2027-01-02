@@ -155,7 +155,11 @@ const make = Effect.gen(function* () {
         : [...new Set([starter ?? null, ...tagged])].filter(
             (person) => person !== (author ?? null),
           );
-    yield* Effect.forEach(others, (person) =>
+    // A tag outlives the project's share, so a tagged person may no longer see the thread.
+    const readers = yield* Effect.filter(others, (person) =>
+      people.allows(person ?? undefined, { threads: [entry.threadId] }),
+    );
+    yield* Effect.forEach(readers, (person) =>
       directPush.sendAlert({
         alert: helpAlert({
           environmentId,
@@ -203,7 +207,8 @@ const make = Effect.gen(function* () {
         const open =
           helpThreadState((yield* Ref.get(stateRef)).entries, post.threadId)?.open === true;
         const named = post.kind === "request" ? post.to : undefined;
-        if (post.kind === "request" && open && named === undefined) {
+        // With nobody left tagged, asking again tags the owner, or the request would reach no one.
+        if (post.kind === "request" && open && named === undefined && tagged.length > 0) {
           return yield* new HelpError({ reason: "already_open" });
         }
         if (post.kind !== "request" && !open) return yield* new HelpError({ reason: "not_open" });
@@ -217,7 +222,7 @@ const make = Effect.gen(function* () {
         if (added.length > 0 && !isStarter) {
           return yield* new HelpError({ reason: "not_a_party" });
         }
-        if (isStarter && added.length === 0 && tagged.length === 0) {
+        if (post.kind !== "solved" && isStarter && added.length === 0 && tagged.length === 0) {
           return yield* new HelpError({ reason: "owner_thread" });
         }
         for (const person of added) {

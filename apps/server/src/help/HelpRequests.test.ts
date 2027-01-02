@@ -123,7 +123,8 @@ const setup = Effect.fn("test.setup")(function* (suffix: string) {
 it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))("HelpRequests", (it) => {
   it.effect("carries a member's request, the owner's notes and the solve to the other side", () =>
     Effect.gen(function* () {
-      const { help, joelene, hers } = yield* setup("a");
+      const { people, project, help, joelene, hers } = yield* setup("a");
+      yield* people.share({ personId: joelene, projectId: project });
       const first = yield* help.stream.pipe(Stream.take(1), Stream.runCollect);
 
       yield* help.post({
@@ -265,6 +266,34 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))("HelpRequ
         via: "agent",
       });
       expect(yield* sees(hers, undefined)).toBe(true);
+
+      // With nobody tagged any more she can still ask again, and close the request.
+      yield* help.untag({ tag: { threadId: hers, person: null }, author: joelene });
+      yield* help.post({
+        post: { kind: "request", threadId: hers, body: "Still stuck" },
+        author: joelene,
+        via: "agent",
+      });
+      expect(yield* sees(hers, undefined)).toBe(true);
+      yield* help.untag({ tag: { threadId: hers, person: null }, author: joelene });
+      yield* help.post({
+        post: { kind: "solved", threadId: hers },
+        author: joelene,
+        via: "person",
+      });
+
+      // A tag outlives the project's share, but its alerts do not.
+      yield* ask(owners, undefined, [joelene]);
+      yield* settle;
+      alerts.length = 0;
+      yield* people.unshare({ personId: joelene, projectId: project });
+      yield* help.post({
+        post: { kind: "note", threadId: owners, body: "Private" },
+        author: undefined,
+        via: "person",
+      });
+      yield* settle;
+      expect(alerts).toEqual([]);
     }).pipe(Effect.provide(layerHelp)),
   );
 

@@ -4,6 +4,7 @@ import {
   CLI_RELEASE_CHANNELS,
   CLI_RELEASE_INDEX_URL,
   cliReleaseChannelOf,
+  isBetaVersion,
   newestCliReleaseVersion,
   releaseAssetUrl,
   updateFeedFileName,
@@ -93,7 +94,9 @@ export const resolveNewestVersion = Effect.fn("cli.update.resolve_newest")(funct
         new CliUpdateError({ reason: "The t3 release index had an unexpected shape.", cause }),
     ),
   );
-  const version = newestCliReleaseVersion(releases, channel);
+  const version = newestCliReleaseVersion(releases, channel, {
+    skipBetas: !isBetaVersion(packageJson.version),
+  });
   if (version !== undefined) return version;
   return yield* new CliUpdateError({ reason: `No published ${channel} release was found.` });
 });
