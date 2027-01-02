@@ -13722,6 +13722,8 @@
   "c437138069a08cb9": "Esta imagem é grande demais ou não tem dimensões utilizáveis. Tente salvá-la.",
   "4f4ef19ac038646d": "Não é possível copiar imagens neste navegador.",
   "d884ad0270324bcf": "Não foi possível converter a imagem para PNG.",
+  "2764ffdd25d7bd85": "Sign in to Stoke",
+  "fe71637331383d72": "Stoke needs a free Stoke account. Your agents keep running on your computers while you're signed out.",
   "0bf62ec4a057e34d": "Não foi possível entrar",
   "32597d36fc24d5f2": "Tente novamente ou pule por enquanto.",
   "f3884f4e29e50718": "Entrar com o GitHub",
@@ -19214,6 +19216,8 @@
   "5fd4c30488070834": ["Add ", ["agent"]],
   "119aa0453eb316dc": ["Add your ", ["agent"]],
   "b52370a0dcac31a2": "Repetir a pré-visualização da animação do painel",
+  "1f9a3d0769f52651": "Could not check your plan",
+  "3c7bc43755f39b53": "Check your connection and try again.",
   "1795c0420e5b7d5b": "Could not create an invite link",
   "9fe39a240a14d119": [
     "Remove ",
@@ -19240,6 +19244,11 @@
   "9f06f839d33cb550": ["Mais ações para ", ["name"]],
   "c8019acf909f8456": "ID",
   "6c3cd7e54a013930": "Env file",
+  "0492bb3e619b2dc6": [
+    "You have the most people one server can hold, ",
+    ["limit"],
+    ". Remove someone to add another."
+  ],
   "52017140b7147a51": ["Could not rename ", ["name"]],
   "c8d18a19a57959af": "e.g. Austin",
   "498151056ed09c53": "Save",
@@ -19923,7 +19932,6 @@
   "8a19c2c8437d6dbf": "Definir nova senha",
   "dc46a1c54fbe352b": "Código do autenticador",
   "bfb09ac27fe7a4ad": "Código do e-mail",
-  "a84c095ef451893e": "Opcional: entre para manter suas configurações, servidores e temas sincronizados em todos os dispositivos.",
   "b251b396b9978cfa": "Entre para manter suas configurações, servidores e temas sincronizados em todos os dispositivos.",
   "d62a90142b1aded5": "Settings and themes",
   "dca3062179edea78": "Servers and project list",
@@ -20000,7 +20008,6 @@
   "ed03a451c79296dc": "Excluir conta",
   "1f74eb829597d416": "Delete your Stoke account?",
   "6dc372435025a75e": "Isso exclui permanentemente a conta e tudo o que foi sincronizado com ela. As configurações já presentes neste dispositivo permanecem.",
-  "7de15d102ac294f6": "Stoke account (optional)",
   "0ece514f6ff3b627": "Stoke account",
   "716a786f1503008a": "Essa senha não está correta.",
   "ea17e7091618b3c1": "O e-mail ou a senha estão incorretos.",
@@ -21889,6 +21896,38 @@
     " ",
     "/ 30 s"
   ],
+  "e6003c1357210656": "Could not open checkout. Check your connection and try again.",
+  "8ce7d6dc6c67a804": "Sign in to add people",
+  "9680716c5b68ff94": "Add people with Stoke Plus",
+  "ccc1bc8fc9442236": "Adding people takes a Stoke account. It's free to make one.",
+  "589649616928f153": [
+    "Stoke Plus is $10 a month plus tax, and lets you add up to ",
+    ["limit"],
+    " people to each of your servers. Cancel any time."
+  ],
+  "409591adc9744609": "Finish paying in your browser, then continue here.",
+  "42e9bb858c3960ca": "Go to sign-in",
+  "2cdda865591b4fbb": "Get Stoke Plus",
+  "ac99145d7177e474": [
+    "Free with your account. Add up to ",
+    ["limit"],
+    " people to each of your servers."
+  ],
+  "316378bae9b21504": [
+    "Add up to ",
+    ["limit"],
+    " people to each of your servers for $10 a month plus tax. Cancel any time."
+  ],
+  "cf1fcfb2e070e205": "Your last payment failed. Update your card to keep Stoke Plus.",
+  "23f3fa43d9d52876": [
+    "Canceled. You have it until ",
+    ["date"],
+    ", and people you added stay after that."
+  ],
+  "9c770c24a44e1f65": "Active, $10 a month plus tax.",
+  "dc46fc0c2d08cfe1": "Could not open the page. Check your connection and try again.",
+  "6c30c7b9351dc43c": "Stoke Plus",
+  "91ecfcab07ad0ccb": "Manage billing",
   "cabd8a3de13ec801": "Quaisquer arquivos locais",
   "4d6851557ad60082": "Alterações sem commit",
   "768b9a26068535b1": "Arquivos rastreados editados",

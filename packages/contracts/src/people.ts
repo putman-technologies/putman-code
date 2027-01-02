@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 
 import { NonNegativeInt, PersonId, ProjectId, TrimmedNonEmptyString } from "./baseSchemas.ts";
+import { StokePlusPass } from "./putmanPlus.ts";
 import { ProviderInstanceId } from "./providerInstance.ts";
 
 /**
@@ -41,6 +42,11 @@ export const PeopleDirectory = Schema.Struct({
    * `tags` on `help.subscribe`, and `help.untag`. Absent: everyone on a shared project sees them.
    */
   privateThreads: Schema.optionalKey(Schema.Boolean),
+  /**
+   * Sent to the owner's sessions only. `needsPass`: adding someone takes a Stoke Plus pass.
+   * Absent: an older server, which adds anyone.
+   */
+  plan: Schema.optionalKey(Schema.Struct({ needsPass: Schema.Boolean, limit: NonNegativeInt })),
 });
 export type PeopleDirectory = typeof PeopleDirectory.Type;
 
@@ -49,6 +55,8 @@ export const PeopleMutation = Schema.Union([
     operation: Schema.Literal("add"),
     name: PersonName,
     email: Schema.optionalKey(PersonEmail),
+    /** From the owner's Stoke account; see `plan.needsPass`. */
+    pass: Schema.optionalKey(StokePlusPass),
   }),
   Schema.Struct({
     operation: Schema.Literal("rename"),
@@ -73,8 +81,17 @@ export const PeopleMutation = Schema.Union([
 ]);
 export type PeopleMutation = typeof PeopleMutation.Type;
 
+/** How many people an owner can have on one environment at once. */
+export const MAX_TEAMMATES = 3;
+
 export class PeopleError extends Schema.TaggedError<PeopleError>()("PeopleError", {
-  reason: Schema.Literals(["unknown_person", "unknown_project", "unavailable"]),
+  reason: Schema.Literals([
+    "unknown_person",
+    "unknown_project",
+    "unavailable",
+    "plan_required",
+    "teammate_limit",
+  ]),
 }) {
   override get message(): string {
     switch (this.reason) {
@@ -84,6 +101,10 @@ export class PeopleError extends Schema.TaggedError<PeopleError>()("PeopleError"
         return "That project is not on this environment.";
       case "unavailable":
         return "People could not be read or saved.";
+      case "plan_required":
+        return "Adding people takes Stoke Plus. Update Stoke, sign in to your Stoke account and try again.";
+      case "teammate_limit":
+        return `You can have up to ${MAX_TEAMMATES} people. Remove someone first.`;
     }
   }
 }

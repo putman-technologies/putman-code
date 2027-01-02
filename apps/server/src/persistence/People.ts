@@ -120,6 +120,8 @@ export class PeopleRepository extends Context.Service<
     readonly untag: (
       input: typeof ThreadTagRecord.Type,
     ) => Effect.Effect<void, PeopleRepositoryError>;
+    /** This server had people before teammates became part of Stoke Plus. */
+    readonly freeTeammates: Effect.Effect<boolean, PeopleRepositoryError>;
     /**
      * Auth tables missing their `person_id` column. An upstream migration that rebuilds one would
      * drop it, and every member would then sign in as the owner.
@@ -313,6 +315,12 @@ const make = Effect.gen(function* () {
       sql`SELECT name FROM pragma_table_info(${table}) WHERE name = 'person_id'`,
   });
 
+  const freeTeammateRows = SqlSchema.findAll({
+    Request: Schema.Void,
+    Result: Schema.Struct({ since: Schema.String }),
+    execute: () => sql`SELECT since FROM free_teammates`,
+  });
+
   const insert: PeopleRepository["Service"]["insert"] = (input) =>
     insertRow(input).pipe(Effect.mapError(toSqlOrDecodeError("insert")));
 
@@ -397,6 +405,10 @@ const make = Effect.gen(function* () {
         Effect.mapError(toSqlOrDecodeError("threadsOfOthers")),
       );
     }),
+    freeTeammates: freeTeammateRows(undefined).pipe(
+      Effect.map((rows) => rows.length > 0),
+      Effect.mapError(toSqlOrDecodeError("freeTeammates")),
+    ),
     listTags: listTagRows(undefined).pipe(
       NodeSqliteClient.readOnly,
       Effect.mapError(toSqlOrDecodeError("listTags")),

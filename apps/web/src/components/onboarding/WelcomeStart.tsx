@@ -11,7 +11,6 @@ import type { EnvironmentPresentation } from "../../state/environments";
 import { PutmanCodeMark } from "../PutmanCodeMark";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
 import { AddEnvironmentDialog } from "../settings/AddEnvironmentDialog";
-import { PutmanPlusSection } from "../settings/PutmanPlusSection";
 import { Button } from "../ui/button";
 import { SidebarInset } from "../ui/sidebar";
 import { cn } from "../../lib/utils";
@@ -162,7 +161,6 @@ export function WelcomeStart({
                   )}
                 </fieldset>
               </section>
-              <PutmanPlusSection optional />
             </>
           ) : null}
           {saveError && (

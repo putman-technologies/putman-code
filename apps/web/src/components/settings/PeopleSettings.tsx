@@ -42,6 +42,8 @@ import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { useUpdateEnvironmentSettings } from "~/hooks/useSettings";
 import { useOwnerName } from "~/state/help";
+import { putmanPlus } from "~/account/putmanPlus";
+import { readPlan } from "~/account/stokePlus";
 import { PersonInitials } from "../PersonInitials";
 import { Button } from "../ui/button";
 import {
@@ -66,6 +68,7 @@ import {
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { FoldedSettingsSection } from "./FoldedSettingsSection";
 import { ITEM_ROW_CLASSNAME, ITEM_ROW_INNER_CLASSNAME } from "./itemRows";
+import { StokePlusDialog, type StokePlusNeed } from "./StokePlusDialog";
 
 /** Toasts a failed people change; an interrupted one says nothing. */
 export function reportPeopleFailure(result: AtomCommandResult<unknown, unknown>, title: string) {
@@ -120,12 +123,58 @@ export function PeopleSettings({
     reportFailure: false,
   });
   const [dialog, setDialog] = useState<PersonDialog | null>(null);
+  const [need, setNeed] = useState<StokePlusNeed | null>(null);
+  const [checkingPlan, setCheckingPlan] = useState(false);
+  const plan = directory.data?.plan;
+  const full = plan !== undefined && people.length >= plan.limit;
   const [pendingPersonId, setPendingPersonId] = useState<PersonId | null>(null);
 
   const run = async (mutation: PeopleMutation, failureTitle: string) => {
     const result = await mutate({ environmentId, input: mutation });
     reportPeopleFailure(result, failureTitle);
     return result._tag === "Success";
+  };
+
+  /** A pass this server accepts, or undefined after showing what is missing. */
+  const requestPass = async () => {
+    if (putmanPlus().getStatus().state === "signedOut") {
+      setNeed("account");
+      return undefined;
+    }
+    try {
+      const { pass } = await readPlan(environmentId);
+      setNeed(pass === null ? "plan" : null);
+      return pass ?? undefined;
+    } catch {
+      toastManager.add(
+        stackedThreadToast({
+          type: "error",
+          title: gt`Could not check your plan`,
+          description: gt`Check your connection and try again.`,
+        }),
+      );
+      return undefined;
+    }
+  };
+
+  const startAdding = async () => {
+    if (plan?.needsPass) {
+      setCheckingPlan(true);
+      const pass = await requestPass();
+      setCheckingPlan(false);
+      if (pass === undefined) return;
+    }
+    setDialog({ kind: "add" });
+  };
+
+  const addPerson = async (name: string, email: string | null) => {
+    // Passes expire within minutes, so the one sent is fetched now, not when the dialog opened.
+    const pass = plan?.needsPass ? await requestPass() : undefined;
+    if (plan?.needsPass && pass === undefined) return false;
+    return run(
+      { operation: "add", name, ...(email ? { email } : {}), ...(pass ? { pass } : {}) },
+      gt`Could not add ${{ name }}`,
+    );
   };
 
   const createInvite = async (person: PersonSummary) => {
@@ -158,201 +207,217 @@ export function PeopleSettings({
     );
 
   return (
-    <FoldedSettingsSection
-      id="people"
-      title={gt`People`}
-      summary={
-        people.length === 0
-          ? gt`Add people to share projects with them.`
-          : gt`${plural(
-              { count: people.length },
-              {
-                one: part`${{ count: people.length }} person`,
-                other: part`${{ count: people.length }} people`,
-              },
-            )}`
-      }
-      control={
-        canWrite ? (
-          <Button
-            size="xs-multiline"
-            className="max-w-full"
-            variant="outline"
-            onClick={() => setDialog({ kind: "add" })}
-          >
-            <PlusIcon className="size-3" />
-            <T>Add person</T>
-          </Button>
-        ) : undefined
-      }
-    >
-      {directory.error ? (
-        <div className={ITEM_ROW_CLASSNAME}>
-          <p className="text-xs text-destructive">{directory.error}</p>
-        </div>
-      ) : null}
-      {people.length === 0 && directory.data !== null ? (
-        <div className={ITEM_ROW_CLASSNAME}>
-          <p className="text-xs text-muted-foreground">
-            <T>
-              A person you add signs in with their own invite link and sees only the projects you
-              share with them. Their threads use their own provider sign-ins.
-            </T>
-          </p>
-        </div>
-      ) : null}
-      {people.map((person) => {
-        const shared = new Set(person.sharedProjectIds ?? []);
-        const badge = { name: person.name, initials: initialsOf(person.name, person.email ?? "") };
-        const personLinks = pairingLinks.filter((link) => link.personId === person.personId);
-        const personSessions = clientSessions.filter(
-          (session) => session.personId === person.personId,
-        );
-        return (
-          <div key={person.personId}>
-            <div className={ITEM_ROW_CLASSNAME}>
-              <div className={ITEM_ROW_INNER_CLASSNAME}>
-                <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                  <PersonInitials badge={badge} size="md" />
-                  <div className="min-w-0 space-y-0.5">
-                    <h3 className="truncate text-sm font-medium text-foreground" dir="auto">
-                      {person.name}
-                    </h3>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {person.email ? (
-                        <>
-                          {person.email}
-                          <span aria-hidden> · </span>
-                        </>
-                      ) : null}
-                      {gt`${plural(
-                        { count: shared.size },
-                        {
-                          "=0": "No shared projects",
-                          one: part`${{ count: shared.size }} shared project`,
-                          other: part`${{ count: shared.size }} shared projects`,
-                        },
-                      )}`}
-                    </p>
+    <>
+      <FoldedSettingsSection
+        id="people"
+        title={gt`People`}
+        summary={
+          people.length === 0
+            ? gt`Add people to share projects with them.`
+            : gt`${plural(
+                { count: people.length },
+                {
+                  one: part`${{ count: people.length }} person`,
+                  other: part`${{ count: people.length }} people`,
+                },
+              )}`
+        }
+        control={
+          canWrite ? (
+            <Button
+              size="xs-multiline"
+              className="max-w-full"
+              variant="outline"
+              disabled={checkingPlan || full}
+              onClick={() => void startAdding()}
+            >
+              <PlusIcon className="size-3" />
+              <T>Add person</T>
+            </Button>
+          ) : undefined
+        }
+      >
+        {directory.error ? (
+          <div className={ITEM_ROW_CLASSNAME}>
+            <p className="text-xs text-destructive">{directory.error}</p>
+          </div>
+        ) : null}
+        {people.length === 0 && directory.data !== null ? (
+          <div className={ITEM_ROW_CLASSNAME}>
+            <p className="text-xs text-muted-foreground">
+              <T>
+                A person you add signs in with their own invite link and sees only the projects you
+                share with them. Their threads use their own provider sign-ins.
+              </T>
+            </p>
+          </div>
+        ) : null}
+        {people.map((person) => {
+          const shared = new Set(person.sharedProjectIds ?? []);
+          const badge = {
+            name: person.name,
+            initials: initialsOf(person.name, person.email ?? ""),
+          };
+          const personLinks = pairingLinks.filter((link) => link.personId === person.personId);
+          const personSessions = clientSessions.filter(
+            (session) => session.personId === person.personId,
+          );
+          return (
+            <div key={person.personId}>
+              <div className={ITEM_ROW_CLASSNAME}>
+                <div className={ITEM_ROW_INNER_CLASSNAME}>
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                    <PersonInitials badge={badge} size="md" />
+                    <div className="min-w-0 space-y-0.5">
+                      <h3 className="truncate text-sm font-medium text-foreground" dir="auto">
+                        {person.name}
+                      </h3>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {person.email ? (
+                          <>
+                            {person.email}
+                            <span aria-hidden> · </span>
+                          </>
+                        ) : null}
+                        {gt`${plural(
+                          { count: shared.size },
+                          {
+                            "=0": "No shared projects",
+                            one: part`${{ count: shared.size }} shared project`,
+                            other: part`${{ count: shared.size }} shared projects`,
+                          },
+                        )}`}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto sm:justify-end">
+                    <Menu>
+                      <MenuTrigger
+                        render={
+                          <Button
+                            size="xs"
+                            variant="outline"
+                            disabled={!canWrite}
+                            aria-label={gt`Projects shared with ${{ name: person.name }}`}
+                          />
+                        }
+                      >
+                        <FolderIcon aria-hidden />
+                        <T>Projects</T>
+                      </MenuTrigger>
+                      <MenuPopup align="end" className="max-h-80">
+                        <MenuGroup>
+                          <MenuGroupLabel>
+                            <T>
+                              Shared with <Var>{person.name}</Var>
+                            </T>
+                          </MenuGroupLabel>
+                          {projects.length === 0 ? (
+                            <MenuItem disabled>
+                              <T>No projects yet</T>
+                            </MenuItem>
+                          ) : (
+                            projects.map((project) => (
+                              <MenuCheckboxItem
+                                key={project.id}
+                                checked={shared.has(project.id)}
+                                closeOnClick={false}
+                                onCheckedChange={(checked) =>
+                                  toggleShare(person, project.id, checked)
+                                }
+                              >
+                                <span className="truncate" dir="auto">
+                                  {project.title}
+                                </span>
+                              </MenuCheckboxItem>
+                            ))
+                          )}
+                        </MenuGroup>
+                      </MenuPopup>
+                    </Menu>
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      disabled={!canWrite || pendingPersonId === person.personId}
+                      onClick={() => void createInvite(person)}
+                    >
+                      <LinkIcon aria-hidden />
+                      {pendingPersonId === person.personId ? gt`Creating…` : gt`Invite link`}
+                    </Button>
+                    <Menu>
+                      <MenuTrigger
+                        render={
+                          <Button
+                            type="button"
+                            size="icon-xs"
+                            variant="ghost-muted"
+                            disabled={!canWrite}
+                            aria-label={gt`More actions for ${{ name: person.name }}`}
+                          />
+                        }
+                      >
+                        <EllipsisIcon className="size-3.5" />
+                      </MenuTrigger>
+                      <MenuPopup align="end">
+                        <MenuItem onClick={() => setDialog({ kind: "rename", person })}>
+                          <PencilIcon />
+                          <T>Rename…</T>
+                        </MenuItem>
+                        <MenuItem variant="destructive" onClick={() => void removePerson(person)}>
+                          <Trash2Icon />
+                          <T>Remove…</T>
+                        </MenuItem>
+                      </MenuPopup>
+                    </Menu>
                   </div>
                 </div>
-                <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto sm:justify-end">
-                  <Menu>
-                    <MenuTrigger
-                      render={
-                        <Button
-                          size="xs"
-                          variant="outline"
-                          disabled={!canWrite}
-                          aria-label={gt`Projects shared with ${{ name: person.name }}`}
-                        />
-                      }
-                    >
-                      <FolderIcon aria-hidden />
-                      <T>Projects</T>
-                    </MenuTrigger>
-                    <MenuPopup align="end" className="max-h-80">
-                      <MenuGroup>
-                        <MenuGroupLabel>
-                          <T>
-                            Shared with <Var>{person.name}</Var>
-                          </T>
-                        </MenuGroupLabel>
-                        {projects.length === 0 ? (
-                          <MenuItem disabled>
-                            <T>No projects yet</T>
-                          </MenuItem>
-                        ) : (
-                          projects.map((project) => (
-                            <MenuCheckboxItem
-                              key={project.id}
-                              checked={shared.has(project.id)}
-                              closeOnClick={false}
-                              onCheckedChange={(checked) =>
-                                toggleShare(person, project.id, checked)
-                              }
-                            >
-                              <span className="truncate" dir="auto">
-                                {project.title}
-                              </span>
-                            </MenuCheckboxItem>
-                          ))
-                        )}
-                      </MenuGroup>
-                    </MenuPopup>
-                  </Menu>
-                  <Button
-                    size="xs"
-                    variant="outline"
-                    disabled={!canWrite || pendingPersonId === person.personId}
-                    onClick={() => void createInvite(person)}
-                  >
-                    <LinkIcon aria-hidden />
-                    {pendingPersonId === person.personId ? gt`Creating…` : gt`Invite link`}
-                  </Button>
-                  <Menu>
-                    <MenuTrigger
-                      render={
-                        <Button
-                          type="button"
-                          size="icon-xs"
-                          variant="ghost-muted"
-                          disabled={!canWrite}
-                          aria-label={gt`More actions for ${{ name: person.name }}`}
-                        />
-                      }
-                    >
-                      <EllipsisIcon className="size-3.5" />
-                    </MenuTrigger>
-                    <MenuPopup align="end">
-                      <MenuItem onClick={() => setDialog({ kind: "rename", person })}>
-                        <PencilIcon />
-                        <T>Rename…</T>
-                      </MenuItem>
-                      <MenuItem variant="destructive" onClick={() => void removePerson(person)}>
-                        <Trash2Icon />
-                        <T>Remove…</T>
-                      </MenuItem>
-                    </MenuPopup>
-                  </Menu>
-                </div>
               </div>
-            </div>
-            <div className="space-y-0.5 ps-6 pb-2 sm:ps-8">
-              <PersonDetail label={gt`ID`} value={person.personId} />
-              {person.envFile ? (
-                <>
-                  <PersonDetail label={gt`Env file`} value={person.envFile} />
-                  <p className="text-xs text-muted-foreground/80">
-                    <T>Put their GH_TOKEN and cloud keys in it, one NAME=value per line.</T>
-                  </p>
-                </>
+              <div className="space-y-0.5 ps-6 pb-2 sm:ps-8">
+                <PersonDetail label={gt`ID`} value={person.personId} />
+                {person.envFile ? (
+                  <>
+                    <PersonDetail label={gt`Env file`} value={person.envFile} />
+                    <p className="text-xs text-muted-foreground/80">
+                      <T>Put their GH_TOKEN and cloud keys in it, one NAME=value per line.</T>
+                    </p>
+                  </>
+                ) : null}
+              </div>
+              {personLinks.length > 0 || personSessions.length > 0 ? (
+                <div className="ps-6 sm:ps-8">{renderAccess(personLinks, personSessions)}</div>
               ) : null}
             </div>
-            {personLinks.length > 0 || personSessions.length > 0 ? (
-              <div className="ps-6 sm:ps-8">{renderAccess(personLinks, personSessions)}</div>
-            ) : null}
+          );
+        })}
+        {canWrite && people.length > 0 ? <OwnerNameRow environmentId={environmentId} /> : null}
+        {full && canWrite ? (
+          <div className={ITEM_ROW_CLASSNAME}>
+            <p className="text-xs text-muted-foreground">
+              {gt`You have the most people one server can hold, ${{ limit: plan.limit }}. Remove someone to add another.`}
+            </p>
           </div>
-        );
-      })}
-      {canWrite && people.length > 0 ? <OwnerNameRow environmentId={environmentId} /> : null}
+        ) : null}
+      </FoldedSettingsSection>
+      {/* Outside the fold, which unmounts what it hides. */}
+      <StokePlusDialog
+        need={need}
+        onClose={() => setNeed(null)}
+        onRetry={() => void startAdding()}
+      />
       <PersonDialogView
         dialog={dialog}
         onClose={() => setDialog(null)}
         onSubmit={async (name, email) => {
           if (dialog === null) return false;
           return dialog.kind === "add"
-            ? run(
-                { operation: "add", name, ...(email ? { email } : {}) },
-                gt`Could not add ${{ name }}`,
-              )
+            ? addPerson(name, email)
             : run(
                 { operation: "rename", personId: dialog.person.personId, name },
                 gt`Could not rename ${{ name: dialog.person.name }}`,
               );
         }}
       />
-    </FoldedSettingsSection>
+    </>
   );
 }
 

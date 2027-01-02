@@ -550,16 +550,27 @@ export function usePutmanPlusStatus(): PutmanPlusStatus {
   return useSyncExternalStore(plus.subscribe, plus.getStatus, plus.getStatus);
 }
 
+let restoring: Promise<void> | null = null;
+/**
+ * Reads the saved session once settings have loaded, so unset ones never sync as deletions. Call
+ * again after a failed settings read was retried.
+ */
+export function restorePutmanPlus() {
+  restoring ??= ensureClientSettingsHydrated()
+    .then(() => putmanPlus().restore())
+    .catch(() => {
+      restoring = null;
+    });
+}
+
 let started = false;
-/** Resumes a saved session once settings have loaded, and syncs when the app regains focus. */
+/** Resumes a saved session, and syncs when the app regains focus. */
 export function startPutmanPlus() {
   if (started) return;
   started = true;
   // The Microsoft 365 profile cache from the feature PutmanPlus replaced.
   writeLocalStorageValue("putmancode:365:last-profile", null, null, Schema.Null);
-  void ensureClientSettingsHydrated()
-    .then(() => putmanPlus().restore())
-    .catch(() => undefined);
+  restorePutmanPlus();
   // Synced copies belong to the account; left behind, the next account on this device would
   // upload them as its own.
   putmanPlus().subscribe((status) => {

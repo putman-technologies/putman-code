@@ -8,6 +8,11 @@ export const putmanPlusCloud: PutmanPlusCloudConfig = {
   socketUrl: "wss://dtwf9qwd0d.execute-api.us-east-1.amazonaws.com/v1",
 };
 
+/** Checks Stoke Plus passes. The private half is in Infisical, PutmanCode prod `/stripe`. */
+export const stokePlusPassPublicKey = `-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEA19U+0iGwyx7AQIQPZG/sm3gEoOy3ZHecxL1Xc4CeODI=
+-----END PUBLIC KEY-----`;
+
 /**
  * Hosts PutmanPlus calls with fetch. They send CORS headers only when a request carries
  * `Origin`, so the desktop must not strip it on the way to them.

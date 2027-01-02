@@ -142,7 +142,10 @@ function KeyProgress() {
   );
 }
 
-function SignedOut(props: { readonly onRecoveryKey: (recoveryKey: string) => void }) {
+function SignedOut(props: {
+  readonly onRecoveryKey: (recoveryKey: string) => void;
+  readonly onSignedIn?: () => void;
+}) {
   const gt = useGT();
   const [mode, setMode] = useState<Mode>("signIn");
   const [email, setEmail] = useState("");
@@ -176,6 +179,10 @@ function SignedOut(props: { readonly onRecoveryKey: (recoveryKey: string) => voi
     setBusy(false);
   };
 
+  const finish = (result: { readonly recoveryKey?: string }) => {
+    if (result.recoveryKey) props.onRecoveryKey(result.recoveryKey);
+    else props.onSignedIn?.();
+  };
   const signIn = async () => {
     const result = await withKeyProgress(() => putmanPlus().signIn(email.trim(), password));
     if (result.needsCode) {
@@ -184,7 +191,7 @@ function SignedOut(props: { readonly onRecoveryKey: (recoveryKey: string) => voi
       setNotice(gt`Enter the 6-digit code from your authenticator app.`);
       return;
     }
-    if (result.recoveryKey) props.onRecoveryKey(result.recoveryKey);
+    finish(result);
   };
   const submit = () => {
     if (busy) return;
@@ -192,7 +199,7 @@ function SignedOut(props: { readonly onRecoveryKey: (recoveryKey: string) => voi
     if (mode === "code")
       void run(async () => {
         const result = await withKeyProgress(() => putmanPlus().confirmSignInCode(code));
-        if (result.recoveryKey) props.onRecoveryKey(result.recoveryKey);
+        finish(result);
       });
     if (mode === "signUp")
       void run(async () => {
@@ -803,6 +810,19 @@ function SignedIn(props: { readonly onRecoveryKey: (recoveryKey: string) => void
         />
       </SettingsSection>
     </View>
+  );
+}
+
+/**
+ * Signing in outside Settings. Stays up after the sign-in when there is a recovery key to save,
+ * because it is never shown again.
+ */
+export function AccountSignIn(props: { readonly onDone: () => void }) {
+  const [recoveryKey, setRecoveryKey] = useState<string | null>(null);
+  return recoveryKey === null ? (
+    <SignedOut onRecoveryKey={setRecoveryKey} onSignedIn={props.onDone} />
+  ) : (
+    <RecoveryKeyNotice recoveryKey={recoveryKey} onDone={props.onDone} />
   );
 }
 

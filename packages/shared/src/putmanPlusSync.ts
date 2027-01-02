@@ -11,6 +11,7 @@ import type {
   PutmanPlusPullResponse,
   PutmanPlusPushResponse,
   PutmanPlusServer,
+  StokePlusPlan,
 } from "@t3tools/contracts";
 import {
   PUTMAN_PLUS_MAX_PUSH_BYTES,
@@ -213,7 +214,8 @@ export interface PutmanPlusStorage {
 }
 
 export type PutmanPlusStatus =
-  | { readonly state: "signedOut" }
+  /** `restoring`: the saved session has not been read yet, so this may turn out signed in. */
+  | { readonly state: "signedOut"; readonly restoring?: true }
   | {
       readonly state: "syncing" | "synced" | "offline" | "error";
       readonly email: string;
@@ -255,7 +257,7 @@ export function createPutmanPlusClient(options: ClientOptions) {
   const auth = createPutmanPlusAuth({ ...cloud, fetch: http });
   const collections = new Set(options.adapters.map((adapter) => adapter.collection));
   const listeners = new Set<(status: PutmanPlusStatus) => void>();
-  let status: PutmanPlusStatus = { state: "signedOut" };
+  let status: PutmanPlusStatus = { state: "signedOut", restoring: true };
   let session: PutmanPlusSession | null = null;
   let tokens: PutmanPlusTokens | null = null;
   let socket: WebSocket | null = null;
@@ -661,7 +663,8 @@ export function createPutmanPlusClient(options: ClientOptions) {
     },
     /** Resumes a saved session at app start. */
     async restore() {
-      const saved = await options.storage.readSession();
+      // A store that can't be read means signing in again, not waiting for it forever.
+      const saved = await options.storage.readSession().catch(() => null);
       if (!saved) return setStatus({ state: "signedOut" });
       session = saved.deviceKey ? saved : { ...saved, deviceKey: toBase64(randomBytes(32)) };
       if (session !== saved) await options.storage.writeSession(session);
@@ -802,6 +805,14 @@ export function createPutmanPlusClient(options: ClientOptions) {
     },
     devices: () =>
       api<{ devices: PutmanPlusDevice[] }>("GET", "/v1/devices").then((r) => r.devices),
+    /** With `server`, also a pass that server accepts for adding a teammate. */
+    plan: (server?: string) =>
+      api<StokePlusPlan>(
+        "GET",
+        server === undefined ? "/v1/plan" : `/v1/plan?server=${encodeURIComponent(server)}`,
+      ),
+    checkoutUrl: () => api<{ url: string }>("POST", "/v1/checkout").then((r) => r.url),
+    billingPortalUrl: () => api<{ url: string }>("POST", "/v1/billing-portal").then((r) => r.url),
     forgetDevice: (id: string) => api("DELETE", `/v1/devices/${encodeURIComponent(id)}`),
   };
 }

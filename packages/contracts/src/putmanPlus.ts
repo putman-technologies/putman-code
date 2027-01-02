@@ -167,6 +167,25 @@ export const PutmanPlusDevicesResponse = Schema.Struct({
 });
 export type PutmanPlusDevicesResponse = typeof PutmanPlusDevicesResponse.Type;
 
+export const STOKE_PLUS_PASS_ISSUER = "https://putmantech.com/stoke";
+export const STOKE_PLUS_PASS_AUDIENCE = "stoke-server";
+export const STOKE_PLUS_PASS_TYP = "stoke-plus-pass+jwt";
+/** A signed token; far longer than one ever is. */
+export const StokePlusPass = Schema.String.check(Schema.isMaxLength(2048));
+
+/**
+ * `included`: free for this account, because it predates billing or billing is off. `pastDue`
+ * keeps the plan while Stripe retries the card. `pass` is set when the request named a server and
+ * the account has the plan.
+ */
+export const StokePlusPlan = Schema.Struct({
+  status: Schema.Literals(["included", "active", "pastDue", "none"]),
+  /** When a canceled subscription stops, in epoch milliseconds. */
+  endsAt: Schema.NullOr(Schema.Number),
+  pass: Schema.NullOr(StokePlusPass),
+});
+export type StokePlusPlan = typeof StokePlusPlan.Type;
+
 /** Sent over the WebSocket after another device's push commits. */
 export const PutmanPlusNotice = Schema.Struct({
   type: Schema.Literal("changed"),

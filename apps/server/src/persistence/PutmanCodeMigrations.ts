@@ -13,6 +13,7 @@ import People from "./Migrations/PutmanCode/008_People.ts";
 import HelpRequests from "./Migrations/PutmanCode/009_HelpRequests.ts";
 import ShipEvents from "./Migrations/PutmanCode/010_ShipEvents.ts";
 import DropSecondBrain from "./Migrations/PutmanCode/011_DropSecondBrain.ts";
+import FreeTeammates from "./Migrations/PutmanCode/013_FreeTeammates.ts";
 import ThreadPersonTags from "./Migrations/PutmanCode/012_ThreadPersonTags.ts";
 
 /**
@@ -35,6 +36,7 @@ const putmanCodeMigrationEntries = [
   [10, "ShipEvents", ShipEvents],
   [11, "DropSecondBrain", DropSecondBrain],
   [12, "ThreadPersonTags", ThreadPersonTags],
+  [13, "FreeTeammates", FreeTeammates],
 ] as const;
 
 export const putmanCodeMigrationManifest = putmanCodeMigrationEntries.map(
