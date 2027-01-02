@@ -40,7 +40,11 @@ const layerScreen = Layer.merge(
     ComputerControl.ComputerControl,
     ComputerControl.ComputerControl.of({
       pool: makePool(() => Effect.succeed(screen)),
-      screenshot: () => Effect.succeed(screen),
+      // Someone is using this Mac, so only an automatic look is turned away.
+      screenshot: ({ automatic }) =>
+        automatic
+          ? Effect.fail(new ComputerToolError({ code: "busy", reason: "The Mac is in use." }))
+          : Effect.succeed(screen),
       act: () => Effect.succeed(screen),
     }),
   ),
@@ -81,7 +85,7 @@ const linkMac = Effect.fn(function* (access: "approval-required" | "full-access"
   );
   yield* linkTo(Context.get(context, PeerLinks.PeerLinks), served, access);
   const client = Context.get(context, PeerMcpClient.PeerMcpClient);
-  return (tool: "computer_screenshot" | "computer_act", computer?: "windows" | "linux") =>
+  return (tool: "computer_screenshot" | "computer_act", computer?: "auto" | "windows" | "linux") =>
     client.call({
       environmentId: mac.environmentId,
       tool,
@@ -97,6 +101,9 @@ it.effect("a linked Mac's screenshot arrives with its pixels", () =>
     Effect.gen(function* () {
       const call = yield* linkMac("full-access");
       expect(yield* call("computer_screenshot")).toEqual(screen);
+      expect((yield* Effect.flip(call("computer_screenshot", "auto"))).message).toBe(
+        "The Mac is in use.",
+      );
       expect(yield* call("computer_act")).toEqual(screen);
       for (const computer of ["linux", "windows"] as const) {
         expect((yield* call("computer_screenshot", computer)).computer).toBe(computer);

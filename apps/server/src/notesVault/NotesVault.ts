@@ -495,6 +495,7 @@ const make = Effect.gen(function* () {
     const { label, folder } = yield* machine;
     const base = `Chats/${folder}/${localDay(input.settledAt)} ${safeName(input.title, TITLE_MAX_CHARS, "Chat")}`;
     const threadLine = `thread: ${yamlString(input.threadId)}`;
+    const summary = input.summary.trim();
     const note = [
       "---",
       `machine: ${yamlString(label)}`,
@@ -505,7 +506,7 @@ const make = Effect.gen(function* () {
       "",
       `# ${oneLine(input.title)}`,
       "",
-      input.summary.trim(),
+      summary,
       "",
     ].join("\n");
     // Another chat of the same title settled that day keeps its note.
@@ -516,7 +517,14 @@ const make = Effect.gen(function* () {
     const notePath = taken
       ? `${base} (${safeName(input.threadId, TITLE_MAX_CHARS, "chat").slice(-8)}).md`
       : `${base}.md`;
-    return yield* update(notePath, () => Effect.succeed(note));
+    // The user may have edited the note since the chat last settled, so it is only added to.
+    const { hour, minute } = localParts(input.settledAt);
+    const again = `\n# Settled again at ${pad(hour)}:${pad(minute)}\n\n${summary}\n`;
+    return yield* update(notePath, ({ exists, read: existing }) =>
+      exists
+        ? Effect.map(existing, (text) => (text.includes(summary) ? text : appendLine(text, again)))
+        : Effect.succeed(note),
+    );
   });
 
   return NotesVault.of({ enabled, search, read, write, log, saveChatSummary });

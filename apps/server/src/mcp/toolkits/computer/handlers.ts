@@ -69,6 +69,10 @@ export const stepsOf = (
   return Effect.succeed([{ ...action, action: kind }]);
 };
 
+// Macs from before automatic selection know only mac and cloud.
+const refusesAuto = (failure: { readonly message: string }) =>
+  failure.message.startsWith(`Invalid parameters for tool '${ComputerScreenshotTool.name}'`);
+
 const route = Effect.fn("ComputerToolkit.route")(function* (
   input: ComputerToolScreenshotInput | ComputerToolActInput,
   caller: Caller,
@@ -106,7 +110,10 @@ const route = Effect.fn("ComputerToolkit.route")(function* (
           app,
           display,
           zoom,
-          automatic: automatic && (pool !== undefined || caller.scope.client?.linked === true),
+          // A linked caller that names no computer asked for this Mac; its own pool sends auto.
+          automatic:
+            automatic &&
+            (caller.scope.client?.linked === true ? computer === "auto" : pool !== undefined),
         },
         agent,
       );
@@ -122,19 +129,24 @@ const route = Effect.fn("ComputerToolkit.route")(function* (
     const forwarding = yield* Effect.serviceOption(PeerForwarding.PeerForwarding);
     if (Option.isNone(forwarding) || caller.scope.linkedEnvironments === false)
       return yield* invalid("Linked Mac access is unavailable.");
-    return yield* steps.length
-      ? forwarding.value.call(caller.scope, ComputerActTool, id, {
-          computer: "mac",
-          app,
-          display,
-          steps,
-        })
-      : forwarding.value.call(caller.scope, ComputerScreenshotTool, id, {
-          ...(automatic ? {} : { computer: "mac" as const }),
-          app,
-          display,
-          zoom,
-        });
+    if (steps.length) {
+      return yield* forwarding.value.call(caller.scope, ComputerActTool, id, {
+        computer: "mac",
+        app,
+        display,
+        steps,
+      });
+    }
+    const look = (target: "auto" | "mac" | undefined) =>
+      forwarding.value.call(caller.scope, ComputerScreenshotTool, id, {
+        computer: target,
+        app,
+        display,
+        zoom,
+      });
+    return yield* automatic
+      ? look("auto").pipe(Effect.catchIf(refusesAuto, () => look(undefined)))
+      : look("mac");
   });
   const macOnlyRequest = app !== undefined || display !== undefined || zoom !== undefined;
   return yield* pool.run(agent.key, macOnlyRequest ? "mac" : computer, steps, mac);
