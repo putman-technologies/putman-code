@@ -100,6 +100,21 @@ describe("third-party license generation", () => {
     });
   });
 
+  it.each(["desktop", "mobile", "server", "web"])(
+    "keeps the T3 Code notice in the %s build",
+    async (bundle) => {
+      const fixture = await createFixture();
+      const manifest = await generateThirdPartyLicenseManifest({
+        configFile: new URL("../../third-party-licenses.config.json", import.meta.url),
+        packageManifests: [{ bundle, path: fixture.appManifest }],
+      });
+
+      const notice = manifest.entries.find((entry) => entry.name === "T3 Code")?.noticeText;
+      expect(notice).toContain("Copyright (c) 2026 T3 Tools Inc.");
+      expect(notice).toContain("Permission is hereby granted, free of charge");
+    },
+  );
+
   it("fails when a production package has no distributable notice text", async () => {
     const fixture = await createFixture();
     await NodeFSP.rm(NodePath.join(fixture.dependencyRoot, "LICENSE"));
