@@ -61,7 +61,7 @@ function describe(gt: Gt, error: unknown, authenticator = false) {
     case "LimitExceeded":
       return gt`Too many attempts. Wait a few minutes and try again.`;
     case "Network":
-      return gt`Could not reach Stoke+. Check your connection.`;
+      return gt`Could not reach your Stoke account. Check your connection.`;
     default:
       return gt`Something went wrong. Try again.`;
   }
@@ -142,7 +142,10 @@ function KeyProgress() {
   );
 }
 
-function SignedOut(props: { readonly onRecoveryKey: (recoveryKey: string) => void }) {
+function SignedOut(props: {
+  readonly onRecoveryKey: (recoveryKey: string) => void;
+  readonly onSignedIn?: () => void;
+}) {
   const gt = useGT();
   const [mode, setMode] = useState<Mode>("signIn");
   const [email, setEmail] = useState("");
@@ -176,6 +179,10 @@ function SignedOut(props: { readonly onRecoveryKey: (recoveryKey: string) => voi
     setBusy(false);
   };
 
+  const finish = (result: { readonly recoveryKey?: string }) => {
+    if (result.recoveryKey) props.onRecoveryKey(result.recoveryKey);
+    else props.onSignedIn?.();
+  };
   const signIn = async () => {
     const result = await withKeyProgress(() => putmanPlus().signIn(email.trim(), password));
     if (result.needsCode) {
@@ -184,7 +191,7 @@ function SignedOut(props: { readonly onRecoveryKey: (recoveryKey: string) => voi
       setNotice(gt`Enter the 6-digit code from your authenticator app.`);
       return;
     }
-    if (result.recoveryKey) props.onRecoveryKey(result.recoveryKey);
+    finish(result);
   };
   const submit = () => {
     if (busy) return;
@@ -192,7 +199,7 @@ function SignedOut(props: { readonly onRecoveryKey: (recoveryKey: string) => voi
     if (mode === "code")
       void run(async () => {
         const result = await withKeyProgress(() => putmanPlus().confirmSignInCode(code));
-        if (result.recoveryKey) props.onRecoveryKey(result.recoveryKey);
+        finish(result);
       });
     if (mode === "signUp")
       void run(async () => {
@@ -607,7 +614,7 @@ function TwoStepSignIn() {
       {setup ? (
         <View className="gap-3 rounded-2xl border border-border-subtle p-4">
           <Text className="text-sm text-foreground">
-            {gt`Add Stoke+ to your authenticator app: open the link below on this phone, or scan the code from another device. Then enter the 6-digit code it shows.`}
+            {gt`Add Stoke to your authenticator app: open the link below on this phone, or scan the code from another device. Then enter the 6-digit code it shows.`}
           </Text>
           <View className="items-center">
             <View className="rounded-lg bg-white p-2">
@@ -730,7 +737,7 @@ function SignedIn(props: { readonly onRecoveryKey: (recoveryKey: string) => void
       () => setBusy(false),
       () => {
         setBusy(false);
-        Dialog.alert(gt`Could not reach Stoke+. Check your connection.`);
+        Dialog.alert(gt`Could not reach your Stoke account. Check your connection.`);
       },
     );
   };
@@ -793,8 +800,8 @@ function SignedIn(props: { readonly onRecoveryKey: (recoveryKey: string) => void
           disabled={busy}
           onPress={() =>
             Dialog.confirm({
-              title: gt`Delete your Stoke+ account?`,
-              message: gt`This deletes everything Stoke+ stores in the cloud: synced settings, servers, API keys and chat backups. Each device keeps its current settings.`,
+              title: gt`Delete your Stoke account?`,
+              message: gt`This deletes everything your Stoke account stores in the cloud: synced settings, servers, API keys and chat backups. Each device keeps its current settings.`,
               confirmText: gt`Delete account`,
               destructive: true,
               onConfirm: () => act(() => putmanPlus().deleteAccount()),
@@ -806,13 +813,26 @@ function SignedIn(props: { readonly onRecoveryKey: (recoveryKey: string) => void
   );
 }
 
+/**
+ * Signing in outside Settings. Stays up after the sign-in when there is a recovery key to save,
+ * because it is never shown again.
+ */
+export function AccountSignIn(props: { readonly onDone: () => void }) {
+  const [recoveryKey, setRecoveryKey] = useState<string | null>(null);
+  return recoveryKey === null ? (
+    <SignedOut onRecoveryKey={setRecoveryKey} onSignedIn={props.onDone} />
+  ) : (
+    <RecoveryKeyNotice recoveryKey={recoveryKey} onDone={props.onDone} />
+  );
+}
+
 export function PutmanPlusRouteScreen() {
   const gt = useGT();
   const insets = useSafeAreaInsets();
   const status = usePutmanPlusStatus();
   const [recoveryKey, setRecoveryKey] = useState<string | null>(null);
   return (
-    <SettingsScreen title={gt({ context: "product name" })`Stoke+`}>
+    <SettingsScreen title={gt({ context: "product name" })`Stoke account`}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}

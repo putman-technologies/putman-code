@@ -170,6 +170,30 @@ try {
   const page =
     context.pages()[0] ?? (await context.waitForEvent("page", { timeout: STEP_TIMEOUT_MS }));
   try {
+    step = "asking for a Stoke account on first launch";
+    await page
+      .getByRole("heading", { name: "Sign in to Stoke", exact: true })
+      .waitFor({ timeout: STEP_TIMEOUT_MS });
+    // A saved session opens the app offline. This made-up one must never reach the real service,
+    // which would refuse it and sign the app out.
+    await context.route(
+      (url) => /\.(amazonaws\.com|on\.aws)$/.test(url.hostname),
+      (route) => route.abort(),
+    );
+    await page.evaluate(async () => {
+      const session = JSON.stringify({ email: "smoke@example.com", refreshToken: "smoke" });
+      const bridge = (
+        window as unknown as {
+          desktopBridge: { putmanPlusSession(action: object): Promise<unknown> };
+        }
+      ).desktopBridge;
+      await bridge
+        .putmanPlusSession({ kind: "write", session })
+        .catch(() =>
+          localStorage.setItem("putmancode:putmanplus:session", JSON.stringify(session)),
+        );
+      location.reload();
+    });
     step = "entering the workspace on first launch";
     const thread = page.locator("li[data-thread-item]", { hasText: THREAD_TITLE });
     const skipSetup = page.getByRole("button", { name: "Skip setup", exact: true });
@@ -265,9 +289,9 @@ try {
       await filter.click();
       await page.getByRole("option", { name: /Hide settled chats/ }).click();
       await settled.waitFor({ state: "hidden" });
-      step = "opening Stoke+ settings in the installed app";
+      step = "opening Stoke account settings in the installed app";
       await footer.getByRole("button", { name: "Settings", exact: true }).click();
-      await page.getByRole("button", { name: "Create an account", exact: true }).waitFor();
+      await page.getByRole("button", { name: "Sync now", exact: true }).waitFor();
     }
     if (values["check-error-reports"]) {
       step = "checking opt-in error reporting in the installed app";

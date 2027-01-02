@@ -19,6 +19,7 @@ import {
 } from "../ui/dialog";
 import { Input } from "../ui/input";
 import { Switch } from "../ui/switch";
+import { SettingsRow } from "./settingsLayout";
 
 type Gt = ReturnType<typeof useGT>;
 
@@ -93,123 +94,124 @@ export function PutmanPlusChats() {
   };
 
   return (
-    <div className="grid gap-2">
-      <Dialog
-        open={open}
-        onOpenChange={(next) => {
-          setOpen(next);
-          if (!next) setSelected(null);
-        }}
-      >
-        <div className="flex flex-wrap items-center gap-3">
-          <DialogTrigger render={<Button size="sm" variant="outline" />}>
-            {gt`${plural(
-              { count: chats.length },
-              {
-                one: part`${{ count: chats.length }} chat backup`,
-                other: part`${{ count: chats.length }} chat backups`,
-              },
-            )}`}
-          </DialogTrigger>
-          <label className="flex items-center gap-2 text-sm">
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) setSelected(null);
+      }}
+    >
+      <SettingsRow
+        title={gt`Back up chats from this device`}
+        description={gt`End-to-end encrypted copies of your chats, readable even when the computer that ran them is off.`}
+        control={
+          <>
+            <DialogTrigger render={<Button size="sm" variant="outline" />}>
+              {gt`${plural(
+                { count: chats.length },
+                {
+                  one: part`${{ count: chats.length }} chat backup`,
+                  other: part`${{ count: chats.length }} chat backups`,
+                },
+              )}`}
+            </DialogTrigger>
             <Switch
               checked={enabled}
               onCheckedChange={(checked) => setEnabled(checked)}
               aria-label={gt`Back up chats from this device`}
             />
-            {gt`Back up chats from this device`}
-          </label>
-        </div>
-        <DialogPopup className="sm:max-w-3xl">
-          <DialogHeader>
-            <DialogTitle>{selected ? selected.title : gt`Chat backups`}</DialogTitle>
-            <DialogDescription>
-              {selected
-                ? [selected.projectTitle, selected.environmentLabel].filter(Boolean).join(" · ")
-                : gt`End-to-end encrypted copies of your chats, readable even when the computer that ran them is off.`}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogPanel>
-            <div className="grid gap-3">
-              {selected ? (
-                <>
-                  <div className="flex gap-2">
-                    <Button size="sm" variant="outline" onClick={() => setSelected(null)}>
-                      {gt`Back to all backups`}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost-destructive"
-                      onClick={() =>
-                        void deleteChatBackup(selected.id, selected.blobId).then(
-                          () => setSelected(null),
-                          () => setError(gt`Could not delete this backup. Try again.`),
-                        )
-                      }
-                    >
-                      {gt`Delete backup`}
-                    </Button>
-                  </div>
-                  {error ? (
-                    <p role="alert" className="text-sm text-destructive">
-                      {error}
-                    </p>
-                  ) : backup ? (
-                    <Transcript backup={backup} />
-                  ) : (
-                    <p role="status" className="text-sm text-muted-foreground">
-                      {gt`Decrypting…`}
-                    </p>
-                  )}
-                </>
-              ) : (
-                <>
-                  <Input
-                    type="search"
-                    value={query}
-                    onChange={(event) => setQuery(event.currentTarget.value)}
-                    placeholder={gt`Search chat backups`}
-                    aria-label={gt`Search chat backups`}
-                  />
-                  {shown.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                      {chats.length === 0
-                        ? gt`No chat backups yet. Chats back up after each finished turn.`
-                        : gt`No backups match your search.`}
-                    </p>
-                  ) : (
-                    <ul className="grid gap-1">
-                      {shown.map((chat) => (
-                        <li key={chat.id}>
-                          <Button
-                            variant="ghost"
-                            size="multiline"
-                            className="w-full justify-start text-left"
-                            onClick={() => openChat(chat)}
-                          >
-                            <span className="grid min-w-0">
-                              <span className="truncate text-sm">{chat.title}</span>
-                              <span className="truncate text-xs text-muted-foreground">
-                                {[
-                                  chat.projectTitle,
-                                  chat.environmentLabel,
-                                  new Date(chat.updatedAt).toLocaleString(),
-                                ]
-                                  .filter(Boolean)
-                                  .join(" · ")}
-                              </span>
+          </>
+        }
+      />
+      <DialogPopup className="sm:max-w-3xl">
+        <DialogHeader>
+          <DialogTitle>{selected ? selected.title : gt`Chat backups`}</DialogTitle>
+          <DialogDescription>
+            {selected
+              ? [selected.projectTitle, selected.environmentLabel].filter(Boolean).join(" · ")
+              : gt`End-to-end encrypted copies of your chats, readable even when the computer that ran them is off.`}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogPanel>
+          <div className="grid gap-3">
+            {selected ? (
+              <>
+                <div className="flex gap-2">
+                  <Button size="sm" variant="outline" onClick={() => setSelected(null)}>
+                    {gt`Back to all backups`}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost-destructive"
+                    onClick={() =>
+                      void deleteChatBackup(selected.id, selected.blobId).then(
+                        () => setSelected(null),
+                        () => setError(gt`Could not delete this backup. Try again.`),
+                      )
+                    }
+                  >
+                    {gt`Delete backup`}
+                  </Button>
+                </div>
+                {error ? (
+                  <p role="alert" className="text-sm text-destructive">
+                    {error}
+                  </p>
+                ) : backup ? (
+                  <Transcript backup={backup} />
+                ) : (
+                  <p role="status" className="text-sm text-muted-foreground">
+                    {gt`Decrypting…`}
+                  </p>
+                )}
+              </>
+            ) : (
+              <>
+                <Input
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.currentTarget.value)}
+                  placeholder={gt`Search chat backups`}
+                  aria-label={gt`Search chat backups`}
+                />
+                {shown.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    {chats.length === 0
+                      ? gt`No chat backups yet. Chats back up after each finished turn.`
+                      : gt`No backups match your search.`}
+                  </p>
+                ) : (
+                  <ul className="grid gap-1">
+                    {shown.map((chat) => (
+                      <li key={chat.id}>
+                        <Button
+                          variant="ghost"
+                          size="multiline"
+                          className="w-full justify-start text-left"
+                          onClick={() => openChat(chat)}
+                        >
+                          <span className="grid min-w-0">
+                            <span className="truncate text-sm">{chat.title}</span>
+                            <span className="truncate text-xs text-muted-foreground">
+                              {[
+                                chat.projectTitle,
+                                chat.environmentLabel,
+                                new Date(chat.updatedAt).toLocaleString(),
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
                             </span>
-                          </Button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </>
-              )}
-            </div>
-          </DialogPanel>
-        </DialogPopup>
-      </Dialog>
-    </div>
+                          </span>
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
+          </div>
+        </DialogPanel>
+      </DialogPopup>
+    </Dialog>
   );
 }

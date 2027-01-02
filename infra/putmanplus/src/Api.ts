@@ -15,12 +15,15 @@ import * as Config from "effect/Config";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { HttpServerRequest } from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 
 import { bearer, makeTokenVerifier, Unauthorized } from "./auth.ts";
+import { makeStripe, planOf, signPass } from "./billing.ts";
 import { deleteAccountData } from "./deletion.ts";
 import { decode, failure, HttpFailure, jsonBody } from "./http.ts";
 import { pullChanges } from "./pull.ts";
@@ -38,6 +41,7 @@ const ChatUpload = Schema.Struct({
 const chatKey = (sub: string, blobId: string) => `users/${sub}/chats/${blobId}`;
 // Each deletion page is removed before the next is read, keeping memory flat.
 const DELETE_PAGE_ROWS = 100;
+const BILLING_RETURN_URL = "https://putmantech.com/stoke";
 
 export default class Api extends AWS.Lambda.Function<Api>()(
   "Api",
@@ -82,6 +86,22 @@ export default class Api extends AWS.Lambda.Function<Api>()(
     const connections = yield* AWS.ApiGatewayV2.ManageConnections(stage);
     const userPoolId = yield* pool.userPoolId;
     const clientId = yield* appClient.clientId;
+
+    // Read here, not per request: Alchemy copies what this reads into the function's environment.
+    // Without a start date billing is off; with one, a missing Stripe value fails the deploy.
+    const signingKey = yield* Config.option(Config.Redacted("STOKE_PLUS_SIGNING_KEY"));
+    const startsAt = yield* Config.option(Config.Date("STOKE_PLUS_STARTS_AT"));
+    const billing = Option.isNone(startsAt)
+      ? undefined
+      : {
+          startsAt: startsAt.value,
+          secretKey: yield* Config.Redacted("STRIPE_SECRET_KEY"),
+          priceId: yield* Config.String("STRIPE_PRICE_ID"),
+          portalId: yield* Config.String("STRIPE_PORTAL_ID"),
+        };
+    const stripe = billing
+      ? makeStripe({ ...billing, secretKey: Redacted.value(billing.secretKey) })
+      : undefined;
 
     let verifier: ReturnType<typeof makeTokenVerifier> | undefined;
     const verify = Effect.fn("PutmanPlus.verify")(function* (token: string | undefined) {
@@ -283,6 +303,48 @@ export default class Api extends AWS.Lambda.Function<Api>()(
       return { revision: revision + 1 };
     });
 
+    const customerOf = Effect.fn("PutmanPlus.customerOf")(function* (sub: string) {
+      const row = yield* getItem({
+        Key: { ...userPk(sub), sk: S(Store.billingKey) },
+        ConsistentRead: true,
+      });
+      return Store.readCustomerId(row.Item);
+    });
+
+    const readPlan = Effect.fn("PutmanPlus.readPlan")(function* (sub: string) {
+      if (!billing || !stripe)
+        return planOf({ createdAt: 0, startsAt: undefined, subscriptions: [] });
+      const startsAt = billing.startsAt.getTime();
+      const user = yield* admin.adminGetUser({ Username: sub });
+      // Unknown counts as new: Cognito always sends it.
+      const createdAt = user.UserCreateDate?.getTime() ?? Number.POSITIVE_INFINITY;
+      const customer = createdAt < startsAt ? undefined : yield* customerOf(sub);
+      return planOf({
+        createdAt,
+        startsAt,
+        subscriptions: customer ? yield* stripe.subscriptions(customer) : [],
+      });
+    });
+
+    const checkout = Effect.fn("PutmanPlus.checkout")(function* (sub: string) {
+      if (!stripe || (yield* readPlan(sub)).status !== "none")
+        return yield* failure(409, "You already have Stoke Plus.");
+      let customer = yield* customerOf(sub);
+      if (!customer) {
+        const user = yield* admin.adminGetUser({ Username: sub });
+        const email = user.UserAttributes?.find(({ Name }) => Name === "email")?.Value;
+        if (typeof email !== "string") return yield* failure(500, "This account has no email.");
+        customer = yield* stripe.createCustomer(sub, email);
+        const saved = yield* fencedPut(sub, {
+          Item: Store.billingRow(sub, customer),
+          ConditionExpression: "attribute_not_exists(pk)",
+        });
+        // Another device saved one first; that one is the account's.
+        if (!saved) customer = (yield* customerOf(sub)) ?? customer;
+      }
+      return yield* stripe.checkout(customer, BILLING_RETURN_URL);
+    });
+
     const deleteRows = Effect.fn("PutmanPlus.deleteRows")(function* (
       keys: ReadonlyArray<Readonly<Record<string, AttributeValue | undefined>>>,
     ) {
@@ -314,11 +376,16 @@ export default class Api extends AWS.Lambda.Function<Api>()(
     const deleteAccount = (sub: string) =>
       deleteAccountData(
         {
-          fence: (user) =>
-            nowSeconds.pipe(
-              Effect.flatMap((now) => updateItem(Store.deletionFence(user, now))),
-              Effect.asVoid,
-            ),
+          fence: Effect.fnUntraced(function* (user: string) {
+            yield* updateItem(Store.deletionFence(user, yield* nowSeconds));
+            // While the row naming the customer still exists. If Stripe can't be reached the
+            // deletion fails and is retried, or the person would keep being charged.
+            const customer = yield* customerOf(user);
+            if (!customer) return;
+            if (!stripe)
+              return yield* failure(503, "Your subscription could not be canceled. Try later.");
+            yield* stripe.deleteCustomer(customer);
+          }),
           listKeys: (user, start) =>
             query({
               KeyConditionExpression: "pk = :pk",
@@ -407,6 +474,27 @@ export default class Api extends AWS.Lambda.Function<Api>()(
           // After revoking: also closes tokens a refresh minted while Cognito was revoking.
           yield* advanceCutoff(sub).pipe(Effect.retry({ times: 3 }));
           return {};
+        case "GetPlan": {
+          const server = url.searchParams.get("server");
+          if (server !== null && (server === "" || server.length > 200))
+            return yield* failure(400, "Invalid server.");
+          const plan = yield* readPlan(sub);
+          if (server === null || plan.status === "none") return { ...plan, pass: null };
+          if (Option.isNone(signingKey))
+            return yield* failure(503, "Stoke Plus is unavailable. Try again later.");
+          const now = yield* Clock.currentTimeMillis;
+          return {
+            ...plan,
+            pass: yield* signPass(Redacted.value(signingKey.value), sub, server, now),
+          };
+        }
+        case "Checkout":
+          return yield* checkout(sub);
+        case "BillingPortal": {
+          const customer = yield* customerOf(sub);
+          if (!stripe || !customer) return yield* failure(404, "There is nothing to manage yet.");
+          return yield* stripe.portal(customer, BILLING_RETURN_URL);
+        }
         case "DeleteAccount":
           yield* deleteAccount(sub);
           return {};
@@ -467,12 +555,12 @@ export default class Api extends AWS.Lambda.Function<Api>()(
           HttpFailure: (error) => Effect.succeed({ statusCode: error.status }),
         }),
         Effect.catch((error) =>
-          Effect.logError("Stoke+ socket connect failed", error).pipe(
+          Effect.logError("Stoke account socket connect failed", error).pipe(
             Effect.as({ statusCode: 500 }),
           ),
         ),
         Effect.tap((result) =>
-          Effect.logInfo("Stoke+ socket connect", { status: result.statusCode }),
+          Effect.logInfo("Stoke account socket connect", { status: result.statusCode }),
         ),
       ),
     );
@@ -495,9 +583,12 @@ export default class Api extends AWS.Lambda.Function<Api>()(
             ),
         }),
         Effect.catch((error) =>
-          Effect.logError("Stoke+ request failed", error).pipe(
+          Effect.logError("Stoke account request failed", error).pipe(
             Effect.as(
-              HttpServerResponse.jsonUnsafe({ error: "Stoke+ is unavailable." }, { status: 500 }),
+              HttpServerResponse.jsonUnsafe(
+                { error: "Stoke accounts are unavailable." },
+                { status: 500 },
+              ),
             ),
           ),
         ),

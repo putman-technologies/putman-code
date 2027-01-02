@@ -261,9 +261,8 @@ describe("runMigrations", () => {
       yield* runMigrations();
       // As if this build added a fork migration while upstream's ledger is already current.
       // The newest one: the ledger counts as current from its highest id.
-      yield* sql`DELETE FROM putmancode_migrations WHERE migration_id = 12`;
-      yield* sql`DROP TRIGGER thread_tags_deleted_thread`;
-      yield* sql`DROP TABLE thread_person_tags`;
+      yield* sql`DELETE FROM putmancode_migrations WHERE migration_id = 13`;
+      yield* sql`DROP TABLE free_teammates`;
       const messages: Array<string> = [];
       const logger = Logger.make((options) => {
         messages.push(String(options.message));
@@ -284,6 +283,24 @@ describe("runMigrations", () => {
       );
       assert.deepStrictEqual(yield* history, migrationManifest);
       assert.deepStrictEqual(yield* putmanCodeHistory, putmanCodeMigrationManifest);
+    }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
+  );
+
+  it.effect("keeps teammates free only on a server that had people before Stoke Plus", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      const upgraded = Effect.fn(function* (removedAt: string | null) {
+        yield* runMigrations();
+        yield* sql`DELETE FROM putmancode_migrations WHERE migration_id = 13`;
+        yield* sql`DROP TABLE free_teammates`;
+        yield* sql`DELETE FROM people`;
+        yield* sql`INSERT INTO people (person_id, name, role, created_at, removed_at)
+          VALUES ('sam', 'Sam', 'member', '2026-12-01T00:00:00.000Z', ${removedAt})`;
+        yield* runMigrations();
+        return (yield* sql`SELECT since FROM free_teammates`).length;
+      });
+      assert.strictEqual(yield* upgraded(null), 1);
+      assert.strictEqual(yield* upgraded("2026-12-02T00:00:00.000Z"), 0);
     }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: ":memory:" }))),
   );
 

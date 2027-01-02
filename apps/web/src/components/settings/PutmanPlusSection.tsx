@@ -2,7 +2,20 @@ import type { EnvironmentId, PutmanPlusDevice } from "@t3tools/contracts";
 import { PutmanPlusAuthError, type PutmanPlusAuthErrorCode } from "@t3tools/shared/putmanPlusAuth";
 import { PutmanPlusKeyError } from "@t3tools/shared/putmanPlusCrypto";
 import { useGT } from "gt-react";
-import { useEffect, useState, type FormEvent } from "react";
+import {
+  EllipsisIcon,
+  FolderGitIcon,
+  KeyRoundIcon,
+  LockKeyholeIcon,
+  LogOutIcon,
+  MessagesSquareIcon,
+  MonitorSmartphoneIcon,
+  RefreshCwIcon,
+  Settings2Icon,
+  Trash2Icon,
+} from "lucide-react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { initialsOf } from "@t3tools/client-runtime/account-initials";
 import {
   cloneSyncedProject,
   forgetSyncedProject,
@@ -19,10 +32,14 @@ import {
   useLocalServerReachable,
   usePhoneApprovals,
 } from "../../account/putmanPlusServerLogins";
+import { requestConfirmDialog } from "../../confirmDialog";
 import { useClientSettings } from "../../hooks/useSettings";
 import { useEnvironments } from "../../state/environments";
 import { PutmanPlusChats } from "./PutmanPlusChats";
 import { PutmanPlusDisplayName } from "./PutmanPlusDisplayName";
+import { SettingsGroup } from "./SettingsGroup";
+import { SettingsRow, SettingsSection } from "./settingsLayout";
+import { StokePlusRow } from "./StokePlusRow";
 import {
   AlertDialog,
   AlertDialogClose,
@@ -34,6 +51,7 @@ import {
 } from "../ui/alert-dialog";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "../ui/menu";
 import { QRCodeSvg } from "../ui/qr-code";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 
@@ -66,7 +84,7 @@ function describe(gt: Gt, error: unknown, authenticator = false) {
     case "LimitExceeded":
       return gt`Too many attempts. Wait a few minutes and try again.`;
     case "Network":
-      return gt`Could not reach Stoke+. Check your connection.`;
+      return gt`Could not reach your Stoke account. Check your connection.`;
     default:
       return error instanceof Error && error.message
         ? error.message
@@ -74,15 +92,41 @@ function describe(gt: Gt, error: unknown, authenticator = false) {
   }
 }
 
+/** What a row opens under itself: a form, or the things it manages. */
+function RowDetail({ children }: { readonly children: ReactNode }) {
+  return <div className="grid gap-3 pt-3 pb-2">{children}</div>;
+}
+
+function RowList({ children }: { readonly children: ReactNode }) {
+  return <ul className="mt-2 mb-1 divide-y divide-border/50">{children}</ul>;
+}
+
+function RowListItem({
+  name,
+  detail,
+  children,
+}: {
+  readonly name: ReactNode;
+  readonly detail: ReactNode;
+  readonly children?: ReactNode;
+}) {
+  return (
+    <li className="flex min-h-10 items-center justify-between gap-3 py-1.5">
+      <span className="min-w-0 truncate text-sm">
+        {name}
+        <span className="text-xs text-muted-foreground">
+          {" · "}
+          {detail}
+        </span>
+      </span>
+      {children ? <span className="flex shrink-0 items-center gap-1">{children}</span> : null}
+    </li>
+  );
+}
+
 type SignedInWith = (result: { readonly recoveryKey?: string }, password: string) => void;
 
-function SignedOut({
-  optional,
-  onSignedIn,
-}: {
-  readonly optional: boolean;
-  readonly onSignedIn: SignedInWith;
-}) {
+function SignedOut({ onSignedIn }: { readonly onSignedIn: SignedInWith }) {
   const gt = useGT();
   const [mode, setMode] = useState<Mode>("signIn");
   const [email, setEmail] = useState("");
@@ -174,91 +218,125 @@ function SignedOut({
   const codeLabel = mode === "code" ? gt`Authenticator code` : gt`Code from the email`;
 
   return (
-    <form className="grid gap-3" onSubmit={submit}>
-      <p className="text-sm text-muted-foreground">
-        {optional
-          ? gt`Optional: sign in to keep your settings, servers and themes in sync on every device.`
-          : gt`Sign in to keep your settings, servers and themes in sync on every device.`}
-      </p>
-      {mode !== "confirm" && mode !== "code" && (
-        <Input
-          type="email"
-          autoComplete="email"
-          required
-          value={email}
-          onChange={(event) => setEmail(event.currentTarget.value)}
-          placeholder={gt`Email`}
-          aria-label={gt`Email`}
-        />
-      )}
-      {needsCode && (
-        <Input
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          required
-          value={code}
-          onChange={(event) => setCode(event.currentTarget.value)}
-          placeholder={codeLabel}
-          aria-label={codeLabel}
-        />
-      )}
-      {needsPassword && (
-        <Input
-          type="password"
-          autoComplete={mode === "signIn" ? "current-password" : "new-password"}
-          required
-          minLength={mode === "signIn" ? undefined : 10}
-          value={password}
-          onChange={(event) => setPassword(event.currentTarget.value)}
-          placeholder={mode === "reset" ? gt`New password` : gt`Password`}
-          aria-label={mode === "reset" ? gt`New password` : gt`Password`}
-        />
-      )}
-      {(mode === "signUp" || mode === "reset") && (
-        <p className="text-xs text-muted-foreground">{gt`At least 10 characters.`}</p>
-      )}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" size="sm" disabled={busy}>
-          {submitLabel}
-        </Button>
-        {mode === "signIn" && (
-          <>
-            <Button type="button" size="sm" variant="ghost" onClick={() => switchTo("signUp")}>
-              {gt`Create an account`}
+    <div className="@container/plus">
+      <div className="grid gap-5 p-4 @min-[36rem]/plus:grid-cols-2 @min-[36rem]/plus:gap-8 @min-[36rem]/plus:p-5">
+        <div className="grid content-start gap-3">
+          <p className="text-pretty text-sm text-foreground">
+            {gt`Sign in to keep your settings, servers and themes in sync on every device.`}
+          </p>
+          <ul className="grid gap-2 text-xs text-muted-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&>li]:flex [&>li]:items-center [&>li]:gap-2.5">
+            <li>
+              <Settings2Icon aria-hidden />
+              {gt`Settings and themes`}
+            </li>
+            <li>
+              <FolderGitIcon aria-hidden />
+              {gt`Servers and project list`}
+            </li>
+            <li>
+              <MessagesSquareIcon aria-hidden />
+              {gt`Encrypted chat backups`}
+            </li>
+            <li>
+              <LockKeyholeIcon aria-hidden />
+              {gt`Encrypted API keys`}
+            </li>
+          </ul>
+        </div>
+        <form className="grid content-start gap-3" onSubmit={submit}>
+          {mode !== "confirm" && mode !== "code" && (
+            <Input
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.currentTarget.value)}
+              placeholder={gt`Email`}
+              aria-label={gt`Email`}
+            />
+          )}
+          {needsCode && (
+            <Input
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              required
+              value={code}
+              onChange={(event) => setCode(event.currentTarget.value)}
+              placeholder={codeLabel}
+              aria-label={codeLabel}
+            />
+          )}
+          {needsPassword && (
+            <Input
+              type="password"
+              autoComplete={mode === "signIn" ? "current-password" : "new-password"}
+              required
+              minLength={mode === "signIn" ? undefined : 10}
+              value={password}
+              onChange={(event) => setPassword(event.currentTarget.value)}
+              placeholder={mode === "reset" ? gt`New password` : gt`Password`}
+              aria-label={mode === "reset" ? gt`New password` : gt`Password`}
+            />
+          )}
+          {(mode === "signUp" || mode === "reset") && (
+            <p className="text-xs text-muted-foreground">{gt`At least 10 characters.`}</p>
+          )}
+          {notice && (
+            <p role="status" className="text-sm">
+              {notice}
+            </p>
+          )}
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          <div className="grid">
+            <Button type="submit" disabled={busy}>
+              {submitLabel}
             </Button>
-            <Button type="button" size="sm" variant="ghost" onClick={() => switchTo("forgot")}>
-              {gt`Forgot password?`}
-            </Button>
-          </>
-        )}
-        {mode === "confirm" && (
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            disabled={busy}
-            onClick={() => void run(() => putmanPlus().auth.resendCode(email))}
-          >
-            {gt`Send a new code`}
-          </Button>
-        )}
-        {mode !== "signIn" && (
-          <Button type="button" size="sm" variant="ghost" onClick={() => switchTo("signIn")}>
-            {gt`Back to sign in`}
-          </Button>
-        )}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-1">
+            {mode === "signIn" && (
+              <>
+                <Button type="button" size="xs" variant="ghost" onClick={() => switchTo("signUp")}>
+                  {gt`Create an account`}
+                </Button>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="ghost-muted"
+                  onClick={() => switchTo("forgot")}
+                >
+                  {gt`Forgot password?`}
+                </Button>
+              </>
+            )}
+            {mode !== "signIn" && (
+              <Button
+                type="button"
+                size="xs"
+                variant="ghost-muted"
+                onClick={() => switchTo("signIn")}
+              >
+                {gt`Back to sign in`}
+              </Button>
+            )}
+            {mode === "confirm" && (
+              <Button
+                type="button"
+                size="xs"
+                variant="ghost"
+                disabled={busy}
+                onClick={() => void run(() => putmanPlus().auth.resendCode(email))}
+              >
+                {gt`Send a new code`}
+              </Button>
+            )}
+          </div>
+        </form>
       </div>
-      {notice && (
-        <p role="status" className="text-sm">
-          {notice}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-    </form>
+    </div>
   );
 }
 
@@ -270,44 +348,53 @@ function Devices() {
     putmanPlus()
       .devices()
       .then(setDevices, (cause: unknown) => setError(describe(gt, cause)));
-  if (devices === null)
-    return (
-      <Button size="sm" variant="ghost" onClick={() => void load()}>
-        {gt`Show devices`}
-      </Button>
-    );
   return (
-    <div className="grid gap-1">
-      <h3 className="text-sm font-medium">{gt`Devices`}</h3>
-      <ul className="grid gap-1 text-sm">
-        {devices.map((device) => (
-          <li key={device.id} className="flex items-center justify-between gap-2">
-            <span>
-              {device.name}
-              {device.id === putmanPlusDevice().id ? ` (${gt`this device`})` : ""}
-              <span className="text-muted-foreground">
-                {" · "}
-                {new Date(device.lastSeenAt).toLocaleDateString()}
-              </span>
-            </span>
-            {device.id !== putmanPlusDevice().id && (
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => void putmanPlus().forgetDevice(device.id).then(load)}
-              >
-                {gt({ context: "verb, removes an item from a list" })`Forget`}
-              </Button>
-            )}
-          </li>
-        ))}
-      </ul>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-    </div>
+    <SettingsRow
+      title={gt`Devices`}
+      description={gt`Computers, phones and tablets signed in to this account.`}
+      control={
+        devices === null ? (
+          <Button size="sm" variant="outline" onClick={() => void load()}>
+            {gt`Show devices`}
+          </Button>
+        ) : undefined
+      }
+    >
+      {devices !== null || error ? (
+        <>
+          {devices !== null && (
+            <RowList>
+              {devices.map((device) => (
+                <RowListItem
+                  key={device.id}
+                  name={device.name}
+                  detail={
+                    device.id === putmanPlusDevice().id
+                      ? gt`this device`
+                      : new Date(device.lastSeenAt).toLocaleDateString()
+                  }
+                >
+                  {device.id !== putmanPlusDevice().id && (
+                    <Button
+                      size="xs"
+                      variant="ghost-muted"
+                      onClick={() => void putmanPlus().forgetDevice(device.id).then(load)}
+                    >
+                      {gt({ context: "verb, removes an item from a list" })`Forget`}
+                    </Button>
+                  )}
+                </RowListItem>
+              ))}
+            </RowList>
+          )}
+          {error && (
+            <p role="alert" className="py-2 text-sm text-destructive">
+              {error}
+            </p>
+          )}
+        </>
+      ) : null}
+    </SettingsRow>
   );
 }
 
@@ -323,73 +410,68 @@ function SyncedProjects() {
   // Keep the clone status on screen after its project leaves the list.
   if ((projects.length === 0 && !status) || !target) return null;
   return (
-    <div className="grid gap-2">
-      <h3 className="text-sm font-medium">{gt`Projects from your other devices`}</h3>
-      {environments.length > 1 && (
-        <Select
-          value={target.environmentId}
-          onValueChange={(value) => {
-            if (value) setChosen(value);
-          }}
-          items={environments.map((environment) => ({
-            value: environment.environmentId,
-            label: environment.label,
-          }))}
-        >
-          <SelectTrigger size="sm" aria-label={gt`Machine to clone projects to`}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectPopup>
-            {environments.map((environment) => (
-              <SelectItem key={environment.environmentId} value={environment.environmentId}>
-                {environment.label}
-              </SelectItem>
-            ))}
-          </SelectPopup>
-        </Select>
-      )}
-      <ul className="grid gap-1 text-sm">
+    <SettingsRow
+      title={gt`Projects from your other devices`}
+      description={gt`Clone one to work on it here.`}
+      control={
+        environments.length > 1 ? (
+          <Select
+            value={target.environmentId}
+            onValueChange={(value) => {
+              if (value) setChosen(value);
+            }}
+            items={environments.map((environment) => ({
+              value: environment.environmentId,
+              label: environment.label,
+            }))}
+          >
+            <SelectTrigger size="sm" aria-label={gt`Machine to clone projects to`}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectPopup>
+              {environments.map((environment) => (
+                <SelectItem key={environment.environmentId} value={environment.environmentId}>
+                  {environment.label}
+                </SelectItem>
+              ))}
+            </SelectPopup>
+          </Select>
+        ) : undefined
+      }
+    >
+      <RowList>
         {projects.map((project) => (
-          <li key={project.id} className="flex items-center justify-between gap-2">
-            <span className="min-w-0 truncate">
-              {project.title}
-              <span className="text-muted-foreground">
-                {" · "}
-                {project.id}
-              </span>
-            </span>
-            <span className="flex shrink-0 gap-1">
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  setError("");
-                  cloneSyncedProject(project, target.environmentId).then(
-                    (path) => setStatus(gt`Cloning into ${{ path }}…`),
-                    (cause: unknown) => setError(describe(gt, cause)),
-                  );
-                }}
-              >
-                {gt`Clone here`}
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => forgetSyncedProject(project.id)}>
-                {gt({ context: "verb, removes an item from a list" })`Forget`}
-              </Button>
-            </span>
-          </li>
+          <RowListItem key={project.id} name={project.title} detail={project.id}>
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() => {
+                setError("");
+                cloneSyncedProject(project, target.environmentId).then(
+                  (path) => setStatus(gt`Cloning into ${{ path }}…`),
+                  (cause: unknown) => setError(describe(gt, cause)),
+                );
+              }}
+            >
+              {gt`Clone here`}
+            </Button>
+            <Button size="xs" variant="ghost-muted" onClick={() => forgetSyncedProject(project.id)}>
+              {gt({ context: "verb, removes an item from a list" })`Forget`}
+            </Button>
+          </RowListItem>
         ))}
-      </ul>
+      </RowList>
       {status && (
-        <p role="status" className="text-sm text-muted-foreground">
+        <p role="status" className="py-2 text-xs text-muted-foreground">
           {status}
         </p>
       )}
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="py-2 text-sm text-destructive">
           {error}
         </p>
       )}
-    </div>
+    </SettingsRow>
   );
 }
 
@@ -401,7 +483,7 @@ function ChangePassword({ onDone }: { readonly onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   return (
     <form
-      className="grid gap-2"
+      className="grid max-w-sm gap-2"
       onSubmit={(event) => {
         event.preventDefault();
         setBusy(true);
@@ -460,7 +542,7 @@ function RecoveryKeyNotice({
   const gt = useGT();
   const [saved, setSaved] = useState(false);
   return (
-    <div className="grid gap-2 rounded-md border border-warning/40 bg-warning/8 p-3">
+    <div className="grid gap-2 bg-warning/8 px-3 py-4 first:rounded-t-xl sm:px-4">
       <h3 className="text-sm font-medium">{gt`Save your recovery key`}</h3>
       <p className="text-sm text-muted-foreground">
         {gt`Your API keys are encrypted so only your devices can read them. If you forget your password, this key is the only way to get them back. Store it somewhere safe, like a password manager.`}
@@ -526,7 +608,7 @@ function UnlockKeys({
   };
   return (
     <form
-      className="grid gap-2 rounded-md border p-3"
+      className="grid gap-2 bg-warning/8 px-3 py-4 sm:px-4"
       onSubmit={(event) => {
         event.preventDefault();
         if (missing)
@@ -549,27 +631,29 @@ function UnlockKeys({
             ? gt`Your password changed. Enter your recovery key to unlock your synced API keys.`
             : gt`Enter your password to unlock your synced API keys on this device.`}
       </p>
-      <Input
-        type="password"
-        autoComplete="current-password"
-        required
-        value={password}
-        onChange={(event) => setPassword(event.currentTarget.value)}
-        placeholder={gt`Password`}
-        aria-label={gt`Password`}
-      />
-      {useRecovery && (
+      <div className="grid max-w-sm gap-2">
         <Input
+          type="password"
+          autoComplete="current-password"
           required
-          autoComplete="off"
-          spellCheck={false}
-          value={recoveryKey}
-          onChange={(event) => setRecoveryKey(event.currentTarget.value)}
-          placeholder={gt`Recovery key`}
-          aria-label={gt`Recovery key`}
-          font="mono"
+          value={password}
+          onChange={(event) => setPassword(event.currentTarget.value)}
+          placeholder={gt`Password`}
+          aria-label={gt`Password`}
         />
-      )}
+        {useRecovery && (
+          <Input
+            required
+            autoComplete="off"
+            spellCheck={false}
+            value={recoveryKey}
+            onChange={(event) => setRecoveryKey(event.currentTarget.value)}
+            placeholder={gt`Recovery key`}
+            aria-label={gt`Recovery key`}
+            font="mono"
+          />
+        )}
+      </div>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="sm" disabled={busy}>
           {missing ? gt`Turn on` : gt`Unlock`}
@@ -669,17 +753,12 @@ function TwoStepSignIn() {
     setPassword("");
     setError("");
   };
-  return (
-    <div className="grid gap-2">
-      <h3 className="text-sm font-medium">{gt`Two-step sign-in`}</h3>
-      <p className="text-sm text-muted-foreground">
-        {enabled
-          ? gt`On. Signing in on a new device takes your password and a code from your authenticator app.`
-          : gt`Ask for a code from an authenticator app when you sign in on a new device, so your password alone can't open your account, its API keys or your servers.`}
-      </p>
+  const closed = setup === null && !turningOff;
+  const body = (
+    <>
       {setup ? (
         <form
-          className="grid gap-2 rounded-md border p-3"
+          className="grid max-w-md gap-3"
           onSubmit={(event) => {
             event.preventDefault();
             run(async () => {
@@ -738,7 +817,7 @@ function TwoStepSignIn() {
         </form>
       ) : turningOff ? (
         <form
-          className="grid gap-2 rounded-md border p-3"
+          className="grid max-w-md gap-3"
           onSubmit={(event) => {
             event.preventDefault();
             run(async () => {
@@ -767,22 +846,7 @@ function TwoStepSignIn() {
             </Button>
           </div>
         </form>
-      ) : enabled === null ? null : (
-        <div>
-          <Button
-            size="sm"
-            variant={enabled ? "ghost-destructive" : "outline"}
-            disabled={busy}
-            onClick={() =>
-              enabled
-                ? setTurningOff(true)
-                : run(async () => setSetup(await putmanPlus().twoStep.begin()))
-            }
-          >
-            {enabled ? gt`Turn off two-step sign-in` : gt`Turn on two-step sign-in`}
-          </Button>
-        </div>
-      )}
+      ) : null}
       {notice && (
         <p role="status" className="text-sm text-muted-foreground">
           {notice}
@@ -793,7 +857,36 @@ function TwoStepSignIn() {
           {error}
         </p>
       )}
-    </div>
+    </>
+  );
+  return (
+    <SettingsRow
+      title={gt`Two-step sign-in`}
+      description={
+        enabled
+          ? gt`On. Signing in on a new device takes your password and a code from your authenticator app.`
+          : gt`Ask for a code from an authenticator app when you sign in on a new device, so your password alone can't open your account, its API keys or your servers.`
+      }
+      control={
+        closed && enabled !== null ? (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy}
+            aria-label={enabled ? gt`Turn off two-step sign-in` : gt`Turn on two-step sign-in`}
+            onClick={() =>
+              enabled
+                ? setTurningOff(true)
+                : run(async () => setSetup(await putmanPlus().twoStep.begin()))
+            }
+          >
+            {enabled ? gt`Turn off` : gt`Turn on`}
+          </Button>
+        ) : undefined
+      }
+    >
+      {closed && !notice && !error ? null : <RowDetail>{body}</RowDetail>}
+    </SettingsRow>
   );
 }
 
@@ -808,10 +901,30 @@ function ServerSignIn() {
     { value: "automatic", label: gt`Allow automatically` },
   ] as const;
   return (
-    <div className="grid gap-2">
-      <h3 className="text-sm font-medium">{gt`Server sign-in`}</h3>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm">{gt`New phones`}</span>
+    <SettingsRow
+      title={gt`New phones`}
+      description={
+        mode === "ask"
+          ? gt`A phone or tablet signed in to your Stoke account connects to your servers after you allow it here. Each phone asks once per computer.`
+          : gt`Phones and tablets signed in to your Stoke account connect to your servers automatically while Stoke is open here, without asking. Anyone who knows your password could too, unless two-step sign-in is on.`
+      }
+      status={
+        automaticElsewhere || localReachable === false ? (
+          <div className="grid max-w-2xl gap-1 text-pretty">
+            {automaticElsewhere && (
+              <p>
+                {gt`${{ computer: automaticElsewhere }} lets new phones in automatically. This computer still asks: automatic is chosen on each computer.`}
+              </p>
+            )}
+            {localReachable === false && (
+              <p>
+                {gt`This computer's own server only accepts connections from this computer, so they skip it. To include it, turn on network access or Tailscale HTTPS under Sharing & access.`}
+              </p>
+            )}
+          </div>
+        ) : undefined
+      }
+      control={
         <Select
           value={mode}
           onValueChange={(value) => {
@@ -830,59 +943,43 @@ function ServerSignIn() {
             ))}
           </SelectPopup>
         </Select>
-      </div>
-      <p className="text-sm text-muted-foreground">
-        {mode === "ask"
-          ? gt`A phone or tablet signed in to Stoke+ connects to your servers after you allow it here. Each phone asks once per computer.`
-          : gt`Phones and tablets signed in to Stoke+ connect to your servers automatically while Stoke is open here, without asking. Anyone who knows your password could too, unless two-step sign-in is on.`}
-      </p>
-      {automaticElsewhere && (
-        <p className="text-sm text-muted-foreground">
-          {gt`${{ computer: automaticElsewhere }} lets new phones in automatically. This computer still asks: automatic is chosen on each computer.`}
-        </p>
-      )}
-      {localReachable === false && (
-        <p className="text-sm text-muted-foreground">
-          {gt`This computer's own server only accepts connections from this computer, so they skip it. To include it, turn on network access or Tailscale HTTPS under Connections.`}
-        </p>
-      )}
-      {allowed.length > 0 && (
-        <ul className="grid gap-1 text-sm">
+      }
+    >
+      {allowed.length > 0 || denied.length > 0 ? (
+        <RowList>
           {allowed.map((phone) => (
-            <li key={phone.deviceId} className="flex items-center justify-between gap-2">
-              <span>
-                {phone.deviceName}
-                <span className="text-muted-foreground">
-                  {" · "}
-                  {gt`Allowed ${{ date: new Date(phone.allowedAt).toLocaleDateString() }}`}
-                </span>
-              </span>
-              <Button size="sm" variant="ghost" onClick={() => forgetAllowedPhone(phone.deviceId)}>
+            <RowListItem
+              key={`allowed:${phone.deviceId}`}
+              name={phone.deviceName}
+              detail={gt`Allowed ${{ date: new Date(phone.allowedAt).toLocaleDateString() }}`}
+            >
+              <Button
+                size="xs"
+                variant="ghost-muted"
+                onClick={() => forgetAllowedPhone(phone.deviceId)}
+              >
                 {gt({ context: "verb, removes an item from a list" })`Forget`}
               </Button>
-            </li>
+            </RowListItem>
           ))}
-        </ul>
-      )}
-      {denied.length > 0 && (
-        <ul className="grid gap-1 text-sm">
           {denied.map((phone) => (
-            <li key={phone.deviceId} className="flex items-center justify-between gap-2">
-              <span>
-                {phone.deviceName}
-                <span className="text-muted-foreground">
-                  {" · "}
-                  {gt`Denied on ${{ computer: phone.computer }}`}
-                </span>
-              </span>
-              <Button size="sm" variant="ghost" onClick={() => undoPhoneDenial(phone.deviceId)}>
+            <RowListItem
+              key={`denied:${phone.deviceId}`}
+              name={phone.deviceName}
+              detail={gt`Denied on ${{ computer: phone.computer }}`}
+            >
+              <Button
+                size="xs"
+                variant="ghost-muted"
+                onClick={() => undoPhoneDenial(phone.deviceId)}
+              >
                 {gt`Ask again`}
               </Button>
-            </li>
+            </RowListItem>
           ))}
-        </ul>
-      )}
-    </div>
+        </RowList>
+      ) : null}
+    </SettingsRow>
   );
 }
 
@@ -916,43 +1013,91 @@ function SignedIn({
           : state?.lastSyncedAt
             ? gt`Synced at ${{ time: new Date(state.lastSyncedAt).toLocaleTimeString() }}`
             : gt`Synced`;
+  const name = displayName.trim();
+  const signOutEverywhere = async () => {
+    const confirmed = await requestConfirmDialog(
+      gt`Sign out everywhere? Every device signed in to this account signs out right away.`,
+      { variant: "destructive" },
+    );
+    if (confirmed) act(() => putmanPlus().signOutEverywhere());
+  };
   return (
-    <div className="grid gap-3">
-      <p className="text-sm">{gt`Signed in as ${{ email }}`}</p>
-      <p role="status" className="text-sm text-muted-foreground">
-        {label}
-      </p>
-      {/* A name synced from another device replaces the field's text. */}
-      <PutmanPlusDisplayName key={displayName} saved={displayName} />
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" onClick={() => act(() => putmanPlus().sync())}>
-          {gt`Sync now`}
-        </Button>
-        <Button size="sm" variant="ghost" onClick={() => setChanging((open) => !open)}>
-          {gt`Change password`}
-        </Button>
-        {state?.keys === "ready" && (
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => act(async () => onRecoveryKey(await putmanPlus().newRecoveryKey()))}
+    <>
+      <div className="px-3 py-3 sm:px-4">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span
+            aria-hidden
+            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/12 text-xs font-semibold tracking-wide text-primary ring-1 ring-primary/20 ring-inset"
           >
-            {gt`New recovery key`}
-          </Button>
+            {initialsOf(name, email)}
+          </span>
+          <div className="min-w-0 flex-1 basis-48">
+            <p className="truncate text-sm font-medium" dir="auto">
+              {name || email}
+            </p>
+            <p role="status" className="text-xs text-muted-foreground wrap-break-word">
+              {name ? `${email} · ${label}` : label}
+            </p>
+          </div>
+          <div className="ms-auto flex items-center gap-1">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={state?.state === "syncing"}
+              onClick={() => act(() => putmanPlus().sync())}
+            >
+              <RefreshCwIcon aria-hidden />
+              {gt`Sync now`}
+            </Button>
+            <Menu>
+              <MenuTrigger
+                render={<Button size="icon-sm" variant="ghost" aria-label={gt`Account actions`} />}
+              >
+                <EllipsisIcon aria-hidden />
+              </MenuTrigger>
+              <MenuPopup align="end">
+                <MenuItem onClick={() => setChanging(true)}>
+                  <KeyRoundIcon aria-hidden />
+                  {gt`Change password`}
+                </MenuItem>
+                {state?.keys === "ready" && (
+                  <MenuItem
+                    onClick={() =>
+                      act(async () => onRecoveryKey(await putmanPlus().newRecoveryKey()))
+                    }
+                  >
+                    <LockKeyholeIcon aria-hidden />
+                    {gt`New recovery key`}
+                  </MenuItem>
+                )}
+                <MenuSeparator />
+                <MenuItem onClick={() => act(() => putmanPlus().signOut())}>
+                  <LogOutIcon aria-hidden />
+                  {gt`Sign out`}
+                </MenuItem>
+                <MenuItem onClick={() => void signOutEverywhere()}>
+                  <MonitorSmartphoneIcon aria-hidden />
+                  {gt`Sign out everywhere`}
+                </MenuItem>
+                <MenuSeparator />
+                <MenuItem variant="destructive" onClick={() => setConfirmDelete(true)}>
+                  <Trash2Icon aria-hidden />
+                  {gt`Delete account`}
+                </MenuItem>
+              </MenuPopup>
+            </Menu>
+          </div>
+        </div>
+        {error && (
+          <p role="alert" className="pt-2 text-sm text-destructive">
+            {error}
+          </p>
         )}
-        <Button size="sm" variant="ghost" onClick={() => act(() => putmanPlus().signOut())}>
-          {gt`Sign out`}
-        </Button>
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => act(() => putmanPlus().signOutEverywhere())}
-        >
-          {gt`Sign out everywhere`}
-        </Button>
-        <Button size="sm" variant="ghost-destructive" onClick={() => setConfirmDelete(true)}>
-          {gt`Delete account`}
-        </Button>
+        {changing && (
+          <RowDetail>
+            <ChangePassword onDone={() => setChanging(false)} />
+          </RowDetail>
+        )}
       </div>
       {state && state.keys !== "ready" && (
         <UnlockKeys
@@ -961,23 +1106,18 @@ function SignedIn({
           onRecoveryKey={onRecoveryKey}
         />
       )}
-      {changing && <ChangePassword onDone={() => setChanging(false)} />}
+      {/* A name synced from another device replaces the field's text. */}
+      <PutmanPlusDisplayName key={displayName} saved={displayName} />
+      <StokePlusRow />
       <TwoStepSignIn />
-      <SyncedProjects />
       {state?.keys === "ready" && <ServerSignIn />}
       {state?.keys === "ready" && <PutmanPlusChats />}
-      <div>
-        <Devices />
-      </div>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      <SyncedProjects />
+      <Devices />
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialogPopup>
           <AlertDialogHeader>
-            <AlertDialogTitle>{gt`Delete your Stoke+ account?`}</AlertDialogTitle>
+            <AlertDialogTitle>{gt`Delete your Stoke account?`}</AlertDialogTitle>
             <AlertDialogDescription>
               {gt`This permanently deletes the account and everything synced to it. Settings already on this device stay here.`}
             </AlertDialogDescription>
@@ -996,25 +1136,44 @@ function SignedIn({
           </AlertDialogFooter>
         </AlertDialogPopup>
       </AlertDialog>
-    </div>
+    </>
   );
 }
 
-export function PutmanPlusSection({ optional = false }: { readonly optional?: boolean }) {
+/**
+ * Signing in outside Settings. Stays up after the sign-in when there is a recovery key to save,
+ * because it is never shown again.
+ */
+export function AccountSignIn({ onDone }: { readonly onDone: () => void }) {
+  const [recoveryKey, setRecoveryKey] = useState<string | null>(null);
+  return (
+    <SettingsGroup>
+      {recoveryKey === null ? (
+        <SignedOut
+          onSignedIn={(result) =>
+            result.recoveryKey ? setRecoveryKey(result.recoveryKey) : onDone()
+          }
+        />
+      ) : (
+        <RecoveryKeyNotice recoveryKey={recoveryKey} onDone={onDone} />
+      )}
+    </SettingsGroup>
+  );
+}
+
+export function PutmanPlusSection() {
   const gt = useGT();
   const status = usePutmanPlusStatus();
   // Held only in memory: shown once, and the password rewraps keys after a reset.
   const [recoveryKey, setRecoveryKey] = useState<string | null>(null);
   const [password, setPassword] = useState("");
-  return (
-    <section id="putmanplus" className="grid gap-3 rounded-lg border bg-card p-4">
-      <h2 className="text-sm font-semibold">{optional ? gt`Stoke+ (optional)` : "Stoke+"}</h2>
+  const content = (
+    <>
       {recoveryKey && status.state !== "signedOut" && (
         <RecoveryKeyNotice recoveryKey={recoveryKey} onDone={() => setRecoveryKey(null)} />
       )}
       {status.state === "signedOut" ? (
         <SignedOut
-          optional={optional}
           onSignedIn={(result, typed) => {
             setPassword(typed);
             setRecoveryKey(result.recoveryKey ?? null);
@@ -1023,6 +1182,11 @@ export function PutmanPlusSection({ optional = false }: { readonly optional?: bo
       ) : (
         <SignedIn email={status.email} knownPassword={password} onRecoveryKey={setRecoveryKey} />
       )}
-    </section>
+    </>
+  );
+  return (
+    <SettingsSection id="putmanplus" title={gt`Stoke account`}>
+      {content}
+    </SettingsSection>
   );
 }

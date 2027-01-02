@@ -34,14 +34,15 @@ const encodeSession = Schema.encodeSync(SessionJson);
 
 /**
  * Desktop keeps the refresh token in the OS keychain through the main process. A browser has no
- * keychain, so the hosted and self-hosted web app keep it in this origin's storage.
+ * keychain, so the hosted and self-hosted web app keep it in this origin's storage. So does a
+ * Linux desktop without a keychain, which could not open Stoke otherwise.
  */
 export const putmanPlusStorage: PutmanPlusStorage = {
   async readSession() {
     const bridge = window.desktopBridge?.putmanPlusSession;
-    const raw = bridge
-      ? (await bridge({ kind: "read" })).session
-      : readLocalStorageValue(sessionKey, null, Schema.NullOr(Schema.String));
+    const raw =
+      (bridge ? (await bridge({ kind: "read" })).session : null) ??
+      readLocalStorageValue(sessionKey, null, Schema.NullOr(Schema.String));
     if (!raw) return null;
     try {
       return decodeSession(raw);
@@ -52,8 +53,15 @@ export const putmanPlusStorage: PutmanPlusStorage = {
   async writeSession(session: PutmanPlusSession) {
     const raw = encodeSession(session);
     const bridge = window.desktopBridge?.putmanPlusSession;
-    if (bridge) await bridge({ kind: "write", session: raw });
-    else writeLocalStorageValue(sessionKey, raw, null, Schema.NullOr(Schema.String));
+    if (bridge) {
+      try {
+        await bridge({ kind: "write", session: raw });
+        return;
+      } catch (error) {
+        if (!navigator.platform.startsWith("Linux")) throw error;
+      }
+    }
+    writeLocalStorageValue(sessionKey, raw, null, Schema.NullOr(Schema.String));
   },
   async clearSession() {
     const bridge = window.desktopBridge?.putmanPlusSession;

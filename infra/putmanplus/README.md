@@ -1,6 +1,6 @@
-# Stoke+ cloud
+# Stoke account cloud
 
-Stoke+ accounts and cross-device sync, on AWS. Cognito owns sign-up, sign-in and password reset;
+Stoke accounts and cross-device sync, on AWS. Cognito owns sign-up, sign-in and password reset;
 the apps talk to it directly over SRP, so passwords never reach this backend. One Lambda serves the
 sync API through its function URL and the live-update WebSocket through API Gateway. All user data
 lives in one DynamoDB table partitioned by Cognito `sub`.
@@ -40,16 +40,36 @@ The SES console shows the same tokens under the identity's DKIM records.
 
 `scripts/bootstrap-assets.ts` stands in for `alchemy provider aws bootstrap`, which only accepts SSO
 or console-login profiles. Copy the `userPoolId`, `clientId`, `apiUrl` and `socketUrl` outputs into
-the apps' Stoke+ cloud config.
+the apps' Stoke account cloud config.
 
 Until AWS grants SES production access for the account, Cognito can only email verified
 addresses, so public sign-up needs that request approved first.
 
 The table and user pool have deletion protection on; `alchemy destroy` will not remove user data.
 
+## Stoke Plus billing
+
+Stripe is the only record of who pays. There is no webhook: the API asks Stripe each time it needs
+the plan, and the table stores just the account's Stripe customer id.
+
+Stoke servers never call this backend. An owner's app gets a pass from `GET /v1/plan`, an EdDSA JWT
+bound to one server that lasts minutes, and the Stoke server checks it offline against the public
+key in `packages/shared/src/putmanPlusCloud.ts`. It looks only when someone is added, so a lapsed
+plan or an outage never removes people.
+
+The deploy takes these from its environment. They live in Infisical (project PutmanCode, `/stripe`):
+
+- `STOKE_PLUS_SIGNING_KEY` signs passes. Deploy it before releasing apps that ask for a pass, or
+  nobody can add anyone. Replacing it needs a new public key in every server.
+- `STOKE_PLUS_STARTS_AT` is the ISO time billing starts. Without it everyone has the plan. Accounts
+  created before it keep the plan free, so never move it later once it has passed.
+- `STRIPE_SECRET_KEY`, `STRIPE_PRICE_ID` and `STRIPE_PORTAL_ID` are required once a start is set.
+  `node scripts/setup-stripe.ts` creates the price and the billing page and prints both ids; it
+  refuses a live key without `--live`.
+
 ## Two-step sign-in
 
-Users can turn on an authenticator app (TOTP, never SMS) in Stoke+ settings. The pool's MFA mode
+Users can turn on an authenticator app (TOTP, never SMS) in Stoke account settings. The pool's MFA mode
 is `OPTIONAL`, which Alchemy changes in place (`updateUserPool`; its UserPool provider replaces a
 pool only when the name, sign-in attributes, case sensitivity or schema change). Alchemy has no
 TOTP switch, so enable it with the script first, then deploy:

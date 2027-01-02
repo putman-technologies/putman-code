@@ -55,7 +55,7 @@ async function backUp(shell: EnvironmentThreadShell) {
     appAtomRegistry,
     orchestrationEnvironment.threadTranscript,
     { environmentId: shell.environmentId, input: { threadId: shell.id } },
-    { label: "Back up chat to Stoke+", reportFailure: false },
+    { label: "Back up chat to the Stoke account", reportFailure: false },
   );
   if (result._tag === "Failure") return;
   const project = readProjects().find(
@@ -132,7 +132,7 @@ export function startChatBackups() {
 export async function loadChatBackup(id: string, blobId: string): Promise<ChatBackup> {
   const plus = putmanPlus();
   const accountKey = plus.accountKey();
-  if (!accountKey) throw new Error("Unlock Stoke+ to read chat backups.");
+  if (!accountKey) throw new Error("Unlock your Stoke account to read chat backups.");
   return openChatBackup(accountKey, id, await plus.getChatBlob(blobId));
 }
 
