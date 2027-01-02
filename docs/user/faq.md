@@ -19,7 +19,7 @@ Yes.
 
 ## How much does Stoke cost?
 
-Stoke is free. You pay your own model and agent providers. The optional [Stoke+](./putmanplus.md) sync account is free too. Plans for working with teammates are on the [Stoke website](https://putmantech.com/stoke#pricing).
+Stoke is free. You pay your own model and agent providers. The optional [Stoke account](./putmanplus.md), which syncs your setup, is free too. Plans for working with teammates are on the [Stoke website](https://putmantech.com/stoke#pricing).
 
 ## Can I fork or redistribute Stoke?
 
@@ -35,7 +35,7 @@ Your agents run wherever the Stoke server runs (desktop, server, or VPS). Turn o
 
 ## How do I use Stoke on my phone?
 
-Install the [iPhone app](https://apps.apple.com/app/id6849709449) and pair it with your computer using a pairing link or QR code. If you use [Stoke+](./putmanplus.md), you can sign in on the phone instead. The phone is a remote control—your host computer runs the agents and must stay on. See [Mobile app](./install.md#mobile-app) and [Remote access](./remote-access.md).
+Install the [iPhone app](https://apps.apple.com/app/id6849709449) and pair it with your computer using a pairing link or QR code. If you use a [Stoke account](./putmanplus.md), you can sign in on the phone instead. The phone is a remote control—your host computer runs the agents and must stay on. See [Mobile app](./install.md#mobile-app) and [Remote access](./remote-access.md).
 
 ## Why does my connection keep dropping?
 
@@ -61,7 +61,7 @@ No. Stoke focuses on frontier coding agents.
 
 No. Code and prompts go directly from your machine to your chosen provider. Your devices connect straight to your own host; there is no hosted relay in between.
 
-Stoke sends no product usage data. Desktop error reports stay off unless you turn them on. [Stoke+](./putmanplus.md) is optional; it stores your synced settings, and it encrypts API keys and chat backups on your devices first. See [Stoke telemetry](./telemetry.md) and the [privacy policy](https://putmantech.com/stoke/privacy).
+Stoke sends no product usage data. Desktop error reports stay off unless you turn them on. A [Stoke account](./putmanplus.md) is optional; it stores your synced settings, and it encrypts API keys and chat backups on your devices first. See [Stoke telemetry](./telemetry.md) and the [privacy policy](https://putmantech.com/stoke/privacy).
 
 ## Worktrees are eating my disk. How do I clean them up?
 

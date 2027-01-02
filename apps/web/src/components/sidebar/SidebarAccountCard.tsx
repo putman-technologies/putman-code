@@ -8,7 +8,7 @@ import { useSidebarMobile } from "../ui/sidebar";
 import { initialsOf } from "@t3tools/client-runtime/account-initials";
 
 /**
- * PutmanCode: who is signed in to Stoke+, as an avatar at the left of the sidebar footer. It opens
+ * PutmanCode: who is signed in to Stoke account, as an avatar at the left of the sidebar footer. It opens
  * the account; the tooltip and label carry the name and sync state the old card spelled out.
  */
 export function SidebarAccountButton() {

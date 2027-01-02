@@ -66,7 +66,7 @@ export function formatRecoveryKey(bytes: Uint8Array) {
 export function parseRecoveryKey(text: string) {
   const clean = text.toUpperCase().replace(/[\s-]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1");
   if (clean.length !== 52 || [...clean].some((char) => !ALPHABET.includes(char)))
-    throw new PutmanPlusKeyError("That is not a Stoke+ recovery key.");
+    throw new PutmanPlusKeyError("That is not a Stoke account recovery key.");
   let bits = 0;
   let value = 0;
   const bytes: number[] = [];

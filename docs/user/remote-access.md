@@ -15,12 +15,12 @@ Stoke connects to a host directly: over your local network, over Tailscale, or o
 
 Environments use their machine's name. To rename one on every device, choose **Rename…** from its menu in **Settings → Environments**, run `t3 environment name "Big Box"` on the host, or set `"environmentName"` in its `userdata/settings.json`. Connected devices show the new name right away. **Rename on this device…** changes the name on this device only.
 
-### Phones signed in to Stoke+
+### Phones signed in to your Stoke account
 
-If you use [Stoke+](./putmanplus.md), a phone or tablet signed in to the same account can connect to your servers without a pairing code. Choose how in **Settings → General → Stoke+ → Server sign-in → New phones**:
+If you use a [Stoke account](./putmanplus.md), a phone or tablet signed in to the same account can connect to your servers without a pairing code. Choose how in **Settings → General → Stoke account → New phones**:
 
 - **Ask on this computer** (default): each new phone waits until you allow it on this computer. Each phone asks once per computer.
-- **Allow automatically**: phones connect without asking while Stoke is open on this computer. Anyone who knows your Stoke+ password could too, unless two-step sign-in is on.
+- **Allow automatically**: phones connect without asking while Stoke is open on this computer. Anyone who knows your Stoke account password could too, unless two-step sign-in is on.
 
 The computer's own server must accept connections from other devices, so turn on **Network access** or **Tailscale HTTPS** in **Settings → Sharing & access** first.
 

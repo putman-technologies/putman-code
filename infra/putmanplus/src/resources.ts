@@ -32,7 +32,7 @@ export const Users = Effect.gen(function* () {
     emailConfiguration: {
       emailSendingAccount: "DEVELOPER",
       sourceArn: identity.identityArn,
-      from: `Stoke+ <no-reply@${emailDomain}>`,
+      from: `Stoke <no-reply@${emailDomain}>`,
     },
   });
 });
