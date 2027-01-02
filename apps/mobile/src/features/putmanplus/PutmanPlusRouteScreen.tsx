@@ -61,7 +61,7 @@ function describe(gt: Gt, error: unknown, authenticator = false) {
     case "LimitExceeded":
       return gt`Too many attempts. Wait a few minutes and try again.`;
     case "Network":
-      return gt`Could not reach Stoke+. Check your connection.`;
+      return gt`Could not reach your Stoke account. Check your connection.`;
     default:
       return gt`Something went wrong. Try again.`;
   }
@@ -607,7 +607,7 @@ function TwoStepSignIn() {
       {setup ? (
         <View className="gap-3 rounded-2xl border border-border-subtle p-4">
           <Text className="text-sm text-foreground">
-            {gt`Add Stoke+ to your authenticator app: open the link below on this phone, or scan the code from another device. Then enter the 6-digit code it shows.`}
+            {gt`Add Stoke to your authenticator app: open the link below on this phone, or scan the code from another device. Then enter the 6-digit code it shows.`}
           </Text>
           <View className="items-center">
             <View className="rounded-lg bg-white p-2">
@@ -730,7 +730,7 @@ function SignedIn(props: { readonly onRecoveryKey: (recoveryKey: string) => void
       () => setBusy(false),
       () => {
         setBusy(false);
-        Dialog.alert(gt`Could not reach Stoke+. Check your connection.`);
+        Dialog.alert(gt`Could not reach your Stoke account. Check your connection.`);
       },
     );
   };
@@ -793,8 +793,8 @@ function SignedIn(props: { readonly onRecoveryKey: (recoveryKey: string) => void
           disabled={busy}
           onPress={() =>
             Dialog.confirm({
-              title: gt`Delete your Stoke+ account?`,
-              message: gt`This deletes everything Stoke+ stores in the cloud: synced settings, servers, API keys and chat backups. Each device keeps its current settings.`,
+              title: gt`Delete your Stoke account?`,
+              message: gt`This deletes everything your Stoke account stores in the cloud: synced settings, servers, API keys and chat backups. Each device keeps its current settings.`,
               confirmText: gt`Delete account`,
               destructive: true,
               onConfirm: () => act(() => putmanPlus().deleteAccount()),
@@ -812,7 +812,7 @@ export function PutmanPlusRouteScreen() {
   const status = usePutmanPlusStatus();
   const [recoveryKey, setRecoveryKey] = useState<string | null>(null);
   return (
-    <SettingsScreen title={gt({ context: "product name" })`Stoke+`}>
+    <SettingsScreen title={gt({ context: "product name" })`Stoke account`}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}

@@ -35,7 +35,7 @@ export const putmanPlusSession = makeIpcMethod({
     }
     if (!(yield* vault.isEncryptionAvailable))
       return yield* new PutmanPlusSessionError({
-        message: "Unlock your system keychain before signing in to Stoke+.",
+        message: "Unlock your system keychain before signing in to your Stoke account.",
       });
     const encrypted = yield* vault.encryptString(action.session);
     yield* fs.makeDirectory(env.stateDir, { recursive: true });

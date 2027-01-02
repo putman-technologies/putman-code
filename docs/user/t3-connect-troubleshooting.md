@@ -54,7 +54,7 @@ See [Desktop-managed SSH](./remote-access.md#desktop-managed-ssh) for more.
 - **Access revoked**: Someone removed this device under **Settings → Sharing & access** on the host. Pair it again with a new pairing link.
 - **Missing permissions**: The device's pairing link did not grant the access it needs. Pair it again with a link that grants it.
 - **Sign-in not received**: A reverse proxy in front of the host may strip the `Authorization` header. Fix the proxy or pair the device again.
-- **Waiting for approval**: A phone signed in to [Stoke+](./putmanplus.md) waits until you allow it on the computer. See [Phones signed in to Stoke+](./remote-access.md#phones-signed-in-to-stoke).
+- **Waiting for approval**: A phone signed in to your [Stoke account](./putmanplus.md) waits until you allow it on the computer. See [Phones signed in to your Stoke account](./remote-access.md#phones-signed-in-to-your-stoke-account).
 
 ## The clock is off
 

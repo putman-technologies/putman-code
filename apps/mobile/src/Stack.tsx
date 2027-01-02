@@ -195,7 +195,7 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   SettingsEnvironmentMaintenance: msg("Maintenance"),
   SettingsThreads: msg("Threads"),
   SettingsAbout: msg("About"),
-  SettingsPutmanPlus: msg({ context: "product name" })`Stoke+`,
+  SettingsPutmanPlus: msg({ context: "product name" })`Stoke account`,
   SettingsPutmanPlusChats: msg("Chat backups"),
   SettingsEnvironmentNew: msg("Add Environment"),
   SettingsArchive: msg({ context: "noun, settings page of archived threads" })`Archive`,
