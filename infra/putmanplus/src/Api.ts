@@ -332,8 +332,9 @@ export default class Api extends AWS.Lambda.Function<Api>()(
       let customer = yield* customerOf(sub);
       if (!customer) {
         const user = yield* admin.adminGetUser({ Username: sub });
-        const email = user.UserAttributes?.find(({ Name }) => Name === "email")?.Value;
-        if (typeof email !== "string") return yield* failure(500, "This account has no email.");
+        const value = user.UserAttributes?.find(({ Name }) => Name === "email")?.Value;
+        const email = Redacted.isRedacted(value) ? Redacted.value(value) : value;
+        if (!email) return yield* failure(500, "This account has no email.");
         customer = yield* stripe.createCustomer(sub, email);
         const saved = yield* fencedPut(sub, {
           Item: Store.billingRow(sub, customer),
