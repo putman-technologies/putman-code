@@ -232,6 +232,7 @@ const STEP_ERRORS: ReadonlySet<string> = new Set([
   "invalid_action",
   "element_not_found",
   "app_not_found",
+  "front_app_changed",
   "failed",
 ]);
 
@@ -1138,13 +1139,19 @@ const make = Effect.gen(function* () {
     let stoppedAt: { readonly index: number; readonly error: ComputerToolError } | undefined;
     let load = false;
     let long = false;
+    let opening = false;
     for (const [index, step] of steps.entries()) {
       if (index > 0) {
         yield* Effect.sleep(STEP_GAP);
         if (steps[index - 1]!.action === "open") {
           state = yield* refresh(state, !onlyOpens);
+        } else if (opening && step.action !== "wait" && request.app === undefined) {
+          // A slow app comes forward during the wait. If the user is active the change may be theirs.
+          const next = yield* refresh(state, !onlyOpens);
+          if (!next.userActive) state = next;
         }
       }
+      opening = step.action === "open" || (opening && step.action === "wait");
       const result = yield* runStep(step, request, state, agent).pipe(Effect.result);
       if (Result.isFailure(result)) {
         if (steps.length === 1 || !STEP_ERRORS.has(result.failure.code)) {

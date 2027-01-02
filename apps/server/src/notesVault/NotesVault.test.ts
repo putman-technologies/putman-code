@@ -218,8 +218,15 @@ it.layer(NodeServices.layer)("NotesVault", (it) => {
       assert.deepEqual(yield* save("thread:other-chat", "Other."), {
         path: `${base} (her-chat).md`,
       });
-      assert.deepEqual(yield* save("thread:first-chat", "Two."), { path: `${base}.md` });
-      assert.include((yield* vault.read({ path: `${base}.md` })).content, "\nTwo.\n");
+
+      const { content } = yield* vault.read({ path: `${base}.md` });
+      const edited = `${content}\nMy own note.`;
+      yield* vault.write({ path: `${base}.md`, content: edited, mode: "replace" });
+      const settledAgain = `${edited}\n\n# Settled again at ${pad(local.hour)}:${pad(local.minute)}\n\nTwo.\n`;
+      for (const _ of ["new summary", "same summary"]) {
+        assert.deepEqual(yield* save("thread:first-chat", "Two."), { path: `${base}.md` });
+        assert.equal((yield* vault.read({ path: `${base}.md` })).content, settledAgain);
+      }
     }),
   );
 });

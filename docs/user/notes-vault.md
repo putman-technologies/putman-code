@@ -17,7 +17,7 @@ Notes vault shows only for machines whose Stoke version supports it, and only th
 
 - **Your notes**: Agents search, read and write notes in the vault, for example to save a decision.
 - **Daily log**: Agents add lines to `Daily/<machine>/<date>.md`.
-- **Chat summaries**: When you settle a chat, Stoke writes a summary note to `Chats/<machine>/`.
+- **Chat summaries**: When you settle a chat, Stoke writes a summary note to `Chats/<machine>/`. If you settle it again that day, the new summary goes at the end of the same note, and anything you wrote there stays.
 
 `<machine>` is the machine's name in Stoke. Each machine writes its own daily logs and summaries, so machines that share a synced vault don't overwrite each other.
 
