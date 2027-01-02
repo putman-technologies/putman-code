@@ -11,6 +11,7 @@ import type {
   PutmanPlusPullResponse,
   PutmanPlusPushResponse,
   PutmanPlusServer,
+  StokePlusPlan,
 } from "@t3tools/contracts";
 import {
   PUTMAN_PLUS_MAX_PUSH_BYTES,
@@ -802,6 +803,14 @@ export function createPutmanPlusClient(options: ClientOptions) {
     },
     devices: () =>
       api<{ devices: PutmanPlusDevice[] }>("GET", "/v1/devices").then((r) => r.devices),
+    /** With `server`, also a pass that server accepts for adding a teammate. */
+    plan: (server?: string) =>
+      api<StokePlusPlan>(
+        "GET",
+        server === undefined ? "/v1/plan" : `/v1/plan?server=${encodeURIComponent(server)}`,
+      ),
+    checkoutUrl: () => api<{ url: string }>("POST", "/v1/checkout").then((r) => r.url),
+    billingPortalUrl: () => api<{ url: string }>("POST", "/v1/billing-portal").then((r) => r.url),
     forgetDevice: (id: string) => api("DELETE", `/v1/devices/${encodeURIComponent(id)}`),
   };
 }

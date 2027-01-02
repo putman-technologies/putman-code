@@ -42,6 +42,8 @@ import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { useUpdateEnvironmentSettings } from "~/hooks/useSettings";
 import { useOwnerName } from "~/state/help";
+import { putmanPlus } from "~/account/putmanPlus";
+import { readPlan } from "~/account/stokePlus";
 import { PersonInitials } from "../PersonInitials";
 import { Button } from "../ui/button";
 import {
@@ -66,6 +68,7 @@ import {
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { FoldedSettingsSection } from "./FoldedSettingsSection";
 import { ITEM_ROW_CLASSNAME, ITEM_ROW_INNER_CLASSNAME } from "./itemRows";
+import { StokePlusDialog, type StokePlusNeed } from "./StokePlusDialog";
 
 /** Toasts a failed people change; an interrupted one says nothing. */
 export function reportPeopleFailure(result: AtomCommandResult<unknown, unknown>, title: string) {
@@ -120,12 +123,58 @@ export function PeopleSettings({
     reportFailure: false,
   });
   const [dialog, setDialog] = useState<PersonDialog | null>(null);
+  const [need, setNeed] = useState<StokePlusNeed | null>(null);
+  const [checkingPlan, setCheckingPlan] = useState(false);
+  const plan = directory.data?.plan;
+  const full = plan !== undefined && people.length >= plan.limit;
   const [pendingPersonId, setPendingPersonId] = useState<PersonId | null>(null);
 
   const run = async (mutation: PeopleMutation, failureTitle: string) => {
     const result = await mutate({ environmentId, input: mutation });
     reportPeopleFailure(result, failureTitle);
     return result._tag === "Success";
+  };
+
+  /** A pass this server accepts, or undefined after showing what is missing. */
+  const requestPass = async () => {
+    if (putmanPlus().getStatus().state === "signedOut") {
+      setNeed("account");
+      return undefined;
+    }
+    try {
+      const { pass } = await readPlan(environmentId);
+      setNeed(pass === null ? "plan" : null);
+      return pass ?? undefined;
+    } catch {
+      toastManager.add(
+        stackedThreadToast({
+          type: "error",
+          title: gt`Could not check your plan`,
+          description: gt`Check your connection and try again.`,
+        }),
+      );
+      return undefined;
+    }
+  };
+
+  const startAdding = async () => {
+    if (plan?.needsPass) {
+      setCheckingPlan(true);
+      const pass = await requestPass();
+      setCheckingPlan(false);
+      if (pass === undefined) return;
+    }
+    setDialog({ kind: "add" });
+  };
+
+  const addPerson = async (name: string, email: string | null) => {
+    // Passes expire within minutes, so the one sent is fetched now, not when the dialog opened.
+    const pass = plan?.needsPass ? await requestPass() : undefined;
+    if (plan?.needsPass && pass === undefined) return false;
+    return run(
+      { operation: "add", name, ...(email ? { email } : {}), ...(pass ? { pass } : {}) },
+      gt`Could not add ${{ name }}`,
+    );
   };
 
   const createInvite = async (person: PersonSummary) => {
@@ -178,7 +227,8 @@ export function PeopleSettings({
             size="xs-multiline"
             className="max-w-full"
             variant="outline"
-            onClick={() => setDialog({ kind: "add" })}
+            disabled={checkingPlan || full}
+            onClick={() => void startAdding()}
           >
             <PlusIcon className="size-3" />
             <T>Add person</T>
@@ -336,16 +386,25 @@ export function PeopleSettings({
         );
       })}
       {canWrite && people.length > 0 ? <OwnerNameRow environmentId={environmentId} /> : null}
+      {full && canWrite ? (
+        <div className={ITEM_ROW_CLASSNAME}>
+          <p className="text-xs text-muted-foreground">
+            {gt`You have the most people one server can hold, ${{ limit: plan.limit }}. Remove someone to add another.`}
+          </p>
+        </div>
+      ) : null}
+      <StokePlusDialog
+        need={need}
+        onClose={() => setNeed(null)}
+        onRetry={() => void startAdding()}
+      />
       <PersonDialogView
         dialog={dialog}
         onClose={() => setDialog(null)}
         onSubmit={async (name, email) => {
           if (dialog === null) return false;
           return dialog.kind === "add"
-            ? run(
-                { operation: "add", name, ...(email ? { email } : {}) },
-                gt`Could not add ${{ name }}`,
-              )
+            ? addPerson(name, email)
             : run(
                 { operation: "rename", personId: dialog.person.personId, name },
                 gt`Could not rename ${{ name: dialog.person.name }}`,

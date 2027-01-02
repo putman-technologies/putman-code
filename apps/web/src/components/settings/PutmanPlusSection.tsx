@@ -39,6 +39,7 @@ import { PutmanPlusChats } from "./PutmanPlusChats";
 import { PutmanPlusDisplayName } from "./PutmanPlusDisplayName";
 import { SettingsGroup } from "./SettingsGroup";
 import { SettingsRow, SettingsSection } from "./settingsLayout";
+import { StokePlusRow } from "./StokePlusRow";
 import {
   AlertDialog,
   AlertDialogClose,
@@ -1115,6 +1116,7 @@ function SignedIn({
       )}
       {/* A name synced from another device replaces the field's text. */}
       <PutmanPlusDisplayName key={displayName} saved={displayName} />
+      <StokePlusRow />
       <TwoStepSignIn />
       {state?.keys === "ready" && <ServerSignIn />}
       {state?.keys === "ready" && <PutmanPlusChats />}

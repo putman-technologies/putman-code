@@ -15,6 +15,9 @@ export type Route =
   | { readonly _tag: "ForgetDevice"; readonly id: string }
   | { readonly _tag: "SignOutEverywhere" }
   | { readonly _tag: "DeleteAccount" }
+  | { readonly _tag: "GetPlan" }
+  | { readonly _tag: "Checkout" }
+  | { readonly _tag: "BillingPortal" }
   | { readonly _tag: "PutChat"; readonly id: string }
   | { readonly _tag: "GetChat"; readonly id: string }
   | { readonly _tag: "DeleteChat"; readonly id: string };
@@ -37,6 +40,12 @@ export function matchRoute(method: string, pathname: string): Route | null {
         return { _tag: "ListDevices" };
       case "POST sign-out-everywhere":
         return { _tag: "SignOutEverywhere" };
+      case "GET plan":
+        return { _tag: "GetPlan" };
+      case "POST checkout":
+        return { _tag: "Checkout" };
+      case "POST billing-portal":
+        return { _tag: "BillingPortal" };
       case "DELETE account":
         return { _tag: "DeleteAccount" };
       default:

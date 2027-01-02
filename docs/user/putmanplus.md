@@ -73,11 +73,25 @@ when the computer that ran the chat is off. Backups are read-only; new messages 
 computer. Turn off **Back up chats from this device** to stop a device from uploading. **Delete
 backup** removes one backup; the chat on its computer is not affected.
 
+## Stoke Plus
+
+Stoke Plus is for working with other people. It costs $10 a month and lets you
+[add up to three people](./remote-access.md#share-projects-with-people) to each of your servers.
+The people you add pay nothing.
+
+Choose **Get Stoke Plus** under **Settings → General → Stoke account** to pay in your browser. The
+same place has **Manage billing**, where you change your card, get receipts or cancel. If you
+cancel, you keep the plan until the end of the month you paid for. People you already added stay
+after that, but you can't add more.
+
+Accounts made before Stoke Plus started have it free. A server that already had people on it can
+add more without a plan or an account, up to the same limit.
+
 ## Devices and your account
 
 The **…** menu next to **Sync now** holds your account actions. **Sign out** ends the session on this
 device only. **Sign out everywhere** ends every session, including this one. **Show devices** lists where you have signed in; **Forget** removes a device
 from that list.
 
-**Delete account** permanently removes the account and everything synced to it. Settings already on
+**Delete account** permanently removes the account and everything synced to it, and ends Stoke Plus at once. Settings already on
 your devices stay where they are.

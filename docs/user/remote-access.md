@@ -143,6 +143,7 @@ Agents can see and use your Mac's screen: take screenshots, click, scroll, type,
 ## Share projects with people
 
 Add a teammate to an environment so they can work in the projects you choose, on their own sign-ins.
+This takes [Stoke Plus](./putmanplus.md#stoke-plus), and each environment holds up to three people.
 
 1. Open **Settings → Sharing & access → People** and click **Add person**.
 2. Tick the projects to share under their name, or use **Shared with** in a project's settings.

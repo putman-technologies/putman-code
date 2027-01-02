@@ -1,4 +1,5 @@
 import {
+  MAX_TEAMMATES,
   PersonId,
   type PeopleDirectory,
   type PeopleMutation,
@@ -139,6 +140,8 @@ export class People extends Context.Service<
   {
     /** Everyone ever added, removed people included, as the owner sees them. */
     readonly list: Effect.Effect<ReadonlyArray<PersonSummary>>;
+    /** This server had people before teammates became part of Stoke Plus, so adding stays free. */
+    readonly freeTeammates: Effect.Effect<boolean>;
     /** A person who is still a member, as the owner sees them. */
     readonly active: (personId: PersonId) => Effect.Effect<Option.Option<PersonSummary>>;
     /** Owner sessions get email and shares; members get names only. */
@@ -283,6 +286,7 @@ const make = Effect.gen(function* () {
     repository.listShares,
     repository.listTags,
   ]).pipe(storage("load"));
+  const freeTeammates = yield* repository.freeTeammates.pipe(storage("load"));
   const initialTags = new Map<string, Set<ThreadId>>();
   for (const { threadId, viewer } of tagRows) {
     initialTags.set(viewer, (initialTags.get(viewer) ?? new Set()).add(threadId));
@@ -352,6 +356,9 @@ const make = Effect.gen(function* () {
           toSummary(state, record, viewer === undefined),
         ),
         privateThreads: true,
+        ...(viewer === undefined
+          ? { plan: { needsPass: !freeTeammates, limit: MAX_TEAMMATES } }
+          : {}),
       })),
     );
 
@@ -698,6 +705,7 @@ const make = Effect.gen(function* () {
 
   return People.of({
     list,
+    freeTeammates: Effect.succeed(freeTeammates),
     active,
     directory,
     streamDirectory,

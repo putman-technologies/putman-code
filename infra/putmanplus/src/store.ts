@@ -13,6 +13,7 @@ import type { AttributeValue } from "@distilled.cloud/aws/dynamodb";
 export const userKey = (sub: string) => `USER#${sub}`;
 export const metaKey = "META";
 export const keysKey = "KEYS";
+export const billingKey = "BILLING";
 export const itemKey = (change: Pick<PutmanPlusChange, "collection" | "id">) =>
   `ITEM#${change.collection}#${change.id}`;
 export const deviceKey = (id: string) => `DEVICE#${id}`;
@@ -86,6 +87,13 @@ export const readKeys = (row: Row | undefined) => ({
   envelope: row ? (JSON.parse(str(row, "envelope") ?? "null") as unknown) : null,
   revision: row ? (num(row, "revision") ?? 0) : 0,
 });
+
+export const billingRow = (sub: string, customerId: string): Row => ({
+  pk: s(userKey(sub)),
+  sk: s(billingKey),
+  customerId: s(customerId),
+});
+export const readCustomerId = (row: Row | undefined) => (row ? str(row, "customerId") : undefined);
 
 /**
  * The META row holds the push counter and two fences. `signedOutAt` rejects access tokens

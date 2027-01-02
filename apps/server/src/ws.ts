@@ -322,6 +322,7 @@ import * as ProjectCloneTracker from "./project/ProjectCloneTracker.ts";
 import * as RepositoryIdentityResolver from "./project/RepositoryIdentityResolver.ts";
 import * as WorktreeSetupTracker from "./project/WorktreeSetupTracker.ts";
 import * as ServerEnvironment from "./environment/ServerEnvironment.ts";
+import { authorizeTeammate } from "./people/teammatePlan.ts";
 import * as DirectEndpoints from "./environment/DirectEndpoints.ts";
 import * as RemoteOpenTargets from "./environment/RemoteOpenTargets.ts";
 import * as DefectReporter from "./observability/DefectReporter.ts";
@@ -3310,7 +3311,24 @@ export const layerWsRpc = (
               ),
             ),
         [WS_METHODS.peopleMutate]: (mutation) =>
-          people.mutate(mutation).pipe(
+          (mutation.operation === "add"
+            ? Effect.all([
+                people.list,
+                people.freeTeammates,
+                serverEnvironment.getEnvironmentId,
+              ]).pipe(
+                Effect.flatMap(([everyone, freeTeammates, environmentId]) =>
+                  authorizeTeammate({
+                    pass: mutation.pass,
+                    environmentId,
+                    freeTeammates,
+                    people: everyone,
+                  }),
+                ),
+                Effect.andThen(people.mutate(mutation)),
+              )
+            : people.mutate(mutation)
+          ).pipe(
             // A new member gets their own Claude and ChatGPT to sign in to on Welcome. The person
             // stays added if settings cannot be saved; the owner can add them in Settings.
             Effect.tap((person) =>
