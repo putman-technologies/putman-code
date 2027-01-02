@@ -9,7 +9,7 @@ permissions:
   actions: read
 
 env:
-  PHASE: draft
+  PHASE: published
   PREVIOUS_VERSION: 2.0.7
   NEWER_VERSION: 2.1.99
 
