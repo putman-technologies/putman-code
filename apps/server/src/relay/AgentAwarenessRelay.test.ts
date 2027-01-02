@@ -8,6 +8,7 @@ import {
   type OrchestrationV2DomainEvent,
   type OrchestrationV2ThreadShell,
   type Project,
+  PersonId,
   ProjectId,
   ProviderInstanceId,
   RunId,
@@ -40,6 +41,7 @@ import {
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
 import * as ProjectService from "../project/ProjectService.ts";
+import * as People from "../people/People.ts";
 import * as DirectPush from "../push/DirectPush.ts";
 import * as AgentAwarenessRelay from "./AgentAwarenessRelay.ts";
 
@@ -344,6 +346,11 @@ const makeTestRelay = Effect.fnUntraced(function* (
     Effect.provide(
       Layer.mergeAll(
         NodeCrypto.layer,
+        // Everyone was removed.
+        Layer.succeed(
+          People.People,
+          People.People.of({ active: () => Effect.succeedNone } as never),
+        ),
         options.directPush === undefined
           ? DirectPush.layerDisabled
           : Layer.succeed(DirectPush.DirectPush, options.directPush),
@@ -366,8 +373,9 @@ describe("AgentAwarenessRelay", () => {
   it.effect("sends states straight to phones when unlinked and phone alerts are on", () =>
     Effect.gen(function* () {
       const forwarded: Array<{ threadId: ThreadId; phase: string | null }> = [];
+      const recipients: Array<PersonId | undefined> = [];
       let active = false;
-      const { relay, publications } = yield* makeTestRelay({
+      const { relay, publications, currentShell } = yield* makeTestRelay({
         linked: false,
         directPush: DirectPush.DirectPush.of({
           isActive: Effect.sync(() => active),
@@ -378,10 +386,14 @@ describe("AgentAwarenessRelay", () => {
           reportLiveActivities: () => Effect.succeed({ liveActivities: false }),
           noteThreadVisit: () => Effect.void,
           sendAlert: () => Effect.void,
-          publishThreadState: ({ threadId, state }) =>
-            Effect.sync(() => void forwarded.push({ threadId, phase: state?.phase ?? null })),
+          publishThreadState: ({ threadId, state, personId }) =>
+            Effect.sync(() => {
+              forwarded.push({ threadId, phase: state?.phase ?? null });
+              recipients.push(personId);
+            }),
         }),
       });
+      yield* Ref.set(currentShell, shell({ createdByPersonId: PersonId.make("removed") }));
       yield* relay.publishThread(THREAD_ID);
       assert.deepEqual(forwarded, []);
 
@@ -391,6 +403,8 @@ describe("AgentAwarenessRelay", () => {
       // Unchanged state is deduplicated before it reaches the phones, as with the relay.
       yield* relay.publishThread(THREAD_ID);
       assert.equal(forwarded.length, 1);
+      // A removed member's thread alerts the owner, not the phone they still have.
+      assert.deepEqual(recipients, [undefined]);
       assert.equal(publications.length, 0);
     }),
   );

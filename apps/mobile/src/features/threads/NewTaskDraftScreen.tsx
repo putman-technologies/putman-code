@@ -21,7 +21,11 @@ import * as Dialog from "../../components/ui/Dialog";
 import { useAtomValue } from "@effect/atom-react";
 import * as Cause from "effect/Cause";
 import { AsyncResult } from "effect/reactivity";
-import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import {
+  isAtomCommandInterrupted,
+  settlePromise,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
 import {
   CommonActions,
   StackActions,
@@ -66,6 +70,7 @@ import {
   scheduleUnusedComposerAttachmentCleanup,
 } from "../../state/use-composer-drafts";
 import { useEnvironmentServerConfig, useProjects } from "../../state/entities";
+import { useEnvironmentPeople } from "../../state/people";
 import { useProjectClone } from "../../state/projectClones";
 import { projectEnvironment } from "../../state/projects";
 import { sourceControlEnvironment } from "../../state/sourceControl";
@@ -210,7 +215,10 @@ export function NewTaskDraftScreen(props: {
     selectedProject.environmentId === props.initialProjectRef.environmentId;
   const cloneBlocksStart =
     awaitingKnownClone || (projectClone !== null && projectClone.phase !== "done");
-  const openScratch = useAtomCommand(projectEnvironment.openScratch);
+  // The server opens Chat's folder for its owner only.
+  const isTeammate =
+    useEnvironmentPeople(selectedProject?.environmentId ?? null)?.selfPersonId !== undefined;
+  const openScratch = useAtomCommand(projectEnvironment.openScratch, { reportFailure: false });
   const [openingChat, setOpeningChat] = useState(false);
   const cancelProjectClone = useAtomCommand(sourceControlEnvironment.cancelProjectClone, {
     reportFailure: false,
@@ -643,17 +651,24 @@ export function NewTaskDraftScreen(props: {
       setOpeningChat(true);
       const result = await openScratch({ environmentId: selectedProject.environmentId, input: {} });
       setOpeningChat(false);
-      if (
-        result._tag === "Success" &&
-        navigation.isFocused() &&
-        flow.getSelectedProjectKey() === selectedProjectKey
-      )
+      if (result._tag === "Failure") {
+        if (!isAtomCommandInterrupted(result)) {
+          Dialog.alert(
+            gt`Could not start without a project`,
+            errorDisplayMessage(squashAtomCommandFailure(result), m) ??
+              gt`The folder for threads without a project could not be created.`,
+          );
+        }
+        return;
+      }
+      if (navigation.isFocused() && flow.getSelectedProjectKey() === selectedProjectKey)
         setProject(result.value);
     }
   };
   const modeSwitch =
     flow.isScratchDraft ||
     (canOperate &&
+      !isTeammate &&
       environmentConnected &&
       selectedEnvironmentServerConfig?.scratchWorkspaceRoot) ? (
       <View className="w-48 self-center">

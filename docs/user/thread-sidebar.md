@@ -83,7 +83,7 @@ Enable **Settings → Labs → Boring sidebar (group by project)** on web, deskt
 | **Snooze**  | Defer until later    | Hides until wake time (thread keeps working in the background). Wakes early on approvals, questions, errors, or new messages.                  |
 | **Archive** | Out of the way       | Leaves sidebar and search; lives in **Settings → Archive**. Refuses new messages (including from agents and scheduled tasks) until unarchived. |
 
-Settled chats are hidden from the sidebar, even the chat you have open on Mac, Windows, and web. To find one again, open the project filter at the top of the sidebar and choose **Show settled chats**, or search for its title. **Hide settled chats** closes the list, and the sidebar starts with settled chats hidden each time you open the app.
+Settled chats are hidden from the sidebar, even the chat you have open on Mac, Windows, and web. To find one again, open the project filter at the top of the sidebar and choose **Show settled chats**, or search for its title. In **Chat**, that choice is under **Hidden chats** instead. **Hide settled chats** closes the list, and the sidebar starts with settled chats hidden each time you open the app.
 
 > Tip: If a scheduled task targets a thread, settle it instead of archiving—archiving causes scheduled runs to fail.
 

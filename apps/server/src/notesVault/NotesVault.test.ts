@@ -106,7 +106,7 @@ it.layer(NodeServices.layer)("NotesVault", (it) => {
 
   it.effect("creates, replaces and appends notes", () =>
     Effect.gen(function* () {
-      const { vault } = yield* setup();
+      const { put, vault } = yield* setup();
       const read = vault.read({ path: "Decisions/db" }).pipe(Effect.map((note) => note.content));
       yield* vault.write({ path: "Decisions/db", content: "Use SQLite.", mode: "create" });
       assert.equal(
@@ -120,6 +120,15 @@ it.layer(NodeServices.layer)("NotesVault", (it) => {
       assert.equal(yield* read, "Use Postgres.\n- pooled");
       yield* vault.write({ path: "Inbox", content: "first", mode: "append" });
       assert.equal((yield* vault.read({ path: "Inbox.md" })).content, "first");
+
+      // A name Windows refuses may be read and edited where the user made it, never created.
+      yield* put("What is WAL?.md", "A log.");
+      yield* vault.write({ path: "What is WAL?", content: "Keep it on.", mode: "append" });
+      assert.equal((yield* vault.read({ path: "What is WAL?.md" })).content, "A log.\nKeep it on.");
+      assert.equal(
+        yield* failureTag(vault.write({ path: "Why?", content: "x", mode: "create" })),
+        "NotesVaultPathError",
+      );
     }),
   );
 

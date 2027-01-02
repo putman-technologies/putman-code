@@ -61,6 +61,7 @@ it.effect("lists releases from the downloads home without sending a GitHub token
           Response.json([
             { tag_name: "android-v2.0.5" },
             { tag_name: "v1.2.4-preview.20260101.1" },
+            { tag_name: "v1.2.4-beta.1" },
             { tag_name: "v1.2.3" },
           ]),
         ),
