@@ -65,7 +65,7 @@ export function StokePlusDialog({
           <DialogDescription>
             {need === "account"
               ? gt`Adding people takes a Stoke account. It's free to make one.`
-              : gt`Stoke Plus is $10 a month and lets you add up to ${{ limit: MAX_TEAMMATES }} people to each of your servers. Cancel any time.`}
+              : gt`Stoke Plus is $10 a month plus tax, and lets you add up to ${{ limit: MAX_TEAMMATES }} people to each of your servers. Cancel any time.`}
           </DialogDescription>
           {opened && need === "plan" ? (
             <p role="status" className="text-sm text-muted-foreground">

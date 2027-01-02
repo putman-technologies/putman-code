@@ -19,7 +19,7 @@ Yes.
 
 ## How much does Stoke cost?
 
-Stoke is free. You pay your own model and agent providers. The optional [Stoke account](./putmanplus.md), which syncs your setup, is free too. Adding teammates takes [Stoke Plus](./putmanplus.md#stoke-plus), which is $10 a month.
+Stoke is free. You pay your own model and agent providers. You need a [Stoke account](./putmanplus.md), which is free too and syncs your setup. Adding teammates takes [Stoke Plus](./putmanplus.md#stoke-plus), which is $10 a month plus tax.
 
 ## Can I fork or redistribute Stoke?
 

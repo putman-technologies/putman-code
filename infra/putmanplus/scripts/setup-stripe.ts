@@ -40,7 +40,10 @@ const price =
     unit_amount: "1000",
     "recurring[interval]": "month",
     lookup_key: LOOKUP_KEY,
+    tax_behavior: "exclusive",
     "product_data[name]": "Stoke Plus",
+    // Software as a service, business use: decides where Stripe charges sales tax.
+    "product_data[tax_code]": "txcd_10103001",
     "product_data[statement_descriptor]": "STOKE PLUS",
   }));
 

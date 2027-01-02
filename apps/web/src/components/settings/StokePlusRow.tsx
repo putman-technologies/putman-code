@@ -35,12 +35,12 @@ export function StokePlusRow() {
     plan.status === "included"
       ? gt`Free with your account. Add up to ${{ limit: MAX_TEAMMATES }} people to each of your servers.`
       : plan.status === "none"
-        ? gt`Add up to ${{ limit: MAX_TEAMMATES }} people to each of your servers for $10 a month. Cancel any time.`
+        ? gt`Add up to ${{ limit: MAX_TEAMMATES }} people to each of your servers for $10 a month plus tax. Cancel any time.`
         : plan.status === "pastDue"
           ? gt`Your last payment failed. Update your card to keep Stoke Plus.`
           : ends
             ? gt`Canceled. You have it until ${{ date: ends }}, and people you added stay after that.`
-            : gt`Active, $10 a month.`;
+            : gt`Active, $10 a month plus tax.`;
   const act = (action: () => Promise<void>) => {
     setBusy(true);
     setError("");

@@ -126,13 +126,7 @@ function RowListItem({
 
 type SignedInWith = (result: { readonly recoveryKey?: string }, password: string) => void;
 
-function SignedOut({
-  optional,
-  onSignedIn,
-}: {
-  readonly optional: boolean;
-  readonly onSignedIn: SignedInWith;
-}) {
+function SignedOut({ onSignedIn }: { readonly onSignedIn: SignedInWith }) {
   const gt = useGT();
   const [mode, setMode] = useState<Mode>("signIn");
   const [email, setEmail] = useState("");
@@ -228,9 +222,7 @@ function SignedOut({
       <div className="grid gap-5 p-4 @min-[36rem]/plus:grid-cols-2 @min-[36rem]/plus:gap-8 @min-[36rem]/plus:p-5">
         <div className="grid content-start gap-3">
           <p className="text-pretty text-sm text-foreground">
-            {optional
-              ? gt`Optional: sign in to keep your settings, servers and themes in sync on every device.`
-              : gt`Sign in to keep your settings, servers and themes in sync on every device.`}
+            {gt`Sign in to keep your settings, servers and themes in sync on every device.`}
           </p>
           <ul className="grid gap-2 text-xs text-muted-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&>li]:flex [&>li]:items-center [&>li]:gap-2.5">
             <li>
@@ -1148,7 +1140,28 @@ function SignedIn({
   );
 }
 
-export function PutmanPlusSection({ optional = false }: { readonly optional?: boolean }) {
+/**
+ * Signing in outside Settings. Stays up after the sign-in when there is a recovery key to save,
+ * because it is never shown again.
+ */
+export function AccountSignIn({ onDone }: { readonly onDone: () => void }) {
+  const [recoveryKey, setRecoveryKey] = useState<string | null>(null);
+  return (
+    <SettingsGroup>
+      {recoveryKey === null ? (
+        <SignedOut
+          onSignedIn={(result) =>
+            result.recoveryKey ? setRecoveryKey(result.recoveryKey) : onDone()
+          }
+        />
+      ) : (
+        <RecoveryKeyNotice recoveryKey={recoveryKey} onDone={onDone} />
+      )}
+    </SettingsGroup>
+  );
+}
+
+export function PutmanPlusSection() {
   const gt = useGT();
   const status = usePutmanPlusStatus();
   // Held only in memory: shown once, and the password rewraps keys after a reset.
@@ -1161,7 +1174,6 @@ export function PutmanPlusSection({ optional = false }: { readonly optional?: bo
       )}
       {status.state === "signedOut" ? (
         <SignedOut
-          optional={optional}
           onSignedIn={(result, typed) => {
             setPassword(typed);
             setRecoveryKey(result.recoveryKey ?? null);
@@ -1172,14 +1184,6 @@ export function PutmanPlusSection({ optional = false }: { readonly optional?: bo
       )}
     </>
   );
-  // The setup guide's cards carry their own small headings.
-  if (optional)
-    return (
-      <section id="putmanplus" className="grid gap-2">
-        <h2 className="text-sm font-semibold">{gt`Stoke account (optional)`}</h2>
-        <SettingsGroup>{content}</SettingsGroup>
-      </section>
-    );
   return (
     <SettingsSection id="putmanplus" title={gt`Stoke account`}>
       {content}

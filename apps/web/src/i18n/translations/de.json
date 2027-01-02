@@ -13806,6 +13806,8 @@
   "c437138069a08cb9": "Dieses Bild ist zu groß oder hat keine verwendbaren Abmessungen. Speichere es stattdessen.",
   "4f4ef19ac038646d": "Bilder können in diesem Browser nicht kopiert werden.",
   "d884ad0270324bcf": "Das Bild konnte nicht in PNG umgewandelt werden.",
+  "2764ffdd25d7bd85": "Sign in to Stoke",
+  "fe71637331383d72": "Stoke needs a free Stoke account. Your agents keep running on your computers while you're signed out.",
   "0bf62ec4a057e34d": "Anmeldung fehlgeschlagen",
   "32597d36fc24d5f2": "Versuche es erneut oder überspringe es vorerst.",
   "f3884f4e29e50718": "Mit GitHub anmelden",
@@ -19972,7 +19974,6 @@
   "8a19c2c8437d6dbf": "Neues Passwort festlegen",
   "dc46a1c54fbe352b": "Authenticator-Code",
   "bfb09ac27fe7a4ad": "Code aus der E-Mail",
-  "a84c095ef451893e": "Optional: Melde dich an, damit Einstellungen, Server und Designs auf allen Geräten synchron bleiben.",
   "b251b396b9978cfa": "Melde dich an, damit Einstellungen, Server und Designs auf allen Geräten synchron bleiben.",
   "d62a90142b1aded5": "Settings and themes",
   "dca3062179edea78": "Servers and project list",
@@ -20049,7 +20050,6 @@
   "ed03a451c79296dc": "Konto löschen",
   "1f74eb829597d416": "Delete your Stoke account?",
   "6dc372435025a75e": "Damit werden das Konto und alle synchronisierten Daten dauerhaft gelöscht. Einstellungen auf diesem Gerät bleiben erhalten.",
-  "7de15d102ac294f6": "Stoke account (optional)",
   "0ece514f6ff3b627": "Stoke account",
   "716a786f1503008a": "Das Passwort ist nicht richtig.",
   "ea17e7091618b3c1": "E-Mail oder Passwort ist falsch.",
@@ -21937,8 +21937,8 @@
   "8ce7d6dc6c67a804": "Sign in to add people",
   "9680716c5b68ff94": "Add people with Stoke Plus",
   "ccc1bc8fc9442236": "Adding people takes a Stoke account. It's free to make one.",
-  "fcda58e32893a5fc": [
-    "Stoke Plus is $10 a month and lets you add up to ",
+  "589649616928f153": [
+    "Stoke Plus is $10 a month plus tax, and lets you add up to ",
     ["limit"],
     " people to each of your servers. Cancel any time."
   ],
@@ -21950,10 +21950,10 @@
     ["limit"],
     " people to each of your servers."
   ],
-  "0468b2a65921f465": [
+  "316378bae9b21504": [
     "Add up to ",
     ["limit"],
-    " people to each of your servers for $10 a month. Cancel any time."
+    " people to each of your servers for $10 a month plus tax. Cancel any time."
   ],
   "cf1fcfb2e070e205": "Your last payment failed. Update your card to keep Stoke Plus.",
   "23f3fa43d9d52876": [
@@ -21961,7 +21961,7 @@
     ["date"],
     ", and people you added stay after that."
   ],
-  "9f76d3fc961d6509": "Active, $10 a month.",
+  "9c770c24a44e1f65": "Active, $10 a month plus tax.",
   "dc46fc0c2d08cfe1": "Could not open the page. Check your connection and try again.",
   "6c30c7b9351dc43c": "Stoke Plus",
   "91ecfcab07ad0ccb": "Manage billing",

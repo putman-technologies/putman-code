@@ -122,6 +122,9 @@ export function makeStripe(config: StripeConfig, http: typeof fetch = fetch) {
         customer,
         "line_items[0][price]": config.priceId,
         "line_items[0][quantity]": "1",
+        // Stripe works the tax out from the address the customer types here.
+        "automatic_tax[enabled]": "true",
+        "customer_update[address]": "auto",
         success_url: returnUrl,
         cancel_url: returnUrl,
       });

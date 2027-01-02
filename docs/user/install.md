@@ -16,7 +16,7 @@ There is no Linux desktop app and no build for Intel Macs. Stoke is not publishe
 
 ## First launch on Mac or Windows
 
-Open Stoke and choose the computer where your agent will run. For a VPS, choose **Add environment** and connect by SSH or pairing link. If you already have a Stoke account, sign in on the same screen to restore your settings, themes and saved server addresses.
+Open Stoke and sign in to your [Stoke account](./putmanplus.md), or create one. It is free. Then choose the computer where your agent will run. For a VPS, choose **Add environment** and connect by SSH or pairing link. Your settings, themes and saved server addresses come with your account.
 
 Choose **Continue** to see the agents on the selected computer. Sign in to an agent, review the projects and chat history you want to import, then choose **Start**. If there’s no history to import, choose **Add project** in the workspace to open a folder or clone a repository.
 
